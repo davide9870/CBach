@@ -72,6 +72,11 @@ await prova('Cmd T, Cmd Shift T e le sostituzioni con Ctrl (score)', async () =>
   for (const k of ['Meta+t', 'Control+t']) { await invia('score', '[ [ [[4 4]] [1/2 [6000 100]] [1/2 [6000 100]] ] ]'); await clicca('score', [1, 1, 1, 1]); await premi(k); await ha('score', '[ 1 [ 6000. 100 0'); }
   for (const k of ['Meta+Shift+t', 'Control+Shift+t']) { await invia('score', SCORE); await invia('score', 'sel measure 1'); await p.evaluate(() => riquadri.score.tela.focus()); await premi(k); await ha('score', '] 8 ]'); }
 });
+await prova('Cmd 2 … 9 e Ctrl 2 … 9 dividono allo stesso modo (score)', async () => {
+  const esiti = [];
+  for (let n = 2; n <= 9; n++) { const v = []; for (const m of ['Meta', 'Control']) { await invia('score', '[ [ [[4 4]] [1/2 [6000 100]] [1/2 [6400 100]] ] ]'); await clicca('score', [1, 1, 1, 1]); await premi(`${m}+${n}`); v.push(await testo('score')); } vero(v[0] === v[1], `${n}: ${v}`); esiti.push(v[0]); }
+  vero(new Set(esiti).size === 8, 'due divisioni uguali');
+});
 await prova('i tasti di bach non arrivano al browser', async () => {
   await clicca('score', [1, 1, 1, 1]); await p.evaluate(() => { ultimi.length = 0; });
   // La pagina di prova ascolta dopo il riquadro: ciò che vede è ciò che il browser userebbe.
