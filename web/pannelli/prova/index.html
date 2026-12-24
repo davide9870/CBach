@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Panels, on their own</title>
+<link rel="stylesheet" href="../pannelli.css">
+<style>
+body { margin: 0; padding: 12px; background: #dcdcdc; font: 13px Arial, Helvetica, sans-serif; }
+section { display: flex; gap: 12px; height: 696px; margin-bottom: 12px; }
+.sinistra { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.notazione { height: 474px; flex: none; background: #fff; border: 1px solid #999; display: grid; place-items: center; color: #555; }
+.sotto { flex: 1; min-height: 0; }
+.lato { width: 400px; flex: none; }
+</style>
+</head>
+<body>
+<script type="module">
+import { avvia } from './motore-di-prova.js';
+import { creaPannelli } from '../pannelli.js';
+const [motore, riferimento] = await Promise.all([avvia(), fetch('../../../uscita/wasm/pannelli/riferimento.json').then((r) => r.json())]);
+window.prova = { motore };
+for (const tipo of ['roll', 'score']) {
+  const s = document.createElement('section'); s.id = tipo;
+  s.innerHTML = '<div class="sinistra"><div class="notazione">The notation goes here</div><div class="sotto"></div></div><div class="lato"></div>';
+  document.body.append(s);
+  const oggetto = motore.crea(tipo);
+  const pannelli = creaPannelli({ motore, oggetto, tipo, riferimento, lato: s.querySelector('.lato'), sotto: s.querySelector('.sotto') });
+  pannelli.apri('object');
+  window.prova[tipo] = { oggetto, pannelli };
+}
+let prima = performance.now();
+(function passo(ora) { motore.avanza(Math.max(0, ora - prima)); prima = ora; requestAnimationFrame(passo); })(prima);
+document.body.dataset.pronto = 'si';
+</script>
+</body>
+</html>

@@ -147,6 +147,12 @@ typedef enum {
 typedef void (*ponte_su_cambio)(void *dati, ponte_oggetto *o, int cosa, const char *dettaglio);
 PONTE_API void ponte_avvisa(ponte_su_cambio avviso, void *dati);
 
+/* ---- Aggiunte ------------------------------------------------------- */
+
+/* 1 se bach ha messo l'attributo in grigio nell'inspector, perché con i valori
+ * attuali non ha effetto; altrimenti 0. Si può leggere e cambiare lo stesso. */
+PONTE_API int ponte_disattivato(ponte_oggetto *o, const char *attributo);
+
 #ifdef __cplusplus
 }
 #endif

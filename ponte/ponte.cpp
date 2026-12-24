@@ -226,4 +226,9 @@ int ponte_disegna(ponte_oggetto *o, void *) { if (int e = controlla(o)) return e
 int ponte_mouse(ponte_oggetto *o, int, double, double, int, int, double, double) { if (int e = controlla(o)) return e; return fallito(PONTE_MANCANTE, "mouse input is not available yet"); }
 int ponte_tasto(ponte_oggetto *o, int, int, int) { if (controlla(o)) return 0; fallito(PONTE_MANCANTE, "keyboard input is not available yet"); return 0; }
 
+int ponte_disattivato(ponte_oggetto *o, const char *attributo) {
+    if (controlla(o) || !attributo) return 0;
+    return object_attr_getdisabled(o->x, gensym(attributo)) != 0;
+}
+
 }
