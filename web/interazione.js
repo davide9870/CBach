@@ -151,8 +151,23 @@ export function creaInterazione(motore, riquadro, { tipo, selezione = null, apri
       const q = creaRiquadro(motore, o, elemento), i = creaInterazione(motore, q, { tipo: 'inspector' });
       ispettore = { oggetto: o, tela: q.tela, chiudi() { i.chiudi(); q.chiudi(); elemento.remove(); } };
     }
+    if (daSe) return;
     apri();
     ispettore.tela.focus({ preventScroll: true });
+  }
+  // Con la scheda Selection davanti l'inspector si apre da sé alla prima selezione: è il
+  // Cmd I di bach, ma la tastiera resta alla notazione. Poi è bach che segue la selezione.
+  let daSe = false;
+  function ispeziona() {
+    if (!selezione?.offsetParent || ispettore || menu || campo || premuto) return;
+    daSe = true;
+    try { motore.tasto(oggetto, 105, CMD); motore.avanza(0); } finally { daSe = false; }
+  }
+  if (selezione) {
+    ascolta(tela, 'pointerup', ispeziona);
+    ascolta(tela, 'keyup', (e) => { if (e.key !== 'Escape') ispeziona(); });
+    const occhio = new ResizeObserver(ispeziona); occhio.observe(selezione);   // la scheda viene davanti
+    fine.signal.addEventListener('abort', () => occhio.disconnect());
   }
   function chiudiInspector() {
     if (!ispettore) return;

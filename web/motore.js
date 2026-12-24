@@ -37,6 +37,7 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     cambia: (o, nome, valore) => con([nome, valore], (p, q) => esito(M._web_cambia(o, p, q))),
     // vero se bach ha messo l'attributo in grigio: con i valori attuali non ha effetto.
     disattivato: (o, nome) => con([nome], p => M._web_disattivato(o, p) === 1),
+    altezza: o => M._web_altezza(o),
     misura: (o, larghezza, altezza, densita = 1) => esito(M._web_misura(o, larghezza, altezza, densita)),
     // superficie: il numero dato da schermo.registra(canvas); 0 per il giro senza segni.
     disegna: (o, superficie = 0) => esito(M._web_disegna(o, superficie)),
