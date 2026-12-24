@@ -496,9 +496,9 @@ R
 tasto shift+v
 esce 7000.
 esce 6700.
-# O: bach non la usa, quindi può valere come Option
+# Z: bach non la usa da sola, quindi può valere come Option
 R
 > sel chord 1
-tasto0 o
+tasto0 z
 mouse clic 600 75 ctrl
-tasto0 o
+tasto0 z

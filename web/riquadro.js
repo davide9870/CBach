@@ -10,6 +10,8 @@ export function creaRiquadro(motore, oggetto, elemento) {
   let attesa = 0, w = 0, h = 0, d = 0;
   function disegna() {
     attesa = 0; if (!w || !h) return;
+    // Con altre chiavi o voci bach cambia l'altezza della propria scatola, come in Max: qui comanda la pagina.
+    if (Math.abs(motore.altezza(oggetto) - h) > 0.5) motore.misura(oggetto, w, h, d);
     motore.schermo.prepara(superficie, w, h, d);
     motore.disegna(oggetto, superficie);
   }
