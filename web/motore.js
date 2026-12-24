@@ -57,7 +57,7 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     firma: (o, slot) => M._web_firma(o, slot),
     occupato: o => M._web_occupato(o) === 1,
     accordi: (o, slot) => JSON.parse(testo(M._web_accordi(o, slot)) ?? '[]'),
-    posizioni: (o, primo, ultimo) => JSON.parse(testo(M._web_posizioni(o, primo, ultimo)) ?? '[]'),
+    posizioni: (o, primo, ultimo) => JSON.parse(testo(M._web_posizioni(o, primo, ultimo)) ?? '{"accordi":[]}'),
     scriviSlot: (o, slot, info, contenuti, undo) => con([info, contenuti], (p, q) => M._web_scrivi_slot(o, slot, p, q, undo ? 1 : 0) === 0),
     errore,
     // cosa: 'uscita' (oggetto, uscita, llll), 'console' (oggetto o null, livello, testo),

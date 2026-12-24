@@ -121,14 +121,15 @@ const char *ponte_accordi(ponte_oggetto *o, int slot) {
 
 const char *ponte_posizioni(ponte_oggetto *o, int primo, int ultimo) {
     t_notation_obj *r = notazione(o); if (!r) return nullptr;
-    testo = "[]"; Chiuso k(r);
+    testo = "{\"accordi\":[]}"; Chiuso k(r);
     t_notation_item *a = notation_item_retrieve_from_ID(r, primo), *b = notation_item_retrieve_from_ID(r, ultimo);
     if (!a || !b || a->type != k_CHORD || b->type != k_CHORD) return testo.c_str();
     t_chord *da = (t_chord *)a, *fino = (t_chord *)b; double z = r->zoom_y; t_size s; jbox_get_patching_size((t_object *)r, &s);
     auto sistema = [&](t_chord *c) { return e_score(r) ? 0 : onset_to_system_index(r, c->onset); };
     // Tutto prima o tutto dopo la parte visibile: non c'è nulla da disegnare.
     if (sistema(da) == sistema(fino)) { double x1 = chord_get_stem_x(r, da), x2 = chord_get_stem_x(r, fino); if (std::max(x1, x2) < -100 || std::min(x1, x2) > s.width + 100) return testo.c_str(); }
-    t_voice *v = voce(r, da); std::string t = "[";
+    double sinistra = e_score(r) ? unscaled_xposition_to_xposition(r, r->screen_ux_start) : onset_to_xposition_roll(r, r->screen_ms_start, NULL);
+    t_voice *v = voce(r, da); const std::string testa = "{\"sinistra\":" + num(sinistra) + ",\"accordi\":["; std::string t = testa;
     for (t_chord *c = da; c; c = chord_get_next(c)) {
         if (c->firstnote) {
             double x = chord_get_stem_x(r, c), giu = sistema(c) * (e_score(r) ? 0 : r->system_jump), g = c->is_grace_chord ? CONST_GRACE_CHORD_SIZE : 1;
@@ -145,7 +146,7 @@ const char *ponte_posizioni(ponte_oggetto *o, int primo, int ultimo) {
                 if (c->topmost_y_noacc != -1) alto = std::min(alto, c->topmost_y_noacc);
                 if (c->bottommost_y_noacc != -1) basso = std::max(basso, c->bottommost_y_noacc);
             }
-            t += (t.size() > 1 ? ",\n{\"id\":" : "{\"id\":") + std::to_string(c->r_it.ID) + ",\"gambo\":" + std::to_string(gambo) + ",\"x\":" + num(x) + ",\"punta\":" + num(punta)
+            t += (t.size() > testa.size() ? ",\n{\"id\":" : "{\"id\":") + std::to_string(c->r_it.ID) + ",\"gambo\":" + std::to_string(gambo) + ",\"x\":" + num(x) + ",\"punta\":" + num(punta)
                 + ",\"alto\":" + num(alto) + ",\"basso\":" + num(basso) + ",\"sistema\":" + std::to_string(sistema(c)) + ",\"note\":[";
             std::string alt;
             for (t_note *n = c->firstnote; n; n = n->next) {
@@ -159,7 +160,7 @@ const char *ponte_posizioni(ponte_oggetto *o, int primo, int ultimo) {
         }
         if (c == fino) break;
     }
-    testo = t + "]"; return testo.c_str();
+    testo = t + "]}"; return testo.c_str();
 }
 
 // ---- Scrittura

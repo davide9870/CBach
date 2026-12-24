@@ -31,9 +31,10 @@ PONTE_API int ponte_occupato(ponte_oggetto *o);
 PONTE_API const char *ponte_accordi(ponte_oggetto *o, int slot);
 
 /* Dove sono disegnati gli accordi da "primo" ad "ultimo", della stessa voce, in
- * punti; [] se nessuno è vicino alla parte visibile. JSON:
- *   [{"id":12,"gambo":1,"x":100.5,"punta":20,"alto":20,"basso":66,"sistema":0,
- *     "note":[[x,y,larghezza], ...],"alterazioni":[[x1,y1,x2,y2], ...]}, ...]
+ * punti; nessuno, se nessuno è vicino alla parte visibile. JSON:
+ *   {"sinistra":40,"accordi":[{"id":12,"gambo":1,"x":100.5,"punta":20,"alto":20,"basso":66,"sistema":0,
+ *     "note":[[x,y,larghezza], ...],"alterazioni":[[x1,y1,x2,y2], ...]}, ...]}
+ * sinistra: dove comincia la musica, dopo chiavi e armature.
  * gambo: 1 in su, -1 in giù, 0 se non si vede. x e punta sono del gambo. alto e
  * basso comprendono gambo e articolazioni, non le alterazioni. */
 PONTE_API const char *ponte_posizioni(ponte_oggetto *o, int primo, int ultimo);
