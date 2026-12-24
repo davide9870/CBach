@@ -34,7 +34,21 @@ function lettera(e) {
   const c = disposizione?.get(e.code) ?? visti.get(e.code) ?? FISICI[e.code] ?? /^(?:Key|Digit|Numpad)(\w)$/.exec(e.code)?.[1];
   return (c ?? (e.key.length === 1 ? e.key : '')).toLowerCase();
 }
-const modificatori = (e) => (e.shiftKey ? SHIFT : 0) | (e.altKey ? ALT : 0) | (e.metaKey ? (MAC ? CMD : CTRL) : 0) | (e.ctrlKey ? (MAC ? CTRL : CMD) : 0) | (e.getModifierState?.('CapsLock') ? BLOCMAIUSC : 0);
+
+// Nell'app Claude Option e un clic aprono i commenti dell'artifact, e il gesto non
+// arriva alla pagina. Il tasto O tenuto premuto vale come Option, che resta valido.
+// Se bach usa la O (uno slot dell'utente), non arriva fin qui.
+let tieneO = false;
+const siScrive = (n) => n?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(n?.tagName);
+addEventListener('keydown', (e) => {
+  if (e.defaultPrevented || lettera(e) !== 'o' || siScrive(e.target)) return;
+  tieneO = true; e.preventDefault();
+});
+// Con Cmd premuto il Mac non avvisa quando si lascia una lettera: vale anche il rilascio di Cmd.
+addEventListener('keyup', (e) => { if (e.key === 'Meta' || lettera(e) === 'o') tieneO = false; });
+addEventListener('blur', () => { tieneO = false; });
+
+const modificatori = (e) => (e.shiftKey ? SHIFT : 0) | (e.altKey || tieneO ? ALT : 0) | (e.metaKey ? (MAC ? CMD : CTRL) : 0) | (e.ctrlKey ? (MAC ? CTRL : CMD) : 0) | (e.getModifierState?.('CapsLock') ? BLOCMAIUSC : 0);
 
 // riquadro: quello di creaRiquadro. tipo: 'roll', 'score' o 'inspector'.
 // selezione: l'elemento in cui mostrare l'inspector di bach; apri: chiamata quando va in primo piano.
@@ -81,9 +95,9 @@ export function creaInterazione(motore, riquadro, { tipo, selezione = null, apri
     let mod = modificatori(e), codice = TASTI[e.key];
     const l = codice ? e.key : lettera(e);
     if (!codice) {
-      if (!l) return false;
+      if (!l || (l === 'o' && tieneO)) return false;
       codice = l.codePointAt(0);
-      if (l === '=' && (mod & ALT) && (mod & SHIFT)) { codice = 43; mod &= ~SHIFT; }   // Alt + dove il più sta su =
+      if ((l === '=' || l === '+') && (mod & ALT) && (mod & SHIFT)) { codice = 43; mod &= ~SHIFT; }   // Alt + dove il più sta su =
       for (const s of SOSTITUZIONI[tipo] ?? []) if (l === s.tasto && (mod & ~BLOCMAIUSC) === s.da) mod = s.a;
     }
     const scrive = e.key.length === 1 && !(mod & (CMD | CTRL)) ? e.key.codePointAt(0) : 0;
