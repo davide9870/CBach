@@ -3,6 +3,7 @@
 // Ogni oggetto creato da fuori ha un patcher suo con una vista sola, della
 // misura dell'oggetto.
 #include "interno.h"
+#include "disegno.h"
 #include <string.h>
 
 struct FmPatcher { t_object o; std::vector<t_object *> *dentro; t_object *vista; t_object *scatola; t_symbol *nome; t_rect rect; char bloccato, scorri_h, scorri_v, modificato; };
@@ -155,6 +156,7 @@ t_max_err jbox_new(t_jbox *b, long flags, long argc, t_atom *argv) {
 }
 void jbox_ready(t_jbox *b) { b->b_boxflags |= JBOX_FLAG_READY; }
 void jbox_free(t_jbox *b) {
+    fm_livelli_togli((t_object *)b);
     if (in_scrittura == (t_object *)b) in_scrittura = nullptr;
     if (b->b_patcher) { auto &d = *((FmPatcher *)b->b_patcher)->dentro; for (size_t i = 0; i < d.size(); i++) if (d[i] == (t_object *)b) { d.erase(d.begin() + i); break; } }
     object_free(b->b_textfield); b->b_textfield = nullptr; }

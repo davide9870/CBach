@@ -3,6 +3,7 @@
 // bach arriva qui senza modifiche: le tre ext_main sono quelle dei tre
 // oggetti originali, rinominate solo al momento di compilare.
 #include "../finto-max/finto-max.h"
+#include "../finto-max/disegno.h"
 #include "foundation/llllobj.h"
 #include "filtro.h"
 #include "ponte.h"
@@ -20,7 +21,7 @@ extern "C" void score_ext_main(void *);
 
 struct Clic { double x, y; long mod; };
 struct ponte_oggetto {
-    t_object *x; t_object *patcher; bool distrutto;
+    t_object *x; t_object *patcher; bool distrutto; double densita = 1;
     ponte_oggetto *padrone = nullptr;    // solo per un inspector: il suo roll o score
     bool menu = false; Clic clic = {};   // il clic che ha aperto il menu, da ripetere
 };
@@ -235,14 +236,21 @@ int ponte_cambia(ponte_oggetto *o, const char *attributo, const char *valore) {
 
 // ---- Schermo
 
-int ponte_misura(ponte_oggetto *o, double larghezza, double altezza, double) {
+int ponte_misura(ponte_oggetto *o, double larghezza, double altezza, double densita) {
     if (int e = controlla(o)) return e;
-    if (larghezza <= 0 || altezza <= 0) return fallito(PONTE_ARGOMENTO, "size must be positive");
+    if (larghezza <= 0 || altezza <= 0 || densita <= 0) return fallito(PONTE_ARGOMENTO, "size must be positive");
+    o->densita = densita;
     t_size s = {larghezza, altezza}; jbox_set_patching_size(o->x, &s);
     if (o->padrone) misura_finestra(o);
     return PONTE_OK;
 }
-int ponte_disegna(ponte_oggetto *o, void *) { if (int e = controlla(o)) return e; return fallito(PONTE_MANCANTE, "drawing is not available yet"); }
+int ponte_disegna(ponte_oggetto *o, void *superficie) {
+    if (int e = controlla(o)) return e;
+    int errori = errori_visti; long mancanti = fm_mancanti_chiamate();
+    if (!fm_disegna(o->x, superficie, o->densita)) return fallito(PONTE_ARGOMENTO, "this object cannot be drawn");
+    return esito(errori, mancanti);
+}
+void ponte_schermo(const ponte_adattatore *a, void *dati) { fm_disegno_azzera(); fm_adattatore = a; fm_adattatore_dati = dati; }
 
 // ---- Mouse e tastiera
 

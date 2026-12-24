@@ -39,6 +39,53 @@ static string contenuto() {
     string prima = uscite; uscite.clear();
     ponte_invia(radice, 0, "dump body"); string r = uscite; uscite = prima; return r;
 }
+
+// Uno schermo finto che ricorda solo le scritte e dove cadono: basta a sapere
+// quale finestra di slot è aperta e dove cliccare.
+struct Scritta { string t; double x, y; };
+struct Foglio { std::vector<Scritta> s; };
+static ponte_adattatore schermo() {
+    ponte_adattatore a = {};
+    a.crea = [](void *, double, double, double) -> void * { return new Foglio; };
+    a.distruggi = [](void *, void *s) { delete (Foglio *)s; };
+    a.riempi = [](void *, void *, const double *, int, const double *) {};
+    a.traccia = [](void *, void *, const double *, int, double, const double *) {};
+    a.testo = [](void *, void *s, const char *t, const ponte_font *, double x, double y, const double *) { ((Foglio *)s)->s.push_back({t, x, y}); };
+    a.copia = [](void *, void *s, void *o, const double *da, const double *a, double) {
+        if (o) for (auto t : std::vector<Scritta>(((Foglio *)o)->s)) ((Foglio *)s)->s.push_back({t.t, a[0] + (t.x - da[0]) * a[2] / da[2], a[1] + (t.y - da[1]) * a[3] / da[3]});
+    };
+    a.pixel = [](void *, void *, const unsigned char *, int, int) {};
+    a.risorsa = [](void *, const char *, int *w, int *h) -> void * { static Foglio vuoto; *w = *h = 16; return &vuoto; };
+    a.immagine = [](void *, void *, const char *, double, const unsigned char **, long *) { return 0; };
+    return a;
+}
+static std::vector<Scritta> scritte() {
+    static const ponte_adattatore a = schermo();
+    Foglio f; ponte_schermo(&a, nullptr); ponte_disegna(o, &f); ponte_schermo(nullptr, nullptr); return f.s;
+}
+// Un punto: "120 80", "testo:mf", "nota:1.2.1" (voce, accordo, nota), "misura:1.2", "coda:1.2.1"
+// (solo roll); dopo si può spostare: "nota:1.2.1,30,-5".
+static bool punto(string s, double &x, double &y) {
+    std::vector<string> v; std::istringstream i(s); string q; while (std::getline(i, q, ',')) v.push_back(q);
+    size_t d = v[0].find(':'); if (d == string::npos) return false;
+    string che = v[0].substr(0, d), quale = v[0].substr(d + 1); bool trovato = false;
+    if (che == "testo") { for (auto &t : scritte()) if (!trovato && t.t == quale) { x = t.x + 3; y = t.y - 3; trovato = true; } }
+    else {
+        std::vector<int> n; std::istringstream j(quale); while (std::getline(j, q, '.')) n.push_back(atoi(q.c_str()));
+        string prima = uscite; uscite.clear(); ponte_invia(radice, 0, che == "misura" ? "dumpmeasurepixelpos" : "dumpnotepixelpos");
+        struct Nodo { std::vector<Nodo> f; double n = 0; }; Nodo cima; std::vector<Nodo *> pila{&cima};
+        std::istringstream k(uscite.substr(uscite.find('['))); uscite = prima;
+        while (k >> q) { if (q == "[") { pila.back()->f.emplace_back(); pila.push_back(&pila.back()->f.back()); } else if (q == "]") pila.pop_back(); else { Nodo m; m.n = atof(q.c_str()); pila.back()->f.push_back(m); } }
+        try {
+            if (che == "misura") { auto &m = cima.f.at(n.at(0) - 1).f.at(n.at(1) - 1); x = (m.f.at(0).f.at(0).n + m.f.at(0).f.at(1).n) / 2; y = m.f.at(1).f.at(1).n; }
+            else if (n.size() == 4) { auto &c = cima.f.at(n[0] - 1).f.at(n[1] - 1).f.at(n[2] - 1); x = c.f.at(0).n; y = c.f.at(2).f.at(n[3] - 1).n; }   // score: voce, misura, accordo, nota
+            else { auto &c = cima.f.at(n.at(0) - 1).f.at(n.at(1) - 1); x = c.f.at(0).n + (che == "coda" ? c.f.at(1).f.at(n.at(2) - 1).n : 0); y = c.f.at(2).f.at(n.at(2) - 1).n; }
+            trovato = true;
+        } catch (...) {}
+    }
+    if (v.size() > 2) { x += atof(v[1].c_str()); y += atof(v[2].c_str()); }
+    return trovato;
+}
 static void disegna() { if (ha_disegno) ponte_disegna(o, nullptr); }
 
 int main(int argc, char **argv) {
@@ -81,9 +128,13 @@ int main(int argc, char **argv) {
         } else if (c == "mouse") {   // mouse azione x y [modificatori] [dx dy]
             static const std::map<string, std::pair<int, int>> az = {{"entra", {PONTE_MOUSE_ENTRA, 0}}, {"muove", {PONTE_MOUSE_MUOVE, 0}}, {"esce", {PONTE_MOUSE_ESCE, 0}}, {"giu", {PONTE_MOUSE_GIU, 1}},
                 {"destro", {PONTE_MOUSE_GIU, 2}}, {"trascina", {PONTE_MOUSE_TRASCINA, 1}}, {"su", {PONTE_MOUSE_SU, 1}}, {"doppio", {PONTE_MOUSE_DOPPIO, 1}}, {"rotella", {PONTE_MOUSE_ROTELLA, 0}}};
+            if (p[1].find(':') != string::npos) {
+                double x = 0, y = 0; if (!punto(p[1], x, y)) { male("non trovo " + p[1]); return; }
+                p[1] = std::to_string(x); p.insert(p.begin() + 2, std::to_string(y)); if (verboso) printf("    a %g, %g\n", x, y);
+            }
             uscite.clear(); richieste.clear();
             mx = atof(p[1].c_str()); my = atof(p[2].c_str()); int m = 0, k, ch; double dx = 0, dy = 0;
-            if (p.size() > 3) leggi_tasto(p[3] + "+x", k, m, ch);
+            if (p.size() > 3 && p[3] != "-") leggi_tasto(p[3] + "+x", k, m, ch);
             if (p.size() > 5) { dx = atof(p[4].c_str()); dy = atof(p[5].c_str()); }
             auto manda = [&](int e, int t) { if (ponte_mouse(o, e, mx, my, t, m, dx, dy)) male(string("mouse: ") + ponte_errore()); ponte_avanza(0); disegna(); };
             if (p[0] == "clic") { manda(PONTE_MOUSE_MUOVE, 0); manda(PONTE_MOUSE_GIU, 1); manda(PONTE_MOUSE_SU, 1); }
@@ -102,6 +153,11 @@ int main(int argc, char **argv) {
             if (!l || (v == l) != (c == "@")) male(nome + " vale " + (l ? l : ponte_errore()));
         } else if (c == "esce" || c == "esce!") { if ((uscite.find(a) != string::npos) != (c == "esce")) male((c == "esce" ? "non esce: " : "esce: ") + a + "\n    " + uscite); }
         else if (c == "chiede" || c == "chiede!") { if ((richieste.find(a) != string::npos) != (c == "chiede")) male("richieste: " + a + "\n    " + richieste); }
+        else if (c == "vede" || c == "vede!") {
+            string t; bool c_e = false; for (auto &q : scritte()) { t += q.t + " | "; if (q.t.find(a) != string::npos) c_e = true; }
+            if (c_e != (c == "vede")) male((c == "vede" ? "non si vede: " : "si vede: ") + a + "\n    " + t);
+        }
+        else if (c == "scritte") for (auto &q : scritte()) printf("    %7.1f %7.1f %s\n", q.x, q.y, q.t.c_str());
         else if (c == "?") printf("%s", contenuto().c_str());
         else male("comando sconosciuto: " + c);
     };
