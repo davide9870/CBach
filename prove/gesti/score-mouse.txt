@@ -14,7 +14,7 @@ mouse clic 800 140 cmd
 = [ [ [ 4 4 ] [ ] ] [ -1 0 ] 0 ] 0 ]
 # 6 Cmd clic su una pausa: trasforma in nota
 P
-mouse clic testo:E,5,8 cmd
+mouse clic testo:,5,8 cmd
 = [ 1/2 [ 6900. 100 0 0 ] 0 ] [ 1/2 [ 6900.
 # 6 Cmd clic su una nota: elimina
 P

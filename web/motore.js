@@ -5,8 +5,7 @@ import { Schermo } from './schermo.js';
 
 const FONT = { 'November for bach': 'font/November%20for%20bach.otf', 'Bravura': 'font/Bravura.woff2' };
 
-// fontNote: "Bravura", o "November for bach" per vedere come in Max.
-export async function avvia({ fontNote = 'Bravura', base = new URL('.', import.meta.url).href } = {}) {
+export async function avvia({ base = new URL('.', import.meta.url).href } = {}) {
   const ascolta = { uscita: new Set(), console: new Set(), cambio: new Set(), richiesta: new Set() };
   const chiama = nome => (...a) => { for (const f of [...ascolta[nome]]) f(...a); };
   const elenco = await (await fetch(new URL('risorse/elenco.json', base))).json();
@@ -26,11 +25,9 @@ export async function avvia({ fontNote = 'Bravura', base = new URL('.', import.m
   const errore = () => M.testo(M._web_errore());
   const esito = e => ({ esito: e, errore: e ? errore() : '' });
   const testo = p => p ? M.testo(p) : null;
-  if (M._web_avvia() || con([fontNote], M._web_font_note)) throw new Error(errore());
+  if (M._web_avvia()) throw new Error(errore());
   return {
     schermo, file: M.FS, base,
-    // Vale per tutti gli oggetti: dopo, la pagina va ridisegnata.
-    fontNote: famiglia => con([famiglia], p => esito(M._web_font_note(p))),
     crea(tipo, argomenti = '') { const o = con([tipo, argomenti], M._web_crea); if (!o) throw new Error(errore()); return o; },
     distruggi: o => M._web_distruggi(o),
     invia: (o, ingresso, m) => con([m], p => esito(M._web_invia(o, ingresso, p))),

@@ -197,7 +197,7 @@ bool fm_disegna(t_object *x, void *superficie, double densita) {
     FmMetodo *m = fm_metodo(x, gensym("paint")); if (!m) return false;
     t_jgraphics *g0 = pennello_ora; double d0 = densita_ora;
     t_jgraphics g{A ? superficie : nullptr, densita};
-    pennello_ora = &g; densita_ora = densita;
+    pennello_ora = &g; densita_ora = densita; FmDisegna di(x);
     ((void (*)(t_object *, t_object *))m->m.messlist_entry.m_fun)(x, jpatcher_get_firstview(jbox_get_patcher(x)));
     pennello_ora = g0; densita_ora = d0;
     return true;
@@ -205,9 +205,14 @@ bool fm_disegna(t_object *x, void *superficie, double densita) {
 
 // ---- Font e misure
 
-struct t_jfont { std::string famiglia; bool corsivo, grassetto; double corpo; };
+static const char SCRITTO_BRAVURA[] = "NovemberForBach";
+static bool dinamiche_bravura = false;    // nell'oggetto che si sta disegnando
+// bravura: ogni segno si disegna con Bravura; dinamiche: solo le dinamiche.
+struct t_jfont { std::string famiglia; bool corsivo, grassetto; double corpo; bool bravura, dinamiche; };
 t_jfont *jfont_create(const char *f, t_jgraphics_font_slant c, t_jgraphics_font_weight g, double corpo) {
-    return new t_jfont{f && *f ? f : "Arial", c == JGRAPHICS_FONT_SLANT_ITALIC, g == JGRAPHICS_FONT_WEIGHT_BOLD, corpo};
+    bool b = f && !strcmp(f, SCRITTO_BRAVURA);
+    return new t_jfont{b ? "November for bach" : f && *f ? f : "Arial", c == JGRAPHICS_FONT_SLANT_ITALIC, g == JGRAPHICS_FONT_WEIGHT_BOLD, corpo,
+                       b, dinamiche_bravura && f && !strcmp(f, "November for bach")};
 }
 void jfont_destroy(t_jfont *f) { delete f; }
 static ponte_font per_fuori(const t_jfont *f) { return {f->famiglia.c_str(), f->corsivo, f->grassetto, f->corpo}; }
@@ -262,18 +267,32 @@ t_max_err jfont_getfontlist(long *n, t_symbol ***v) {
 
 // ---- Bravura al posto di November
 // bach ha misure complete solo per «November for bach»: per Bravura le sue tabelle
-// sono segnate "TO DO", e pause, codette e articolazioni cadono fuori posto.
-// Perciò bach dispone tutto con November, e qui si cambia solo il segno disegnato.
+// sono segnate "TO DO", e pause, codette e articolazioni cadono fuori posto. Perciò
+// a chi sceglie Bravura bach dispone tutto con November, e qui cambia il segno disegnato.
+// I due casi si distinguono dal nome che bach conserva: per lui SCRITTO_BRAVURA è
+// November (non guarda spazi e maiuscole), per noi vuol dire Bravura.
 
 struct Cambio { int da, a; double destra, su, scala; };
 #include "bravura.inc"
-static bool bravura = false;
-bool fm_font_note(const char *famiglia) {
-    bool b = !strcasecmp(famiglia, "Bravura");
-    if (!b && strcasecmp(famiglia, "November for bach")) return false;
-    if (b != bravura) { bravura = b; fm_disegno_azzera(); }
-    return true;
+const char *const FM_FONT_NOTE[2] = {"Bravura", "November for bach"};
+bool fm_font_attributo(t_symbol *n) { return n == gensym("notationfont") || n == gensym("accidentalsfont") || n == gensym("articulationsfont"); }
+void fm_font_entra(std::vector<t_atom> &v) {
+    if (v.size() != 1 || v[0].a_type != A_SYM) return;
+    std::string s = v[0].a_w.w_sym->s_name;
+    s.erase(std::remove_if(s.begin(), s.end(), [](char c) { return c == '"' || c == ' '; }), s.end());
+    if (!strcasecmp(s.c_str(), "Bravura")) atom_setsym(&v[0], gensym(SCRITTO_BRAVURA));
 }
+void fm_font_esce(std::vector<t_atom> &v) {
+    if (v.size() == 1 && v[0].a_type == A_SYM && v[0].a_w.w_sym == gensym(SCRITTO_BRAVURA)) atom_setsym(&v[0], gensym("Bravura"));
+}
+// Il font delle dinamiche in bach è fisso, e non si può scegliere: segue notationfont.
+FmDisegna::FmDisegna(t_object *x) : prima(dinamiche_bravura) {
+    long ac = 0; t_atom *av = nullptr; t_symbol *n = gensym("notationfont");
+    dinamiche_bravura = fm_attr_trova(x, n) && !object_attr_getvalueof(x, n, &ac, &av) && ac == 1 && atom_getsym(av) == gensym("Bravura");
+    sysmem_freeptr(av);
+}
+FmDisegna::~FmDisegna() { dinamiche_bravura = prima; }
+static bool dinamica(int c) { return c == 188 || c == 189 || c == 190 || (c >= 192 && c <= 206); }
 static std::string in_utf8(int c) {
     if (c < 0x80) return {(char)c};
     if (c < 0x800) return {(char)(0xC0 | c >> 6), (char)(0x80 | (c & 63))};
@@ -281,12 +300,12 @@ static std::string in_utf8(int c) {
 }
 static void scrivi(const t_jgraphics *g, const std::string &testo, const t_jfont *f, double x, double y, const double *colore) {
     ponte_font q = per_fuori(f);
-    if (!bravura || strcasecmp(q.famiglia, "November for bach")) { A->testo(AD_, g->s, testo.c_str(), &q, x, y, colore); return; }
+    if (!f->bravura && !f->dinamiche) { A->testo(AD_, g->s, testo.c_str(), &q, x, y, colore); return; }
     // La linea di base va sul pixel intero come farebbe November; poi si corregge.
     double sopra, sotto, base = ceil(y * g->densita - 1e-6) / g->densita;
     for (const char *p = testo.c_str(); *p;) {
         std::string segno = in_utf8(utf8(p)); const char *t = segno.c_str(); int c = utf8(t); bool trovato = false;
-        for (const Cambio &k : BRAVURA) if (k.da == c) {
+        if (f->bravura || dinamica(c)) for (const Cambio &k : BRAVURA) if (k.da == c) {
             ponte_font b = {"Bravura", 0, 0, q.corpo * k.scala}; trovato = true;
             A->testo(AD_, g->s, in_utf8(k.a).c_str(), &b, x + k.destra * q.corpo, base - k.su * q.corpo, colore);
         }
