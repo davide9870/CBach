@@ -165,3 +165,71 @@
 **Limiti scelti**: il pianoforte non fa glissandi né inviluppi. Le note aggiunte durante l'ascolto suonano, ma i modificatori le vedono solo al Play seguente. I campioni sono Salamander (CC BY 3.0) e non quelli della skill, che non hanno un'origine scritta.
 
 **Prossimo passo**: Davide ascolta gli esempi (`prove/ascolto/pagina.sh`); poi si unisce a `main`.
+
+## 24 dicembre 2026 — Filo 2B, mouse e tastiera (ramo `filo-2b`)
+**Fatto**
+- Mouse, rotella, tastiera, menu, campi di testo, cursori, appunti e inspector originale di bach funzionano attraverso il ponte (`finto-max/interazione.cpp`, `ponte/ponte.cpp`).
+- `web/interazione.js` li collega alla pagina. Si usa con `creaInterazione(motore, riquadro, { tipo, selezione, apri })`: `selezione` è l'elemento dove appare l'inspector, `apri` la funzione che ne apre la scheda.
+- Il filtro ferma anche il tasto: Cmd X con una dinamica selezionata e nessuno slot aperto chiudeva il programma, ora taglia.
+- Tabella degli esiti in `prove/gesti/esiti.md`; `doc/SHORTCUT.md` non è stato toccato.
+- Uniti `filo-2a` e `main` in questo ramo. Nessuna modifica a bach.
+
+**Scelte tecniche (si possono cambiare)**
+- Menu: bach si aspetta la risposta subito, la pagina la dà dopo. Alla scelta si ripete lo stesso clic, con la risposta già pronta.
+- Il testo si scrive in un campo della pagina sopra il disegno; ogni tasto passa prima da bach.
+- La tastiera vale solo quando il riquadro della notazione è attivo; lo stesso per la rotella.
+- Cmd T e Cmd Shift T hanno anche Ctrl T e Ctrl Shift T. È l'unica sostituzione, in `web/interazione.js`.
+- La velocità della rotella è scelta da me: non c'è un riferimento preso da Max.
+
+**Provato**
+- 201 prove sui dati, che coprono le sezioni 2–6 di `doc/SHORTCUT.md`, in nativo e in WebAssembly: tutte riuscite.
+- 17 prove nella pagina con mouse e tastiera simulati, in Chromium su Linux: tutte riuscite.
+- Prove dei fili 1 e 2A rifatte su questo ramo: tutte riuscite, compresi gli 8 esempi di Max.
+
+- Roll e score dentro una copia locale del visore degli artifact di Claude: 218 combinazioni di tasti (109 per oggetto), tutte arrivate a bach. Trovato e corretto un difetto: Alt + non era riconosciuto, perché negli artifact il browser non dice quale tastiera è in uso.
+
+**Non provato**
+- I conflitti di tasti in un browser vero su Mac e nell'app Claude: servono le mani di Davide, con `prove/gesti/conflitti.html`.
+- Uso a mano, Safari, Firefox, trackpad; confronto dei gesti con Max.
+- La pagina insieme ai pannelli del filo 2D: i due `index.html` vanno uniti.
+
+**Da sapere**: in cinque punti `doc/SHORTCUT.md` e il codice di bach non coincidono (elenco in fondo a `prove/gesti/esiti.md`). Vale il codice.
+
+**Prossimo passo**: Davide prova i conflitti; poi si riportano gli esiti in `doc/SHORTCUT.md` e si unisce il ramo a `main`, con la sua approvazione.
+
+## 24 dicembre 2026 — Filo 2D, pannelli (ramo `filo-2d`)
+**Fatto**
+- `web/pannelli/`: inspector dell'oggetto, riferimento, riga dei messaggi; come si usano è in `web/pannelli/LEGGIMI.md`. Nessuna modifica a bach.
+- Il ramo parte da `main` e contiene già `filo-2a` e `filo-2b`: i pannelli stanno nella loro pagina, e Cmd I apre l'inspector di bach nella scheda Selection. `web/index.html` ha ora la disposizione della bozza: notazione, messaggi sotto, pannello a destra, una volta per il roll e una per lo score.
+- Aggiunto, senza cambiare ciò che c'era: `ponte_disattivato` in `ponte.h` (dice se bach ha messo un attributo in grigio) e la stessa funzione in `web/motore.js`; `compila/web.sh` crea anche `riferimento.json`.
+
+**Provato, in Chromium con bach in WebAssembly** (`prove/pannelli.mjs`, 63 prove)
+- Tutti gli attributi, 199 del roll e 275 dello score: cambiati uno per uno dal loro controllo e riletti uguali da bach.
+- `Reset to defaults`; messaggi giusti, sbagliati, incompleti e con parentesi aperte; tutte le voci dei messaggi del riferimento; ricerca; «Use in message»; «Edit in inspector».
+- Le prove del motore (`prove/motore.sh`) passano ancora, in nativo e in WebAssembly.
+
+**Non provato**
+- Altri browser, Mac, app Claude, schermi stretti.
+- Confronto con l'inspector di Max: l'aspetto segue la bozza, non Max.
+
+**I due elenchi: ciò che bach registra e la sua documentazione**
+- Tutti i 198 e 274 attributi documentati sono registrati, con le stesse categorie, etichette e scelte. In più bach registra `markercolor`, che la documentazione non ha: nel pannello c'è, quindi i numeri sono 199 e 275.
+- Fuori dal pannello, ma usabili come messaggi: 7 attributi della scatola di Max (posizione nel patcher e simili) e 6 nomi alternativi, segnati alla voce dell'attributo principale.
+- Valori iniziali diversi fra documentazione e bach: nello score `showdurations` (1 e 0) e `tempodigits` (1 e 2). Il pannello usa sempre quelli veri, chiesti a un oggetto appena creato.
+- Messaggi registrati ma non documentati: 25 nel roll e 30 nello score, per esempio `playselection` e `rebeam`. Nel riferimento ci sono, con scritto che la descrizione manca, tranne `int`, `float` e `anything`, che sono la voce `llll`.
+- Il riferimento ha quindi 152 voci di messaggi per il roll e 174 per lo score, comprese mouse, tastiera e trascinamento.
+
+**Scelte tecniche (si possono cambiare)**
+- Max trasforma in 0 una parola scritta dove serve un numero, senza dirlo. Qui il pannello e la riga dei messaggi si fermano prima e lo spiegano. Vale solo per `attributo valore`; più messaggi divisi da virgole vanno a bach come sono.
+- Dopo ogni cambio il valore si rilegge da bach. Se bach lo ha corretto o ignorato, il pannello lo dice.
+- `Reset to defaults` non tocca ciò che bach salva insieme alla musica: voci, chiavi, armature, nomi, righi, canali, parti, voci nascoste, distanza fra le voci e loop. Altrimenti rimettere `clefs` o `numvoices` cancellerebbe delle voci. L'elenco si ricava dal `dump`, non è scritto a mano.
+- Gli attributi in grigio si possono cambiare lo stesso.
+- Un errore di bach compare nella riga dei messaggi anche se non è stato inviato nulla; se si ripete, resta una riga con il conto.
+
+**Da sapere**
+- `loop` dello score con un nome che non esiste (`loop pippo`): bach chiude due volte lo stesso mutex. Il finto Max lo segnala e prosegue; dentro Max potrebbe bloccarsi. Non provato in Max.
+- Un elenco si svuota senza valori, ma `preventedit` ignora il messaggio vuoto: serve `preventedit null`. Lo fa il pannello.
+
+- I font si scelgono dagli attributi `notationfont`, `accidentalsfont` e `articulationsfont`. L'inspector mostra un menu con November for bach e Bravura. Provato in Chromium nel roll e nello score: si parte da Bravura, si sceglie November nei tre attributi, bach lo ridà e il disegno cambia; «Reset to defaults» torna a Bravura.
+
+**Prossimo passo**: prova a mano di Davide, poi unione a `main` insieme al Filo 2B (il 2A c'è già).

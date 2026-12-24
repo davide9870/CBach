@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const radice = resolve(import.meta.dirname, '../..'), web = join(radice, 'uscita/web'), fuori = resolve(process.argv[2] ?? join(radice, 'uscita/immagini'));
 const FONT = process.env.FONT_NOTE, NOTE = FONT ?? '"November for bach"';   // quello di Max
-const TIPI = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png' };
+const TIPI = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png' };
 export const ESEMPI = ['roll-1-note-semplici', 'roll-2-quarti-e-ottavi', 'roll-3-slot-glissandi-curve', 'roll-4-marker-e-voci', 'score-1-metri', 'score-2-gruppi-e-travature', 'score-3-tempi-diversi', 'score-4-legature-e-segni'];
 async function confronta({ max, qui }) {
   const apri = async b => {

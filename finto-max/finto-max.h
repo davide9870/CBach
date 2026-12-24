@@ -25,11 +25,13 @@ void fm_mancanti_elenca(void (*f)(void *dati, const char *nome, long volte), voi
 
 /* Avvisi verso l'esterno. */
 enum { FM_NOTA = 0, FM_ATTENZIONE = 1, FM_ERRORE = 2 };
+enum { FM_TESTO_APERTO, FM_TESTO_CHIUSO, FM_CURSORE, FM_FUOCO };
 typedef struct {
     void (*console)(t_object *x, int livello, const char *testo);
     void (*uscita)(t_object *x, int uscita, t_symbol *s, long ac, t_atom *av); /* da sinistra */
     void (*ridisegna)(t_object *x);
     void (*attributo)(t_object *x, t_symbol *nome);
+    void (*interazione)(t_object *x, int cosa);        /* uno dei valori qui sotto */
 } t_fm_avvisi;
 extern t_fm_avvisi fm_avvisi;
 
@@ -48,6 +50,36 @@ void fm_avanza(double ms);
 // In Max un file si trova per nome nelle cartelle di ricerca: qui lo si dichiara.
 void fm_file_noto(const char *nome, const char *percorso);
 double fm_adesso();
+
+/* ---- Mouse, tasti, menu, testo (interazione.cpp, scatole.cpp) */
+
+/* evento: il nome del metodo di Max ("mousedown"...); mod: i bit di max_keydefs.h.
+ * falso se la scatola non ha quel metodo. */
+bool fm_mouse(t_object *x, const char *evento, double px, double py, long mod, double dx, double dy);
+bool fm_tasto(t_object *x, long codice, long mod, long carattere);  /* vero se il tasto è stato usato */
+void fm_fuoco(t_object *x, bool preso);
+
+/* Il menu chiesto durante l'ultimo clic, in JSON, o NULL. Per dare la scelta:
+ * fm_menu_risposta(id), poi si ripete lo stesso "mousedown". */
+const char *fm_menu();
+void fm_menu_chiudi();
+void fm_menu_risposta(int id);
+bool fm_menu_risposta_usata();                 /* dopo la ripetizione: è arrivata a un menu? */
+
+/* Nome di Max del cursore, o della risorsa di bach, e il punto che indica. */
+const char *fm_cursore(int *hx, int *hy);
+const char *fm_superficie_risorsa(t_jsurface *s);
+
+typedef struct {
+    const char *testo; t_symbol *carattere; double corpo; t_jrgba colore;
+    double sinistra, sopra, destra, sotto;     /* margini dai bordi della scatola */
+    int giustifica;                            /* t_jgraphics_text_justification */
+    bool a_capo, scorre, vuole_invio;
+} t_fm_testo;
+bool fm_testo_aperto(t_object *x);
+bool fm_testo(t_object *x, t_fm_testo *come);
+bool fm_testo_scrivi(t_object *x, const char *testo);
+void fm_testo_chiudi();                        /* il campo aperto, di chiunque sia: bach riceve "enter" */
 
 /* Classi, messaggi e attributi registrati. */
 long fm_messaggi(t_class *c, void (*f)(void *dati, t_symbol *nome, const char *tipi), void *dati);

@@ -1,0 +1,69 @@
+/* pannelli.css — aspetto dei pannelli, dalla bozza in doc/interfaccia/. */
+.bp-pannello, .bp-messaggi { box-sizing: border-box; background: #fff; color: #1a1a1a; font: 13px Arial, Helvetica, sans-serif; border: 1px solid #999; }
+.bp-pannello *, .bp-messaggi * { box-sizing: border-box; }
+.bp-pannello [hidden], .bp-messaggi [hidden] { display: none !important; }
+.bp-pannello { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.bp-pannello :focus-visible, .bp-messaggi :focus-visible { outline: 2px solid #c0c; outline-offset: 1px; }
+.bp-pannello h2:focus { outline: none; }
+.bp-pannello button, .bp-messaggi button { font: inherit; cursor: pointer; }
+.bp-colonna { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.bp-scorre { flex: 1; min-height: 0; overflow-y: auto; }
+.bp-fila { display: flex; gap: 8px; align-items: center; }
+
+.bp-schede { display: flex; flex: none; border-bottom: 1px solid #999; }
+.bp-schede button { flex: 1; height: 38px; border: 0; background: #f2f2f2; color: #1a1a1a; }
+.bp-schede button[aria-selected=true] { background: #1a1a1a; color: #fff; }
+.bp-schede button:focus-visible { outline-offset: -3px; }
+
+.bp-campo { height: 32px; min-width: 0; padding: 0 10px; border: 1px solid #999; border-radius: 0; background: #fff; color: #1a1a1a; font: inherit; }
+.bp-fila > .bp-campo { flex: 1; }
+.bp-fila > .bp-categoria { flex: 0 0 130px; }
+.bp-tasto { height: 30px; padding: 0 10px; border: 1px solid #999; background: #f2f2f2; color: #1a1a1a; }
+.bp-tasto:hover:enabled { border-color: #1a1a1a; }
+.bp-tasto:disabled { color: #767676; cursor: default; }
+.bp-tasto[aria-pressed=true], .bp-scuro { background: #1a1a1a; color: #fff; }
+.bp-scuro { height: 32px; padding: 0 14px; border: 1px solid #1a1a1a; }
+.bp-testata { flex: none; padding: 10px 12px; border-bottom: 1px solid #999; }
+.bp-testata:not(.bp-fila) > .bp-campo { width: 100%; margin-bottom: 8px; }
+.bp-piede { flex: none; padding: 9px 12px; border-top: 1px solid #999; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fafafa; }
+.bp-vuoto { margin: 0; padding: 12px; color: #555; }
+
+.bp-pannello h3 { margin: 0; background: #c7c7c7; padding: 5px 12px; font-size: 13px; }
+.bp-riga { display: grid; grid-template-columns: 1fr 164px 28px; gap: 0 6px; align-items: center; min-height: 34px; padding: 1px 6px 1px 12px; border-bottom: 1px solid #e2e2e2; }
+.bp-riga > :nth-child(2) { justify-self: end; }
+.bp-riga .bp-campo { width: 100%; height: 28px; padding: 0 6px; }
+.bp-riga input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: #1a1a1a; }
+.bp-cambiato > :first-child { font-weight: 700; }
+.bp-spento > :first-child { color: #767676; }
+.bp-spento > :nth-child(2) { opacity: .55; }
+.bp-colore { display: flex; align-items: center; gap: 4px; }
+.bp-colore input[type=color] { width: 48px; height: 26px; padding: 1px; border: 1px solid #999; background: #fff; }
+.bp-riga .bp-opaco { width: 62px; }
+.bp-pannello .bp-aiuto { width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: #555; }
+.bp-aiuto:hover { color: #1a1a1a; font-weight: 700; }
+.bp-nota { grid-column: 1 / -1; padding: 0 0 5px; overflow-wrap: anywhere; }
+.bp-nota:empty { display: none; }
+.bp-errore { color: #b00020; }
+.bp-avviso { color: #7a5200; }
+.bp-tenue { color: #555; }
+
+.bp-voce { display: block; width: 100%; padding: 8px 12px; border: 0; border-bottom: 1px solid #e2e2e2; background: #fff; color: #1a1a1a; text-align: left; }
+.bp-voce:hover { background: #f2f2f2; }
+.bp-voce:focus-visible { outline-offset: -3px; }
+.bp-voce > * { display: block; overflow-wrap: anywhere; }
+.bp-voce > span { color: #555; }
+.bp-titolo { background: #fafafa; }
+.bp-titolo h2 { margin: 12px 0 2px; font-size: 18px; overflow-wrap: anywhere; }
+.bp-titolo p { margin: 0; color: #555; }
+.bp-testo { padding: 12px; line-height: 1.45; }
+.bp-testo p { margin: 12px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.bp-testo dl { display: grid; grid-template-columns: 130px 1fr; margin: 0; }
+.bp-testo dt, .bp-testo dd { margin: 0; padding: 4px 6px 4px 0; border-bottom: 1px solid #e2e2e2; overflow-wrap: anywhere; }
+.bp-testo dt { font-weight: 700; }
+
+.bp-messaggi { height: 100%; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.bp-messaggi label { font-weight: 700; white-space: nowrap; }
+.bp-registro { flex: 1; min-height: 0; overflow-y: auto; line-height: 1.45; }
+.bp-registro p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bp-risposta { padding: 4px 0; border-bottom: 1px solid #e2e2e2; }
+.bp-risposta strong { overflow-wrap: anywhere; }

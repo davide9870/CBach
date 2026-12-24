@@ -19,6 +19,7 @@ template <class T> static T *punt(double d) { return (T *)(uintptr_t)d; }
 EM_JS(void, js_uscita, (double o, int n, double testo), { Module.su_uscita(o, n, Module.testo(testo)); });
 EM_JS(void, js_console, (double o, int livello, double testo), { Module.su_console(o || null, livello, Module.testo(testo)); });
 EM_JS(void, js_cambio, (double o, int cosa, double testo), { Module.su_cambio(o, cosa, testo ? Module.testo(testo) : null); });
+EM_JS(void, js_richiesta, (double o, int cosa, double testo), { Module.su_richiesta(o, cosa, testo ? Module.testo(testo) : null); });
 EM_JS(void, js_segni, (double numeri, int n, double testi, int m), { Module.schermo.segni(Module.HEAPF64.subarray(numeri / 8, numeri / 8 + n), Module.HEAPU8.subarray(testi, testi + m)); });
 EM_JS(void, js_pixel, (int s, double rgba, int w, int h), { Module.schermo.pixel(s, Module.HEAPU8.slice(rgba, rgba + 4 * w * h), w, h); });
 EM_JS(int, js_risorsa, (double nome, double misure), { const r = Module.schermo.risorsa(Module.testo(nome)); if (!r) return 0; Module.HEAPF64[misure / 8] = r.larghezza; Module.HEAPF64[misure / 8 + 1] = r.altezza; return r.id; });
@@ -58,6 +59,7 @@ ESPORTA int web_avvia() {
     ponte_ricevi([](void *, ponte_oggetto *o, int n, const char *t) { js_uscita(num(o), n, num(t)); }, nullptr);
     ponte_console([](void *, ponte_oggetto *o, int l, const char *t) { js_console(num(o), l, num(t)); }, nullptr);
     ponte_avvisa([](void *, ponte_oggetto *o, int c, const char *t) { js_cambio(num(o), c, num(t)); }, nullptr);
+    ponte_richieste([](void *, ponte_oggetto *o, int c, const char *t) { js_richiesta(num(o), c, num(t)); }, nullptr);
     return ponte_avvia();
 }
 #define O punt<ponte_oggetto>(o)
@@ -70,10 +72,15 @@ ESPORTA double web_messaggi(double o) { return num(ponte_messaggi(O)); }
 ESPORTA double web_attributi(double o) { return num(ponte_attributi(O)); }
 ESPORTA double web_leggi(double o, double nome) { return num(ponte_leggi(O, T(nome))); }
 ESPORTA int web_cambia(double o, double nome, double valore) { return ponte_cambia(O, T(nome), T(valore)); }
+ESPORTA int web_disattivato(double o, double nome) { return ponte_disattivato(O, T(nome)); }
 ESPORTA int web_misura(double o, double w, double h, double densita) { return ponte_misura(O, w, h, densita); }
 ESPORTA int web_disegna(double o, int superficie) { int e = ponte_disegna(O, (void *)(intptr_t)superficie); consegna(); return e; }
 ESPORTA int web_mouse(double o, int evento, double x, double y, int tasto, int mod, double dx, double dy) { return ponte_mouse(O, evento, x, y, tasto, mod, dx, dy); }
 ESPORTA int web_tasto(double o, int codice, int mod, int carattere) { return ponte_tasto(O, codice, mod, carattere); }
+ESPORTA int web_fuoco(double o, int preso) { return ponte_fuoco(O, preso); }
+ESPORTA int web_menu(double o, int id) { return ponte_menu(O, id); }
+ESPORTA int web_scrivi(double o, double testo) { return ponte_scrivi(O, T(testo)); }
+ESPORTA double web_inspector(double o) { return num(ponte_inspector(O)); }
 ESPORTA int web_avanza(double ms) { int e = ponte_avanza(ms); consegna(); return e; }
 // ---- Ascolto (ponte/ascolto.h)
 ESPORTA double web_adesso() { return ponte_adesso(); }

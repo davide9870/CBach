@@ -3,30 +3,43 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>bach</title>
+<link rel="stylesheet" href="pannelli/pannelli.css">
 <style>
-  body { margin: 0; padding: 16px; font: 13px/1.4 system-ui, sans-serif; background: #e9e9e9; color: #222; }
-  h2 { font-size: 13px; margin: 16px 0 6px; }
-  .bach { height: 220px; background: #fff; overflow: hidden; }
-  #status { min-height: 1.4em; }
+  body { margin: 0; padding: 12px; font: 13px/1.4 Arial, Helvetica, sans-serif; background: #dcdcdc; color: #1a1a1a; }
+  section { display: flex; gap: 12px; height: 696px; margin-bottom: 12px; }
+  .sinistra { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .bach { flex: 2; min-height: 0; background: #fff; overflow: hidden; border: 1px solid #999; }
+  .sotto { flex: 1; min-height: 0; }
+  .lato { width: 400px; flex: none; }
+  #status:empty { display: none; }
 </style>
-<h2>Roll</h2><div id="roll" class="bach"></div>
-<h2>Score</h2><div id="score" class="bach"></div>
 <p id="status">Loading…</p>
+<section aria-label="Roll"><div class="sinistra"><div id="roll" class="bach"></div><div class="sotto"></div></div><div class="lato"></div></section>
+<section aria-label="Score"><div class="sinistra"><div id="score" class="bach"></div><div class="sotto"></div></div><div class="lato"></div></section>
 <script type="module">
   import { avvia } from './motore.js';
   import { creaRiquadro } from './riquadro.js';
+  import { creaInterazione } from './interazione.js';
+  import { creaPannelli } from './pannelli/pannelli.js';
   import { Ascolto } from './ascolto/ascolto.js';
   import { Suoni } from './ascolto/suoni.js';
   import { creaBarra } from './ascolto/barra.js';
   const stato = document.getElementById('status');
   try {
-    const motore = window.motore = await avvia();
+    const [motore, riferimento] = await Promise.all([avvia(), fetch('riferimento.json').then((r) => r.json())]);
+    window.motore = motore;
     motore.su('console', (o, livello, testo) => console[['log', 'warn', 'error'][livello]](testo));
-    window.riquadri = {};
-    for (const tipo of ['roll', 'score']) riquadri[tipo] = creaRiquadro(motore, motore.crea(tipo), document.getElementById(tipo));
     // Il tempo di bach va avanti con quello dell'ascolto.
     const ascolto = window.ascolto = new Ascolto({ ponte: motore, suoni: new Suoni() });
-    for (const tipo in riquadri) { ascolto.aggiungi(riquadri[tipo].oggetto, tipo); document.getElementById(tipo).before(creaBarra(ascolto, riquadri[tipo].oggetto)); }
+    window.riquadri = {}; window.pannelli = {};
+    for (const tipo of ['roll', 'score']) {
+      const oggetto = motore.crea(tipo), elemento = document.getElementById(tipo), sezione = elemento.closest('section');
+      riquadri[tipo] = creaRiquadro(motore, oggetto, elemento);
+      pannelli[tipo] = creaPannelli({ motore, oggetto, tipo, riferimento, lato: sezione.querySelector('.lato'), sotto: sezione.querySelector('.sotto') });
+      const { selezione, apri } = pannelli[tipo];
+      creaInterazione(motore, riquadri[tipo], { tipo, selezione, apri: () => apri('selection') });
+      ascolto.aggiungi(oggetto, tipo); elemento.before(creaBarra(ascolto, oggetto));
+    }
     ascolto.avvia();
     stato.textContent = '';
   } catch (e) { stato.textContent = `Could not start: ${e.message}`; throw e; }
