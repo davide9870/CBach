@@ -145,6 +145,8 @@
 - 17 prove nella pagina con mouse e tastiera simulati, in Chromium su Linux: tutte riuscite.
 - Prove dei fili 1 e 2A rifatte su questo ramo: tutte riuscite, compresi gli 8 esempi di Max.
 
+- Roll e score dentro una copia locale del visore degli artifact di Claude: 218 combinazioni di tasti (109 per oggetto), tutte arrivate a bach. Trovato e corretto un difetto: Alt + non era riconosciuto, perché negli artifact il browser non dice quale tastiera è in uso.
+
 **Non provato**
 - I conflitti di tasti in un browser vero su Mac e nell'app Claude: servono le mani di Davide, con `prove/gesti/conflitti.html`.
 - Uso a mano, Safari, Firefox, trackpad; confronto dei gesti con Max.

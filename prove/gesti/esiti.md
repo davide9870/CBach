@@ -10,6 +10,11 @@ Le righe seguono `doc/SHORTCUT.md`. Dopo l'autorizzazione di Davide gli esiti si
 
 La colonna «simulato» viene da Chromium su Linux, con eventi simulati: i tasti che il browser tiene per sé si vedono solo a mano. Da provare con `prove/gesti/conflitti.html`. I tre Ctrl Alt sono una riserva, non ancora collegata: servono solo se Cmd F, G o D non arrivano.
 
+**Dentro un artifact di Claude** (24 dicembre 2026): roll e score girano con il vero bach in una copia locale del visore degli artifact, in Chromium su Linux. Tutte le combinazioni delle sezioni 1–5, 109 per il roll e 109 per lo score, arrivano a bach con il tasto e i modificatori giusti; nessuna combinazione con Cmd passa al browser. I tasti sono simulati: non dicono che cosa trattengono il Mac, Chrome o l'app Claude prima della pagina.
+
+- Cmd T e Cmd Shift T: Chrome li tiene per sé (lo dice il codice di Chromium). Valgono Ctrl T e Ctrl Shift T.
+- Alt +: negli artifact il browser non dice quale tastiera è in uso. Corretto in `web/interazione.js`; da provare su una tastiera vera.
+
 | Tasto | Pagina, simulato | Browser su Mac | App Claude |
 |---|---|---|---|
 | Cmd T | arriva a bach | da provare | da provare |
