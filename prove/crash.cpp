@@ -5,8 +5,8 @@
 // prove.txt, con i campi separati da un tab:
 //   S  nome  roll|score  argomenti  passo  passo...   stato di partenza
 //   C  numero  passo  passo...                        prova, dallo stato qui sopra
-// Un passo è  m<ingresso>:messaggio   a:attributo=valore   t:millisecondi
-// Dopo i passi si controlla che l'oggetto risponda ancora, si distrugge e se ne crea un altro.
+// Un passo è  m<ingresso>:messaggio   a:attributo=valore   t:millisecondi   n: (da qui in poi non si ridisegna)
+// Dopo ogni passo l'oggetto si ridisegna. Alla fine si controlla che l'oggetto risponda ancora, si distrugge e se ne crea un altro.
 #include "../ponte/ponte.h"
 #include <signal.h>
 #include <stdio.h>
@@ -26,7 +26,7 @@
 using std::string; using std::vector;
 extern "C" void __sanitizer_print_stack_trace() __attribute__((weak));
 
-static int secondi = 5, risposte; static string bloccata;
+static int secondi = 5, risposte; static bool disegna = true; static string bloccata;
 static string fase;
 
 static vector<string> campi(const string &r) {
@@ -39,10 +39,12 @@ static void passo(ponte_oggetto *o, const string &p) {
     if (p[0] == 'm') { size_t i = p.find(':'); ponte_invia(o, atoi(p.c_str() + 1), p.c_str() + i + 1); ponte_avanza(0); }
     else if (p[0] == 'a') { size_t i = p.find('='); string n = p.substr(2, i - 2); ponte_cambia(o, n.c_str(), p.c_str() + i + 1); ponte_avanza(0); ponte_leggi(o, n.c_str()); }
     else if (p[0] == 't') ponte_avanza(atof(p.c_str() + 2));
+    else if (p[0] == 'n') disegna = false;
+    if (disegna) ponte_disegna(o, nullptr);   // come in Max con l'oggetto visibile
 }
 // "" se tutto va bene, altrimenti che cosa non va.
 static string controlla(ponte_oggetto *o, const char *tipo) {
-    segna("poi"); ponte_avanza(30);
+    segna("poi"); ponte_avanza(30); if (disegna) ponte_disegna(o, nullptr);
     segna("dump"); risposte = 0; ponte_invia(o, 0, "dump"); ponte_avanza(0);
     string male; if (!risposte) male = "MUTO";
     segna("distruggi"); ponte_distruggi(o); ponte_avanza(30);

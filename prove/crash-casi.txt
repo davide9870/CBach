@@ -1,0 +1,70 @@
+# I crash trovati, ridotti al minimo. Una riga per caso:
+#   causa  tipo  stato di partenza (vedi stati() in crash.py)  passo ; passo ...
+# Le cause hanno il numero del report. Un passo senza prefisso è un messaggio al primo ingresso;
+# la virgola manda più messaggi insieme, senza ridisegnare fra l'uno e l'altro, come in una message box.
+# Uso normale
+1 score una exportpwgl a.txt
+2 score una numvoices 2 , play
+2 score una numvoices 2 , timepoint 1000
+2 score una numvoices 2 , timetopixel 4000
+2 score una numvoices 2 , collapse
+2 score una insertvoice 1 , appendmeasure , play
+2 score una n: ; numvoices 2 ; play
+3 score una clear ; exportmidi a.mid
+3 score vuoto exportmidi a.mid
+3 score vuoto interp timesig 0
+4 score una loop start end
+4 score una addmarker 700 Foo ; loop Foo end
+4 score una goto time Foo
+5 score selezionato symduration = symduration * 2 @adaptts 1
+6 score una score [ [ [ [ 4 4 ] [ [ 1/4 80 ] [ 1/2 120 1/4 1 ] ] ] [ 1/4 [ 6000. 100 ] ] [ -3/4 ] ] ] ; exportlilypond a.ly
+7 score selezionato a:onseteqthresh=0 ; symduration = 1/4
+8 roll una roll [ [ 0. [ 6000. 500. 100 0 ] [ 6400. 500. 100 0 ] 0 ] 0 ] ; sel note 1 ; tail = 1000
+9 score ricco sel measures ; symduration = 0
+9 score annullato sel measures ; symduration = 1/4
+10 score ricco sel chord 1 ; deletevoice 1
+10 score una score [ [ [ [ 4 4 ] [ ] ] [ 1/4 [ 6000. 100 ] ] [ -3/4 ] ] ] [ [ [ [ 4 4 ] [ ] ] [ 1/4 [ 6000. 100 ] ] [ -3/4 ] ] ] ; sel measure 1 ; deletevoice 1
+11 score ricco play ; a:playmeasures=1 ; appendmeasure
+11 score suona deletevoice 1 ; undo ; redo ; t:700
+12 score una a:showloop=1 ; play ; t:500
+# Argomenti sbagliati
+13 roll una dump [ 1
+13 roll una getmarker [ 1
+13 score una play [ 1
+13 score una a:numparts=[
+14 roll una inscreenpos [ ]
+15 roll selezionato changeslotitem 8 0 0
+15 roll selezionato changeslotvalue 1 -1 1
+16 roll una a:bgslots=1000000
+16 roll una a:popupmenuslots=1000000
+16 roll una a:bgslots=31
+17 roll una restore_preset 0 1
+18 roll una roll [ noteheadinfo nil ] ; dump
+19 roll una subroll onset
+20 roll selezionato reducefunction 99999
+20 roll selezionato reducefunction 40
+21 score selezionato symduration = 1/0
+21 score selezionato symduration [ [ ] ] ; exportxml a.xml
+21 score selezionato symduration = [ velocity/16 ] * 0 ; exportxml a.xml
+21 roll selezionato sel note if [ 1/0 % 1200 ] == 0
+22 roll una read LUNGO
+22 roll una clefs LUNGO
+23 roll una writetxt a.txt @maxdecimals 1/0
+# Numeri enormi: il programma si blocca o esaurisce la memoria
+24 roll una a:numvoices=100000000
+24 score una appendmeasures 99999
+24 score una ceilmeasures 99999
+24 roll una sample 10000000
+24 score una score [ [ [ [ 99999 4 ] ] [ 1/4 [ 6000. 100 ] ] ] ]
+24 score una addtempo 1 [ 1e308 90 ]
+24 score selezionato symduration 1e30
+24 roll selezionato respell @algorithm atonal @flattest Gb @sharpest 99999
+24 score una exportlilypond a.ly @voices [ 1 9223372036854775807 ]
+# Memoria appena liberata e riletta: di solito il programma continua
+25 roll ricco play ; t:200
+25 roll ricco play ; t:200 ; roll [ ]
+25 roll selezionato merge 100 100
+25 roll selezionato cents = cents + 100 ; undo
+25 score selezionato join
+25 score selezionato split 3
+25 roll una roll [ [ [ 6000. 500. 100 0 ] 0 ] 0 ]

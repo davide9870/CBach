@@ -2,8 +2,8 @@
 """Crash test dei messaggi: genera le prove, le esegue in parallelo e raggruppa gli errori.
 Si lancia con prove/crash.sh, che prima compila. Vedi prove/README.md.
 Uso: crash.py <parte> <programma> <cartella> [quante sequenze] [seme]
-Parti: noti, singoli, attributi, contenuto, sequenze, ripulite (sequenze senza le cause già note)."""
-import sys, os, re, json, random, subprocess, collections, shutil
+Parti: noti, casi, singoli, attributi, contenuto, sequenze, ripulite (sequenze senza le cause già note)."""
+import sys, os, re, json, time, random, subprocess, collections, shutil
 from concurrent.futures import ThreadPoolExecutor
 QUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NCPU = os.cpu_count() or 2
@@ -84,7 +84,7 @@ def gen_singoli(prog):
 def gen_attributi(prog):
     for k in ('roll', 'score'):
         _, att = elenco(prog, k); ST = stati(k); v = [x for x in VALORI if x != LUNGO] + [LUNGO, '']
-        for s in ('una', 'selezionato', 'suona'):
+        for s in ('selezionato',) if CONTROLLO else ('una', 'selezionato', 'suona'):
             yield k, s, '', ST[s], [[f'a:{a["nome"]}={pulisci(x)}'] + (['m0:refresh', 'm0:undo'] if s != 'una' else []) for a in att for x in v]
 def gen_contenuto(prog):
     r = random.Random(1)
@@ -103,17 +103,25 @@ def gen_contenuto(prog):
         teste = ['clefs', 'keys', 'voicenames', 'midichannels', 'slotinfo', 'markers', 'commands', 'groups', 'numparts', 'loop', 'stafflines', 'noteheadinfo', 'articulationinfo', 'pippo']
         casi += [['[', t, v, ']', R_UNA if k == 'roll' else S_UNA] for t in teste for v in VALORI]
         for s in ('vuoto', 'suona'): yield k, s, '', ST[s], [[f'm0:{k} ' + pulisci(' '.join(c))] for c in casi]
+def gen_casi(prog):
+    for r in open(f'{QUI}/prove/crash-casi.txt'):
+        if r.startswith('#') or not r.strip(): continue
+        causa, k, s, c = r.strip().replace('LUNGO', LUNGO).split(' ', 3)
+        # Uno per blocco: in WebAssembly ogni caso ha così il suo processo.
+        yield k, s, '', stati(k)[s], [[p if re.match(r'[atn]:', p) else 'm0:' + p for p in c.split(' ; ')]]
 def gen_noti(prog):
     for k in ('roll', 'score'):
         ST = stati(k)
         yield k, 'selezionato', '', ST['selezionato'], [['m0:cut slot 1'], ['m0:cut slot all'], ['m0:exportmidi x.mid [ voices 9 ]'], ['m0:exportmidi x.mid [ voices [ [ 1 3 ] ] ]'], ['m0:dump'], ['m0:exportmidi x.mid [ voices 1 ]']]
-# Secondo giro: senza le cause già trovate e scritte nel report, che altrimenti fermano quasi ogni sequenza.
-def gia_nota(m):
+def sbilanciato(m):
     n = 0
     for x in pezzi(m):
         n += (x == '[') - (x == ']')
         if n < 0: return True
-    return n != 0 or m.count('"') % 2 or re.search(r'exportpwgl|exportlilypond|exportmidi|interp timesig|restore_preset|^m0:(numvoices|insertvoice|clear$|overtype|sample|appendmeasures|ceilmeasures|insertmeasures|changeslotitem)|onseteqthresh|(bg|popupmenu)slots|a:(numvoices|loop|out)=|1/0|1e308|9223372036854775807|99999|@adaptts|nan|-9223372036854775808', m)
+    return n != 0
+# Secondo giro: senza le cause già trovate e scritte nel report, che altrimenti fermano quasi ogni sequenza.
+def gia_nota(m):
+    return sbilanciato(m) or m.count('"') % 2 or re.search(r'exportpwgl|exportlilypond|exportmidi|interp timesig|restore_preset|^m0:(numvoices|insertvoice|clear$|overtype|sample|appendmeasures|ceilmeasures|insertmeasures|changeslotitem)|onseteqthresh|(bg|popupmenu)slots|a:(numvoices|loop|out)=|1/0|1e308|9223372036854775807|99999|@adaptts|nan|-9223372036854775808', m)
 def gen_ripulite(prog, quante, seme):
     for k, s, a, p, casi in gen_sequenze(prog, quante, seme):
         if s != 'vuoto': yield k, s, a, [x for x in p if 'marker' not in x], [[m for m in c if not gia_nota(m)] for c in casi]
@@ -215,6 +223,8 @@ def simboli(prog, no, tutte):
         x['pila'] = [q for q in x['pila'] if not salta.match(q[0]) and not re.match(r'(finto-max|ponte|prove|bits)/', q[1])] or x['pila'][:3]
         # Un blocco si ferma ogni volta in un punto diverso: lo si riconosce dal messaggio in corso.
         if x['errore'] in ('segnale 14', 'BLOCCATO', 'memoria esaurita'): x['firma'] = 'BLOCCATO @ ' + re.split(r'[ =]', x['passo'])[0]; continue
+        # Senza una parentesi bach riceve un llll nullo: è sempre la stessa causa.
+        if sbilanciato(x['passo']) and x['errore'] in ('SEGV', 'segnale 11'): x['firma'] = 'PARENTESI @ ' + re.split(r'[ =]', x['passo'])[0]; continue
         x['firma'] = '%s @ %s' % (x['errore'] or x['dove'] or x['come'], ' < '.join(f'{a} {b.split("/")[-1].split(":")[0]}' for a, b in x['pila'][:1]) or x['dove'])
 def riduci(prog, cartella, prova, firma, secondi=5):
     """Toglie passi finché resta lo stesso errore; poi prova ad accorciare i messaggi."""
@@ -255,12 +265,16 @@ def gruppi(tutte, no):
 
 if __name__ == '__main__':
     parte, prog, cartella = sys.argv[1], os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3]); WASM = prog.endswith('.js'); CONTROLLO = '/controllo/' in prog
-    gen = {'noti': gen_noti, 'singoli': gen_singoli, 'attributi': gen_attributi, 'contenuto': gen_contenuto}
+    gen = {'noti': gen_noti, 'singoli': gen_singoli, 'attributi': gen_attributi, 'contenuto': gen_contenuto, 'casi': gen_casi}
     bl = list(gen[parte](prog)) if parte in gen else list((gen_ripulite if parte == 'ripulite' else gen_sequenze)(prog, int(sys.argv[4]), int(sys.argv[5])))
-    d = f'{cartella}/{parte}'; tutte, no, fatte, altri = esegui(prog, d, bl); simboli(prog, no, tutte); g = gruppi(tutte, no)
+    d = f'{cartella}/{parte}'; t0 = time.time(); tutte, no, fatte, altri = esegui(prog, d, bl); simboli(prog, no, tutte); g = gruppi(tutte, no)
     corte = riduci_tutte(prog, d, tutte, no) if parte in ('sequenze', 'ripulite') else []
     json.dump({'ridotte': corte, 'prove': len(tutte), 'fatte': fatte, 'errori': len(no), 'stati_falliti': altri, 'gruppi': g}, open(f'{cartella}/{parte}.json', 'w'), indent=1, ensure_ascii=False)
-    print(f'{parte}: {len(tutte)} prove, {fatte} finite, {len(no)} con errore, {len(g)} errori diversi')
+    print(f'{parte}: {len(tutte)} prove, {fatte} finite, {len(no)} con errore, {len(g)} errori diversi, {time.time() - t0:.0f} s')
+    if parte == 'casi':
+        nomi = [r.strip() for r in open(f'{QUI}/prove/crash-casi.txt') if r.strip() and r[0] != '#']
+        for i, r in enumerate(nomi): print(f"{no[i]['firma'] if i in no else 'nessun errore':60.60} {r}")
+        sys.exit()
     for x in corte: print('  ridotta:', x['firma'], ' «' + ' | '.join(x['prova'][2])[:300] + '»', '-'.join(x['prova'][:2]))
     if altri: print('STATI NON PREPARATI:', str(altri)[:1500])
     for x in g: print(f"{x['volte']:6} {x['firma']}  «{' | '.join(x['prova'][2])[:140]}» {x['prova'][0]}-{x['prova'][1]}")
