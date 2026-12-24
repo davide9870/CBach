@@ -125,7 +125,7 @@
 - Per ±3/8 di tono November e Bravura usano segni diversi (per esempio diesis con freccia in giù): la scelta è quella di bach per Bravura.
 - Le larghezze dei font stanno in una tabella (`finto-max/metriche.inc`): la disposizione non dipende dal browser. Arial e Times usano Liberation, che ha le stesse larghezze.
 
-**Prossimo passo**: unire a `main` i Fili 2B, 2C e 2D. Ramo unito a `main` con l'approvazione di Davide.
+**Prossimo passo**: unire a `main` i Fili 2B e 2D. Ramo unito a `main` con l'approvazione di Davide.
 
 ## 24 dicembre 2026 — Filo 2C, ascolto (ramo `filo-2c`)
 **Fatto**
@@ -156,7 +156,7 @@
 - `maxslope`, velocity nei breakpoint, inviluppi con più di 64 tratti (vengono semplificati, con un avviso).
 
 **Comportamenti di bach da conoscere**
-- In uno score nuovo `showloop 1` seguito da `play` gira all'infinito, perché il suo loop è lungo zero. Evitato da fuori in `ponte_avanza`; se la regione è davvero vuota il loop si spegne con un avviso.
+- In uno score nuovo `showloop 1` seguito da `play` gira all'infinito, perché il suo loop è lungo zero. Evitato da fuori in `ponte_avanza`; se mentre suona la regione è davvero vuota, il loop si spegne con un avviso.
 - Le acciaccature escono con durata 0: il player le tiene fino alla nota seguente della voce. Quelle prima del primo tempo hanno onset negativo e `play` dall'inizio le salta; dal codice, in Max è lo stesso.
 - Nell'accelerando cresce in modo lineare la durata del quarto, non il numero del metronomo.
 - Dopo un loop il cursore resta all'inizio del loop.
@@ -164,4 +164,4 @@
 
 **Limiti scelti**: il pianoforte non fa glissandi né inviluppi. Le note aggiunte durante l'ascolto suonano, ma i modificatori le vedono solo al Play seguente. I campioni sono Salamander (CC BY 3.0) e non quelli della skill, che non hanno un'origine scritta.
 
-**Prossimo passo**: Davide ascolta gli esempi (`prove/ascolto/pagina.sh`); poi si unisce a `main`.
+**Prossimo passo**: unire a `main` i Fili 2B e 2D; la pagina comune è `web/index.html`. Ramo unito a `main` con l'approvazione di Davide.

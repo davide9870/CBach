@@ -48,7 +48,8 @@ void ascolto_controlla_loop(void *x) {
     // uno vuoto: riscrivere il valore dichiarato li mette d'accordo.
     long ac = 0; t_atom *av = nullptr;
     if (!object_attr_getvalueof((t_object *)x, gensym("loop"), &ac, &av)) { object_attr_setvalueof((t_object *)x, gensym("loop"), ac, av); sysmem_freeptr(av); }
-    if (!vuoto()) return;
+    // Da fermo un loop vuoto non fa danni, e bach ne crea uno all'inizio di Ctrl e trascina.
+    if (!r->playing || !vuoto()) return;
     object_attr_setchar((t_object *)x, gensym("useloop"), 0);
     object_error((t_object *)x, "The loop region is empty: loop has been turned off");
 }
