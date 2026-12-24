@@ -272,7 +272,8 @@ Il ramo parte da `claude/project-thread-kkxu9l`. Nessuna modifica a bach né ai 
 - Nell'app Claude per Mac, con Davide: messaggi scritti prima dell'apertura eseguiti all'apertura; la nota aggiunta a mano è arrivata a Claude; una nota di Claude è stata eseguita e confermata a pagina aperta, in meno di un secondo.
 
 **Non provato**
-- MusicXML in Dorico o MuseScore. MIDI in un sequencer.
+- MIDI in un sequencer.
+- MusicXML in altri programmi: non serve provarlo (deciso da Davide), perché l'esportazione è quella di bach. Se darà problemi si potrà aggiungere un filtro sul file in uscita, fuori da bach.
 - `bach.mjs` legge e scrive i file con un `llll.js` provvisorio, non salvato qui: quello vero arriva dal Filo 3.
 - La stessa pagina aperta due volte insieme: tutte e due eseguirebbero i messaggi.
 
