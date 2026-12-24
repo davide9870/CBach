@@ -7,11 +7,13 @@ export function creaRiquadro(motore, oggetto, elemento) {
   tela.style.cssText = 'display:block;width:100%;height:100%';
   elemento.append(tela);
   const superficie = motore.schermo.registra(tela);
+  const dopo = new Set();   // funzioni (larghezza, altezza, densità) chiamate dopo ogni disegno: le usa livello.js
   let attesa = 0, w = 0, h = 0, d = 0;
   function disegna() {
     attesa = 0; if (!w || !h) return;
     motore.schermo.prepara(superficie, w, h, d);
     motore.disegna(oggetto, superficie);
+    for (const f of dopo) f(w, h, d);
   }
   const chiedi = () => { attesa ||= requestAnimationFrame(disegna); };
   function misura() {
@@ -24,7 +26,7 @@ export function creaRiquadro(motore, oggetto, elemento) {
   const occhio = new ResizeObserver(misura); occhio.observe(elemento);
   window.addEventListener('resize', misura); misura();
   return {
-    tela, oggetto, chiedi, disegna,
+    tela, oggetto, chiedi, disegna, dopo,
     chiudi() { smetti(); occhio.disconnect(); window.removeEventListener('resize', misura); cancelAnimationFrame(attesa); motore.schermo.dimentica(superficie); tela.remove(); },
   };
 }
