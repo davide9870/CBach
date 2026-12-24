@@ -10,15 +10,16 @@ const SPAZIO = .3, LARGO = 5;   // distanza da ciò che sta sotto, in larghezze 
 const rgba = (t, altro) => { const v = (t ?? '').split(' ').map(Number); return v.length >= 3 && v.every(Number.isFinite) ? `rgba(${v.slice(0, 3).map((c) => Math.round(c * 255))},${v[3] ?? 1})` : altro; };
 
 // ---- Forma. verso: -1 sopra le note, 1 sotto. Dà le curve, di solito una; una per rigo se l'arco va a capo.
-export function forma(accordi, tipo, lato = null) {
+// seguente: l'accordo dopo l'arco; molto rimpiccioliti, le sue alterazioni arrivano sopra l'ultima nota.
+export function forma(accordi, tipo, lato = null, seguente = null) {
   if (accordi.length < 2) return [];
   const gambi = new Set(accordi.map((a) => a.gambo).filter(Boolean));
   const verso = lato ? (lato === 'above' ? -1 : 1) : tipo === 'score' && gambi.size === 1 && gambi.has(1) ? 1 : -1;
   const righi = Map.groupBy(accordi, (a) => a.sistema), curve = [];
-  for (const [n, qui] of [...righi].sort((a, b) => a[0] - b[0])) curve.push(curva(qui, verso, qui[0] === accordi[0], qui.at(-1) === accordi.at(-1)));
+  for (const [n, qui] of [...righi].sort((a, b) => a[0] - b[0])) curve.push(curva(qui, verso, qui[0] === accordi[0], qui.at(-1) === accordi.at(-1), seguente?.sistema === n ? seguente.alterazioni : []));
   return curve;
 }
-function curva(accordi, verso, comincia, finisce) {
+function curva(accordi, verso, comincia, finisce, vicine) {
   const testa = accordi[0].note[0][2] || 8, largo = Math.max(...accordi.flatMap((a) => a.note.map((n) => n[2])), testa * .5);
   // Un estremo sta al centro della testa, o sul gambo se è da quella parte.
   const punto = (a) => {
@@ -31,11 +32,13 @@ function curva(accordi, verso, comincia, finisce) {
   if (!finisce) { x1 += 3 * largo; if (accordi.length === 1) y1 = y0; }
   const L = Math.max(1, x1 - x0), piega = .28, base = largo * (.7 + Math.min(1.5, .04 * L / largo));
   // Ciò che la curva deve lasciare fuori: angoli di teste, gambi e alterazioni.
-  const ostacoli = [], metti = (x, y) => { if (x > x0 + .02 * L && x < x1 - .02 * L) ostacoli.push([x, y]); };
+  const ostacoli = [], metti = (x, y) => { if (x > x0 - .15 * largo && x < x1 + .15 * largo) ostacoli.push([Math.max(x0, Math.min(x1, x)), y]); };
+  const segni = (l) => { for (const [s, su, d, giu] of l) for (const x of [s, (s + d) / 2, d]) metti(x, verso < 0 ? su : giu); };
+  segni(vicine);
   accordi.forEach((a, i) => {
     const primo = comincia && i === 0, ultimo = finisce && i === accordi.length - 1, y = verso < 0 ? a.alto : a.basso;
-    for (const [q, , t, s] of a.alterazioni.map(([p, su, d, giu]) => [p, d, verso < 0 ? su : giu, d])) if (!primo) { metti(q, t); metti((q + s) / 2, t); metti(s, t); }
-    for (const [x, ny, w] of a.note) { const t = ny + verso * w * .42; for (const d of primo ? [.5] : ultimo ? [-.5] : [-.5, 0, .5]) metti(x + d * w, primo || ultimo ? t : t); }
+    if (!primo) segni(a.alterazioni);
+    for (const [x, ny, w] of a.note) { const t = ny + verso * w * .42; for (const d of primo ? [.5] : ultimo ? [-.5] : [-.5, 0, .5]) metti(x + d * w, t); }
     if (!primo && !ultimo) { const xs = a.gambo ? [a.x] : []; for (const x of [...xs, a.note[0][0]]) metti(x, y); }
     else if (a.gambo && a.gambo !== -verso) metti(a.x, ny0(a, verso, largo));
   });
@@ -70,8 +73,9 @@ export function creaArchi({ motore, riquadro, livello, legature }) {
     disegnati = []; if (!legature.archi.length) return;
     const nero = rgba(motore.leggi(oggetto, 'notecolor'), '#000'), rosso = rgba(motore.leggi(oggetto, 'selectioncolor'), '#c00');
     for (const x of legature.archi) {
-      const { sinistra, accordi } = motore.posizioni(oggetto, x.inizio.id, x.fine.id); if (accordi.length < 2) continue;
-      const curve = forma(accordi, legature.tipo, x.lato); disegnati.push({ x, curve });
+      const dopo = legature.accordi[x.fine.posto + 1], altro = dopo?.voce === x.voce ? dopo : null;
+      const { sinistra, accordi } = motore.posizioni(oggetto, x.inizio.id, (altro ?? x.fine).id), seguente = altro && accordi.at(-1)?.id === altro.id ? accordi.pop() : null; if (accordi.length < 2) continue;
+      const curve = forma(accordi, legature.tipo, x.lato, seguente); disegnati.push({ x, curve });
       ctx.save(); ctx.beginPath(); ctx.rect(sinistra - 2, 0, w, h); ctx.clip();
       ctx.fillStyle = ctx.strokeStyle = x.id === scelto ? rosso : nero; ctx.lineJoin = 'round';
       for (const { p, spessore: s, verso } of curve) {
