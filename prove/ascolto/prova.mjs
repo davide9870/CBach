@@ -57,6 +57,7 @@ prova("glissandi, inviluppi e curve (kit roll-3)", async (b) => {
     controlla(`nota ${i + 1}: glissando`, q.altezza < 12, `scarto massimo ${q.altezza.toFixed(1)} cents`);
     controlla(`nota ${i + 1}: ampiezza`, peggio(amp) < .06, `scarto massimo ${(peggio(amp) * 100).toFixed(1)}%`);
   });
+  controlla("glissandi: nessuna nota in ritardo", r.conta.tardi === 0, `${r.conta.note} note, ${r.conta.tardi} tardi`);
 });
 prova("score, tempi diversi per voce (kit score-3)", async (b) => {
   const N = [], voce = (l) => { let t = 0; for (const [c, d] of l) { N.push({ t, d, c }); t += d; } }, q = 60 / 90;
@@ -154,7 +155,7 @@ prova("senza SuperCollider", async () => {
 });
 
 const b = await apri(`${radice}uscita/web`);
-{ const a = await b.p.evaluate(() => window.adAudioSpento); controlla("Play con l'audio ancora spento: la prima nota aspetta", a.anticipi.length === 2 && a.tardi === 0, `${ms(a.attesa)} per caricare, poi nessuna nota in ritardo`); }
+{ const a = await b.p.evaluate(() => window.adAudioSpento); controlla("Play con l'audio ancora spento: la prima nota aspetta", a.anticipi.length === 2 && a.tardi === 0, `${ms(a.attesa)} per caricare, ${a.anticipi.length} note, ${a.tardi} tardi`); }
 controlla("SuperCollider parte", await b.p.evaluate(() => ascolto.suoni.motore) === "SuperCollider");
 for (const [nome, f] of prove) { console.log(`\n— ${nome}`); try { await f(b); } catch (e) { controlla(nome, false, e.stack); } await b.p.waitForTimeout(300); }
 const avvisi = b.console.filter((t) => !/initializing bell|maxNodes|finto Max|willReadFrequently/.test(t)); console.log(""); controlla("nessun avviso inatteso", !avvisi.length, avvisi.join(" | "));
