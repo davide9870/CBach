@@ -4,6 +4,7 @@
 # 3. esegue prove/librerie.cpp. Finisce con errore se qualcosa non va.
 cd "$(dirname "$0")/.."
 if [ -z "$1" ]; then
+  bash compila/compila.sh scarica || exit 1
   mkdir -p uscita; bash "$0" nativo > uscita/prova-nativo.txt 2>&1 & A=$!; bash "$0" wasm > uscita/prova-wasm.txt 2>&1 & B=$!
   E=0; wait $A || E=1; wait $B || E=1; cat uscita/prova-nativo.txt uscita/prova-wasm.txt; exit $E
 fi

@@ -1,11 +1,14 @@
 #!/bin/bash
 # Uso: compila/compila.sh nativo|wasm
+#      compila/compila.sh scarica        solo i download; va fatto prima di lanciare
+#                                        i due modi insieme la prima volta
 # Compila roll, score, l'oggetto bach e le librerie; mette tutto in
 # uscita/<modo>/libbach.a. I file già compilati con le stesse opzioni si saltano.
 # Le funzioni di Max restano da collegare: stanno in finto-max/.
 set -e
-cd "$(dirname "$0")/.."; T=${1:-nativo}; mkdir -p esterni "uscita/$T"
-[ "$T" = nativo ] || [ "$T" = wasm ] || { echo "Uso: compila/compila.sh nativo|wasm"; exit 2; }
+cd "$(dirname "$0")/.."; T=${1:-nativo}
+case $T in nativo|wasm|scarica) ;; *) echo "Uso: compila/compila.sh nativo|wasm|scarica"; exit 2;; esac
+mkdir -p esterni
 . compila/opzioni.sh
 
 prendi() { # nome indirizzo versione
@@ -15,7 +18,7 @@ prendi() { # nome indirizzo versione
   touch "esterni/$1/.preso"; }
 prendi bach https://github.com/bachfamily/bach.git 73c6e574ff15ad84c9e8b4de2c416fd7e16aaad2
 prendi sdk https://github.com/Cycling74/max-sdk-base.git c03a2922a2a8ff149165a1e2ea134e9321d6e202
-if [ "$T" = wasm ]; then
+if [ "$T" != nativo ]; then
   if [ ! -f "esterni/emscripten/.$EMSDK_VERSIONE" ]; then
     echo "Scarico Emscripten (300 MB, solo la prima volta)"
     rm -rf esterni/emscripten; mkdir esterni/emscripten
@@ -24,6 +27,9 @@ if [ "$T" = wasm ]; then
   fi
   printf "LLVM_ROOT='%s'\nBINARYEN_ROOT='%s'\nNODE_JS='%s'\nCACHE='%s'\n" "$PWD/esterni/emscripten/bin" "$PWD/esterni/emscripten" "$(command -v node)" "$PWD/esterni/emscripten-cache" > esterni/emscripten.config
 fi
+
+[ "$T" != scarica ] || exit 0
+mkdir -p "uscita/$T"
 
 # Se cambiano opzioni, modifiche a bach o questi file, si ricompila tutto.
 F=$(cat compila/*.sh compila/*.h compila/file.txt compila/finti-include/* modifiche-bach/* | sha256sum | cut -c1-16)

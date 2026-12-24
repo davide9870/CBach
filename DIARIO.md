@@ -32,7 +32,7 @@
 - `bach_pitch.cpp` chiede memoria a Max prima dell'avvio del programma.
 - SDIF serve solo a `bach.readsdif` e `bach.writesdif`: roll e score non lo usano.
 
-**Provato**: compilazione e collegamento nei due modi; frazioni, FFT, lettura e scrittura MusicXML, SDIF, eccezioni, in nativo e in WebAssembly con Node.
+**Provato**: compilazione e collegamento nei due modi; frazioni, FFT, lettura e scrittura MusicXML, SDIF, eccezioni, in nativo e in WebAssembly, con Node e con Chromium. Tutto rifatto da una copia pulita del repository.
 
 **Non provato**: roll, score e l'oggetto `bach` in esecuzione (serve il finto Max, Filo 1); compilazione su Mac.
 
