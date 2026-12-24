@@ -271,9 +271,9 @@ void jtextlayout_set(t_jtextlayout *t, const char *s, t_jfont *f, double x, doub
 void jtextlayout_draw(t_jtextlayout *t, t_jgraphics *g) {
     if (!g || !g->s || t->t.empty() || !(t->f.corpo > 0)) return;
     double a, b; std::vector<std::string> r;
-    if (t->modo & (JGRAPHICS_TEXTLAYOUT_NOWRAP | JGRAPHICS_TEXTLAYOUT_USEELLIPSIS)) {
+    if (t->modo & JGRAPHICS_TEXTLAYOUT_NOWRAP) {
         r = righe(t->t);
-        if (t->modo & JGRAPHICS_TEXTLAYOUT_USEELLIPSIS) for (auto &x : r) if (larga(&t->f, x, &a, &b) > t->r.width) {
+        if ((t->modo & JGRAPHICS_TEXTLAYOUT_USEELLIPSIS) == JGRAPHICS_TEXTLAYOUT_USEELLIPSIS) for (auto &x : r) if (larga(&t->f, x, &a, &b) > t->r.width) {
             do { do x.pop_back(); while (!x.empty() && (x.back() & 0xC0) == 0x80); if (!x.empty() && (x.back() & 0xC0) == 0xC0) x.pop_back(); }
             while (!x.empty() && larga(&t->f, x + "...", &a, &b) > t->r.width);
             x += "...";
