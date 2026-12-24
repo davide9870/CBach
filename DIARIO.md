@@ -139,7 +139,7 @@
 - Menu: bach si aspetta la risposta subito, la pagina la dà dopo. Alla scelta si ripete lo stesso clic, con la risposta già pronta.
 - Il testo si scrive in un campo della pagina sopra il disegno; ogni tasto passa prima da bach.
 - La tastiera vale solo quando il riquadro della notazione è attivo; lo stesso per la rotella.
-- Nello score Cmd T, Cmd Shift T e Cmd 2 … 9 si possono fare anche con Ctrl al posto di Cmd: i primi due in Chrome, i numeri nell'app Claude non arrivano. Sono le uniche sostituzioni, in `web/interazione.js`; quella dei numeri aspetta la conferma di Davide.
+- Nello score Cmd T, Cmd Shift T e Cmd 2 … 9 si possono fare anche con Ctrl al posto di Cmd: i primi due in Chrome, i numeri nell'app Claude non arrivano. Sono le uniche sostituzioni, in `web/interazione.js`. Quella dei numeri è scelta da Davide.
 - La velocità della rotella è scelta da me: non c'è un riferimento preso da Max.
 
 **Provato**

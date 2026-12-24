@@ -13,7 +13,7 @@ La colonna «simulato» viene da Chromium su Linux, con eventi simulati: i tasti
 **Dentro un artifact di Claude** (24 dicembre 2026): roll e score girano con il vero bach in una copia locale del visore degli artifact, in Chromium su Linux. Tutte le combinazioni delle sezioni 1–5, 109 per il roll e 109 per lo score, arrivano a bach con il tasto e i modificatori giusti; nessuna combinazione con Cmd passa al browser. I tasti sono simulati: non dicono che cosa trattengono il Mac, Chrome o l'app Claude prima della pagina.
 
 - Cmd T e Cmd Shift T: Chrome li tiene per sé (lo dice il codice di Chromium). Valgono Ctrl T e Ctrl Shift T.
-- Cmd 2 … Cmd 9 non arrivano nell'app Claude (prova di Davide). Aggiunti Ctrl 2 … Ctrl 9 nello score, liberi in bach; gli originali restano dove arrivano. Cmd Alt 2 … 9 arrivano e non cambiano.
+- Cmd 2 … Cmd 9 non arrivano nell'app Claude (prova di Davide). Al loro posto Ctrl 2 … Ctrl 9 nello score (scelta di Davide), liberi in bach; gli originali restano dove arrivano. Cmd Alt 2 … 9 arrivano e non cambiano.
 - Alt +: negli artifact il browser non dice quale tastiera è in uso. Corretto in `web/interazione.js`; da provare su una tastiera vera.
 
 | Tasto | Pagina, simulato | Browser su Mac | App Claude |
