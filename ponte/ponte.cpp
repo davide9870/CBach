@@ -366,6 +366,11 @@ ponte_oggetto *ponte_inspector(ponte_oggetto *o) {
     return nullptr;
 }
 
+double ponte_altezza(ponte_oggetto *o) {
+    if (controlla(o)) return 0;
+    t_size s; jbox_get_patching_size(o->x, &s); return s.height;
+}
+
 int ponte_disattivato(ponte_oggetto *o, const char *attributo) {
     if (controlla(o) || !attributo) return 0;
     return object_attr_getdisabled(o->x, gensym(attributo)) != 0;
