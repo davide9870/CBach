@@ -1,4 +1,4 @@
-// filtro.cpp — i due messaggi che fanno chiudere bach 0.8.3, evitati da fuori.
+// filtro.cpp — i messaggi e i tasti che fanno chiudere bach 0.8.3, evitati da fuori.
 #include "filtro.h"
 #include "notation/notation.h"
 #include <string.h>
@@ -58,4 +58,15 @@ int filtro_messaggio(t_object *x, int ingresso, long ac, t_atom *av) {
     if (ac >= 2 && dice(av, "cut") && (dice(av + 1, "slot") || dice(av + 1, "slots"))) return taglia_slot(r, ingresso, ac, av);
     if (ac >= 1 && dice(av, "exportmidi")) return esporta_midi(r, ac, av);
     return FILTRO_PASSA;
+}
+
+// Cmd X su una sola dinamica, senza la finestra di uno slot aperta: è lo stesso
+// errore di "cut slot". Cmd C e poi Backspace fanno lo stesso lavoro.
+int filtro_tasto(t_object *x, long codice, long mod) {
+    t_notation_obj *r = (t_notation_obj *)x;
+    if (codice != 'x' || !(mod & eCommandKey) || !r->allow_copy_paste || r->active_slot_notationitem) return FILTRO_PASSA;
+    if (r->num_selecteditems != 1 || r->firstselecteditem->type != k_DYNAMICS) return FILTRO_PASSA;
+    fm_tasto(x, 'c', eCommandKey, 0);
+    fm_tasto(x, JKEY_BACKSPACE, 0, 8);
+    return FILTRO_FATTO;
 }

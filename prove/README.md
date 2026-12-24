@@ -12,6 +12,12 @@ Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscript
 
 `prove/disegno.sh` prova il disegno: gli 8 esempi disegnati in Chromium devono coincidere con le immagini di Max, e i segni devono essere uguali in nativo e in WebAssembly. Poi li ridisegna con Bravura. Serve Playwright per Node; le immagini, con il confronto accanto, restano in `uscita/immagini/`.
 
+`prove/gesti.sh [nativo|wasm]` prova mouse e tastiera: 204 prove scritte in `prove/gesti/*.txt`, che coprono le righe di `doc/SHORTCUT.md` dalla sezione 2 alla 6. Ogni prova fa un gesto e controlla i dati. Gli esiti sono in `prove/gesti/esiti.md`.
+
+`node prove/gesti/pagina.mjs` prova gli stessi gesti nella pagina web, con mouse e tastiera di Chromium; prima serve `bash compila/web.sh`.
+
+`prove/gesti/conflitti.html` si apre a mano su un Mac: mostra un tasto alla volta e segna se arriva alla pagina o se lo prende il browser.
+
 `prove/ascolto.sh` prova l'ascolto. Prima i comandi del ponte, in nativo. Poi il suono vero: la pagina suona in Chromium, il suono viene registrato e misurato, e i valori attesi si calcolano dagli llll. Con `node prove/ascolto/prova.mjs loop` si esegue solo una prova. Va eseguita da sola: con altri browser al lavoro qualche nota può arrivare tardi. Serve Playwright per Node.
 
 `prove/ascolto/pagina.sh` prepara in `uscita/ascolta` la pagina per ascoltare a mano gli esempi del kit.

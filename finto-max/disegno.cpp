@@ -358,23 +358,12 @@ void jtextlayout_draw(t_jtextlayout *t, t_jgraphics *g) {
     }
 }
 
-// ---- Trascinamento, schermi, mouse e menu: Filo 2B
+// ---- Trascinamento fra scatole e schermi
 #define DISEGNO() fm_manca_disegno(__func__)
 void jdrag_box_add(t_object *, t_object *, t_symbol *) { DISEGNO(); }
 long jdrag_matchdragrole(t_object *, t_symbol *, long) { DISEGNO(); return 0; }
 void jmonitor_getdisplayrect(long, long, t_rect *r) { DISEGNO(); *r = {0, 0, 0, 0}; }
 long jmonitor_getnumdisplays() { DISEGNO(); return 0; }
-void jmouse_getposition_global(int *x, int *y) { DISEGNO(); if (x) *x = 0; if (y) *y = 0; }
-void jmouse_setcursor(t_object *, t_object *, t_jmouse_cursortype) { DISEGNO(); }
-void jmouse_setcursor_surface(t_object *, t_object *, t_jsurface *, int, int) { DISEGNO(); }
-void jmouse_setposition_box(t_object *, t_object *, double, double) { DISEGNO(); }
-void jpopupmenu_additem(t_jpopupmenu *, int, const char *, t_jrgba *, int, int, t_jsurface *) { DISEGNO(); }
-void jpopupmenu_addseperator(t_jpopupmenu *) { DISEGNO(); }
-void jpopupmenu_addsubmenu(t_jpopupmenu *, const char *, t_jpopupmenu *, int) { DISEGNO(); }
-t_jpopupmenu *jpopupmenu_create() { DISEGNO(); return 0; }
-void jpopupmenu_destroy(t_jpopupmenu *) { DISEGNO(); }
-int jpopupmenu_popup(t_jpopupmenu *, t_pt, int) { FM_MANCA(); return 0; }
-void jpopupmenu_setfont(t_jpopupmenu *, t_jfont *) { DISEGNO(); }
 
 // ---- Jitter: bach lo usa solo per disegnare in una matrice
 void *jit_object_findregistered(t_symbol *) { FM_MANCA(); return 0; }
@@ -385,3 +374,4 @@ static struct Jit { Jit() {
     _jit_sym_float64 = gensym("float64"); _jit_sym_getdata = gensym("getdata"); _jit_sym_getinfo = gensym("getinfo");
     _jit_sym_lock = gensym("lock"); _jit_sym_long = gensym("long"); _jit_sym_setinfo = gensym("setinfo");
 } } jit_pronto;
+

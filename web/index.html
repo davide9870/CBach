@@ -11,10 +11,12 @@
 </style>
 <h2>Roll</h2><div id="roll" class="bach"></div>
 <h2>Score</h2><div id="score" class="bach"></div>
+<h2>Selection</h2><div id="selection"></div>
 <p id="status">Loading…</p>
 <script type="module">
   import { avvia } from './motore.js';
   import { creaRiquadro } from './riquadro.js';
+  import { creaInterazione } from './interazione.js';
   import { Ascolto } from './ascolto/ascolto.js';
   import { Suoni } from './ascolto/suoni.js';
   import { creaBarra } from './ascolto/barra.js';
@@ -24,6 +26,7 @@
     motore.su('console', (o, livello, testo) => console[['log', 'warn', 'error'][livello]](testo));
     window.riquadri = {};
     for (const tipo of ['roll', 'score']) riquadri[tipo] = creaRiquadro(motore, motore.crea(tipo), document.getElementById(tipo));
+    for (const tipo of ['roll', 'score']) creaInterazione(motore, riquadri[tipo], { tipo, selezione: document.getElementById('selection') });
     // Il tempo di bach va avanti con quello dell'ascolto.
     const ascolto = window.ascolto = new Ascolto({ ponte: motore, suoni: new Suoni() });
     for (const tipo in riquadri) { ascolto.aggiungi(riquadri[tipo].oggetto, tipo); document.getElementById(tipo).before(creaBarra(ascolto, riquadri[tipo].oggetto)); }

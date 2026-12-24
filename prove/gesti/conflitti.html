@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Prova dei tasti di bach</title>
+<meta name="claude:search" content="Pagina per provare a mano, su Mac, quali scorciatoie da tastiera di bach.roll e bach.score arrivano a una pagina web e quali restano al browser o all'app. Mostra un tasto alla volta, segna l'esito e copia il riepilogo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17121a);--ink:light-dark(#1c161f,#f4eef6);--soft:light-dark(#6a5f6e,#b3a6b8);--line:light-dark(#ddd5e0,#3b3140);--field:light-dark(#8a008a,#5a0a5c);--key:light-dark(#fff,#f7eef8);--ok:light-dark(#1c6b3a,#7fd6a0);--no:light-dark(#b3261e,#ff9d94);--both:light-dark(#8a5200,#f2bd6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible Next",system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1000px;margin:auto;padding-inline:20px}
+header{padding-block:22px 18px}
+h1{font-size:32px;line-height:1.05;font-weight:800;margin:0 0 8px}
+header p{margin:0;max-width:66ch;color:var(--soft)}
+.env{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+button{font:inherit;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #ff7bff;outline-offset:2px}
+.env button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.now{background:var(--field);color:#fff}
+.now .in{min-height:300px;padding-block:28px;display:flex;flex-direction:column;gap:14px;justify-content:center}
+.keys{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.keys b{background:var(--key);color:#1c161f;border-radius:10px;box-shadow:0 5px 0 rgb(0 0 0/.35);min-width:72px;padding:12px 18px;text-align:center;font-size:34px;line-height:1.1;font-weight:800}
+.now p{margin:0;font-size:18px;max-width:60ch}
+.now .say{min-height:1.5em;font-weight:600}
+.act{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.now button{border-color:rgb(255 255 255/.6)}
+.now .main{background:#fff;color:#5a0a5c;font-weight:600}
+section{margin-top:30px}
+h2{font-size:21px;margin:0 0 4px}
+section>p{margin:0 0 8px;color:var(--soft);max-width:66ch}
+.row{display:grid;grid-template-columns:minmax(0,11rem) minmax(0,1fr) minmax(0,10rem);gap:4px 16px;width:100%;text-align:start;border:0;border-top:1px solid var(--line);border-radius:0;padding:9px 6px}
+.row[aria-current=true]{background:light-dark(#f8e6f8,#3a1a3c)}
+.row b{font-weight:600}.row i{font-style:normal;color:var(--soft)}
+.ok{color:var(--ok)}.no{color:var(--no)}.both{color:var(--both)}
+.row .ok,.row .no,.row .both{font-weight:600}
+footer{padding-block:28px 50px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:14px;max-height:260px;overflow:auto}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.row span:nth-child(2){grid-column:1/-1;grid-row:2}}
+</style></head><body>
+<header><div class="in">
+<h1>Prova dei tasti di bach</h1>
+<p>Fai prima un clic nel campo viola, poi premi il tasto che vedi. Se arriva alla pagina, si segna da solo e passa al successivo. Se non succede nulla, o si muove il browser, premi «Non arriva». Serve un Mac con la sua tastiera.</p>
+<div class="env"><span>Sto provando in:</span><button id="env-browser">Browser</button><button id="env-app">App Claude</button></div>
+</div></header>
+<div class="now"><div class="in">
+<div class="keys" id="keys"></div><p id="what"></p><p class="say" id="say" role="status"></p>
+<div class="act"><button class="main" id="no">Non arriva</button><button id="skip">Salta</button><button id="back">Indietro</button></div>
+</div></div>
+<main class="in" id="list"></main>
+<footer class="in"><h2>Riepilogo</h2><p>Quando hai finito, copialo e incollalo nel thread.</p>
+<button id="copy">Copia il riepilogo</button> <button id="reset">Ricomincia questa prova</button><pre id="out" tabindex="0"></pre></footer>
+<script>{
+const $ = (i) => document.getElementById(i);
+const gruppi = [
+ ['Il browser li tiene per sé', 'Ci si aspetta che non arrivino. Il sostituto è la riga subito dopo.', [
+  ['Cmd T', 'Legatura di valore (score)', 'apre una scheda'], ['Ctrl T', 'Sostituto di Cmd T', ''],
+  ['Cmd Shift T', "Blocca l'albero ritmico (score)", 'riapre una scheda'], ['Ctrl Shift T', 'Sostituto di Cmd Shift T', '']]],
+ ['Da provare', 'Se arrivano, restano come in bach.', [
+  ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => ['Cmd ' + n, `Dividi gli accordi in ${n} parti (score)`, 'cambia scheda']),
+  ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => ['Cmd Alt ' + n, `Dividi ogni accordo in ${n} parti (score)`, n === 8 ? 'zoom dello schermo del Mac, se attivo' : '']),
+  ['Cmd R', 'Riscrivi le alterazioni', 'ricarica la pagina'], ['Cmd Shift R', 'Porta le altezze alla griglia di toni', 'ricarica la pagina'],
+  ['Cmd P', 'Mostra il cursore di ascolto', 'stampa'], ['Cmd L', 'Blocca, loop', "barra dell'indirizzo"], ['Cmd Shift L', 'Testo, loop', ''],
+  ['Cmd F', 'Distribuisci nel tempo (roll)', 'cerca'], ['Cmd G', 'Raggruppa (roll)', 'cerca il successivo'], ['Cmd Y', 'Allinea gli onset (roll)', 'cronologia'],
+  ['Cmd D', 'Duplica le misure (score)', 'preferiti'], ['Cmd J', 'Solo', 'download'],
+  ['Cmd Shift J', 'Togli tutti i livelli ritmici (score)', ''], ['Cmd Shift H', 'Togli il livello più esterno (score)', 'pagina iniziale'], ['Cmd Shift G', 'Aggiungi un livello ritmico (score)', 'cerca il precedente'],
+  ['Cmd Shift F', 'Fissa i livelli (score)', ''], ['Cmd Shift D', 'Scrivi le dinamiche', ''], ['Cmd Shift Y', 'Unisci gli accordi (score)', ''],
+  ['Cmd Alt Shift I', 'Accelerando o rallentando (score)', 'strumenti o invio per email'],
+  ['Cmd ←', 'Nota precedente', 'pagina indietro'], ['Cmd →', 'Nota successiva', 'pagina avanti'], ['Ctrl clic', 'Velocity, loop, inserimento lineare. Fai clic qui, nel campo viola', 'menu contestuale']]],
+ ['Sostituti di Cmd 2 … 9', "Nell'app Claude Cmd 2 … 9 non arrivano. Questi devono arrivare.", [
+  ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => ['Ctrl ' + n, 'Sostituto di Cmd ' + n + ' (score)', 'cambia scrivania del Mac, se attivo'])]],
+ ['Riserva per F, G e D', 'Servono solo se Cmd F, G o D non arrivano: con Ctrl da solo bach usa già le lettere da A a G.', [
+  ['Ctrl Alt F', 'Sostituto di Cmd F', ''], ['Ctrl Alt G', 'Sostituto di Cmd G', ''], ['Ctrl Alt D', 'Sostituto di Cmd D', '']]],
+ ['Altri tasti che il Mac o il browser possono usare', 'Non erano fra i conflitti previsti: li ho aggiunti per sicurezza.', [
+  ['Cmd ↑', 'Seleziona la nota vicina', ''], ['Cmd ↓', 'Seleziona la nota vicina', ''],
+  ['Ctrl Shift ↑', 'Altezza, con il cambio di voce', 'finestre del Mac'], ['Ctrl Shift ↓', 'Altezza, con il cambio di voce', 'finestre del Mac'],
+  ['Alt Ctrl ←', 'Durata, con i punti fermi (roll)', ''], ['Alt Ctrl →', 'Durata, con i punti fermi (roll)', ''],
+  ['Cmd I', 'Inspector', ''], ['Cmd U', 'Mute', 'sorgente della pagina'], ['Cmd Alt V', 'Sostituisci la selezione (roll)', ''], ['Cmd Shift C', 'Copia gli slot della nota', 'strumenti'],
+  ['Cmd Shift X', 'Taglia, variante di bach', ''], ['Cmd Shift V', 'Incolla sul posto (roll)', '']]],
+];
+const righe = gruppi.flatMap((g) => g[2]);
+const nomi = { ok: 'Arriva', no: 'Non arriva', both: 'Arriva, ma si muove anche il browser' };
+const FRECCE = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' };
+const ordine = (c) => c.split(' ').slice(0, -1).sort().join(' ') + ' ' + c.split(' ').at(-1);
+const trova = (c) => righe.findIndex((r) => ordine(r[0]) === ordine(c));
+let stato = { env: 'browser', i: 0, esiti: { browser: {}, app: {} } };
+try { const s = JSON.parse(localStorage.getItem('tasti-bach')); if (s?.esiti?.browser && s.esiti.app && righe[s.i]) stato = s; } catch {}
+const salva = () => { try { localStorage.setItem('tasti-bach', JSON.stringify(stato)); } catch {} };
+const esiti = () => stato.esiti[stato.env];
+const nomeBrowser = () => { const u = navigator.userAgent; return /Claude|Electron/i.test(u) ? 'app' : /Edg\//.test(u) ? 'Edge' : /Firefox/.test(u) ? 'Firefox' : /Chrome/.test(u) ? 'Chrome o simile' : /Safari/.test(u) ? 'Safari' : 'sconosciuto'; };
+
+$('list').innerHTML = gruppi.map((g) => `<section><h2>${g[0]}</h2><p>${g[1]}</p>${g[2].map((r) => `<button class="row" id="r${righe.indexOf(r)}"><b>${r[0]}</b><span>${r[1]}${r[2] ? ` <i>· di solito: ${r[2]}</i>` : ''}</span><span class="e"></span></button>`).join('')}</section>`).join('');
+
+function riepilogo() {
+  const e = esiti(), con = (k) => righe.filter((r) => e[r[0]] === k).map((r) => r[0]);
+  const riga = (t, v) => `${t} (${v.length}): ${v.join(', ') || 'nessuno'}`;
+  return [`Prova dei tasti, ${stato.env === 'app' ? 'app Claude' : 'browser'} (motore: ${nomeBrowser()})`, riga('Arrivano', con('ok')), riga('Arrivano, ma si muove anche il browser', con('both')), riga('Non arrivano', con('no')), riga('Non provati', righe.filter((r) => !e[r[0]]).map((r) => r[0]))].join('\n');
+}
+function mostra() {
+  const r = righe[stato.i], e = esiti();
+  $('keys').innerHTML = r[0].split(' ').map((k) => `<b>${k}</b>`).join('');
+  $('what').textContent = r[1] + (r[2] ? `. Di solito il browser o il Mac: ${r[2]}.` : '.');
+  righe.forEach((x, i) => { const b = $('r' + i), s = b.querySelector('.e'); b.setAttribute('aria-current', i === stato.i); s.textContent = nomi[e[x[0]]] ?? 'Da provare'; s.className = 'e ' + (e[x[0]] ?? ''); });
+  for (const v of ['browser', 'app']) $('env-' + v).setAttribute('aria-pressed', stato.env === v);
+  $('out').textContent = riepilogo(); salva();
+}
+function avanti() {
+  const e = esiti(), n = righe.length;
+  for (let k = 1; k <= n; k++) if (!e[righe[(stato.i + k) % n][0]]) { stato.i = (stato.i + k) % n; return true; }
+  return false;
+}
+function segna(i, esito) {
+  const corrente = i === stato.i, r = righe[i][0];
+  esiti()[r] = esito;
+  const altri = !corrente || avanti();
+  $('say').textContent = altri ? `${r}: ${nomi[esito].toLowerCase()}.` : 'Finito: copia il riepilogo in fondo alla pagina.';
+  mostra();
+}
+// Un tasto può arrivare e muovere lo stesso il browser: lo si vede se subito dopo la pagina perde il fuoco.
+let ultimo = null;
+const mosso = () => { if (ultimo && Date.now() - ultimo.t < 700) { esiti()[righe[ultimo.i][0]] = 'both'; ultimo = null; mostra(); } };
+addEventListener('blur', mosso); addEventListener('pagehide', mosso);
+document.addEventListener('visibilitychange', () => { if (document.hidden) mosso(); });
+const mods = (e) => [e.metaKey && 'Cmd', e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean).join(' ');
+function arrivato(c, e) {
+  const i = trova(c); if (i < 0) return false;
+  e.preventDefault(); e.stopPropagation(); if (e.repeat) return true;
+  ultimo = { i, t: Date.now() }; segna(i, 'ok'); return true;
+}
+addEventListener('keydown', (e) => {
+  if (!mods(e) || ['Meta', 'Control', 'Alt', 'Shift'].includes(e.key)) return;
+  const k = FRECCE[e.key] ?? /^(?:Key|Digit)(\w)$/.exec(e.code)?.[1] ?? e.key.toUpperCase();
+  if (!arrivato(mods(e) + ' ' + k, e)) $('say').textContent = `Arrivato ${mods(e)} ${k}, che non è in elenco.`;
+}, true);
+const campo = document.querySelector('.now');
+campo.addEventListener('pointerdown', (e) => { if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) arrivato('Ctrl clic', e); });
+campo.addEventListener('contextmenu', (e) => e.preventDefault());
+$('no').onclick = (e) => { if (!e.ctrlKey) segna(stato.i, 'no'); };
+$('skip').onclick = () => { stato.i = (stato.i + 1) % righe.length; mostra(); };
+$('back').onclick = () => { stato.i = (stato.i + righe.length - 1) % righe.length; mostra(); };
+for (const v of ['browser', 'app']) $('env-' + v).onclick = () => { stato.env = v; stato.i = righe.length - 1; if (!avanti()) stato.i = 0; $('say').textContent = ''; mostra(); };
+righe.forEach((_, i) => { $('r' + i).onclick = () => { stato.i = i; mostra(); scrollTo({ top: 0 }); }; });
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText(riepilogo()); $('copy').textContent = 'Copiato'; } catch { getSelection().selectAllChildren($('out')); $('copy').textContent = 'Selezionato: premi Cmd C'; } setTimeout(() => { $('copy').textContent = 'Copia il riepilogo'; }, 2500); };
+$('reset').onclick = () => { stato.esiti[stato.env] = {}; stato.i = 0; $('say').textContent = ''; mostra(); };
+mostra();
+}</script></body></html>

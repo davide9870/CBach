@@ -125,7 +125,7 @@
 - Per ±3/8 di tono November e Bravura usano segni diversi (per esempio diesis con freccia in giù): la scelta è quella di bach per Bravura.
 - Le larghezze dei font stanno in una tabella (`finto-max/metriche.inc`): la disposizione non dipende dal browser. Arial e Times usano Liberation, che ha le stesse larghezze.
 
-**Prossimo passo**: unire a `main` i Fili 2B e 2D. Ramo unito a `main` con l'approvazione di Davide.
+**Prossimo passo**: unire a `main` i Fili 2B, 2C e 2D. Ramo unito a `main` con l'approvazione di Davide.
 
 ## 24 dicembre 2026 — Filo 2C, ascolto (ramo `filo-2c`)
 **Fatto**
@@ -165,3 +165,39 @@
 **Limiti scelti**: il pianoforte non fa glissandi né inviluppi. Le note aggiunte durante l'ascolto suonano, ma i modificatori le vedono solo al Play seguente. I campioni sono Salamander (CC BY 3.0) e non quelli della skill, che non hanno un'origine scritta.
 
 **Prossimo passo**: unire a `main` i Fili 2B e 2D; la pagina comune è `web/index.html`. Ramo unito a `main` con l'approvazione di Davide.
+
+## 24 dicembre 2026 — Filo 2B, mouse e tastiera (ramo `filo-2b`)
+**Fatto**
+- Mouse, rotella, tastiera, menu, campi di testo, cursori, appunti e inspector originale di bach funzionano attraverso il ponte (`finto-max/interazione.cpp`, `ponte/ponte.cpp`).
+- `web/interazione.js` li collega alla pagina. Si usa con `creaInterazione(motore, riquadro, { tipo, selezione, apri })`: `selezione` è l'elemento dove appare l'inspector, `apri` la funzione che ne apre la scheda.
+- Il filtro ferma anche il tasto: Cmd X con una dinamica selezionata e nessuno slot aperto chiudeva il programma, ora taglia.
+- Tabella degli esiti in `prove/gesti/esiti.md`. In `doc/SHORTCUT.md`, su richiesta di Davide, la sezione 1 riporta tutti i cambiamenti ai tasti.
+- Uniti `filo-2a` e `main` in questo ramo. Nessuna modifica a bach.
+
+**Scelte tecniche (si possono cambiare)**
+- Menu: bach si aspetta la risposta subito, la pagina la dà dopo. Alla scelta si ripete lo stesso clic, con la risposta già pronta.
+- Il testo si scrive in un campo della pagina sopra il disegno; ogni tasto passa prima da bach.
+- La tastiera vale solo quando il riquadro della notazione è attivo; lo stesso per la rotella.
+- Nello score Cmd T, Cmd Shift T e Cmd 2 … 9 si possono fare anche con Ctrl al posto di Cmd: i primi due in Chrome, i numeri nell'app Claude non arrivano. Sono le uniche sostituzioni, in `web/interazione.js`. Quella dei numeri è scelta da Davide.
+- Option con il mouse: nell'app Claude apre i commenti dell'artifact, e dalla pagina non si riesce a spegnerli. La Z tenuta premuta vale come Option, per tutti i gesti (scelta di Davide). Cmd Z resta annulla. Alt Z e Alt Shift Z non hanno sostituto.
+- La velocità della rotella è scelta da me: non c'è un riferimento preso da Max.
+
+**Provato**
+- 204 prove sui dati, che coprono le sezioni 2–6 di `doc/SHORTCUT.md`, in nativo e in WebAssembly: tutte riuscite.
+- A mano, da Davide: nell'app Claude su Mac arrivano 55 combinazioni su 63, compresi i sostituti Ctrl 2 … Ctrl 9; non arrivano solo Cmd 2 … Cmd 9.
+- 33 prove nella pagina con mouse e tastiera simulati, in Chromium su Linux: tutte riuscite.
+- Prove dei fili 1 e 2A rifatte su questo ramo: tutte riuscite, compresi gli 8 esempi di Max.
+- Roll e score dentro una copia locale del visore degli artifact di Claude: 218 combinazioni di tasti (109 per oggetto), tutte arrivate a bach. Trovato e corretto un difetto: Alt + non era riconosciuto, perché negli artifact il browser non dice quale tastiera è in uso.
+
+- Dopo l'unione con l'ascolto (Filo 2C) rifatte tutte le prove: motore, disegno, gesti, pagina, ascolto. Trovato un guasto: l'ascolto leggeva anche l'inspector di bach come se avesse un loop. Corretto in `ponte/ascolto.cpp` con la modifica già fatta dal Filo 2C sul suo ramo.
+
+**Non provato**
+- I conflitti di tasti in un browser vero su Mac: `prove/gesti/conflitti.html`.
+- Uso a mano, Safari, Firefox, trackpad; confronto dei gesti con Max.
+- La pagina insieme ai pannelli del filo 2D.
+
+**Da sapere**: in cinque punti `doc/SHORTCUT.md` e il codice di bach non coincidono (elenco in fondo a `prove/gesti/esiti.md`). Vale il codice.
+
+**Provato a mano da Davide**: la Z nell'app Claude funziona; se un giorno si potrà spegnere il gesto dei commenti, preferisce Option.
+
+**Prossimo passo**: unire a `main` il Filo 2D. Ramo unito a `main` con l'approvazione di Davide.
