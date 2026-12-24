@@ -53,6 +53,12 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     note: o => JSON.parse(testo(M._web_note(o)) ?? 'null'),
     cursore: (o, ritardo) => M._web_cursore(o, ritardo),
     ritardoCursore: ms => M._web_ritardo_cursore(ms),
+    // Per le legature, come in ponte/legature.h.
+    firma: (o, slot) => M._web_firma(o, slot),
+    occupato: o => M._web_occupato(o) === 1,
+    accordi: (o, slot) => JSON.parse(testo(M._web_accordi(o, slot)) ?? '[]'),
+    posizioni: (o, primo, ultimo) => JSON.parse(testo(M._web_posizioni(o, primo, ultimo)) ?? '[]'),
+    scriviSlot: (o, slot, info, contenuti, undo) => con([info, contenuti], (p, q) => M._web_scrivi_slot(o, slot, p, q, undo ? 1 : 0) === 0),
     errore,
     // cosa: 'uscita' (oggetto, uscita, llll), 'console' (oggetto o null, livello, testo),
     // 'cambio' (oggetto, cosa, dettaglio o null), 'richiesta' (oggetto, cosa, dettaglio o null). Restituisce la funzione per smettere.

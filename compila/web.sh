@@ -11,6 +11,7 @@ if [ ! "$D/motore-wasm.mjs" -nt uscita/wasm/libmotore.a ] || [ ! "$D/motore-wasm
     -sEXPORTED_RUNTIME_METHODS=FS,HEAPU8,HEAPF64 --no-entry web/adattatore.cpp "uscita/$T/libmotore.a" -o "$D/motore-wasm.mjs"
 fi
 (cd web && find . -type f ! -name '*.cpp' ! -path '*/prova/*' -exec cp --parents -t "../$D" {} +)
+mkdir -p "$D/script"; cp script/*.js "$D/script/"
 cp "esterni/bach/fonts/November for bach.otf" "$D/font/"
 cp esterni/bach/source/resources/{cursors,icons}/*.png "$D/risorse/"
 (cd "$D/risorse" && ls *.png | sed 's/\.png$//; s/.*/"&"/' | paste -sd, | sed 's/.*/[&]/' > elenco.json)
