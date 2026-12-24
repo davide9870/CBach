@@ -114,8 +114,6 @@ int main(int argc, char **argv) {
         }
         if (c == "roll" || c == "score") {
             if (radice) ponte_distruggi(radice);
-            // I copioni cercano i segni con i caratteri di November; il font di partenza è Bravura.
-            a = "@notationfont \"November for bach\" @accidentalsfont \"November for bach\" @articulationsfont \"November for bach\" " + a;
             radice = o = ponte_crea(c.c_str(), a.c_str()); if (!o) { male(ponte_errore()); return; }
             ponte_misura(o, 900, 300, 1); ponte_avanza(0); ha_disegno = !ponte_disegna(o, nullptr); uscite.clear(); console.clear(); richieste.clear();
         } else if (c == ">") { uscite.clear(); if (ponte_invia(o, 0, a.c_str())) male("messaggio: " + string(ponte_errore())); ponte_avanza(0); disegna(); if (verboso && !uscite.empty()) printf("%s", uscite.c_str()); }
