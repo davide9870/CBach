@@ -252,3 +252,29 @@
 **Non provato**: uso a mano, Mac, app Claude.
 
 **Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, i Fili 2B e 2D si uniscono a `main` da questo ramo.
+
+## 24 dicembre 2026 — Filo 6L, legature di portamento (ramo `filo-6l`)
+Parte da `claude/project-thread-kkxu9l`. Nessuna modifica al codice di bach.
+
+**Fatto**
+- `script/legature.js` decide quali archi ci sono. Ogni arco è scritto nello slot `legato` (tipo llll, il primo libero da 30 in giù) delle note dei due accordi estremi: `[inizio id]` e `[fine id]`. S crea, toglie o sostituisce, con un solo passo di undo.
+- `script/durate.js` allunga le note legate, solo per l'ascolto: 20 ms oltre la nota seguente, se il vuoto è al massimo 100 ms. Le due misure si cambiano dalla pagina. Il roll non viene toccato.
+- `web/legature.js` disegna gli archi sul livello comune al warp (`web/livello.js`, Filo 6W) e gestisce clic, Backspace, Esc e menu (Above, Below, Automatic side, Delete slur).
+- `script/musicxml.js` aggiunge `<slur>` al file scritto da bach. La pagina non ha ancora un pulsante di esportazione: chi lo farà deve chiamare `conLegature`.
+- `ponte/legature.h` e `.cpp`, nuovi: elenco degli accordi, posizioni disegnate, scrittura di uno slot con un solo undo.
+- Aggiunte a file di altri fili: `web/motore.js` e `web/adattatore.cpp` (le chiamate del ponte nuovo), `compila/web.sh` (copia `script/`), `web/interazione.js` (`creaMenu` esportata), `web/ascolto/note.js` (dissolvenze `sale` e `scende`; la sovrapposizione delle legature non abbassa il volume).
+- `prove/legature.sh` esegue tutte le prove; `prove/legature/pagina.sh` prepara la pagina per provare a mano.
+
+**Scelte tecniche, reversibili**
+- Il lato scelto dal menu sta nello stesso slot: `[inizio 3 below]`. Senza parola il lato è automatico.
+- Una copia si riconosce dal numero che bach dà a ogni accordo e non riusa mai. Copie e resti di archi si sistemano da soli, senza un passo di undo.
+- Nello score un vuoto di più di 1 ms fra due note è una pausa scritta, e resta.
+- Una nota legata di valore conta come una sola: l'arco comincia sulla prima parte o finisce sull'ultima.
+
+**Provato** su Linux, con Chromium e con mouse e tasti simulati: 22 prove del ponte in nativo, senza errori di memoria con valgrind; 80 sui dati (undo, spostamenti, copia, taglia e incolla, divisione e unione nello score, salvataggio `.txt` e `.llll` riaperto dal motore); 29 sul suono, in parte registrato; 18 sul disegno, contando i pixel in comune fra archi e note, con roll a zoom 65, 100 e 250 e score a 70, 100 e 180; 42 sui gesti; 4 sul MusicXML. Misure: fra due note attaccate il suono cala di 17,7 dB senza arco e di meno di 1 dB con l'arco. Rifatte anche le prove di motore, gesti, pannelli, ascolto e disegno: passano.
+
+**Non provato**: passaggio da Max vero, ascolto a orecchio, Mac, app Claude, MusicXML in altri programmi. Zoom molto piccoli (roll 40, score 45): le note si coprono fra loro e qualche arco tocca l'alterazione di una nota vicina. Il numero di misura può finire sotto un arco.
+
+**Difetto trovato, non di questo filo e non corretto**: nella pagina con l'ascolto la vista del roll torna all'inizio da sola dopo ogni scorrimento. `ponte_note` (`ponte/ascolto.cpp`) suona il brano da capo per avere l'elenco delle note, e bach scorre fin lì. Basta spegnere `r->catch_playhead` durante quella chiamata e poi rimetterlo com'era: due righe, provate e tolte, perché `ponte/` è comune. Nella pagina delle legature lo evita da fuori `prove/legature/esempi.js`; quando il ponte sarà corretto quelle righe vanno tolte.
+
+**Prossimo passo**: Davide prova la pagina e fa passare un file con archi da Max. Poi il Filo 3 mette le legature nella pagina vera, e il ramo si unisce a `main`.

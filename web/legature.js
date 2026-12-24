@@ -39,7 +39,7 @@ function curva(accordi, verso, comincia, finisce, vicine) {
     const primo = comincia && i === 0, ultimo = finisce && i === accordi.length - 1, y = verso < 0 ? a.alto : a.basso;
     if (!primo) segni(a.alterazioni);
     for (const [x, ny, w] of a.note) { const t = ny + verso * w * .42; for (const d of primo ? [.5] : ultimo ? [-.5] : [-.5, 0, .5]) metti(x + d * w, t); }
-    if (!primo && !ultimo) { const xs = a.gambo ? [a.x] : []; for (const x of [...xs, a.note[0][0]]) metti(x, y); }
+    if (!primo && !ultimo) { const xs = a.gambo ? [a.x - .15 * largo, a.x + .15 * largo] : []; for (const x of [...xs, a.note[0][0]]) metti(x, y); }
     else if (a.gambo && a.gambo !== -verso) metti(a.x, ny0(a, verso, largo));
   });
   // Altezza dei due punti di controllo e, se non basta, degli estremi: la correzione più

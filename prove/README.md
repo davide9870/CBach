@@ -23,3 +23,5 @@ Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscript
 `prove/gesti/conflitti.html` si apre a mano su un Mac: mostra un tasto alla volta e segna se arriva alla pagina o se lo prende il browser.
 
 `prove/pannelli.mjs [cartella per le immagini]` prova i pannelli nella pagina vera, in Chromium, dopo `bash compila/web.sh`: cambia ogni attributo di roll e score dal suo controllo e lo richiede a bach, poi ripristino, messaggi giusti e sbagliati, riferimento. Serve Playwright.
+
+`prove/legature.sh` prova le legature di portamento: ponte, suono, dati, MusicXML, disegno e gesti. `node prove/legature/pagina.mjs pixel` (oppure `gesti`) ne esegue una parte, dopo `prove/legature/pagina.sh`, che prepara in `uscita/legature` la pagina per provare a mano. Serve Playwright per Node.
