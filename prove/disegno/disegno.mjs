@@ -26,20 +26,22 @@ try {
   await pagina.waitForFunction(() => window.riquadri?.score || /Could not/.test(document.getElementById('status').textContent));
   await pagina.waitForTimeout(300);
   await pagina.screenshot({ path: join(fuori, 'pagina.png') });
-  const scatole = Object.fromEntries([...(await readFile(join(radice, 'kit-max/kit.maxpat'), 'utf8')).matchAll(/"text"\s*:\s*"(bach\.\w+[^"]*)"/g)].map(m => [m[1], 1]));
+  // Gli attributi con cui il kit crea ogni scatola in Max.
+  const scatole = Object.fromEntries(JSON.parse(await readFile(join(radice, 'kit-max/kit.maxpat'), 'utf8')).patcher.boxes.map(b => b.box).filter(b => b.maxclass.startsWith('bach.'))
+      .map(b => [b.varname, [['vzoom', 'zoom', 'tonedivision', 'bgslots'].filter(a => a in b).map(a => `@${a} ${[b[a]].flat().join(' ')}`).join(' '), b.patching_rect.slice(2)]]));
   for (const nome of ESEMPI) {
     const testo = await readFile(join(radice, 'kit-max/esempi', nome + '.txt'), 'utf8');
-    const r = await pagina.evaluate(({ nome, testo, FONT }) => {
-      const m = window.motore, o = m.crea(nome.split('-')[0], '@vzoom 100' + (FONT ? ` @noteheadsfont ${FONT} @accidentalsfont ${FONT} @articulationsfont ${FONT}` : '')), errori = [];
+    const r = await pagina.evaluate(({ nome, testo, attributi, misura, FONT }) => {
+      const m = window.motore, o = m.crea(nome.split('-')[0], attributi + (FONT ? ` @noteheadsfont ${FONT} @accidentalsfont ${FONT} @articulationsfont ${FONT}` : '')), errori = [];
       const smetti = m.su('console', (x, l, t) => { if (l) errori.push(t); });
-      m.misura(o, 900, 200, 1); m.file.writeFile('/e.txt', testo);
+      m.misura(o, ...misura, 1); m.file.writeFile('/e.txt', testo);
       for (const c of ['clearall', 'read /e.txt']) { const e = m.invia(o, 0, c); if (e.esito) errori.push(`${c}: ${e.errore}`); m.avanza(600); }
       m.disegna(o); m.avanza(600);
       const e = m.invia(o, 0, 'exportimage /e.png @view line'); if (e.esito) errori.push(`exportimage: ${e.errore}`);
       m.avanza(600); smetti();
       let b = null; try { b = Array.from(m.file.readFile('/e.png')); m.file.unlink('/e.png'); } catch { errori.push('nessuna immagine'); }
       m.distruggi(o); return { b, errori };
-    }, { nome, testo, FONT });
+    }, { nome, testo, attributi: scatole[nome][0], misura: scatole[nome][1], FONT });
     if (r.b) await writeFile(join(fuori, nome + '.png'), Buffer.from(r.b)); else guasti++;
     console.log(nome, r.b ? 'esportato' : 'NON esportato', [...new Set(r.errori)].slice(0, 6).join(' | '));
   }

@@ -1,4 +1,4 @@
-# tipo file — i tipi sono spiegati in compila.sh; «mac» usa anche compila/piattaforma.h
+# tipo file — i tipi sono spiegati in compila.sh; «mac» usa anche compila/piattaforma.h; «arg» anche compila/argomenti.h, in WebAssembly
 bach commons/bell/astNode.cpp
 mac commons/bell/bach_codableobj.cpp
 bach commons/bell/builtInFunction.cpp
@@ -32,13 +32,13 @@ bach commons/foundation/llll_maxinterface.c
 bach commons/foundation/llll_sort.cpp
 bach commons/foundation/llllobj.c
 bach commons/graphics/bach_cursors.c
-bach commons/graphics/bach_graphics.c
+arg commons/graphics/bach_graphics.c
 bach commons/graphics/bach_inspector.c
 bach commons/graphics/bach_jit.c
 bach commons/graphics/bach_slots.c
 bach commons/graphics/llll_modifiers.c
 bach commons/math/bach_128bit.cpp
-bach commons/math/bach_math_utilities.c
+arg commons/math/bach_math_utilities.c
 bach commons/math/bach_pitch.cpp
 bach commons/math/llll_expr_commons.c
 bach commons/math/llll_linearalgebra.c
@@ -46,7 +46,7 @@ bach commons/math/llll_math.c
 bach commons/math/llll_settheory.c
 bach commons/math/rational.c
 bach commons/math/spectral.c
-bach commons/notation/notation_commons.c
+arg commons/notation/notation_commons.c
 bach commons/notation/notation_dynamics.c
 bach commons/notation/notation_export.c
 bach commons/notation/notation_files.c
