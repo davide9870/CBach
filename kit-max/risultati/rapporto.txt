@@ -1,0 +1,15 @@
+Kit per Max - rapporto
+Data: Thu Dec 24 2026 09:29:32 GMT+0100 (CET)
+Max: 903 (macintosh)
+Cartella: (tolta: conteneva il nome utente del computer)
+
+OK     roll-1-note-semplici: 13 note, immagine 900x144
+OK     roll-2-quarti-e-ottavi: 14 note, immagine 900x102
+OK     roll-3-slot-glissandi-curve: 6 note, immagine 900x102
+OK     roll-4-marker-e-voci: 13 note, immagine 900x220
+OK     score-1-metri: 23 note, immagine 1061x111
+OK     score-2-gruppi-e-travature: 40 note, immagine 798x111
+OK     score-3-tempi-diversi: 19 note, immagine 579x179
+OK     score-4-legature-e-segni: 15 note, immagine 471x111
+
+Riusciti: 8 su 8
