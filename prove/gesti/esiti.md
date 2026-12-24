@@ -8,67 +8,66 @@ Le righe seguono `doc/SHORTCUT.md`. Dopo l'autorizzazione di Davide gli esiti si
 
 ## 1. Conflitti con il browser
 
-In Chromium su Linux ogni tasto arriva a bach e non al browser, ma sono eventi simulati: i tasti che il browser tiene per sé si vedono solo a mano. Da provare con `prove/gesti/conflitti.html`.
+La colonna «simulato» viene da Chromium su Linux, con eventi simulati: i tasti che il browser tiene per sé si vedono solo a mano. Da provare con `prove/gesti/conflitti.html`. I tre Ctrl Alt sono una riserva, non ancora collegata: servono solo se Cmd F, G o D non arrivano.
 
 | Tasto | Pagina, simulato | Browser su Mac | App Claude |
 |---|---|---|---|
-| Cmd T | vedi sopra | da provare | da provare |
-| Ctrl T | vedi sopra | da provare | da provare |
-| Cmd Shift T | vedi sopra | da provare | da provare |
-| Ctrl Shift T | vedi sopra | da provare | da provare |
-| Cmd 2 | vedi sopra | da provare | da provare |
-| Cmd 3 | vedi sopra | da provare | da provare |
-| Cmd 4 | vedi sopra | da provare | da provare |
-| Cmd 5 | vedi sopra | da provare | da provare |
-| Cmd 6 | vedi sopra | da provare | da provare |
-| Cmd 7 | vedi sopra | da provare | da provare |
-| Cmd 8 | vedi sopra | da provare | da provare |
-| Cmd 9 | vedi sopra | da provare | da provare |
-| Cmd Alt 2 | vedi sopra | da provare | da provare |
-| Cmd Alt 3 | vedi sopra | da provare | da provare |
-| Cmd Alt 4 | vedi sopra | da provare | da provare |
-| Cmd Alt 5 | vedi sopra | da provare | da provare |
-| Cmd Alt 6 | vedi sopra | da provare | da provare |
-| Cmd Alt 7 | vedi sopra | da provare | da provare |
-| Cmd Alt 8 | vedi sopra | da provare | da provare |
-| Cmd Alt 9 | vedi sopra | da provare | da provare |
-| Cmd Alt  | vedi sopra | da provare | da provare |
-| Cmd R | vedi sopra | da provare | da provare |
-| Cmd Shift R | vedi sopra | da provare | da provare |
-| Cmd P | vedi sopra | da provare | da provare |
-| Cmd L | vedi sopra | da provare | da provare |
-| Cmd Shift L | vedi sopra | da provare | da provare |
-| Cmd F | vedi sopra | da provare | da provare |
-| Cmd G | vedi sopra | da provare | da provare |
-| Cmd Y | vedi sopra | da provare | da provare |
-| Cmd D | vedi sopra | da provare | da provare |
-| Cmd J | vedi sopra | da provare | da provare |
-| Cmd Shift J | vedi sopra | da provare | da provare |
-| Cmd Shift H | vedi sopra | da provare | da provare |
-| Cmd Shift G | vedi sopra | da provare | da provare |
-| Cmd Shift F | vedi sopra | da provare | da provare |
-| Cmd Shift D | vedi sopra | da provare | da provare |
-| Cmd Shift Y | vedi sopra | da provare | da provare |
-| Cmd Alt Shift I | vedi sopra | da provare | da provare |
-| Cmd ← | vedi sopra | da provare | da provare |
-| Cmd → | vedi sopra | da provare | da provare |
-| Ctrl clic | vedi sopra | da provare | da provare |
-| Ctrl Alt F | vedi sopra | da provare | da provare |
-| Ctrl Alt G | vedi sopra | da provare | da provare |
-| Ctrl Alt D | vedi sopra | da provare | da provare |
-| Altri tasti che il Mac o il browser possono usare | vedi sopra | da provare | da provare |
-| Cmd ↑ | vedi sopra | da provare | da provare |
-| Cmd ↓ | vedi sopra | da provare | da provare |
-| Ctrl Shift ↑ | vedi sopra | da provare | da provare |
-| Ctrl Shift ↓ | vedi sopra | da provare | da provare |
-| Alt Ctrl ← | vedi sopra | da provare | da provare |
-| Alt Ctrl → | vedi sopra | da provare | da provare |
-| Cmd I | vedi sopra | da provare | da provare |
-| Cmd U | vedi sopra | da provare | da provare |
-| Cmd Alt V | vedi sopra | da provare | da provare |
-| Cmd Shift C | vedi sopra | da provare | da provare |
-| Cmd Shift X | vedi sopra | da provare | da provare |
-| Cmd Shift V | vedi sopra | da provare | da provare |
+| Cmd T | arriva a bach | da provare | da provare |
+| Ctrl T | arriva a bach | da provare | da provare |
+| Cmd Shift T | arriva a bach | da provare | da provare |
+| Ctrl Shift T | arriva a bach | da provare | da provare |
+| Cmd 2 | arriva a bach | da provare | da provare |
+| Cmd 3 | non provato | da provare | da provare |
+| Cmd 4 | non provato | da provare | da provare |
+| Cmd 5 | non provato | da provare | da provare |
+| Cmd 6 | non provato | da provare | da provare |
+| Cmd 7 | non provato | da provare | da provare |
+| Cmd 8 | non provato | da provare | da provare |
+| Cmd 9 | arriva a bach | da provare | da provare |
+| Cmd Alt 2 | non provato | da provare | da provare |
+| Cmd Alt 3 | arriva a bach | da provare | da provare |
+| Cmd Alt 4 | non provato | da provare | da provare |
+| Cmd Alt 5 | non provato | da provare | da provare |
+| Cmd Alt 6 | non provato | da provare | da provare |
+| Cmd Alt 7 | non provato | da provare | da provare |
+| Cmd Alt 8 | non provato | da provare | da provare |
+| Cmd Alt 9 | non provato | da provare | da provare |
+| Cmd R | arriva a bach | da provare | da provare |
+| Cmd Shift R | arriva a bach | da provare | da provare |
+| Cmd P | arriva a bach | da provare | da provare |
+| Cmd L | arriva a bach | da provare | da provare |
+| Cmd Shift L | arriva a bach | da provare | da provare |
+| Cmd F | arriva a bach | da provare | da provare |
+| Cmd G | arriva a bach | da provare | da provare |
+| Cmd Y | arriva a bach | da provare | da provare |
+| Cmd D | arriva a bach | da provare | da provare |
+| Cmd J | arriva a bach | da provare | da provare |
+| Cmd Shift J | arriva a bach | da provare | da provare |
+| Cmd Shift H | arriva a bach | da provare | da provare |
+| Cmd Shift G | arriva a bach | da provare | da provare |
+| Cmd Shift F | arriva a bach | da provare | da provare |
+| Cmd Shift D | arriva a bach | da provare | da provare |
+| Cmd Shift Y | arriva a bach | da provare | da provare |
+| Cmd Alt Shift I | arriva a bach | da provare | da provare |
+| Cmd ← | arriva a bach | da provare | da provare |
+| Cmd → | arriva a bach | da provare | da provare |
+| Ctrl clic | arriva a bach | da provare | da provare |
+| Ctrl Alt F | non provato | da provare | da provare |
+| Ctrl Alt G | non provato | da provare | da provare |
+| Ctrl Alt D | non provato | da provare | da provare |
+| Altri tasti che il Mac o il browser possono usare | non provato | da provare | da provare |
+| Cmd ↑ | non provato | da provare | da provare |
+| Cmd ↓ | non provato | da provare | da provare |
+| Ctrl Shift ↑ | non provato | da provare | da provare |
+| Ctrl Shift ↓ | non provato | da provare | da provare |
+| Alt Ctrl ← | non provato | da provare | da provare |
+| Alt Ctrl → | non provato | da provare | da provare |
+| Cmd I | arriva a bach | da provare | da provare |
+| Cmd U | non provato | da provare | da provare |
+| Cmd Alt V | non provato | da provare | da provare |
+| Cmd Shift C | non provato | da provare | da provare |
+| Cmd Shift X | non provato | da provare | da provare |
+| Cmd Shift V | non provato | da provare | da provare |
 
 ## 2. Tasti comuni
 
