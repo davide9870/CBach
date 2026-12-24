@@ -30,14 +30,14 @@ La colonna «simulato» viene da Chromium su Linux, con eventi simulati: i tasti
 | Cmd 7 | arriva a bach | da provare | **non arriva** |
 | Cmd 8 | arriva a bach | da provare | **non arriva** |
 | Cmd 9 | arriva a bach | da provare | **non arriva** |
-| Ctrl 2, sostituto di Cmd 2 | arriva a bach | da provare | da provare |
-| Ctrl 3, sostituto di Cmd 3 | arriva a bach | da provare | da provare |
-| Ctrl 4, sostituto di Cmd 4 | arriva a bach | da provare | da provare |
-| Ctrl 5, sostituto di Cmd 5 | arriva a bach | da provare | da provare |
-| Ctrl 6, sostituto di Cmd 6 | arriva a bach | da provare | da provare |
-| Ctrl 7, sostituto di Cmd 7 | arriva a bach | da provare | da provare |
-| Ctrl 8, sostituto di Cmd 8 | arriva a bach | da provare | da provare |
-| Ctrl 9, sostituto di Cmd 9 | arriva a bach | da provare | da provare |
+| Ctrl 2, sostituto di Cmd 2 | arriva a bach | da provare | arriva |
+| Ctrl 3, sostituto di Cmd 3 | arriva a bach | da provare | arriva |
+| Ctrl 4, sostituto di Cmd 4 | arriva a bach | da provare | arriva |
+| Ctrl 5, sostituto di Cmd 5 | arriva a bach | da provare | arriva |
+| Ctrl 6, sostituto di Cmd 6 | arriva a bach | da provare | arriva |
+| Ctrl 7, sostituto di Cmd 7 | arriva a bach | da provare | arriva |
+| Ctrl 8, sostituto di Cmd 8 | arriva a bach | da provare | arriva |
+| Ctrl 9, sostituto di Cmd 9 | arriva a bach | da provare | arriva |
 | Cmd Alt 2 | non provato | da provare | arriva |
 | Cmd Alt 3 | arriva a bach | da provare | arriva |
 | Cmd Alt 4 | non provato | da provare | arriva |

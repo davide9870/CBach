@@ -144,14 +144,14 @@
 
 **Provato**
 - 201 prove sui dati, che coprono le sezioni 2–6 di `doc/SHORTCUT.md`, in nativo e in WebAssembly: tutte riuscite.
-- A mano, da Davide: nell'app Claude su Mac arrivano 47 combinazioni su 55; non arrivano Cmd 2 … Cmd 9.
+- A mano, da Davide: nell'app Claude su Mac arrivano 55 combinazioni su 63, compresi i sostituti Ctrl 2 … Ctrl 9; non arrivano solo Cmd 2 … Cmd 9.
 - 18 prove nella pagina con mouse e tastiera simulati, in Chromium su Linux: tutte riuscite.
 - Prove dei fili 1 e 2A rifatte su questo ramo: tutte riuscite, compresi gli 8 esempi di Max.
 
 - Roll e score dentro una copia locale del visore degli artifact di Claude: 218 combinazioni di tasti (109 per oggetto), tutte arrivate a bach. Trovato e corretto un difetto: Alt + non era riconosciuto, perché negli artifact il browser non dice quale tastiera è in uso.
 
 **Non provato**
-- I conflitti di tasti in un browser vero su Mac, e Ctrl 2 … 9 nell'app Claude: `prove/gesti/conflitti.html`.
+- I conflitti di tasti in un browser vero su Mac: `prove/gesti/conflitti.html`.
 - Uso a mano, Safari, Firefox, trackpad; confronto dei gesti con Max.
 - La pagina insieme ai pannelli del filo 2D: i due `index.html` vanno uniti.
 
