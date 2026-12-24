@@ -42,6 +42,7 @@ uno() { # tipo file
   if [ ! -f "$b.o" ]; then
     case $1 in
       bach) c="$CXX $m $OPZIONI";;
+      arg)  c="$CXX $m $OPZIONI"; [ "$T" = wasm ] && c="$c -include compila/argomenti.h";;
       mac)  c="$CXX $m $OPZIONI -include compila/piattaforma.h";;
       c)    c="$CC -w $COMUNI -Icompila/finti-include";;
       sdif) c="$CXX -x c++ -w -fpermissive $COMUNI -std=gnu++11 -DHAVE_CONFIG_H=1 -Iesterni/bach/source/commons/libraries/SDIF-3.11.4-src/include"

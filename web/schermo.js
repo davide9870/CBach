@@ -53,9 +53,12 @@ export class Schermo {
         case 2: this.tele.delete(id); i += 2; break;
         case 3: this.#percorso(g, n, i + 7, i + 7 + n[i + 6]); g.fillStyle = colore(n, i + 2); g.fill(); i += 7 + n[i + 6]; break;
         case 4: this.#percorso(g, n, i + 8, i + 8 + n[i + 7]); g.strokeStyle = colore(n, i + 2); g.lineWidth = n[i + 6]; g.stroke(); i += 8 + n[i + 7]; break;
-        case 5:
+        case 5: {
+          // Come fa Max su Mac, la linea di base cade sul primo pixel intero più in basso.
+          const d = this.tele.get(id).densita, y = Math.ceil(n[i + 10] * d - 1e-6) / d;
           g.fillStyle = colore(n, i + 2); g.font = this.font(testo(n[i + 11], n[i + 12]), n[i + 6], n[i + 7], n[i + 8]);
-          g.fillText(testo(n[i + 13], n[i + 14]), n[i + 9], n[i + 10]); i += 15; break;
+          g.fillText(testo(n[i + 13], n[i + 14]), n[i + 9], y); i += 15; break;
+        }
         case 6: {
           const o = this.tele.get(n[i + 2]), d = o.densita;
           g.globalAlpha = n[i + 11];

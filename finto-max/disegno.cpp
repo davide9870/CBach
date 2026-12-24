@@ -226,7 +226,9 @@ static int utf8(const char *&s) {
 }
 // Le larghezze dei font di bach stanno in una tabella: così la disposizione è la
 // stessa in nativo, in Node e in ogni browser. Per gli altri si chiede all'adattatore.
-static double larga(const t_jfont *f, const std::string &s, double *sopra, double *sotto) {
+// Il risultato è in precisione semplice, come in JUCE: nello score decide, all'ultima
+// cifra, se una travatura è inclinata o piatta.
+static float larga(const t_jfont *f, const std::string &s, double *sopra, double *sotto) {
     const Metrica *m = metrica(f); double w = 0; bool tutto = m != nullptr;
     if (m) {
         *sopra = m->sopra * f->corpo; *sotto = m->sotto * f->corpo;
@@ -249,7 +251,7 @@ static std::vector<std::string> righe(const std::string &t) {
 }
 void jfont_text_measure(t_jfont *f, const char *testo, double *w, double *h) {
     double W = 0, H = 0, a = 0, b = 0;
-    if (f) for (auto &r : righe(testo ? testo : "")) { W = std::max(W, larga(f, r, &a, &b)); H += a + b; }
+    if (f) for (auto &r : righe(testo ? testo : "")) { W = std::max<double>(W, larga(f, r, &a, &b)); H += a + b; }
     if (w) *w = W; if (h) *h = H;
 }
 t_max_err jfont_getfontlist(long *n, t_symbol ***v) {
