@@ -24,8 +24,9 @@ int main(int, char **a) {
     const char *E[][2] = {{"roll-1-note-semplici", ""}, {"roll-2-quarti-e-ottavi", " @tonedivision 8"}, {"roll-3-slot-glissandi-curve", " @tonedivision 4 @bgslots 1"}, {"roll-4-marker-e-voci", ""},
                           {"score-1-metri", ""}, {"score-2-gruppi-e-travature", ""}, {"score-3-tempi-diversi", ""}, {"score-4-legature-e-segni", ""}};
     ponte_schermo(&SCRIVE, nullptr); if (ponte_avvia()) { puts(ponte_errore()); return 1; }
-    for (auto &e : E) {
-        std::string nome = e[0]; printf("== %s\n", e[0]);
+    for (const char *font : {"November for bach", "Bravura"}) for (auto &e : E) {
+        if (ponte_font_note(font)) printf("ERRORE %s\n", ponte_errore());
+        std::string nome = e[0]; printf("== %s %s\n", e[0], font);
         ponte_oggetto *o = ponte_crea(nome[0] == 'r' ? "roll" : "score", (std::string("@vzoom 100") + e[1]).c_str());
         ponte_misura(o, 900, 200, 1); ponte_invia(o, 0, ("read " + std::string(a[1]) + "/esempi/" + nome + ".txt").c_str()); ponte_avanza(600);
         ponte_disegna(o, nullptr); ponte_avanza(600);
