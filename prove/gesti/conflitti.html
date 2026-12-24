@@ -67,6 +67,8 @@ const gruppi = [
   ['Cmd Shift F', 'Fissa i livelli (score)', ''], ['Cmd Shift D', 'Scrivi le dinamiche', ''], ['Cmd Shift Y', 'Unisci gli accordi (score)', ''],
   ['Cmd Alt Shift I', 'Accelerando o rallentando (score)', 'strumenti o invio per email'],
   ['Cmd ←', 'Nota precedente', 'pagina indietro'], ['Cmd →', 'Nota successiva', 'pagina avanti'], ['Ctrl clic', 'Velocity, loop, inserimento lineare. Fai clic qui, nel campo viola', 'menu contestuale']]],
+ ['Sostituti di Cmd 2 … 9', "Nell'app Claude Cmd 2 … 9 non arrivano. Questi devono arrivare.", [
+  ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => ['Ctrl ' + n, 'Sostituto di Cmd ' + n + ' (score)', 'cambia scrivania del Mac, se attivo'])]],
  ['Riserva per F, G e D', 'Servono solo se Cmd F, G o D non arrivano: con Ctrl da solo bach usa già le lettere da A a G.', [
   ['Ctrl Alt F', 'Sostituto di Cmd F', ''], ['Ctrl Alt G', 'Sostituto di Cmd G', ''], ['Ctrl Alt D', 'Sostituto di Cmd D', '']]],
  ['Altri tasti che il Mac o il browser possono usare', 'Non erano fra i conflitti previsti: li ho aggiunti per sicurezza.', [

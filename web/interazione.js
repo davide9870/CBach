@@ -9,9 +9,10 @@ const MENU = 0, TESTO = 1, VIA_TESTO = 2, CURSORE = 3, INSPECTOR = 4, VIA_INSPEC
 const TASTI = Object.fromEntries(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Tab', 'Escape', 'Backspace', 'Delete', 'Home', 'End', 'PageUp', 'PageDown'].map((n, i) => [n, 0x110000 + i]));
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 
-// Shortcut che il browser tiene per sé: la pagina riceve Ctrl al posto di Cmd
+// Shortcut che non arrivano alla pagina, T in Chrome e 2 … 9 nell'app Claude: Ctrl al posto di Cmd
 // (doc/SHORTCUT.md, sezione 1). La combinazione originale resta valida dove arriva.
-const SOSTITUZIONI = { score: [{ tasto: 't', da: CTRL, a: CMD }, { tasto: 't', da: CTRL | SHIFT, a: CMD | SHIFT }] };
+const SOSTITUZIONI = { score: [{ tasto: 't', da: CTRL, a: CMD }, { tasto: 't', da: CTRL | SHIFT, a: CMD | SHIFT },
+  ...[...'23456789'].map((tasto) => ({ tasto, da: CTRL, a: CMD }))] };
 // Combinazioni di bach che il browser userebbe per altro: non gli arrivano mai,
 // nemmeno quando bach in quel momento non ha nulla da fare.
 const MAI_ALLA_PAGINA = /^(Arrow.*|Backspace|Delete|[ acdfghijlpruvxyz2-9])$/;
