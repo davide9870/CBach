@@ -5,6 +5,7 @@
 #include <fstream>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 #include <string>
 static long ultima;
 static void numeri(const double *p, int n) { for (int i = 0; i < n; i++) printf(" %.6g", p[i]); }
@@ -24,10 +25,22 @@ int main(int, char **a) {
     const char *E[][2] = {{"roll-1-note-semplici", ""}, {"roll-2-quarti-e-ottavi", " @tonedivision 8"}, {"roll-3-slot-glissandi-curve", " @tonedivision 4 @bgslots 1"}, {"roll-4-marker-e-voci", ""},
                           {"score-1-metri", ""}, {"score-2-gruppi-e-travature", ""}, {"score-3-tempi-diversi", ""}, {"score-4-legature-e-segni", ""}};
     ponte_schermo(&SCRIVE, nullptr); if (ponte_avvia()) { puts(ponte_errore()); return 1; }
+    // Il font si sceglie negli attributi di bach, uno per uno, e si rilegge com'è stato scritto.
+    for (const char *tipo : {"roll", "score"}) {
+        ponte_oggetto *o = ponte_crea(tipo, "");
+        auto vale = [&](const char *a, const char *v) { const char *t = ponte_leggi(o, a); if (!t || strcmp(t, v)) printf("ERRORE %s %s: %s, non %s\n", tipo, a, t ? t : "", v); };
+        const char *N = "\"November for bach\"";
+        vale("notationfont", "Bravura"); vale("accidentalsfont", "Bravura"); vale("articulationsfont", "Bravura");
+        for (const char *a : {"notationfont", "accidentalsfont", "articulationsfont"}) { ponte_cambia(o, a, N); vale(a, N); }
+        ponte_cambia(o, "notationfont", "\"Bravura\""); vale("notationfont", "Bravura"); vale("accidentalsfont", N);
+        ponte_invia(o, 0, "accidentalsfont bravura"); vale("accidentalsfont", "Bravura");
+        ponte_cambia(o, "notationfont", N); vale("notationfont", N); vale("accidentalsfont", "Bravura");
+        ponte_cambia(o, "notationfont", "Petrucci"); vale("notationfont", "Petrucci");
+        ponte_distruggi(o);
+    }
     for (const char *font : {"November for bach", "Bravura"}) for (auto &e : E) {
-        if (ponte_font_note(font)) printf("ERRORE %s\n", ponte_errore());
         std::string nome = e[0]; printf("== %s %s\n", e[0], font);
-        ponte_oggetto *o = ponte_crea(nome[0] == 'r' ? "roll" : "score", (std::string("@vzoom 100") + e[1]).c_str());
+        ponte_oggetto *o = ponte_crea(nome[0] == 'r' ? "roll" : "score", (std::string("@vzoom 100") + e[1] + " @notationfont \"" + font + "\" @accidentalsfont \"" + font + "\" @articulationsfont \"" + font + "\"").c_str());
         ponte_misura(o, 900, 200, 1); ponte_invia(o, 0, ("read " + std::string(a[1]) + "/esempi/" + nome + ".txt").c_str()); ponte_avanza(600);
         ponte_disegna(o, nullptr); ponte_avanza(600);
         if (ponte_invia(o, 0, "exportimage /tmp/segni.png @view line")) printf("ERRORE %s\n", ponte_errore());

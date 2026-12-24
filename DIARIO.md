@@ -101,7 +101,7 @@
 **Fatto**
 - `finto-max/disegno.cpp`: `jgraphics`, livelli, testo e font. Non disegna da solo: passa segni semplici (linee, curve, testo, immagini) a chi sa disegnare, descritto in `ponte/ponte.h` alla voce «Schermo».
 - `web/`: la pagina comune ai fili. `adattatore.cpp` e `schermo.js` portano i segni sul canvas, `motore.js` carica bach nel browser, `riquadro.js` mette un oggetto nella pagina. Si prepara con `bash compila/web.sh`, il risultato è in `uscita/web`.
-- Bravura è il font della pagina. «November for bach» resta disponibile per il confronto con Max: `motore.fontNote("November for bach")`.
+- Roll e score nascono con Bravura; November for bach si può scegliere (deciso da Davide). Per vedere come in Max si sceglie November. La scelta sta negli attributi di bach `notationfont`, `accidentalsfont` e `articulationsfont`, anche dall'inspector.
 - Nessuna modifica a bach.
 
 **Provato** (`bash prove/disegno.sh`)
@@ -110,6 +110,7 @@
 - Con Bravura ogni segno musicale degli esempi ha il suo corrispondente. A occhio, accanto a November: teste di ogni forma, pause, codette fino a 1/128, alterazioni di ottavo di tono, articolazioni e dinamiche.
 - A occhio, senza un'immagine di Max: zoom verticale, schermo ad alta densità, selezione, righello, legenda, slot 1–7 sullo sfondo, finestra di uno slot di tipo function, colore di sfondo.
 - Il disegno degli esempi non fa errori di memoria (valgrind, in nativo). Le prove del Filo 1 con gli 8 esempi passano ancora, nei due modi.
+- Il font cambiato su uno score già aperto, un attributo alla volta: il risultato è identico, pixel per pixel, a quello di uno score creato con Bravura, e tornando a November si riottiene l'immagine di partenza.
 
 **Non provato**: Safari, Firefox e Mac; le finestre degli slot di altro tipo; inspector; cursore di `play` e loop; immagini JPEG e su più pagine; le funzioni Jitter, che si segnalano con il loro nome.
 
@@ -119,11 +120,12 @@
 
 **Scelte tecniche (si possono cambiare)**
 - Le misure di bach per Bravura sono incomplete (nel suo codice sono segnate «TO DO»): pause, codette, tempo metronomico e articolazioni finivano fuori posto, e le dinamiche sono comunque scritte in November. Perciò bach continua a disporre tutto con le misure di November, e il finto Max disegna al suo posto il segno di Bravura, corretto in posizione e grandezza. La disposizione resta quella verificata con Max. La tabella è `finto-max/bravura.inc`, creata da `strumenti/crea-bravura.py`.
-- Conseguenza: gli attributi `notationfont`, `accidentalsfont` e `articulationsfont` continuano a dire «November for bach», e i file restano adatti a Max. Chi scrive lì «Bravura» ottiene il Bravura incompleto di bach.
+- Chi scrive «Bravura» in uno dei tre attributi rilegge «Bravura», ma bach riceve un altro modo di scrivere November (`NovemberForBach`: bach non guarda spazi e maiuscole). Il finto Max riconosce quel nome e disegna Bravura. Ogni attributo vale per i propri segni e per il proprio oggetto. Le dinamiche, che in bach hanno il font fisso, seguono `notationfont`.
+- Il font di partenza lo mette `ponte_crea`; per bach e per Max resta November. `ponte_attributi` elenca i due font come scelte. Altri nomi si possono scrivere, come in Max, ma il loro font non è nella pagina.
 - Per ±3/8 di tono November e Bravura usano segni diversi (per esempio diesis con freccia in giù): la scelta è quella di bach per Bravura.
 - Le larghezze dei font stanno in una tabella (`finto-max/metriche.inc`): la disposizione non dipende dal browser. Arial e Times usano Liberation, che ha le stesse larghezze.
 
-**Prossimo passo**: Davide guarda le immagini e la pagina, poi si unisce a `main`. Quindi il Filo 2B, mouse e tastiera.
+**Prossimo passo**: unire a `main` i Fili 2B, 2C e 2D. Ramo unito a `main` con l'approvazione di Davide.
 
 ## 24 dicembre 2026 — Filo 2C, ascolto (ramo `filo-2c`)
 **Fatto**
@@ -162,4 +164,4 @@
 
 **Limiti scelti**: il pianoforte non fa glissandi né inviluppi. Le note aggiunte durante l'ascolto suonano, ma i modificatori le vedono solo al Play seguente. I campioni sono Salamander (CC BY 3.0) e non quelli della skill, che non hanno un'origine scritta.
 
-**Prossimo passo**: Davide ascolta gli esempi (`prove/ascolto/pagina.sh`); poi si unisce a `main`, dopo il Filo 2A.
+**Prossimo passo**: Davide ascolta gli esempi (`prove/ascolto/pagina.sh`); poi si unisce a `main`.
