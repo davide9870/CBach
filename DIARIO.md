@@ -269,9 +269,9 @@ Il ramo parte da `claude/project-thread-kkxu9l`. Nessuna modifica a bach né ai 
 - `node prove/skill.mjs`: 10 esempi del formato, nessun errore.
 - MusicXML degli esempi letti con music21, MIDI con mido: misure, note e durate attese. PNG in Chromium.
 - In una copia locale del visore degli artifact, con la capacità «db» simulata: messaggio di Claude eseguito e confermato, nota aggiunta con il mouse salvata, brano ritrovato alla riapertura.
+- Nell'app Claude per Mac, con Davide: messaggi scritti prima dell'apertura eseguiti all'apertura; la nota aggiunta a mano è arrivata a Claude; una nota di Claude è stata eseguita e confermata a pagina aperta, in meno di un secondo.
 
 **Non provato**
-- La stessa cosa nell'app Claude vera: pagina di prova creata, va aperta da Davide. Dal suo computer il browser di Claude non è collegato al suo account.
 - MusicXML in Dorico o MuseScore. MIDI in un sequencer.
 - `bach.mjs` legge e scrive i file con un `llll.js` provvisorio, non salvato qui: quello vero arriva dal Filo 3.
 - La stessa pagina aperta due volte insieme: tutte e due eseguirebbero i messaggi.
@@ -284,4 +284,4 @@ Il ramo parte da `claude/project-thread-kkxu9l`. Nessuna modifica a bach né ai 
 
 **Scelte tecniche (si possono cambiare)**: nome provvisorio della skill `bach-roll-score`; il file MusicXML si chiama `.musicxml`.
 
-**Prossimo passo**: prova nell'app; poi `llll.js` del Filo 3, la pagina definitiva e il pacchetto.
+**Prossimo passo**: `llll.js` del Filo 3, la pagina definitiva e il pacchetto.
