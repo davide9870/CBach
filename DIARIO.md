@@ -125,4 +125,4 @@
 - Per ±3/8 di tono November e Bravura usano segni diversi (per esempio diesis con freccia in giù): la scelta è quella di bach per Bravura.
 - Le larghezze dei font stanno in una tabella (`finto-max/metriche.inc`): la disposizione non dipende dal browser. Arial e Times usano Liberation, che ha le stesse larghezze.
 
-**Prossimo passo**: Davide guarda le immagini e la pagina, poi si unisce a `main`. Quindi il Filo 2B, mouse e tastiera.
+**Prossimo passo**: unire a `main` i Fili 2B, 2C e 2D. Ramo unito a `main` con l'approvazione di Davide.
