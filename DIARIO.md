@@ -36,7 +36,23 @@
 
 **Non provato**: roll, score e l'oggetto `bach` in esecuzione (serve il finto Max, Filo 1); compilazione su Mac.
 
-**Prossimo passo**: unire il ramo a `main` dopo l'approvazione di Davide; poi Filo 1 e kit.
+**Prossimo passo**: Filo 1. Ramo unito a `main` con l'approvazione di Davide.
+
+## 24 dicembre 2026 — Filo 0, kit per Max
+- Fatto: cartella `kit-max/` con la patch, lo script `kit.js`, gli 8 esempi e le istruzioni (`kit-max/LEGGIMI.md`).
+- Scelte, tutte reversibili: un oggetto per ogni esempio, così un esempio non lascia tracce nel successivo; `vzoom` fisso a 100 invece di `Auto`, perché altrimenti l'immagine dipende dall'altezza dell'oggetto; immagini con `@view line` a 72 dpi.
+- Provato: il lettore di llll originale di bach, compilato in nativo su Linux con poche funzioni di Max sostituite, legge tutti gli 8 esempi. Le misure degli score sono piene. `kit.js` gira in un finto Max di prova, con i casi giusti e con quattro guasti. Il conteggio delle note legge 1119 llll veri presi dalle patch di aiuto di bach.
+- Non provato: nulla è stato aperto in Max. Restano da vedere la patch, il salvataggio con il percorso completo (lo script prova due modi di scriverlo), l'aspetto degli esempi e il contenuto che bach salva.
+- Utile per il Filo 1: per leggere e riscrivere un llll in testo bastano circa quindici funzioni del finto Max (memoria, simboli, stringhe) e l'avvio di `bach_setup`. Le patch in `esterni/bach/help` contengono più di mille roll e score veri, buoni come prove.
+- Prossimo passo: Davide esegue il kit e manda la cartella `risultati`.
+
+## 24 dicembre 2026 — Filo 0, risultati del kit in Max
+- Fatto: Davide ha eseguito il kit in Max 9.0.3 su Mac, 8 esempi su 8. I file sono in `kit-max/risultati/` e fanno da riferimento per i fili 1 e 2A.
+- Provato: note, durate, dinamiche, slot, glissandi, marker, metri, tempi, legature e acciaccature salvati da Max coincidono con gli esempi. `.txt` e `.llll` hanno lo stesso contenuto. Le 8 immagini, guardate una per una, mostrano la notazione attesa.
+- Da sapere per i confronti: bach completa i dati quando salva (intestazione intera, `leveltype`, `tupletinfo` per la sestina); quindi si confronta con i file di `risultati/`, non con quelli di `esempi/`. Le note con alterazione scelta a mano tornano come nome (`Fq5`, `Dd6`) e non in midicent. Il marker di due parole appare fra virgolette anche in Max.
+- Non coperto dalle immagini: gli slot 2–7 di `roll-3` sono nei dati ma non si vedono, perché sullo sfondo c'è solo lo slot 1.
+- Da `rapporto.txt` è stata tolta solo la riga con il percorso della cartella, perché il repository è pubblico.
+- Versione di bach nel Max di Davide: la stessa del port, 0.8.3 (lo dice lui; non è scritta nei file).
 
 ## 24 dicembre 2026 — Filo 1, motore senza finestra (ramo `filo-1`)
 **Risposta alla domanda del piano**: classi e attributi si gestiscono, si può continuare. bach usa un insieme limitato e regolare di comandi di Max. Tutti gli attributi modificabili (212 del roll, 288 dello score) si leggono e si riscrivono.
@@ -45,7 +61,7 @@
 - `finto-max/`: memoria, simboli, atomi, dizionari, classi, attributi, messaggi, uscite, orologi, file. Il disegno c'è solo di nome: ogni funzione che manca si annuncia sulla console (Fili 2A e 2B).
 - `ponte/ponte.cpp`: i comandi di `ponte.h`, tranne disegno, mouse e tastiera, che rispondono «non ancora disponibile».
 - `compila/motore.sh`: mette bach, finto Max e ponte in `uscita/<modo>/libmotore.a`.
-- `prove/motore.sh`: le prove di questo filo. Confronta anche gli 8 esempi con quelli di Max. I file di Max sono sul ramo `filo-0-kit`, in `kit-max/risultati/`.
+- `prove/motore.sh`: le prove di questo filo. Confronta anche gli 8 esempi con quelli di Max. Si lancia con `bash prove/motore.sh nativo kit-max`, e lo stesso con `wasm`.
 - Nessuna modifica a bach.
 
 **Provato, in nativo e in WebAssembly (con Node), con risultati identici**
