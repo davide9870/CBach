@@ -1,0 +1,13 @@
+diff --git a/source/commons/foundation/bach_threads.h b/source/commons/foundation/bach_threads.h
+index 715d7bf..46c6658 100644
+--- a/source/commons/foundation/bach_threads.h
++++ b/source/commons/foundation/bach_threads.h
+@@ -85,8 +85,6 @@
+ #include <intrin.h>
+  
+ BEGIN_USING_C_LINKAGE
+-LONGLONG  __cdecl _InterlockedIncrement64(LONGLONG volatile *Addend);
+-LONGLONG  __cdecl _InterlockedDecrement64(LONGLONG volatile *Addend);
+ END_USING_C_LINKAGE
+ 
+ #pragma intrinsic (_InterlockedIncrement64)

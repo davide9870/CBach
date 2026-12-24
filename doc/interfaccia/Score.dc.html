@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Score</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:Bravura;src:url(/_blob/ed35605f12753ddbf55db24794178e3b) format("woff2")}
+body{margin:0}
+a{color:#1a1a1a}a:hover{color:#8f008f}
+button{font:14px Arial,Helvetica,sans-serif;cursor:pointer}
+button:hover{border-color:#1a1a1a}
+:focus-visible{outline:2px solid #c0c;outline-offset:1px}
+.b{font-family:Bravura;font-size:40px}
+.t{font-family:Arial,Helvetica,sans-serif}
+</style>
+</helmet>
+<div style="width: 1360px; height: 720px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 12px; background: #dcdcdc; color: #1a1a1a; font-family: Arial, Helvetica, sans-serif">
+  <div style="display: flex; align-items: center; gap: 24px">
+    <h1 style="margin: 0; font-size: 16px; font-weight: 700">Study for two</h1>
+    <div style="display: flex; gap: 4px">
+      <button aria-label="Play" style="height: 36px; width: 44px; border: 1px solid #999; background: #f2f2f2; color: #1a1a1a"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1L13 7L2 13Z" fill="#1a1a1a"/></svg></button>
+      <button aria-label="Stop" style="height: 36px; width: 44px; border: 1px solid #999; background: #f2f2f2; color: #1a1a1a"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" fill="#1a1a1a"/></svg></button>
+      <button style="height: 36px; padding: 0 14px; border: 1px solid #999; background: #f2f2f2; color: #1a1a1a">Loop</button>
+      <button style="height: 36px; padding: 0 14px; border: 1px solid #999; background: #f2f2f2; color: #1a1a1a">SuperCollider ▾</button>
+    </div>
+    <div style="display: flex; gap: 4px; margin-left: auto">
+      <button style="height: 36px; padding: 0 14px; border: 1px solid #999; background: #f2f2f2; color: #1a1a1a">Copy llll</button>
+      <button style="height: 36px; padding: 0 14px; border: 1px solid #999; background: #f2f2f2; color: #1a1a1a">Export ▾</button>
+    </div>
+  </div>
+  <div style="display: flex; gap: 12px; flex: 1; min-height: 0">
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+      <div style="height: 474px; flex: none; background: {{ cFondo }}; border: 1px solid #999999">
+      <svg width="100%" height="100%" viewBox="0 0 1000 500" role="img" aria-label="Score with two voices: one 4/4 measure and one 3/4 measure">
+        <line x1="70" y1="170" x2="980" y2="170" stroke="#1a1a1a" stroke-width="1"/>
+        <line x1="70" y1="180" x2="980" y2="180" stroke="#1a1a1a" stroke-width="1"/>
+        <line x1="70" y1="190" x2="980" y2="190" stroke="#1a1a1a" stroke-width="1"/>
+        <line x1="70" y1="200" x2="980" y2="200" stroke="#1a1a1a" stroke-width="1"/>
+        <line x1="70" y1="210" x2="980" y2="210" stroke="#1a1a1a" stroke-width="1"/>
+        <line x1="70" y1="360" x2="980" y2="360" stroke="#1a1a1a" stroke-width="1"/>
+        <line x1="70" y1="370" x2="980" y2="370" stroke="#1a1a1a" stroke-width="1"/>
+        <line x1="70" y1="380" x2="980" y2="380" stroke="#1a1a1a" stroke-width="1"/>
+        <line x1="70" y1="390" x2="980" y2="390" stroke="#1a1a1a" stroke-width="1"/>
+        <line x1="70" y1="400" x2="980" y2="400" stroke="#1a1a1a" stroke-width="1"/>
+        <text class="t" x="8" y="194" font-size="13" fill="#1a1a1a">Violin</text>
+        <text class="t" x="8" y="389" font-size="13" fill="#1a1a1a">Cello</text>
+        <text class="b" x="76" y="200" fill="#1a1a1a">&#xE050;</text>
+        <text class="b" x="76" y="370" fill="#1a1a1a">&#xE062;</text>
+        <text class="b" x="115" y="180" fill="#1a1a1a">&#xE084;</text>
+        <text class="b" x="115" y="200" fill="#1a1a1a">&#xE084;</text>
+        <text class="b" x="634" y="180" fill="#1a1a1a">&#xE083;</text>
+        <text class="b" x="634" y="200" fill="#1a1a1a">&#xE084;</text>
+        <text class="b" x="115" y="370" fill="#1a1a1a">&#xE084;</text>
+        <text class="b" x="115" y="390" fill="#1a1a1a">&#xE084;</text>
+        <text class="b" x="634" y="370" fill="#1a1a1a">&#xE083;</text>
+        <text class="b" x="634" y="390" fill="#1a1a1a">&#xE084;</text>
+        <line x1="620" y1="170" x2="620" y2="210" stroke="#1a1a1a" stroke-width="1.2"/>
+        <line x1="620" y1="360" x2="620" y2="400" stroke="#1a1a1a" stroke-width="1.2"/>
+        <line x1="980" y1="170" x2="980" y2="210" stroke="#1a1a1a" stroke-width="2"/>
+        <line x1="980" y1="360" x2="980" y2="400" stroke="#1a1a1a" stroke-width="2"/>
+        <text class="t" x="142" y="150" font-size="12" fill="#555555">1</text>
+        <text class="t" x="624" y="150" font-size="12" fill="#555555">2</text>
+        <text class="b" x="142" y="122" fill="#1a1a1a" style="font-size: 26px">&#xE1D5;</text>
+        <text class="t" x="160" y="122" font-size="15" fill="#1a1a1a">= 72</text>
+        <text class="b" x="622" y="122" fill="#1a1a1a" style="font-size: 26px">&#xE1D5;</text>
+        <text class="t" x="640" y="122" font-size="15" fill="#1a1a1a">= 60</text>
+        <text class="b" x="150" y="200" fill="#1a1a1a">&#xE0A4;</text>
+        <line x1="161.2" y1="199" x2="161.2" y2="165" stroke="#1a1a1a" stroke-width="1.2"/>
+        <text class="b" x="240" y="195" fill="#1a1a1a">&#xE0A4;</text>
+        <line x1="251.2" y1="194" x2="251.2" y2="155" stroke="#1a1a1a" stroke-width="1.2"/>
+        <text class="b" x="290" y="190" fill="#1a1a1a">&#xE0A4;</text>
+        <line x1="301.2" y1="189" x2="301.2" y2="155" stroke="#1a1a1a" stroke-width="1.2"/>
+        <rect x="250.6" y="153" width="51.2" height="5" fill="#1a1a1a"/>
+        <text class="b" x="345" y="185" fill="#1a1a1a">&#xE0A4;</text>
+        <line x1="345.6" y1="186" x2="345.6" y2="225" stroke="#1a1a1a" stroke-width="1.2"/>
+        <text class="b" x="385" y="180" fill="#1a1a1a">&#xE0A4;</text>
+        <line x1="385.6" y1="181" x2="385.6" y2="225" stroke="#1a1a1a" stroke-width="1.2"/>
+        <text class="b" x="425" y="175" fill="#1a1a1a">&#xE0A4;</text>
+        <line x1="425.6" y1="176" x2="425.6" y2="225" stroke="#1a1a1a" stroke-width="1.2"/>
+        <rect x="345" y="221" width="81.2" height="5" fill="#1a1a1a"/>
+        <text class="t" x="386" y="243" font-size="13" fill="#1a1a1a" font-style="italic" text-anchor="middle">3</text>
+        <text class="b" x="520" y="180" fill="#1a1a1a">&#xE0A4;</text>
+        <line x1="520.6" y1="181" x2="520.6" y2="215" stroke="#1a1a1a" stroke-width="1.2"/>
+        <text class="b" x="690" y="170" fill="#cc00cc">&#xE262;</text>
+        <text class="b" x="704" y="170" fill="#cc00cc">&#xE0A3;</text>
+        <line x1="704.6" y1="171" x2="704.6" y2="205" stroke="#cc00cc" stroke-width="1.2"/>
+        <text class="b" x="870" y="190" fill="#1a1a1a">&#xE4E5;</text>
+        <text class="b" x="150" y="385" fill="#1a1a1a">&#xE0A3;</text>
+        <line x1="161.2" y1="384" x2="161.2" y2="350" stroke="#1a1a1a" stroke-width="1.2"/>
+        <text class="b" x="345" y="400" fill="#1a1a1a">&#xE0A3;</text>
+        <line x1="356.2" y1="399" x2="356.2" y2="365" stroke="#1a1a1a" stroke-width="1.2"/>
+        <text class="b" x="704" y="380" fill="#1a1a1a">&#xE0A3;</text>
+        <line x1="715.2" y1="379" x2="715.2" y2="345" stroke="#1a1a1a" stroke-width="1.2"/>
+        <text class="b" x="722" y="385" fill="#1a1a1a">&#xE1E7;</text>
+        <path d="M156 212C190 232 262 228 296 202C262 222 192 226 156 212Z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="0.8" stroke-linejoin="round"/>
+        <path d="M352 172C390 138 490 138 526 168C488 145 392 145 352 172Z" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="0.8" stroke-linejoin="round"/>
+        <text class="b" x="146" y="252" fill="#1a1a1a">&#xE520;</text>
+        <text class="b" x="700" y="252" fill="#1a1a1a">&#xE522;</text>
+        <text class="b" x="146" y="436" fill="#1a1a1a">&#xE520;</text>
+        <text class="t" x="988" y="482" font-size="13" fill="#555555" text-anchor="end">F#5   7800 cents   1/2   velocity 100</text>
+        <rect x="110" y="458" width="870" height="8" fill="#e6e6e6"/>
+        <rect x="110" y="458" width="420" height="8" fill="#4d4d4d"/>
+      </svg>      </div>
+      <form onSubmit="{{ invia }}" style="flex: 1; min-height: 0; background: #ffffff; border: 1px solid #999999; padding: 10px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+        <div style="display: flex; gap: 8px; align-items: center"><label for="msg" style="font-weight: 700; white-space: nowrap">Message to score</label><input id="msg" value="{{ msg }}" onChange="{{ scriviMsg }}" placeholder="addmarker 2000 A" style="box-sizing: border-box; height: 32px; padding: 0 10px; border: 1px solid #999999; background: #ffffff; color: #1a1a1a; font: 13px Arial, Helvetica, sans-serif; flex: 1; min-width: 0"><button type="submit" style="height: 32px; padding: 0 14px; border: 1px solid #1a1a1a; background: #1a1a1a; color: #ffffff">Send</button></div>
+        <div role="log" aria-label="Replies" style="color: #555555; overflow-y: auto; min-height: 0; white-space: pre-line; line-height: 1.45">{{ log }}</div>
+      </form>
+    </div>
+
+    <div style="width: 400px; flex: none; min-height: 0; background: #ffffff; border: 1px solid #999999; display: flex; flex-direction: column; font-size: 13px">
+      <div style="display: flex; border-bottom: 1px solid #999999">
+        <sc-for list="{{ schede }}" as="s" hint-placeholder-count="3"><button onClick="{{ s.vai }}" aria-pressed="{{ s.on }}" style="flex: 1; height: 38px; border: 0; background: {{ s.sf }}; color: {{ s.co }}">{{ s.t }}</button></sc-for>
+      </div>
+      <sc-if value="{{ tSel }}" hint-placeholder-val="{{ true }}"><div>
+        <h2 style="margin: 0; padding: 14px 12px; font-size: 14px; background: #fafafa; border-bottom: 1px solid #999999">{{ titolo }}</h2>
+        <div style="background: #bab396; padding: 5px 12px; font-weight: 700">Note</div>
+        <sc-for list="{{ campi }}" as="c" hint-placeholder-count="8"><div style="display: grid; grid-template-columns: 110px 1fr 90px; padding: 6px 12px; border-bottom: 1px solid #e2e2e2"><span style="color: #666666">{{ c.k }}</span><span>{{ c.n }}</span><span style="text-align: right">{{ c.v }}</span></div></sc-for>
+        <div style="background: #96ba9c; padding: 5px 12px; font-weight: 700">Chord</div>
+        <sc-for list="{{ accordo }}" as="c" hint-placeholder-count="4"><div style="display: grid; grid-template-columns: 110px 1fr 90px; padding: 6px 12px; border-bottom: 1px solid #e2e2e2"><span style="color: #666666">{{ c.k }}</span><span>{{ c.n }}</span><span style="text-align: right">{{ c.v }}</span></div></sc-for>
+      </div></sc-if>
+
+      <sc-if value="{{ tObj }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; flex: 1; min-height: 0">
+        <div style="padding: 10px 12px; display: flex; gap: 8px; border-bottom: 1px solid #999999">
+          <input aria-label="Search attributes" placeholder="Search {{ quantiA }} attributes" value="{{ cerca }}" onChange="{{ scriviCerca }}" style="box-sizing: border-box; height: 32px; padding: 0 10px; border: 1px solid #999999; background: #ffffff; color: #1a1a1a; font: 13px Arial, Helvetica, sans-serif; flex: 1; min-width: 0">
+          <select aria-label="Category" value="{{ cat }}" onChange="{{ scegliCat }}" style="box-sizing: border-box; height: 32px; padding: 0 10px; border: 1px solid #999999; background: #ffffff; color: #1a1a1a; font: 13px Arial, Helvetica, sans-serif; width: 130px"><sc-for list="{{ categorie }}" as="k" hint-placeholder-count="4"><option value="{{ k }}">{{ k }}</option></sc-for></select>
+        </div>
+        <div style="overflow-y: auto; flex: 1; min-height: 0">
+          <sc-for list="{{ gruppi }}" as="g" hint-placeholder-count="3"><div>
+            <h3 style="margin: 0; background: #c7c7c7; padding: 5px 12px; font-size: 13px">{{ g.n }}</h3>
+            <sc-for list="{{ g.v }}" as="a" hint-placeholder-count="6"><div style="display: grid; grid-template-columns: 1fr 164px 28px; gap: 6px; align-items: center; min-height: 34px; padding: 1px 6px 1px 12px; border-bottom: 1px solid #e2e2e2">
+              <span style="font-weight: {{ a.peso }}">{{ a.l }}</span>
+              <span style="display: flex; justify-content: flex-end">
+                <sc-if value="{{ a.sino }}" hint-placeholder-val="{{ false }}"><input type="checkbox" aria-label="{{ a.l }}" checked="{{ a.acceso }}" onChange="{{ a.spunta }}" style="width: 18px; height: 18px; margin: 0; accent-color: #1a1a1a"></sc-if>
+                <sc-if value="{{ a.colore }}" hint-placeholder-val="{{ false }}"><input type="color" aria-label="{{ a.l }}" value="{{ a.hex }}" onChange="{{ a.tinta }}" style="width: 48px; height: 26px; padding: 1px; border: 1px solid #999999; background: #ffffff"></sc-if>
+                <sc-if value="{{ a.menu }}" hint-placeholder-val="{{ false }}"><select aria-label="{{ a.l }}" value="{{ a.v }}" onChange="{{ a.scrivi }}" style="box-sizing: border-box; height: 32px; padding: 0 10px; border: 1px solid #999999; background: #ffffff; color: #1a1a1a; font: 13px Arial, Helvetica, sans-serif; height: 28px; padding: 0 4px; width: 164px"><sc-for list="{{ a.voci }}" as="o" hint-placeholder-count="2"><option value="{{ o.i }}">{{ o.t }}</option></sc-for></select></sc-if>
+                <sc-if value="{{ a.testo }}" hint-placeholder-val="{{ true }}"><input aria-label="{{ a.l }}" value="{{ a.v }}" onChange="{{ a.scrivi }}" style="box-sizing: border-box; height: 32px; padding: 0 10px; border: 1px solid #999999; background: #ffffff; color: #1a1a1a; font: 13px Arial, Helvetica, sans-serif; height: 28px; padding: 0 6px; width: 164px"></sc-if>
+              </span>
+              <button aria-label="{{ a.info }}" onClick="{{ a.apri }}" style="width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: #555555">?</button>
+            </div></sc-for>
+          </div></sc-for>
+        </div>
+        <div style="padding: 9px 12px; border-top: 1px solid #999999; display: flex; justify-content: space-between; align-items: center; background: #fafafa"><span>{{ cambiati }}</span><button onClick="{{ ripristina }}" style="height: 30px; padding: 0 10px; border: 1px solid #999999; background: #f2f2f2; color: #1a1a1a">Reset to defaults</button></div>
+      </div></sc-if>
+
+      <sc-if value="{{ tRif }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; flex: 1; min-height: 0">
+        <sc-if value="{{ inLista }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; flex: 1; min-height: 0">
+          <div style="padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #999999">
+            <input aria-label="Search the reference" placeholder="Search by name or description" value="{{ cerca }}" onChange="{{ scriviCerca }}" style="box-sizing: border-box; height: 32px; padding: 0 10px; border: 1px solid #999999; background: #ffffff; color: #1a1a1a; font: 13px Arial, Helvetica, sans-serif; width: 100%">
+            <div style="display: flex; gap: 4px"><sc-for list="{{ tipi }}" as="s" hint-placeholder-count="2"><button onClick="{{ s.vai }}" aria-pressed="{{ s.on }}" style="height: 30px; padding: 0 10px; border: 1px solid #999999; background: {{ s.sf }}; color: {{ s.co }}; font-size: 13px">{{ s.t }}</button></sc-for></div>
+          </div>
+          <div style="overflow-y: auto; flex: 1; min-height: 0"><sc-for list="{{ elenco }}" as="e" hint-placeholder-count="10"><button onClick="{{ e.apri }}" style="display: block; width: 100%; padding: 8px 12px; border: 0; border-bottom: 1px solid #e2e2e2; background: #ffffff; color: #1a1a1a; text-align: left; font-size: 13px"><span style="display: block; font-weight: 700">{{ e.n }}</span><span style="display: block; color: #555555">{{ e.d }}</span></button></sc-for></div>
+        </div></sc-if>
+        <sc-if value="{{ inVoce }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; flex: 1; min-height: 0">
+          <div style="padding: 10px 12px; background: #fafafa; border-bottom: 1px solid #999999"><button onClick="{{ indietro }}" style="height: 30px; padding: 0 10px; border: 1px solid #999999; background: #f2f2f2; color: #1a1a1a; font-size: 13px">‹ List</button>
+            <h2 style="margin: 12px 0 2px; font-size: 18px">{{ voce.n }}</h2><p style="margin: 0; color: #555555">{{ voce.d }}</p></div>
+          <div style="overflow-y: auto; flex: 1; min-height: 0; padding: 12px; line-height: 1.45">
+            <sc-for list="{{ voce.righe }}" as="r" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: 130px 1fr; padding: 4px 0; border-bottom: 1px solid #e2e2e2"><strong>{{ r.a }}</strong><span>{{ r.b }}</span></div></sc-for>
+            <p style="margin: 12px 0 0; white-space: pre-line; overflow-wrap: anywhere">{{ voce.testo }}</p>
+          </div>
+          <div style="padding: 9px 12px; border-top: 1px solid #999999; background: #fafafa"><button onClick="{{ voce.usa }}" style="height: 34px; padding: 0 12px; border: 1px solid #1a1a1a; background: #1a1a1a; color: #ffffff; font-size: 13px">{{ voce.az }}</button></div>
+        </div></sc-if>
+      </div></sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":720}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { warp: false, slot: false, sel: 4, tab: 'sel', cat: 'All', cerca: '', tipo: 'm', aperto: null, msg: '', log: '', mod: {}, segni: [[4200, 'B']], dati: null, ...{"tab": "obj", "cat": "Rhythm"} }; }
+  componentDidMount() { fetch('/_blob/ca128432ae771a85856ca43b44cb8513').then((r) => r.json()).then((d) => { const v = new Set(); d.m = d.m.filter((m) => !v.has(m[0]) && v.add(m[0])); this.setState({ dati: d }); }).catch(() => this.setState({ log: 'The reference could not be loaded.' })); }
+  set(n, v) { this.setState((s) => ({ mod: { ...s.mod, [n]: String(v) } })); }
+  renderVals() {
+    const S = this.state, OBJ = 'score', roll = OBJ === 'roll', X = (t) => 110 + t * 0.1, dati = S.dati || { a: [], m: [] };
+    const A = Object.fromEntries(dati.a.map((a) => [a[0], a])), val = (n, d) => S.mod[n] ?? (A[n] ? A[n][4] : d);
+    const hex = (s) => '#' + String(s).trim().split(/\s+/).slice(0, 3).map((q) => Math.round(Math.min(1, Math.max(0, +q || 0)) * 255).toString(16).padStart(2, '0')).join('');
+    const col = (n, d) => (S.mod[n] ? hex(S.mod[n]) : d), nero = (on) => (on ? ['#1a1a1a', '#ffffff'] : ['#f2f2f2', '#1a1a1a']);
+    const N = col('notecolor', '#1a1a1a'), V = col('selectioncolor', '#cc00cc'), gambi = val('showstems', '2') !== '0', linee = val('showdurations', '1') !== '0';
+    // voce, accordo, nota, onset, durata, y, alterazione, nome, cents, velocity, arrivo del glissando, cima del gambo
+    const D = [
+      [1, 1, 1, 300, 1200, 200, '', 'G4', 6700, 84], [1, 2, 1, 1500, 900, 190, '\uE280', 'Bd4', 7050, 88], [1, 3, 1, 2400, 1500, 180, '', 'D5', 7400, 96, 170],
+      [1, 4, 1, 4200, 1000, 185, '\uE262', 'C#5', 7300, 92], [1, 5, 1, 5200, 2200, 195, '\uE282', 'Aq4', 6950, 100],
+      [2, 1, 1, 900, 2400, 385, '', 'C3', 4800, 70, 0, 329], [2, 1, 2, 900, 2400, 365, '', 'G3', 5500, 70], [2, 2, 1, 3600, 1400, 375, '\uE260', 'Eb3', 5100, 76], [2, 3, 1, 5200, 2600, 380, '', 'D3', 5000, 80]];
+    const note = D.map((d, i) => { const x = X(d[3]), y = d[5], x2 = X(d[3] + d[4]), a = x + 12;
+      return { x, y, ry: y - 8, w: x2 - x, c: S.sel === i ? V : N, ax: x - 14, alt: d[6], nome: d[7], gx: x + 11.2, gy1: y - 1, gy2: gambi ? d[11] || y - 36 : y - 1,
+        linea: !linee ? 'M0 0' : d[10] ? `M${a} ${y}C${a + 70} ${y} ${a + 80} ${d[10]} ${x2} ${d[10]}` : `M${a} ${y}H${x2}`, scegli: () => this.setState({ sel: i, tab: 'sel' }) }; });
+    const q = roll ? D[S.sel] : null, r3 = (L) => L.map(([k, n, v]) => ({ k, n, v })), [sfWarp, coWarp] = nero(S.warp);
+    const base = [['lock', 'Lock', 'Off'], ['mute', 'Mute', 'Off'], ['solo', 'Solo', 'Off']];
+    // attributi
+    const F = S.cerca.trim().toLowerCase(), apri = (n, tipo) => () => this.setState({ tab: 'rif', aperto: n, tipo, cerca: '' });
+    const riga = (a) => { const [n, l, , st, , , , en] = a, v = val(n, ''), voci = en ? en.split(' ').map((t, i) => ({ i: st === 'enumindex' ? String(i) : t, t: t.replace(/\u00a0/g, ' ') })) : [];
+      const sino = st === 'onoff', colore = st === 'rgba', menu = !sino && !colore && voci.length > 0;
+      return { l, v, sino, colore, menu, testo: !sino && !colore && !menu, voci, peso: n in S.mod ? 700 : 400, acceso: v !== '0' && v !== '', hex: hex(v), info: 'Reference for ' + n,
+        scrivi: (e) => this.set(n, e.target.value), spunta: (e) => this.set(n, e.target.checked ? 1 : 0), tinta: (e) => { const h = e.target.value; this.set(n, [1, 3, 5].map((i) => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(3)).join(' ') + ' 1.'); }, apri: apri(n, 'a') }; };
+    const cats = [...new Set(dati.a.map((a) => a[2]))].sort(), scelti = S.tab === 'obj' ? dati.a.filter((a) => (F || S.cat === 'All' || a[2] === S.cat) && (!F || (a[0] + ' ' + a[1]).toLowerCase().includes(F))) : [];
+    const gruppi = cats.map((n) => ({ n, v: scelti.filter((a) => a[2] === n).map(riga) })).filter((g) => g.v.length);
+    // riferimento
+    const L = S.tipo === 'm' ? dati.m : dati.a, elenco = S.tab === 'rif' && !S.aperto ? L.filter((e) => !F || (e[0] + ' ' + e[1]).toLowerCase().includes(F)).map((e) => ({ n: e[0], d: e[1], apri: () => this.setState({ aperto: e[0] }) })) : [];
+    let voce = { n: S.aperto || '', d: '', righe: [], testo: '', az: '', usa: () => {} }; const e = S.aperto && L.find((z) => z[0] === S.aperto);
+    if (e && S.tipo === 'm') voce = { n: e[0], d: e[1], righe: e[2].map((z) => ({ a: z[0], b: z[1] + (z[2] === '1' ? ', optional' : '') })), testo: e[3], az: 'Use in message', usa: () => this.setState({ msg: e[0] + ' ' }) };
+    if (e && S.tipo === 'a') voce = { n: e[0], d: e[1], righe: [{ a: 'Category', b: e[2] }, { a: 'Type', b: e[5] || '' }, { a: 'Default value', b: e[4] || 'none' }, { a: 'Current value', b: val(e[0], '') || 'none' }], testo: e[6], az: 'Edit in inspector', usa: () => this.setState({ tab: 'obj', cerca: e[0] }) };
+    const scheda = (id, t, k, extra) => { const on = S[k] === id, [sf, co] = nero(on); return { t, on, sf, co, vai: () => this.setState({ [k]: id, cerca: '', aperto: null, ...extra }) }; };
+    const invia = (ev) => { ev.preventDefault(); const t = S.msg.trim(); if (!t) return; const [c, ...z] = t.split(/\s+/); let R = 'recognized, not active in this draft', n = { msg: '' };
+      if (roll && c === 'addmarker' && z.length > 1 && Number.isFinite(+z[0])) { n.segni = [...S.segni, [+z[0], z.slice(1).join(' ')]]; R = 'marker added'; }
+      else if (roll && c === 'clearmarkers') { n.segni = []; R = 'markers cleared'; }
+      else if (roll && c === 'openslotwin') { n.slot = true; R = 'slot window opened'; }
+      else if (A[c] && z.length) { n.mod = { ...S.mod, [c]: z.join(' ') }; R = 'attribute changed'; }
+      else if (!A[c] && !dati.m.some((m) => m[0] === c)) R = `bach.${OBJ} does not understand this message`;
+      n.log = `${t}   →   ${R}\n${S.log}`; this.setState(n); };
+    const k = Object.keys(S.mod).length;
+    return { warp: S.warp, slot: S.slot, note, sfWarp, coWarp, cerca: S.cerca, cat: S.cat, msg: S.msg, log: S.log || 'Replies appear here.',
+      cRigo: col('staffcolor', '#1a1a1a'), cFondo: col('bgcolor', '#ffffff'), nomi: val('showvoicenames', '1') !== '0', segni: S.segni.map(([t, n]) => ({ x: X(t), tx: X(t) + 5, n })),
+      secondi: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((s) => ({ x: X(s * 1000), tx: X(s * 1000) + 3, n: s + '"' })), righi: [170, 180, 190, 200, 210, 360, 370, 380, 390, 400],
+      marker: [[110, '0'], [350, '2200 → 2400 ms'], [630, '5600 → 5200 ms']].map(([x, t]) => ({ x, tx: x + 9, t, d: `M${x - 7} 38H${x + 7}L${x} 48Z` })),
+      titolo: q ? `Note ${q[2]} Of Chord ${q[1]} Of Voice ${q[0]}` : 'Note 1 Of Chord 1 Of Measure 2 Of Voice 1', legenda: q ? `${q[7]}   ${q[8]} cents   onset ${q[3]} ms   velocity ${q[9]}` : '',
+      campi: r3(q ? [['name', 'Name', ''], ['cents', 'Cents', q[8] + '.'], ['pitch', 'Pitch', q[7]], ['duration', 'Duration (ms)', q[4] + '.'], ['velocity', 'Velocity', q[9]], ...base] : [['name', 'Name', ''], ['cents', 'Cents', '7800.'], ['pitch', 'Pitch', 'F#5'], ['velocity', 'Velocity', '100'], ['tie', 'Tied To Next', 'Off'], ...base]), accordo: r3([['name', 'Name', ''], ...base]),
+      schede: [scheda('sel', 'Selection', 'tab'), scheda('obj', roll ? 'Roll' : 'Score', 'tab'), scheda('rif', 'Reference', 'tab')], tipi: [scheda('m', `Messages (${dati.m.length})`, 'tipo'), scheda('a', `Attributes (${dati.a.length})`, 'tipo')],
+      tSel: S.tab === 'sel', tObj: S.tab === 'obj', tRif: S.tab === 'rif', inLista: !S.aperto, inVoce: !!S.aperto, quantiA: dati.a.length, categorie: ['All', ...cats], gruppi, elenco, voce,
+      cambiati: k === 0 ? 'No values changed' : k === 1 ? '1 value changed' : `${k} values changed`, ripristina: () => this.setState({ mod: {} }), indietro: () => this.setState({ aperto: null }),
+      scriviCerca: (ev) => this.setState({ cerca: ev.target.value }), scegliCat: (ev) => this.setState({ cat: ev.target.value, cerca: '' }), scriviMsg: (ev) => this.setState({ msg: ev.target.value }), invia,
+      cambiaWarp: () => this.setState({ warp: !S.warp }) };
+  }
+}
+</script>
+</body>
+</html>
