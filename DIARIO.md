@@ -61,8 +61,8 @@
 - Disegno, mouse, tastiera, browser, Mac.
 
 **Errori di bach trovati (non corretti: serve il sì di Davide)**
-1. `cut slot` senza la finestra di uno slot aperta: il programma si chiude (`get_activeitem_undo_item`, `bach_slots.c`).
-2. `exportmidi` con voci che non esistono: il programma si chiude (`roll_dowritemidi`, `roll_files.c`).
+1. `cut slot` con note selezionate e senza la finestra di uno slot aperta: in nativo il programma si chiude (`get_activeitem_undo_item`, `bach_slots.c`).
+2. `exportmidi`, in roll e score, quando non resta nessuna voce valida: il programma si chiude, e l'oggetto resta «occupato» (`roll_dowritemidi`, `score_dowritemidi`). Succede anche con `[voices [[1 3]]]`, un esempio della documentazione di bach: la forma giusta è `[voices [1 3]]`.
 3. In alcuni punti bach rilegge memoria appena liberata (annulla, `exportpwgl`, cambio del contenuto durante `play`). Aggirato da fuori, in `finto-max/memoria.cpp`: i blocchi piccoli si liberano un po' dopo.
 
 **Scelte tecniche (si possono cambiare)**
@@ -72,3 +72,5 @@
 - `getdomain` risponde `undefined` nel roll finché non si disegna: lo calcola il disegno.
 
 **Prossimo passo**: Davide esegue il kit in Max; poi `prove/motore.sh nativo kit-max` e lo stesso con `wasm`. Intanto possono partire i Fili 2A e 2B.
+
+**Aggiunta, `cut slot` ed `exportmidi`**: un filtro esterno prima di bach può evitare i due crash. Provato a parte, solo in nativo; non è nel progetto, aspetta il sì di Davide. Per il Filo 2B: dal codice, Cmd X con una sola dinamica selezionata può dare lo stesso errore di `cut slot`.
