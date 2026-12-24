@@ -24,6 +24,9 @@ if [ "$T" = wasm ]; then
 else
   CC=clang; CXX=clang++; AR=ar; NM=nm
   COMUNI="-fPIC -g1 -O1"
+  # controllo: come nativo, ma il programma si ferma al primo accesso sbagliato
+  # alla memoria. Serve al crash test, non a chi usa il motore.
+  [ "$T" = controllo ] && COMUNI="$COMUNI -fsanitize=address -fno-omit-frame-pointer -DFM_LIBERA_SUBITO"
   COLLEGA="$COMUNI -Wl,--gc-sections -lpthread"
 fi
 OPZIONI="$OPZIONI $COMUNI"
