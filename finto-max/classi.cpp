@@ -205,7 +205,7 @@ t_max_err class_attr_addattr_format(t_class *c, C74_CONST char *attrname, C74_CO
         t_atom x;
         switch (*f) {
             case 's': atom_setsym(&x, va_arg(v, t_symbol *)); break;
-            case 'c': case 'l': atom_setlong(&x, va_arg(v, long)); break;
+            case 'c': case 'l': atom_setlong(&x, (int)va_arg(v, long)); break;   // chi chiama passa quasi sempre un int: in WebAssembly il resto degli 8 byte non è suo
             case 'f': case 'd': atom_setfloat(&x, va_arg(v, double)); break;
             case 'a': x = *va_arg(v, t_atom *); break;
             case 'o': atom_setobj(&x, va_arg(v, void *)); break;
