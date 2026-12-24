@@ -320,9 +320,12 @@ t_max_err fm_attr_prendi(void *x, t_attr *a, long *ac, t_atom **av) {
     return 0;
 }
 
+// Un attributo che manca a una classe del finto Max è una nostra lacuna. Se manca a
+// una classe di bach, come in Max il comando fallisce e basta.
+static bool nostra(void *x) { const char *n = object_classname(x)->s_name; return strncmp(n, "bach", 4) != 0; }
 t_max_err object_attr_setvalueof(void *x, t_symbol *s, long ac, t_atom *av) {
     t_attr *a = fm_attr_trova(x, s);
-    if (!a) { if (x) fm_manca("object_attr_setvalueof", (std::string(object_classname(x)->s_name) + ": attributo " + s->s_name).c_str()); return MAX_ERR_GENERIC; }
+    if (!a) { if (x && nostra(x)) fm_manca("object_attr_setvalueof", (std::string(object_classname(x)->s_name) + ": attributo " + s->s_name).c_str()); return MAX_ERR_GENERIC; }
     if (a->flags & ATTR_SET_OPAQUE) return MAX_ERR_GENERIC;
     t_max_err e = fm_attr_metti(x, a, ac, av);
     if (!e) {
@@ -333,7 +336,7 @@ t_max_err object_attr_setvalueof(void *x, t_symbol *s, long ac, t_atom *av) {
 }
 t_max_err object_attr_getvalueof(void *x, t_symbol *s, long *ac, t_atom **av) {
     t_attr *a = fm_attr_trova(x, s);
-    if (!a) { if (x) fm_manca("object_attr_getvalueof", (std::string(object_classname(x)->s_name) + ": attributo " + s->s_name).c_str()); return MAX_ERR_GENERIC; }
+    if (!a) { if (x && nostra(x)) fm_manca("object_attr_getvalueof", (std::string(object_classname(x)->s_name) + ": attributo " + s->s_name).c_str()); return MAX_ERR_GENERIC; }
     if (a->flags & ATTR_GET_OPAQUE) return MAX_ERR_GENERIC;
     return fm_attr_prendi(x, a, ac, av);
 }

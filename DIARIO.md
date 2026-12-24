@@ -37,3 +37,38 @@
 **Non provato**: roll, score e l'oggetto `bach` in esecuzione (serve il finto Max, Filo 1); compilazione su Mac.
 
 **Prossimo passo**: unire il ramo a `main` dopo l'approvazione di Davide; poi Filo 1 e kit.
+
+## 24 dicembre 2026 — Filo 1, motore senza finestra (ramo `filo-1`)
+**Risposta alla domanda del piano**: classi e attributi si gestiscono, si può continuare. bach usa un insieme limitato e regolare di comandi di Max. Tutti gli attributi modificabili (212 del roll, 288 dello score) si leggono e si riscrivono.
+
+**Fatto**
+- `finto-max/`: memoria, simboli, atomi, dizionari, classi, attributi, messaggi, uscite, orologi, file. Il disegno c'è solo di nome: ogni funzione che manca si annuncia sulla console (Fili 2A e 2B).
+- `ponte/ponte.cpp`: i comandi di `ponte.h`, tranne disegno, mouse e tastiera, che rispondono «non ancora disponibile».
+- `compila/motore.sh`: mette bach, finto Max e ponte in `uscita/<modo>/libmotore.a`.
+- `prove/motore.sh`: le prove di questo filo. Confronta anche gli 8 esempi con quelli di Max, appena ci saranno.
+- Nessuna modifica a bach.
+
+**Provato, in nativo e in WebAssembly (con Node), con risultati identici**
+- 7 llll di prova scritti da me: caricati, riscritti, copiati in un secondo oggetto, salvati e riaperti in `.txt` e in `.llll`.
+- Annulla e ripeti da messaggio: 7 passi sul roll e 5 sullo score, avanti e indietro.
+- Attributi letti e riscritti, e scritti nella scatola alla creazione; `play` fa uscire le note al millisecondo giusto.
+- Gli 8 esempi del kit si aprono e si riscrivono.
+
+**Provato solo in nativo**: 1117 messaggi (tutti quelli registrati e gli esempi della documentazione), uno alla volta, più un controllo degli errori di memoria.
+
+**Non provato**
+- **Il confronto degli 8 esempi con Max**: servono i file che Davide salva con il kit. Fino ad allora il filo non è chiuso.
+- Disegno, mouse, tastiera, browser, Mac.
+
+**Errori di bach trovati (non corretti: serve il sì di Davide)**
+1. `cut slot` senza la finestra di uno slot aperta: il programma si chiude (`get_activeitem_undo_item`, `bach_slots.c`).
+2. `exportmidi` con voci che non esistono: il programma si chiude (`roll_dowritemidi`, `roll_files.c`).
+3. In alcuni punti bach rilegge memoria appena liberata (annulla, `exportpwgl`, cambio del contenuto durante `play`). Aggirato da fuori, in `finto-max/memoria.cpp`: i blocchi piccoli si liberano un po' dopo.
+
+**Scelte tecniche (si possono cambiare)**
+- Il tempo va avanti solo con `ponte_avanza`: le prove danno sempre lo stesso risultato. `defer` esegue subito; `defer_low` e gli orologi aspettano.
+- I numeri con la virgola escono nel testo più corto che, riletto, dà lo stesso numero.
+- La finestra con i sostenitori di bach, che in Max si apre con il primo oggetto, è segnata come già mostrata. I ringraziamenti restano sulla console.
+- `getdomain` risponde `undefined` nel roll finché non si disegna: lo calcola il disegno.
+
+**Prossimo passo**: Davide esegue il kit in Max; poi `prove/motore.sh nativo kit-max` e lo stesso con `wasm`. Intanto possono partire i Fili 2A e 2B.
