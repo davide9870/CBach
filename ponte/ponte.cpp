@@ -246,6 +246,10 @@ int ponte_disegna(ponte_oggetto *o, void *superficie) {
     return esito(errori, mancanti);
 }
 void ponte_schermo(const ponte_adattatore *a, void *dati) { fm_disegno_azzera(); fm_adattatore = a; fm_adattatore_dati = dati; }
+int ponte_font_note(const char *famiglia) {
+    if (!famiglia || !fm_font_note(famiglia)) return fallito(PONTE_ARGOMENTO, "music font must be \"November for bach\" or \"Bravura\"");
+    return PONTE_OK;
+}
 int ponte_mouse(ponte_oggetto *o, int, double, double, int, int, double, double) { if (int e = controlla(o)) return e; return fallito(PONTE_MANCANTE, "mouse input is not available yet"); }
 int ponte_tasto(ponte_oggetto *o, int, int, int) { if (controlla(o)) return 0; fallito(PONTE_MANCANTE, "keyboard input is not available yet"); return 0; }
 
