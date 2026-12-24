@@ -99,7 +99,11 @@ int ponte_avvia() {
 ponte_oggetto *ponte_crea(const char *tipo, const char *argomenti) {
     if (!avviato) { fallito(PONTE_NON_AVVIATO, "ponte_avvia() has not been called"); return nullptr; }
     if (!tipo || (strcmp(tipo, "roll") && strcmp(tipo, "score"))) { fallito(PONTE_ARGOMENTO, "type must be \"roll\" or \"score\""); return nullptr; }
-    std::string t = std::string("bach.") + tipo; if (argomenti && *argomenti) t += std::string(" ") + argomenti;
+    // In Max roll e score nascono con November for bach. Chi scrive un font negli
+    // argomenti vince: viene dopo.
+    std::string t = std::string("bach.") + tipo;
+    for (const char *a : {"notationfont", "accidentalsfont", "articulationsfont"}) t += std::string(" @") + a + " \"" + FM_FONT_NOTE[0] + "\"";
+    if (argomenti && *argomenti) t += std::string(" ") + argomenti;
     t_object *x = fm_crea_scatola(t.c_str());
     if (!x) { fallito(PONTE_RIFIUTATO, "could not create " + t); return nullptr; }
     ponte_oggetto *o = new ponte_oggetto{x, jbox_get_patcher(x), false};
@@ -185,7 +189,8 @@ const char *ponte_attributi(ponte_oggetto *o) {
         testo += (testo.size() > 1 ? ",\n{\"nome\":" : "{\"nome\":") + js(t->name->s_name) + ",\"tipo\":" + js(t->type->s_name) + ",\"quanti\":" + std::to_string(fm_attr_quanti(a));
         const char *campi[][2] = {{"category", "categoria"}, {"label", "etichetta"}, {"style", "stile"}, {"alias", "alias_di"}};
         for (auto &c : campi) if (fm_attr_dato(a, c[0], &ac, &av) && ac) testo += std::string(",\"") + c[1] + "\":" + js(atom_getsym(av)->s_name);
-        if (fm_attr_dato(a, "default", &ac, &av) || fm_attr_dato(a, "defaultname", &ac, &av)) testo += ",\"iniziale\":" + js(atomi_testo(nullptr, ac, av).c_str());
+        if (fm_font_attributo(t->name)) testo += ",\"iniziale\":" + js(FM_FONT_NOTE[0]);
+        else if (fm_attr_dato(a, "default", &ac, &av) || fm_attr_dato(a, "defaultname", &ac, &av)) testo += ",\"iniziale\":" + js(atomi_testo(nullptr, ac, av).c_str());
         if (fm_attr_dato(a, "enumvals", &ac, &av)) {
             testo += ",\"scelte\":[";
             for (long i = 0; i < ac; i++) testo += (i ? "," : "") + js(av[i].a_type == A_SYM ? av[i].a_w.w_sym->s_name : atomi_testo(nullptr, 1, av + i).c_str());

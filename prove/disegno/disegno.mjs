@@ -12,7 +12,7 @@ import { extname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const radice = resolve(import.meta.dirname, '../..'), web = join(radice, 'uscita/web'), fuori = resolve(process.argv[2] ?? join(radice, 'uscita/immagini'));
-const FONT = process.env.FONT_NOTE;      // per esempio Bravura
+const FONT = process.env.FONT_NOTE, NOTE = FONT ?? '"November for bach"';   // quello di Max
 const TIPI = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png' };
 export const ESEMPI = ['roll-1-note-semplici', 'roll-2-quarti-e-ottavi', 'roll-3-slot-glissandi-curve', 'roll-4-marker-e-voci', 'score-1-metri', 'score-2-gruppi-e-travature', 'score-3-tempi-diversi', 'score-4-legature-e-segni'];
 async function confronta({ max, qui }) {
@@ -62,8 +62,8 @@ try {
       .map(b => [b.varname, [['vzoom', 'zoom', 'tonedivision', 'bgslots'].filter(a => a in b).map(a => `@${a} ${[b[a]].flat().join(' ')}`).join(' '), b.patching_rect.slice(2)]]));
   for (const nome of ESEMPI) {
     const testo = await readFile(join(radice, 'kit-max/esempi', nome + '.txt'), 'utf8');
-    const r = await pagina.evaluate(({ nome, testo, attributi, misura, FONT }) => {
-      const m = window.motore, o = m.crea(nome.split('-')[0], attributi + (FONT ? ` @notationfont ${FONT} @accidentalsfont ${FONT} @articulationsfont ${FONT}` : '')), errori = [];
+    const r = await pagina.evaluate(({ nome, testo, attributi, misura, NOTE }) => {
+      const m = window.motore, o = m.crea(nome.split('-')[0], `${attributi} @notationfont ${NOTE} @accidentalsfont ${NOTE} @articulationsfont ${NOTE}`), errori = [];
       const smetti = m.su('console', (x, l, t) => { if (l) errori.push(t); });
       m.misura(o, ...misura, 1); m.file.writeFile('/e.txt', testo);
       for (const c of ['clearall', 'read /e.txt']) { const e = m.invia(o, 0, c); if (e.esito) errori.push(`${c}: ${e.errore}`); m.avanza(600); }
@@ -72,7 +72,7 @@ try {
       m.avanza(600); smetti();
       let b = null; try { b = Array.from(m.file.readFile('/e.png')); m.file.unlink('/e.png'); } catch { errori.push('nessuna immagine'); }
       m.distruggi(o); return { b, errori };
-    }, { nome, testo, attributi: scatole[nome][0], misura: scatole[nome][1], FONT });
+    }, { nome, testo, attributi: scatole[nome][0], misura: scatole[nome][1], NOTE });
     let esito = r.b ? '' : 'nessuna immagine';
     if (r.b) await writeFile(join(fuori, nome + '.png'), Buffer.from(r.b));
     if (r.b && !FONT) {
