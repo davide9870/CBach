@@ -9,6 +9,7 @@
 #include "ponte.h"
 #include "notation/notation.h"
 #include "max_keydefs.h"
+#include "ascolto.h"
 #include <charconv>
 #include <cmath>
 #include <string>
@@ -150,6 +151,7 @@ static int controlla(ponte_oggetto *o) {
     for (auto *p : oggetti) if (p == o) return PONTE_OK;
     return fallito(PONTE_ARGOMENTO, "no such object");
 }
+static std::string js(const char *s);
 static int esito(int errori, long mancanti) {
     if (errori_visti != errori) return PONTE_RIFIUTATO;   // il testo è già in "errore"
     if (fm_mancanti_chiamate() != mancanti) return fallito(PONTE_MANCANTE, "a Max function that is not available yet was needed: see the console");
@@ -173,8 +175,20 @@ int ponte_invia(ponte_oggetto *o, int ingresso, const char *messaggio) {
     if (ignoto) return fallito(PONTE_SCONOSCIUTO, std::string("doesn't understand \"") + messaggio + "\"");
     return esito(errori, mancanti);
 }
+const char *ponte_chiedi(ponte_oggetto *o, const char *messaggio) {
+    auto su = su_uscita; void *dati = dati_uscita; std::string r;
+    su_uscita = [](void *d, ponte_oggetto *, int n, const char *t) {
+        std::string &r = *(std::string *)d; r += (r.empty() ? "[[" : ",\n[") + std::to_string(n) + "," + js(t) + "]";
+    };
+    dati_uscita = &r;
+    int e = ponte_invia(o, 0, messaggio);
+    su_uscita = su; dati_uscita = dati;
+    if (e && e != PONTE_MANCANTE) return nullptr;
+    testo = (r.empty() ? "[" : r) + "]"; return testo.c_str();
+}
 int ponte_avanza(double ms) {
     if (!avviato) return fallito(PONTE_NON_AVVIATO, "ponte_avvia() has not been called");
+    for (auto *o : oggetti) ascolto_controlla_loop(o->x);
     int errori = errori_visti; long mancanti = fm_mancanti_chiamate();
     fm_avanza(ms); return esito(errori, mancanti);
 }
@@ -254,6 +268,7 @@ int ponte_misura(ponte_oggetto *o, double larghezza, double altezza, double dens
 int ponte_disegna(ponte_oggetto *o, void *superficie) {
     if (int e = controlla(o)) return e;
     int errori = errori_visti; long mancanti = fm_mancanti_chiamate();
+    CursoreUdito cursore(o->x);   // mostra il cursore dove si sente: vedi ascolto.h
     if (!fm_disegna(o->x, superficie, o->densita)) return fallito(PONTE_ARGOMENTO, "this object cannot be drawn");
     return esito(errori, mancanti);
 }

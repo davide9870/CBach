@@ -127,6 +127,45 @@
 
 **Prossimo passo**: unire a `main` i Fili 2B, 2C e 2D. Ramo unito a `main` con l'approvazione di Davide.
 
+## 24 dicembre 2026 — Filo 2C, ascolto (ramo `filo-2c`)
+**Fatto**
+- `web/ascolto/`: `note.js` legge le note e le curve che escono da bach, `suoni.js` le fa suonare con SuperCollider nel browser (SuperSonic 0.106.3) o con il pianoforte, `ascolto.js` tiene insieme tempo, loop, cursore e modificatori, `barra.js` ha Play, Stop, Loop e scelta del suono.
+- `ponte/ascolto.*`: tempo presente, elenco completo delle note, cursore. Aggiunte al ponte, nessuna modifica a bach.
+- `compila/suoni.sh` scarica SuperSonic e i campioni del pianoforte, che non stanno nel repository. Licenze in `web/ascolto/LICENZE.md`.
+- Sul ramo sono cambiati anche file del Filo 2A: `web/index.html` (il ciclo del tempo è quello dell'ascolto), `web/motore.js`, `web/adattatore.cpp` e `compila/web.sh` (aggiunte).
+
+**Come funziona**
+- A decidere che cosa suona è sempre bach: loop, solo, mute, selezione e modifiche durante l'ascolto sono i suoi. bach corre 100 ms in anticipo e ogni nota viene prenotata all'istante giusto; il cursore si disegna in ritardo della stessa quantità.
+- **Posto per i modificatori**: `ascolto.modificatori` è una lista di funzioni. Prima dell'avvio ricevono tutte le note e possono cambiarne onset, durata, altezza, velocity, curve e slot; roll e score non cambiano. Per ora la lista è vuota: legato ed espressione arriveranno lì.
+- L'ampiezza è (velocity/127)². La moltiplica il primo slot di tipo function con un nome da inviluppo (amp, env, invil, dyn, veloc).
+
+**Provato** (`bash prove/ascolto.sh`, suono registrato in Chromium su Linux; errori massimi)
+- Onset 0,3 ms, durate 1,2 ms. Score con due tempi e accelerando: 0,4 ms.
+- Altezze 6 cents, compreso l'errore della misura quando più note suonano insieme; note da sole 0,4 cents. Glissandi 1,1 cents, inviluppi 0,7%.
+- Loop di 4 giri, mute, solo, selezione, pausa e ripresa a metà glissando, modifiche durante l'ascolto, stop senza click, pagina nascosta, acciaccature, un modificatore di prova.
+- Cursore rispetto al suono: scarto tipico 2 ms, massimo 11 ms; la linea disegnata sta entro 2 pixel.
+- Pianoforte: onset 1,2 ms, altezze 2,2 cents. Senza SuperCollider suonano gli oscillatori del browser, con un avviso.
+- Le 8 immagini coincidono ancora con quelle di Max. Prove del ponte in nativo: 16 su 16.
+- Con 5000 note nessun ritardo.
+
+**Limite trovato**: se la pagina resta ferma più di 100 ms, qualche nota arriva tardi. È successo con tre o quattro browser aperti insieme sulla macchina di prova (scarti fino a 28 cents e 47% su un glissando partito tardi). Se capita nell'uso vero, l'anticipo si può alzare: le modifiche fatte durante l'ascolto si sentirebbero un poco più tardi.
+
+**Non provato**
+- L'ascolto a orecchio: timbro, attacchi, equilibrio, pianoforte.
+- Safari, Firefox, Mac, app di Claude. Confronto del suono con Max.
+- `maxslope`, velocity nei breakpoint, inviluppi con più di 64 tratti (vengono semplificati, con un avviso).
+
+**Comportamenti di bach da conoscere**
+- In uno score nuovo `showloop 1` seguito da `play` gira all'infinito, perché il suo loop è lungo zero. Evitato da fuori in `ponte_avanza`; se mentre suona la regione è davvero vuota, il loop si spegne con un avviso.
+- Le acciaccature escono con durata 0: il player le tiene fino alla nota seguente della voce. Quelle prima del primo tempo hanno onset negativo e `play` dall'inizio le salta; dal codice, in Max è lo stesso.
+- Nell'accelerando cresce in modo lineare la durata del quarto, non il numero del metronomo.
+- Dopo un loop il cursore resta all'inizio del loop.
+- bach non avvisa quando il contenuto cambia per messaggio: l'elenco delle note si rifà a ogni Play.
+
+**Limiti scelti**: il pianoforte non fa glissandi né inviluppi. Le note aggiunte durante l'ascolto suonano, ma i modificatori le vedono solo al Play seguente. I campioni sono Salamander (CC BY 3.0) e non quelli della skill, che non hanno un'origine scritta.
+
+**Prossimo passo**: unire a `main` i Fili 2B e 2D; la pagina comune è `web/index.html`. Ramo unito a `main` con l'approvazione di Davide.
+
 ## 24 dicembre 2026 — Filo 2B, mouse e tastiera (ramo `filo-2b`)
 **Fatto**
 - Mouse, rotella, tastiera, menu, campi di testo, cursori, appunti e inspector originale di bach funzionano attraverso il ponte (`finto-max/interazione.cpp`, `ponte/ponte.cpp`).
@@ -148,16 +187,17 @@
 - A mano, da Davide: nell'app Claude su Mac arrivano 55 combinazioni su 63, compresi i sostituti Ctrl 2 … Ctrl 9; non arrivano solo Cmd 2 … Cmd 9.
 - 33 prove nella pagina con mouse e tastiera simulati, in Chromium su Linux: tutte riuscite.
 - Prove dei fili 1 e 2A rifatte su questo ramo: tutte riuscite, compresi gli 8 esempi di Max.
-
 - Roll e score dentro una copia locale del visore degli artifact di Claude: 218 combinazioni di tasti (109 per oggetto), tutte arrivate a bach. Trovato e corretto un difetto: Alt + non era riconosciuto, perché negli artifact il browser non dice quale tastiera è in uso.
+
+- Dopo l'unione con l'ascolto (Filo 2C) rifatte tutte le prove: motore, disegno, gesti, pagina, ascolto. Trovato un guasto: l'ascolto leggeva anche l'inspector di bach come se avesse un loop. Corretto in `ponte/ascolto.cpp` con la modifica già fatta dal Filo 2C sul suo ramo.
 
 **Non provato**
 - I conflitti di tasti in un browser vero su Mac: `prove/gesti/conflitti.html`.
 - Uso a mano, Safari, Firefox, trackpad; confronto dei gesti con Max.
-- La pagina insieme ai pannelli del filo 2D: i due `index.html` vanno uniti.
+- La pagina insieme ai pannelli del filo 2D.
 
 **Da sapere**: in cinque punti `doc/SHORTCUT.md` e il codice di bach non coincidono (elenco in fondo a `prove/gesti/esiti.md`). Vale il codice.
 
 **Provato a mano da Davide**: la Z nell'app Claude funziona; se un giorno si potrà spegnere il gesto dei commenti, preferisce Option.
 
-**Prossimo passo**: si unisce il ramo a `main`, con la sua approvazione.
+**Prossimo passo**: unire a `main` il Filo 2D. Ramo unito a `main` con l'approvazione di Davide.

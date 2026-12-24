@@ -17,3 +17,7 @@ Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscript
 `node prove/gesti/pagina.mjs` prova gli stessi gesti nella pagina web, con mouse e tastiera di Chromium; prima serve `bash compila/web.sh`.
 
 `prove/gesti/conflitti.html` si apre a mano su un Mac: mostra un tasto alla volta e segna se arriva alla pagina o se lo prende il browser.
+
+`prove/ascolto.sh` prova l'ascolto. Prima i comandi del ponte, in nativo. Poi il suono vero: la pagina suona in Chromium, il suono viene registrato e misurato, e i valori attesi si calcolano dagli llll. Con `node prove/ascolto/prova.mjs loop` si esegue solo una prova. Va eseguita da sola: con altri browser al lavoro qualche nota può arrivare tardi. Serve Playwright per Node.
+
+`prove/ascolto/pagina.sh` prepara in `uscita/ascolta` la pagina per ascoltare a mano gli esempi del kit.

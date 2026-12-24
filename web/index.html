@@ -17,6 +17,9 @@
   import { avvia } from './motore.js';
   import { creaRiquadro } from './riquadro.js';
   import { creaInterazione } from './interazione.js';
+  import { Ascolto } from './ascolto/ascolto.js';
+  import { Suoni } from './ascolto/suoni.js';
+  import { creaBarra } from './ascolto/barra.js';
   const stato = document.getElementById('status');
   try {
     const motore = window.motore = await avvia();
@@ -24,9 +27,10 @@
     window.riquadri = {};
     for (const tipo of ['roll', 'score']) riquadri[tipo] = creaRiquadro(motore, motore.crea(tipo), document.getElementById(tipo));
     for (const tipo of ['roll', 'score']) creaInterazione(motore, riquadri[tipo], { tipo, selezione: document.getElementById('selection') });
-    // Il tempo di bach va avanti con quello della pagina.
-    let prima = performance.now();
-    requestAnimationFrame(function passo(ora) { motore.avanza(Math.max(0, ora - prima)); prima = ora; requestAnimationFrame(passo); });
+    // Il tempo di bach va avanti con quello dell'ascolto.
+    const ascolto = window.ascolto = new Ascolto({ ponte: motore, suoni: new Suoni() });
+    for (const tipo in riquadri) { ascolto.aggiungi(riquadri[tipo].oggetto, tipo); document.getElementById(tipo).before(creaBarra(ascolto, riquadri[tipo].oggetto)); }
+    ascolto.avvia();
     stato.textContent = '';
   } catch (e) { stato.textContent = `Could not start: ${e.message}`; throw e; }
 </script>

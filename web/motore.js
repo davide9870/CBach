@@ -45,6 +45,12 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     scrivi: (o, testo) => con([testo], p => esito(M._web_scrivi(o, p))), // nel campo di testo aperto
     inspector: o => M._web_inspector(o),                                 // 0 se è chiuso
     avanza: ms => esito(M._web_avanza(ms)),
+    // Per l'ascolto, come in ponte/ascolto.h. chiedi e note danno [[uscita, testo], ...] o null.
+    adesso: () => M._web_adesso(),
+    chiedi: (o, m) => con([m], p => JSON.parse(testo(M._web_chiedi(o, p)) ?? 'null')),
+    note: o => JSON.parse(testo(M._web_note(o)) ?? 'null'),
+    cursore: (o, ritardo) => M._web_cursore(o, ritardo),
+    ritardoCursore: ms => M._web_ritardo_cursore(ms),
     errore,
     // cosa: 'uscita' (oggetto, uscita, llll), 'console' (oggetto o null, livello, testo),
     // 'cambio' (oggetto, cosa, dettaglio o null), 'richiesta' (oggetto, cosa, dettaglio o null). Restituisce la funzione per smettere.
