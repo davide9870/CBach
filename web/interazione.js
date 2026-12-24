@@ -21,12 +21,16 @@ const tele = new Set();      // il puntatore è uno solo: il cursore vale per tu
 let cursore = 'default';
 
 // Con Alt il Mac dà un simbolo al posto della lettera: serve la lettera del tasto.
+// Negli artifact di Claude il browser non dice quale tastiera è: valgono i tasti
+// già premuti senza Alt e, per il più, la sua posizione sulla tastiera italiana.
+const visti = new Map();
 let disposizione = null;
 navigator.keyboard?.getLayoutMap?.().then((m) => { disposizione = m; }, () => {});
-const FISICI = { Equal: '=', Minus: '-', Period: '.', NumpadAdd: '+', NumpadSubtract: '-', NumpadDecimal: '.' };
+const FISICI = { Equal: '=', Minus: '-', BracketRight: '+', Period: '.', NumpadAdd: '+', NumpadSubtract: '-', NumpadDecimal: '.' };
 function lettera(e) {
-  if (!e.altKey && e.key.length === 1) return e.key.toLowerCase();
-  const c = disposizione?.get(e.code) ?? FISICI[e.code] ?? /^(?:Key|Digit|Numpad)(\w)$/.exec(e.code)?.[1];
+  if (e.key === '+') return '+';
+  if (!e.altKey && e.key.length === 1) { if (!e.shiftKey) visti.set(e.code, e.key); return e.key.toLowerCase(); }
+  const c = disposizione?.get(e.code) ?? visti.get(e.code) ?? FISICI[e.code] ?? /^(?:Key|Digit|Numpad)(\w)$/.exec(e.code)?.[1];
   return (c ?? (e.key.length === 1 ? e.key : '')).toLowerCase();
 }
 const modificatori = (e) => (e.shiftKey ? SHIFT : 0) | (e.altKey ? ALT : 0) | (e.metaKey ? (MAC ? CMD : CTRL) : 0) | (e.ctrlKey ? (MAC ? CTRL : CMD) : 0) | (e.getModifierState?.('CapsLock') ? BLOCMAIUSC : 0);
