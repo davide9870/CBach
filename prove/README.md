@@ -16,7 +16,7 @@ Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscript
 
 `prove/ascolto/pagina.sh` prepara in `uscita/ascolta` la pagina per ascoltare a mano gli esempi del kit.
 
-`prove/gesti.sh [nativo|wasm]` prova mouse e tastiera: 203 prove scritte in `prove/gesti/*.txt`, che coprono le righe di `doc/SHORTCUT.md` dalla sezione 2 alla 6. Ogni prova fa un gesto e controlla i dati. Gli esiti sono in `prove/gesti/esiti.md`.
+`prove/gesti.sh [nativo|wasm]` prova mouse e tastiera: 204 prove scritte in `prove/gesti/*.txt`, che coprono le righe di `doc/SHORTCUT.md` dalla sezione 2 alla 6. Ogni prova fa un gesto e controlla i dati. Gli esiti sono in `prove/gesti/esiti.md`.
 
 `node prove/gesti/pagina.mjs` prova gli stessi gesti nella pagina web, con mouse e tastiera di Chromium; prima serve `bash compila/web.sh`.
 

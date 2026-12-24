@@ -36,19 +36,24 @@ function lettera(e) {
 }
 
 // Nell'app Claude Option e un clic aprono i commenti dell'artifact, e il gesto non
-// arriva alla pagina. Il tasto O tenuto premuto vale come Option, che resta valido.
-// Se bach usa la O (uno slot dell'utente), non arriva fin qui.
-let tieneO = false;
+// arriva alla pagina. La Z tenuta premuta vale come Option, che resta valido.
+// Se bach usa la Z (uno slot dell'utente), non arriva fin qui.
+const OPTION = 'z';
+let tieneZ = false;
 const siScrive = (n) => n?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(n?.tagName);
+// Con Cmd premuto il Mac non avvisa quando si lascia una lettera, e una lettera tenuta premuta
+// si ripete: la ripetizione non è un Cmd Z, una pressione nuova sì.
+addEventListener('keydown', (e) => { if (tieneZ && !e.repeat && lettera(e) === OPTION) tieneZ = false; }, true);
 addEventListener('keydown', (e) => {
-  if (e.defaultPrevented || lettera(e) !== 'o' || siScrive(e.target)) return;
-  tieneO = true; e.preventDefault();
+  if (e.defaultPrevented || lettera(e) !== OPTION || siScrive(e.target)) return;
+  if (tieneZ) { e.preventDefault(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;   // Cmd Z resta annulla: la Z si preme per prima
+  tieneZ = true; e.preventDefault();
 });
-// Con Cmd premuto il Mac non avvisa quando si lascia una lettera: vale anche il rilascio di Cmd.
-addEventListener('keyup', (e) => { if (e.key === 'Meta' || lettera(e) === 'o') tieneO = false; });
-addEventListener('blur', () => { tieneO = false; });
+addEventListener('keyup', (e) => { if (e.key === 'Meta' || lettera(e) === OPTION) tieneZ = false; });
+addEventListener('blur', () => { tieneZ = false; });
 
-const modificatori = (e) => (e.shiftKey ? SHIFT : 0) | (e.altKey || tieneO ? ALT : 0) | (e.metaKey ? (MAC ? CMD : CTRL) : 0) | (e.ctrlKey ? (MAC ? CTRL : CMD) : 0) | (e.getModifierState?.('CapsLock') ? BLOCMAIUSC : 0);
+const modificatori = (e) => (e.shiftKey ? SHIFT : 0) | (e.altKey || tieneZ ? ALT : 0) | (e.metaKey ? (MAC ? CMD : CTRL) : 0) | (e.ctrlKey ? (MAC ? CTRL : CMD) : 0) | (e.getModifierState?.('CapsLock') ? BLOCMAIUSC : 0);
 
 // riquadro: quello di creaRiquadro. tipo: 'roll', 'score' o 'inspector'.
 // selezione: l'elemento in cui mostrare l'inspector di bach; apri: chiamata quando va in primo piano.
@@ -95,13 +100,16 @@ export function creaInterazione(motore, riquadro, { tipo, selezione = null, apri
     let mod = modificatori(e), codice = TASTI[e.key];
     const l = codice ? e.key : lettera(e);
     if (!codice) {
-      if (!l || (l === 'o' && tieneO)) return false;
+      if (!l || (l === OPTION && tieneZ)) return false;
       codice = l.codePointAt(0);
       if ((l === '=' || l === '+') && (mod & ALT) && (mod & SHIFT)) { codice = 43; mod &= ~SHIFT; }   // Alt + dove il più sta su =
       for (const s of SOSTITUZIONI[tipo] ?? []) if (l === s.tasto && (mod & ~BLOCMAIUSC) === s.da) mod = s.a;
     }
     const scrive = e.key.length === 1 && !(mod & (CMD | CTRL)) ? e.key.codePointAt(0) : 0;
-    const usato = motore.tasto(oggetto, codice, mod, scrive); motore.avanza(0);
+    let usato = motore.tasto(oggetto, codice, mod, scrive);
+    // Nell'inserimento lineare dello score bach dice «usato» per ogni tasto, anche per uno che non esiste.
+    if (usato && l === OPTION && !(mod & (CMD | CTRL | ALT)) && !campo && motore.tasto(oggetto, 0xE000)) usato = false;
+    motore.avanza(0);
     return usato || (!campo && MAI_ALLA_PAGINA.test(l) && (l.length > 1 || l === ' ' || !!(mod & CMD)));
   }
   ascolta(tela, 'keydown', (e) => {

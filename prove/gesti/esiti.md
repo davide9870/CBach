@@ -3,7 +3,7 @@
 Le righe seguono `doc/SHORTCUT.md`. I cambiamenti ai tasti sono riportati lì, su richiesta di Davide.
 
 - **Nativo e WASM**: la prova esegue il gesto sul codice vero di bach e controlla i dati, o il testo sullo schermo per menu, slot e inspector. Si rifà con `bash prove/gesti.sh nativo` e `bash prove/gesti.sh wasm`.
-- **Pagina**: 31 prove con mouse e tastiera simulati in Chromium su Linux, `node prove/gesti/pagina.mjs`.
+- **Pagina**: 33 prove con mouse e tastiera simulati in Chromium su Linux, `node prove/gesti/pagina.mjs`.
 - **A mano, sul Mac**: Davide ha provato i tasti della sezione 1 nell'app Claude (24 dicembre 2026). Il resto non è provato a mano, né confrontato con Max.
 
 ## 1. Conflitti con il browser
@@ -14,7 +14,7 @@ La colonna «simulato» viene da Chromium su Linux, con eventi simulati: i tasti
 
 - Cmd T e Cmd Shift T: Chrome li tiene per sé (lo dice il codice di Chromium). Valgono Ctrl T e Ctrl Shift T.
 - Cmd 2 … Cmd 9 non arrivano nell'app Claude (prova di Davide). Al loro posto Ctrl 2 … Ctrl 9 nello score (scelta di Davide), liberi in bach; gli originali restano dove arrivano. Cmd Alt 2 … 9 arrivano e non cambiano.
-- Option con il mouse, nell'app Claude: seleziona un'area da commentare e non arriva a bach (prova di Davide). Proposto un sostituto unico, la O tenuta premuta: in Chromium dà lo stesso risultato di Option in dieci gesti (roll e score) e con 29 tasti per oggetto. Non provati uno per uno: scorrere, duplicare un marker, la chiave, il cursore di ascolto e gli slot, che passano dalla stessa traduzione.
+- Option con il mouse, nell'app Claude: seleziona un'area da commentare e non arriva a bach (prova di Davide). Sostituto unico, scelto da Davide: la Z tenuta premuta. In Chromium dà lo stesso risultato di Option in dieci gesti (roll e score) e con 27 tasti per oggetto; Cmd Z e Cmd Shift Z restano annulla e ripeti. Senza sostituto: Alt Z e Alt Shift Z. Non provati uno per uno: scorrere, duplicare un marker, la chiave, il cursore di ascolto e gli slot, che passano dalla stessa traduzione.
 - Alt +: negli artifact il browser non dice quale tastiera è in uso. Corretto in `web/interazione.js`; da provare su una tastiera vera.
 
 | Tasto | Pagina, simulato | Browser su Mac | App Claude |

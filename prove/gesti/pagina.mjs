@@ -77,12 +77,12 @@ await prova('Cmd 2 … 9 e Ctrl 2 … 9 dividono allo stesso modo (score)', asyn
   for (let n = 2; n <= 9; n++) { const v = []; for (const m of ['Meta', 'Control']) { await invia('score', '[ [ [[4 4]] [1/2 [6000 100]] [1/2 [6400 100]] ] ]'); await clicca('score', [1, 1, 1, 1]); await premi(`${m}+${n}`); v.push(await testo('score')); } vero(v[0] === v[1], `${n}: ${v}`); esiti.push(v[0]); }
   vero(new Set(esiti).size === 8, 'due divisioni uguali');
 });
-// Lo stesso gesto con Option e con O tenuta premuta: bach deve dare lo stesso risultato, diverso da prima.
+// Lo stesso gesto con Option e con Z tenuta premuta: bach deve dare lo stesso risultato, diverso da prima.
 const stato = async (t) => [await testo(t), await invia(t, 'getdomain'), await invia(t, 'dump markers')].join('\n');
 const vista = async (t) => { await invia(t, 'zoom 100'); await invia(t, t === 'roll' ? 'inscreenpos 0. 0' : 'inscreenpos 0. 1 0'); };
 async function comeOption(t, preparazione, altri, gesto) {
   const v = [];
-  for (const o of ['Alt', 'o']) {
+  for (const o of ['Alt', 'z']) {
     await vista(t); await invia(t, 'clearmarkers'); for (const m of [t === 'roll' ? ROLL : SCORE, ...preparazione]) await invia(t, m);
     await p.evaluate((t) => { document.activeElement?.blur(); riquadri[t].tela.focus(); }, t);
     if (!v.length) v.push(await stato(t));
@@ -92,42 +92,60 @@ async function comeOption(t, preparazione, altri, gesto) {
     v.push(await stato(t));
   }
   await vista(t);
-  vero(v[0] !== v[1], `il gesto con Option non fa nulla\n${v[0]}`); vero(v[1] === v[2], `Option: ${v[1]}\n    O: ${v[2]}`);
+  vero(v[0] !== v[1], `il gesto con Option non fa nulla\n${v[0]}`); vero(v[1] === v[2], `Option: ${v[1]}\n    Z: ${v[2]}`);
 }
 const trascina = async (x, y, dx, dy) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 4, y + dy / 4); await p.mouse.move(x + dx / 2, y + dy / 2); await p.mouse.move(x + dx, y + dy); await p.mouse.up(); };
 const angolo = async (t) => { const q = await p.locator(`#${t} canvas`).boundingBox(); return [q.x, q.y]; };
 for (const [t, n] of [['roll', [1, 1, 1]], ['score', [1, 1, 1, 1]]]) {
   if (t === 'roll') {
-    await prova('O come Option, roll: copia in un nuovo accordo', () => comeOption(t, [], [], async () => trascina(...await testa(t, ...n), 60, -10)));
-    await prova('O come Option, roll: con Shift copia nello stesso accordo', () => comeOption(t, [], ['Shift'], async () => trascina(...await testa(t, ...n), 0, -12)));
+    await prova('Z come Option, roll: copia in un nuovo accordo', () => comeOption(t, [], [], async () => trascina(...await testa(t, ...n), 60, -10)));
+    await prova('Z come Option, roll: con Shift copia nello stesso accordo', () => comeOption(t, [], ['Shift'], async () => trascina(...await testa(t, ...n), 0, -12)));
   } else {
-    await prova('O come Option, score: copia nello stesso accordo', () => comeOption(t, [], [], async () => trascina(...await testa(t, ...n), 0, -12)));
-    await prova('O come Option, score: Cmd clic sul rigo, nuovo tempo', () => comeOption(t, [], ['Meta'], async () => { const [x, y] = await testa(t, ...n); await p.mouse.click(x + 10, y - 40); }));
+    await prova('Z come Option, score: copia nello stesso accordo', () => comeOption(t, [], [], async () => trascina(...await testa(t, ...n), 0, -12)));
+    await prova('Z come Option, score: Cmd clic sul rigo, nuovo tempo', () => comeOption(t, [], ['Meta'], async () => { const [x, y] = await testa(t, ...n); await p.mouse.click(x + 10, y - 40); }));
   }
-  await prova(`O come Option, ${t}: nuovo punto sulla linea di durata`, () => comeOption(t, t === 'score' ? ['showdurations 1'] : [], [], async () => { const [x, y] = await testa(t, ...n); await p.mouse.click(x + 25, y); }));
-  await prova(`O come Option, ${t}: Shift clic, nuovo marker`, () => comeOption(t, [], ['Shift'], async () => { const [x, y] = await angolo(t); await p.mouse.click(x + 500, y + 30); }));
-  await prova(`O come Option, ${t}: Cmd trascina, zoom sulla zona`, () => comeOption(t, [], ['Meta'], async () => { const [x, y] = await angolo(t); await trascina(x + 100, y + 20, 200, 0); }));
+  await prova(`Z come Option, ${t}: nuovo punto sulla linea di durata`, () => comeOption(t, t === 'score' ? ['showdurations 1'] : [], [], async () => { const [x, y] = await testa(t, ...n); await p.mouse.click(x + 25, y); }));
+  await prova(`Z come Option, ${t}: Shift clic, nuovo marker`, () => comeOption(t, [], ['Shift'], async () => { const [x, y] = await angolo(t); await p.mouse.click(x + 500, y + 30); }));
+  await prova(`Z come Option, ${t}: Cmd trascina, zoom sulla zona`, () => comeOption(t, [], ['Meta'], async () => { const [x, y] = await angolo(t); await trascina(x + 100, y + 20, 200, 0); }));
 }
-await prova('O come Option: articolazioni e altri tasti', async () => {
+await prova('Z come Option: articolazioni e altri tasti', async () => {
   await p.evaluate(() => { if (window.tasti) return; window.tasti = []; const f = motore.tasto; motore.tasto = (o, c, m, k) => { tasti.push(`${c} ${m}`); return f(o, c, m, k); }; });
   for (const [t, n] of [['roll', [1, 1, 1]], ['score', [1, 1, 1, 1]]])
-    for (const k of ['s', 'a', 'z', 'w', 'j', 't', 'm', 'n', 'b', 'r', 'f', 'p', 'g', 'h', 'v', 'Shift+s', 'Shift+z', 'Shift+j', 'Shift+m', 'Shift+b', 'Shift+r', 'Shift+v', 'Control+Shift+r', 'Shift+Tab', '3', 'Backspace', 'ArrowLeft', 'ArrowRight', 'Control+ArrowRight']) {
+    for (const k of ['s', 'a', 'w', 'j', 't', 'm', 'n', 'b', 'r', 'f', 'p', 'g', 'h', 'v', 'Shift+s', 'Shift+j', 'Shift+m', 'Shift+b', 'Shift+r', 'Shift+v', 'Control+Shift+r', 'Shift+Tab', '3', 'Backspace', 'ArrowLeft', 'ArrowRight', 'Control+ArrowRight']) {
       const v = [];
-      for (const o of ['Alt', 'o']) {
+      for (const o of ['Alt', 'z']) {
         await invia(t, t === 'roll' ? ROLL : SCORE); await clicca(t, n); await p.keyboard.down(o); await p.evaluate(() => { tasti.length = 0; });
         await premi(k); await p.keyboard.up(o); v.push(await p.evaluate(() => tasti.join()) + '\n' + await testo(t)); await premi('Escape');
       }
       vero(v[0] === v[1] && !v[0].startsWith('\n'), `${t} ${k}\n${v.join('\n')}`);
     }
 });
-await prova('O lasciata, con Cmd o senza: torna tutto normale', async () => {
-  for (const giu of [['o'], ['o', 'Meta']]) {
-    for (const k of giu) await p.keyboard.down(k); await p.keyboard.up(giu.at(-1));   // sul Mac, con Cmd, la O lasciata non si annuncia
+await prova('Z lasciata, con Cmd o senza: torna tutto normale', async () => {
+  for (const giu of [['z'], ['z', 'Meta']]) {
+    for (const k of giu) await p.keyboard.down(k); await p.keyboard.up(giu.at(-1));   // sul Mac, con Cmd, la Z lasciata non si annuncia
     await invia('roll', ROLL); await trascina(...await testa('roll', 1, 1, 1), 60, 0); vero(!(await testo('roll')).includes('[ 0. [ 6000.'), 'ha copiato invece di spostare');
     for (const k of giu) await p.keyboard.up(k);
   }
 });
-await prova('O in un campo di testo resta una lettera', async () => { await clicca('roll', [1, 1, 1]); await premi('Meta+Shift+l'); await p.keyboard.type('oro'); await premi('Escape'); await ha('roll', '[ 21 oro ]'); });
+await prova('Z e Cmd Z: annulla e ripeti funzionano, la ripetizione della Z no', async () => {
+  const z = (repeat) => p.evaluate((repeat) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', metaKey: true, repeat, bubbles: true, cancelable: true })), repeat);
+  await clicca('roll', [1, 1, 1]); await premi('ArrowUp'); await ha('roll', '[ 0. [ 6100.');
+  await premi('Meta+z'); await ha('roll', '[ 0. [ 6000.'); await premi('Meta+Shift+z'); await ha('roll', '[ 0. [ 6100.');
+  await p.keyboard.down('z'); await p.keyboard.down('Meta');
+  vero(!await z(true) && !await z(true), 'la ripetizione arriva al browser'); await ha('roll', '[ 0. [ 6100.');
+  await z(false); await ha('roll', '[ 0. [ 6000.');   // Z lasciata e ripremuta con Cmd ancora giù
+  await p.keyboard.up('Meta'); await p.keyboard.up('z');
+});
+await prova("Z come Option nell'inserimento lineare dello score", async () => {
+  const v = [];
+  for (const o of ['Alt', 'z']) {
+    await invia('score', '[ [ [[4 4]] ] ]'); const [x, y] = await angolo('score'), q = await p.locator('#score canvas').boundingBox(); await p.keyboard.down('Control'); await p.mouse.click(x + 250, y + .45 * q.height);   // sul rigo, che segue l'altezza del riquadro
+    await p.keyboard.up('Control');
+    await p.keyboard.down(o); await premi('3'); await p.keyboard.up(o); await premi('4', '4', '4'); await ha('score', '1/12'); v.push(await testo('score')); await premi('Escape'); await premi('Escape');
+  }
+  vero(v[0] === v[1], v.join('\n'));
+});
+await prova('Z in un campo di testo resta una lettera', async () => { await clicca('roll', [1, 1, 1]); await premi('Meta+Shift+l'); await p.keyboard.type('zeze'); await premi('Escape'); await ha('roll', '[ 21 zeze ]'); });
 await prova('i tasti di bach non arrivano al browser', async () => {
   await clicca('score', [1, 1, 1, 1]); await p.evaluate(() => { ultimi.length = 0; });
   // La pagina di prova ascolta dopo il riquadro: ciò che vede è ciò che il browser userebbe.

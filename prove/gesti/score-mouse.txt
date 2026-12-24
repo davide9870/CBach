@@ -244,3 +244,7 @@ tasto0 r
 LC
 tasto right right up shift+backspace
 = [ 1/2 [ 7000. 100 0 0 ] 0 ]
+# Z: nell'inserimento lineare bach dice di usarla, come ogni tasto, ma non cambia nulla
+L
+tasto z
+= score [ [ [ [ 4 4 ] [ ] ] 0 ] 0 ]
