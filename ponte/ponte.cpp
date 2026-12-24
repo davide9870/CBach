@@ -156,6 +156,7 @@ int ponte_invia(ponte_oggetto *o, int ingresso, const char *messaggio) {
     if (!messaggio || ingresso < 0) return fallito(PONTE_ARGOMENTO, "missing message");
     int errori = errori_visti; long mancanti = fm_mancanti_chiamate();
     long ac; t_atom *av; fm_leggi_atomi(messaggio, &ac, &av);
+    FmDisegna di(o->x);   // exportimage disegna da qui
     // Come in una message box, la virgola separa più messaggi.
     int visti = 0; bool ignoto = false;
     for (long i = 0; i <= ac;) {
@@ -209,7 +210,7 @@ const char *ponte_attributi(ponte_oggetto *o) {
             testo += ",\"scelte\":[";
             for (long i = 0; i < ac; i++) testo += (i ? "," : "") + js(av[i].a_type == A_SYM ? av[i].a_w.w_sym->s_name : atomi_testo(nullptr, 1, av + i).c_str());
             testo += "]";
-        }
+        } else if (fm_font_attributo(t->name)) testo += std::string(",\"scelte\":[") + js(FM_FONT_NOTE[0]) + "," + js(FM_FONT_NOTE[1]) + "]";
         testo += t->flags & (ATTR_SET_OPAQUE | ATTR_SET_OPAQUE_USER) ? ",\"sola_lettura\":true}" : ",\"sola_lettura\":false}";
     }, nullptr);
     testo += "]"; return testo.c_str();
@@ -252,11 +253,6 @@ int ponte_disegna(ponte_oggetto *o, void *superficie) {
     return esito(errori, mancanti);
 }
 void ponte_schermo(const ponte_adattatore *a, void *dati) { fm_disegno_azzera(); fm_adattatore = a; fm_adattatore_dati = dati; }
-int ponte_font_note(const char *famiglia) {
-    if (!famiglia || !fm_font_note(famiglia)) return fallito(PONTE_ARGOMENTO, "music font must be \"November for bach\" or \"Bravura\"");
-    return PONTE_OK;
-}
-
 // ---- Mouse e tastiera
 
 void ponte_richieste(ponte_su_richiesta avviso, void *dati) { su_richiesta = avviso; dati_richiesta = dati; }
