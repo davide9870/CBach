@@ -1,0 +1,1 @@
+Qui kit.maxpat salva i risultati. La cartella deve esistere: Max non può crearla.
