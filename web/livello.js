@@ -1,0 +1,66 @@
+// livello.js — disegno trasparente sopra un riquadro di bach, per ciò che bach non ha
+// (marker del warp, legature). bach non ne sa nulla. Si ridipinge dopo ogni disegno di bach.
+//
+//   const livello = creaLivello(riquadro);
+//   const togli = livello.aggiungi({
+//     disegna(ctx, larghezza, altezza) {},   // coordinate in punti, come in bach
+//     giu(x, y, e) {},       // vero: il gesto è suo, bach non lo vede
+//     trascina(x, y, e) {}, su(x, y, e) {},  // solo dopo un "giu" suo; su con e.type "pointercancel" se si interrompe
+//     muove(x, y, e) {},     // a pulsante alzato; un testo è il cursore CSS da mostrare, e bach non vede il movimento
+//     doppio(x, y, e) {},    // vero: è suo
+//     tasto(e) {},           // solo i tasti che bach non ha usato; vero: è suo
+//   });
+//   livello.chiedi();        // ridipinge senza ridisegnare bach
+// Tutte le funzioni sono facoltative. Vince chi è stato aggiunto per ultimo.
+export function creaLivello(riquadro) {
+  const { tela } = riquadro, casa = tela.parentElement, fine = new AbortController(), parti = [];
+  const foglio = document.createElement('canvas'), ctx = foglio.getContext('2d');
+  foglio.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none';
+  foglio.setAttribute('aria-hidden', 'true');
+  if (getComputedStyle(casa).position === 'static') casa.style.position = 'relative';
+  tela.after(foglio);
+
+  let w = 0, h = 0, d = 1, attesa = 0;
+  function dipingi() {
+    cancelAnimationFrame(attesa); attesa = 0;
+    const W = Math.round(w * d), H = Math.round(h * d);
+    if (foglio.width !== W || foglio.height !== H) { foglio.width = W; foglio.height = H; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
+    for (const p of parti) if (p.disegna) { ctx.save(); ctx.setTransform(d, 0, 0, d, 0, 0); p.disegna(ctx, w, h); ctx.restore(); }
+  }
+  const chiedi = () => { if (w) attesa ||= requestAnimationFrame(dipingi); };
+  const segui = (...m) => { [w, h, d] = m; dipingi(); };
+  riquadro.dopo.add(segui); riquadro.chiedi();
+
+  // Gli eventi si guardano prima che arrivino alla tela, e solo se sono per la tela.
+  const punto = (e) => { const r = tela.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, e]; };
+  const primo = (nome, ...a) => { for (let i = parti.length - 1; i >= 0; i--) { const v = parti[i][nome]?.(...a); if (v) return [parti[i], v]; } return null; };
+  let preso = null, premuto = false, cursore = null;
+  const mostra = (c) => {
+    if (c !== null) { cursore ??= tela.style.cursor; tela.style.cursor = c; }
+    else if (cursore !== null) { tela.style.cursor = cursore; cursore = null; }
+  };
+  const guarda = (nome, f) => casa.addEventListener(nome, (e) => { if (e.target === tela && f(e)) { e.preventDefault(); e.stopPropagation(); } }, { capture: true, signal: fine.signal });
+  guarda('pointerdown', (e) => {
+    if (preso) return true;
+    if (premuto || e.button !== 0 && e.button !== 2) return false;
+    preso = primo('giu', ...punto(e))?.[0] ?? null;
+    if (!preso) { premuto = true; return false; }
+    tela.focus({ preventScroll: true }); tela.setPointerCapture(e.pointerId); return true;
+  });
+  guarda('pointermove', (e) => {
+    if (preso) { preso.trascina?.(...punto(e)); return true; }
+    const c = premuto ? null : primo('muove', ...punto(e)); mostra(c ? c[1] : null); return !!c;
+  });
+  const alza = (e) => { premuto = false; if (!preso) return false; const p = preso; preso = null; p.su?.(...punto(e)); return true; };
+  guarda('pointerup', alza); guarda('pointercancel', alza);
+  guarda('dblclick', (e) => !!primo('doppio', ...punto(e)));
+  // Non in anticipo: interazione.js ferma i tasti che bach ha usato, gli altri arrivano qui.
+  casa.addEventListener('keydown', (e) => { if (e.target === tela && !e.defaultPrevented && !e.isComposing && primo('tasto', e)) { e.preventDefault(); e.stopPropagation(); } }, { signal: fine.signal });
+
+  return {
+    foglio, chiedi,
+    aggiungi(parte) { parti.push(parte); chiedi(); return () => { const i = parti.indexOf(parte); if (i >= 0) parti.splice(i, 1); if (preso === parte) preso = null; chiedi(); }; },
+    chiudi() { fine.abort(); cancelAnimationFrame(attesa); riquadro.dopo.delete(segui); mostra(null); foglio.remove(); },
+  };
+}
