@@ -87,13 +87,14 @@ function creaControllo(a, scrivi) {
     return { elemento: e, mostra: (v) => { e.checked = Number(v) !== 0; } };
   }
   if (a.stile === 'rgba') return colore(a, comune, scrivi);
+  const simbolo = a.tipo === 'symbol' && a.quanti === 1;
   if (a.scelte.length) {
     const indice = a.stile === 'enumindex', voci = a.scelte.map((s, i) => h('option', { value: indice ? String(i) : s }, s));
     const extra = h('option', { hidden: true });
-    const e = h('select', { ...comune, class: 'bp-campo', onchange: () => scrivi(e.value) }, ...voci, extra);
-    return { elemento: e, mostra: (v) => { extra.value = v; extra.textContent = `${v} (not in the list)`; e.value = v; } };
+    const e = h('select', { ...comune, class: 'bp-campo', onchange: () => scrivi(simbolo ? aSimbolo(e.value) : e.value) }, ...voci, extra);
+    return { elemento: e, mostra: (t) => { const v = simbolo ? daSimbolo(t) : t; extra.value = v; extra.textContent = `${v} (not in the list)`; e.value = v; } };
   }
-  const simbolo = a.tipo === 'symbol' && a.quanti === 1; let attuale = '';
+  let attuale = '';
   const e = h('input', { ...comune, class: 'bp-campo', type: 'text', spellcheck: 'false', autocomplete: 'off',
     onchange: () => scrivi(simbolo ? aSimbolo(e.value) : e.value),
     onkeydown: (ev) => { if (ev.key === 'Escape') e.value = attuale; } });

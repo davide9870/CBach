@@ -125,10 +125,39 @@
 
 **Prossimo passo**: Davide guarda le immagini e la pagina, poi si unisce a `main`. Quindi il Filo 2B, mouse e tastiera.
 
+## 24 dicembre 2026 — Filo 2B, mouse e tastiera (ramo `filo-2b`)
+**Fatto**
+- Mouse, rotella, tastiera, menu, campi di testo, cursori, appunti e inspector originale di bach funzionano attraverso il ponte (`finto-max/interazione.cpp`, `ponte/ponte.cpp`).
+- `web/interazione.js` li collega alla pagina. Si usa con `creaInterazione(motore, riquadro, { tipo, selezione, apri })`: `selezione` è l'elemento dove appare l'inspector, `apri` la funzione che ne apre la scheda.
+- Il filtro ferma anche il tasto: Cmd X con una dinamica selezionata e nessuno slot aperto chiudeva il programma, ora taglia.
+- Tabella degli esiti in `prove/gesti/esiti.md`; `doc/SHORTCUT.md` non è stato toccato.
+- Unito `filo-2a` in questo ramo. Nessuna modifica a bach.
+
+**Scelte tecniche (si possono cambiare)**
+- Menu: bach si aspetta la risposta subito, la pagina la dà dopo. Alla scelta si ripete lo stesso clic, con la risposta già pronta.
+- Il testo si scrive in un campo della pagina sopra il disegno; ogni tasto passa prima da bach.
+- La tastiera vale solo quando il riquadro della notazione è attivo; lo stesso per la rotella.
+- Cmd T e Cmd Shift T hanno anche Ctrl T e Ctrl Shift T. È l'unica sostituzione, in `web/interazione.js`.
+- La velocità della rotella è scelta da me: non c'è un riferimento preso da Max.
+
+**Provato**
+- 201 prove sui dati, che coprono le sezioni 2–6 di `doc/SHORTCUT.md`, in nativo e in WebAssembly: tutte riuscite.
+- 17 prove nella pagina con mouse e tastiera simulati, in Chromium su Linux: tutte riuscite.
+- Prove dei fili 1 e 2A rifatte su questo ramo: tutte riuscite, compresi gli 8 esempi di Max.
+
+**Non provato**
+- I conflitti di tasti in un browser vero su Mac e nell'app Claude: servono le mani di Davide, con `prove/gesti/conflitti.html`.
+- Uso a mano, Safari, Firefox, trackpad; confronto dei gesti con Max.
+- La pagina insieme ai pannelli del filo 2D: i due `index.html` vanno uniti.
+
+**Da sapere**: in cinque punti `doc/SHORTCUT.md` e il codice di bach non coincidono (elenco in fondo a `prove/gesti/esiti.md`). Vale il codice.
+
+**Prossimo passo**: Davide prova i conflitti; poi si riportano gli esiti in `doc/SHORTCUT.md` e si unisce il ramo a `main`, con la sua approvazione.
+
 ## 24 dicembre 2026 — Filo 2D, pannelli (ramo `filo-2d`)
 **Fatto**
 - `web/pannelli/`: inspector dell'oggetto, riferimento, riga dei messaggi; come si usano è in `web/pannelli/LEGGIMI.md`. Nessuna modifica a bach.
-- Il ramo parte da `main` e contiene già `filo-2a`, perché i pannelli stanno nella sua pagina. `web/index.html` ha ora la disposizione della bozza: notazione, messaggi sotto, pannello a destra, una volta per il roll e una per lo score.
+- Il ramo parte da `main` e contiene già `filo-2a` e `filo-2b`: i pannelli stanno nella loro pagina, e Cmd I apre l'inspector di bach nella scheda Selection. `web/index.html` ha ora la disposizione della bozza: notazione, messaggi sotto, pannello a destra, una volta per il roll e una per lo score.
 - Aggiunto, senza cambiare ciò che c'era: `ponte_disattivato` in `ponte.h` (dice se bach ha messo un attributo in grigio) e la stessa funzione in `web/motore.js`; `compila/web.sh` crea anche `riferimento.json`.
 
 **Provato, in Chromium con bach in WebAssembly** (`prove/pannelli.mjs`, 63 prove)
@@ -138,7 +167,6 @@
 
 **Non provato**
 - Altri browser, Mac, app Claude, schermi stretti.
-- L'inspector originale di bach nella scheda Selection: lo mette il Filo 2B. Ora la scheda è vuota.
 - Confronto con l'inspector di Max: l'aspetto segue la bozza, non Max.
 
 **I due elenchi: ciò che bach registra e la sua documentazione**
@@ -159,6 +187,6 @@
 - `loop` dello score con un nome che non esiste (`loop pippo`): bach chiude due volte lo stesso mutex. Il finto Max lo segnala e prosegue; dentro Max potrebbe bloccarsi. Non provato in Max.
 - Un elenco si svuota senza valori, ma `preventedit` ignora il messaggio vuoto: serve `preventedit null`. Lo fa il pannello.
 
-- Nell'inspector i font della notazione dicono «November for bach» anche se la pagina mostra Bravura: il cambio avviene solo nel disegno (Filo 2A). Scrivere lì «Bravura» usa le misure incomplete di bach.
+- I font si scelgono dagli attributi `notationfont`, `accidentalsfont` e `articulationsfont`. Il menu con November for bach e Bravura appare quando il Filo 2A aggiunge le scelte al motore: il pannello è già pronto.
 
-**Prossimo passo**: prova a mano di Davide, poi unione a `main` insieme al Filo 2A.
+**Prossimo passo**: prova a mano di Davide, poi unione a `main` insieme ai Fili 2A e 2B.

@@ -19,6 +19,7 @@
 <script type="module">
   import { avvia } from './motore.js';
   import { creaRiquadro } from './riquadro.js';
+  import { creaInterazione } from './interazione.js';
   import { creaPannelli } from './pannelli/pannelli.js';
   const stato = document.getElementById('status');
   try {
@@ -30,6 +31,8 @@
       const oggetto = motore.crea(tipo), elemento = document.getElementById(tipo), sezione = elemento.closest('section');
       riquadri[tipo] = creaRiquadro(motore, oggetto, elemento);
       pannelli[tipo] = creaPannelli({ motore, oggetto, tipo, riferimento, lato: sezione.querySelector('.lato'), sotto: sezione.querySelector('.sotto') });
+      const { selezione, apri } = pannelli[tipo];
+      creaInterazione(motore, riquadri[tipo], { tipo, selezione, apri: () => apri('selection') });
     }
     // Il tempo di bach va avanti con quello della pagina.
     let prima = performance.now();

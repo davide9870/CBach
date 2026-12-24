@@ -1,0 +1,247 @@
+; Mouse e inserimento lineare di bach.roll. Il formato è spiegato in roll.txt
+; Le posizioni le calcola bach mentre disegna: le note si cercano per numero, non per pixel.
+macro R roll | > [ [0 [6000 500 100]] [1000 [6400 500 100]] [2000 [6700 500 100] [7000 500 100]] ]
+macro G roll | > [ [0 [6000 1000 100 [breakpoints [0 0 0] [0.5 300 0.4] [1 600 0]]]] [2000 [6400 1000 100]] ]
+macro V roll 2 | > [ [0 [6000 500 100]] [1000 [6400 500 100]] ] [ [0 [4800 500 100]] ]
+macro M roll | > [ [0 [6000 500 100]] [1000 [6400 500 100]] ] | > addmarker 3000 ciao
+macro L R | mouse clic 600 60 ctrl
+macro LC R | mouse clic nota:1.2.1,-30,-25 ctrl | tasto cmd+right
+
+; ---- 6. Mouse
+# 6 Cmd clic sul vuoto: aggiungi una nota
+R
+mouse clic 600 60 cmd
+= [ 4742.857142857142 [ 7100.
+# 6 Cmd clic su una nota: elimina
+R
+mouse clic nota:1.2.1 cmd
+! 6400.
+# 6 Trascina la testa: onset e altezza
+R
+mouse giu nota:1.1.1
+mouse trascina nota:1.1.1,30,-10
+mouse su nota:1.1.1
+= [ 257.1428571428572 [ 6500.
+# 6 Shift trascina la testa: uno solo dei due
+R
+mouse giu nota:1.1.1 shift
+mouse trascina nota:1.1.1,30,-3 shift
+mouse su nota:1.1.1 shift
+= [ 257.1428571428572 [ 6000.
+R
+mouse giu nota:1.1.1 shift
+mouse trascina nota:1.1.1,3,-10 shift
+mouse su nota:1.1.1 shift
+= [ 0. [ 6500.
+# 6 Alt trascina la testa: copia in un nuovo accordo
+R
+mouse giu 46.7 82 alt
+mouse trascina 60 82 alt
+mouse trascina 106 72 alt
+mouse su 106 72 alt
+= [ 0. [ 6000.
+= ] 0 ] [ 394.2857142857142 [ 6500.
+# 6 Alt Shift trascina la testa: copia nello stesso accordo
+R
+mouse giu 46.7 82 shift+alt
+mouse trascina 46.7 79 shift+alt
+mouse trascina 46.7 72 shift+alt
+mouse su 46.7 72 shift+alt
+= [ 0. [ 6000. 500. 100 0 ] [ 6500.
+# 6 Trascina la coda: durata e glissando
+R
+mouse giu coda:1.1.1
+mouse trascina coda:1.1.1,30,0
+mouse su coda:1.1.1
+= [ 6000. 757.142857142857 100 0 ]
+R
+mouse giu coda:1.1.1
+mouse trascina coda:1.1.1,0,-10
+mouse su coda:1.1.1
+= [ breakpoints [ 0. 0. 0. ] [ 1. 
+# 6 Ctrl trascina la testa: velocity
+R
+mouse giu nota:1.1.1 ctrl
+mouse trascina nota:1.1.1,0,10 ctrl
+mouse su nota:1.1.1 ctrl
+= [ 6000. 500. 91 0 ]
+# 6 Alt clic sulla linea di durata: nuovo punto
+R
+mouse clic nota:1.1.1,25,0 alt
+= [ breakpoints [ 0. 0. 0. ] [ 0.428571434
+# 6 Ctrl trascina la linea di durata: curva
+G
+mouse giu nota:1.1.1,20,-1.8 ctrl
+mouse trascina nota:1.1.1,20,15 ctrl
+mouse su nota:1.1.1,20,15 ctrl
+= [ 0.5 300. 0.64 ]
+# 6 Cmd clic su un punto: elimina
+G
+mouse clic nota:1.1.1,58.3,-5.25 cmd
+= [ breakpoints [ 0. 0. 0. ] [ 1. 600. 0. ] ]
+# 6 Shift Alt clic: nuovo marker
+R
+mouse clic 600 60 shift+alt
+> dump markers
+esce [ marker 1 ]
+# 6 Alt trascina un marker: duplica
+M
+mouse giu testo:ciao alt
+mouse trascina testo:ciao,50,0 alt
+mouse su testo:ciao,50,0 alt
+> dump markers
+esce [ 3000. ciao none ] [ 3428.571428571428 [ ciao 1 ] none ]
+# 6 Ctrl trascina sul vuoto: loop
+R
+tasto cmd+l
+mouse giu 400 20 ctrl
+mouse trascina 600 20 ctrl
+esce loop 3028.571428571428 4742.857142857142
+mouse su 600 20 ctrl
+# 6 Cmd rotella: zoom
+R
+mouse rotella 300 60 cmd 0 1
+esce domain 0.
+> getdomain
+esce! domain 0. 7254.285714285714
+mouse rotella 300 60 cmd 0 -1
+esce domain 0. 7254.285714285714
+# 6 Cmd Alt trascina: zoom sulla zona. Con Shift: riduci
+R
+mouse giu 100 20 cmd+alt
+mouse trascina 300 20 cmd+alt
+mouse su 300 20 cmd+alt
+esce domain 457.142
+mouse giu 100 20 cmd+alt+shift
+mouse trascina 300 20 cmd+alt+shift
+mouse su 300 20 cmd+alt+shift
+esce domain 0. 7254.28571428571
+# 6 Ctrl Alt trascina: scorri
+roll
+> [ [0 [6000 500 100]] [30000 [6400 500 100]] ]
+mouse giu 400 200 ctrl+alt
+mouse trascina 300 200 ctrl+alt
+esce domain 3455.605
+mouse su 300 200 ctrl+alt
+# 6 Clic destro: menu su una nota, sul vuoto, sulla chiave
+R
+mouse destro nota:1.1.1
+chiede "testo":"Delete Selection"
+scegli 950
+! 6000.
+R
+mouse destro 600 60
+chiede "testo":"Add Marker"
+scegli 501
+> dump markers
+esce [ marker 1 ]
+R
+mouse destro 14 75
+chiede "testo":"Clef"
+scegli 2
+@ clefs F
+# 6 Clic destro e poi nessuna scelta: non cambia nulla
+R
+mouse destro nota:1.1.1
+scegli 0
+= [ 0. [ 6000. 500. 100 0 ] 0 ] [ 1000. [ 6400.
+# 6 Clic e riquadro di selezione
+R
+mouse clic nota:1.2.1
+tasto up
+= [ 1000. [ 6500.
+= [ 0. [ 6000.
+mouse giu 120 40
+mouse trascina 320 100
+mouse su 320 100
+tasto up
+= [ 1000. [ 6600.
+= [ 2000. [ 6800. 500. 100 0 ] [ 7100.
+= [ 0. [ 6000.
+# 6 Doppio clic su un testo: si scrive
+roll
+> [ [0 [6000 500 100 [slots [21 la]]]] [1000 [6400 500 100]] ]
+mouse doppio testo:la
+chiede testo
+
+; ---- 5. Inserimento lineare (Ctrl clic sul rigo)
+# 5 Ctrl clic sul rigo: entra; Esc: esci
+L
+tasto a
+= [ 4742.857142857142 [ A
+tasto esc
+tasto0 a
+# 5 A … G: inserisci la nota, o cambiala
+L
+tasto c d e f g a b
+= [ C
+= [ B
+LC
+tasto a
+= [ 1000. [ A
+# 5 1 … 9: durata, in multipli del passo
+L
+tasto 1
+= 100. 100 0 ]
+L
+tasto 3
+= 300. 100 0 ]
+L
+tasto 8
+= 800. 100 0 ]
+# 5 9: nel roll non inserisce nulla
+L
+tasto 9
+! 900.
+# 5 Sinistra, destra: sposta il cursore
+L
+tasto right 1
+= [ 4842.857142857142 [
+L
+tasto left 1
+= [ 4642.857142857142 [
+# 5 Alt sinistra, destra: sposta di 1 ms
+L
+tasto alt+right 1
+= [ 4744. [
+L
+tasto alt+left alt+left 1
+= [ 4741. [
+# 5 Su, giù: altezza del cursore; Shift: ottava
+L
+tasto 1
+= 4742.857142857142 [ B5
+L
+tasto up 1
+= 4742.857142857142 [ C6
+L
+tasto shift+down 1
+= 4742.857142857142 [ B4
+# 5 Cmd sinistra, destra: per accordi
+L
+tasto cmd+left cmd+left 4
+= [ 6700. 400. 100 0 ] [ 7000. 400.
+# 5 Cmd su, giù: per voci
+V
+mouse clic 300 60 ctrl
+tasto cmd+down 1
+= [ 0. [ 4800. 500. 100 0 ] 0 ] [ 
+# 5 N: aggiungi una nota all'accordo
+LC
+tasto n
+= [ 1000. [ 6400. 500. 100 0 ] [ E6
+# 5 + e -: altezza su o giù
+LC
+tasto +
+= [ 1000. [ E#5 500.
+LC
+tasto -
+= [ 1000. [ Eb5 500.
+# 5 Backspace: elimina l'accordo; Shift Backspace: la nota
+LC
+tasto backspace
+! 6400.
+R
+mouse clic nota:1.3.1,-30,-18.5 ctrl
+tasto cmd+right down down down down down shift+backspace
+= [ 2000. [ 7000. 500. 100 0 ] 0 ]

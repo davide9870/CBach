@@ -7,11 +7,11 @@ const FONT = { 'November for bach': 'font/November%20for%20bach.otf', 'Bravura':
 
 // fontNote: "Bravura", o "November for bach" per vedere come in Max.
 export async function avvia({ fontNote = 'Bravura', base = new URL('.', import.meta.url).href } = {}) {
-  const ascolta = { uscita: new Set(), console: new Set(), cambio: new Set() };
+  const ascolta = { uscita: new Set(), console: new Set(), cambio: new Set(), richiesta: new Set() };
   const chiama = nome => (...a) => { for (const f of [...ascolta[nome]]) f(...a); };
   const elenco = await (await fetch(new URL('risorse/elenco.json', base))).json();
   const [M, risorse] = await Promise.all([
-    crea({ su_uscita: chiama('uscita'), su_console: chiama('console'), su_cambio: chiama('cambio') }),
+    crea({ su_uscita: chiama('uscita'), su_console: chiama('console'), su_cambio: chiama('cambio'), su_richiesta: chiama('richiesta') }),
     Promise.all(elenco.map(async n => { const i = new Image(); i.src = new URL(`risorse/${n}.png`, base).href; await i.decode(); return [n, i]; })),
     ...Object.entries(FONT).map(async ([n, u]) => document.fonts.add(await new FontFace(n, `url("${new URL(u, base).href}")`).load())),
   ]);
@@ -28,7 +28,7 @@ export async function avvia({ fontNote = 'Bravura', base = new URL('.', import.m
   const testo = p => p ? M.testo(p) : null;
   if (M._web_avvia() || con([fontNote], M._web_font_note)) throw new Error(errore());
   return {
-    schermo, file: M.FS,
+    schermo, file: M.FS, base,
     // Vale per tutti gli oggetti: dopo, la pagina va ridisegnata.
     fontNote: famiglia => con([famiglia], p => esito(M._web_font_note(p))),
     crea(tipo, argomenti = '') { const o = con([tipo, argomenti], M._web_crea); if (!o) throw new Error(errore()); return o; },
@@ -45,10 +45,14 @@ export async function avvia({ fontNote = 'Bravura', base = new URL('.', import.m
     disegna: (o, superficie = 0) => esito(M._web_disegna(o, superficie)),
     mouse: (o, evento, x, y, tasto = 0, modificatori = 0, dx = 0, dy = 0) => esito(M._web_mouse(o, evento, x, y, tasto, modificatori, dx, dy)),
     tasto: (o, codice, modificatori = 0, carattere = 0) => M._web_tasto(o, codice, modificatori, carattere) === 1,
+    fuoco: (o, preso) => esito(M._web_fuoco(o, preso ? 1 : 0)),
+    menu: (o, id) => esito(M._web_menu(o, id)),                          // 0: chiuso senza scegliere
+    scrivi: (o, testo) => con([testo], p => esito(M._web_scrivi(o, p))), // nel campo di testo aperto
+    inspector: o => M._web_inspector(o),                                 // 0 se è chiuso
     avanza: ms => esito(M._web_avanza(ms)),
     errore,
     // cosa: 'uscita' (oggetto, uscita, llll), 'console' (oggetto o null, livello, testo),
-    // 'cambio' (oggetto, cosa, dettaglio o null). Restituisce la funzione per smettere.
+    // 'cambio' (oggetto, cosa, dettaglio o null), 'richiesta' (oggetto, cosa, dettaglio o null). Restituisce la funzione per smettere.
     su(cosa, f) { ascolta[cosa].add(f); return () => ascolta[cosa].delete(f); },
   };
 }

@@ -58,7 +58,9 @@ const VALORI = { dumpplaycmd: 'v', pitcheditrange: '6000 7200', defaultnoteslots
       await riga.locator('input[type=color]').fill('#336699'); await riga.locator('.bp-opaco').fill('40'); await riga.locator('.bp-opaco').press('Tab');
       atteso = '0.2 0.4 0.6 0.4'; mostrato = (await riga.locator('input[type=color]').inputValue()) === '#336699' && (await riga.locator('.bp-opaco').inputValue()) === '40' ? atteso : 'altro';
     } else if (a.scelte) {
-      const c = riga.locator('select'); atteso = String((Number(prima) + 1) % a.scelte.length); await c.selectOption(atteso); mostrato = await c.inputValue();
+      const c = riga.locator('select'); const nomi = a.stile !== 'enumindex', i = nomi ? a.scelte.indexOf(prima.replaceAll('"', '')) : Number(prima);
+      const nuovo = (i + 1) % a.scelte.length; await c.selectOption(nomi ? a.scelte[nuovo] : String(nuovo)); mostrato = await c.inputValue();
+      const comeBach = (t) => (/\s/.test(t) ? `"${t}"` : t); atteso = comeBach(nomi ? a.scelte[nuovo] : String(nuovo)); mostrato = comeBach(mostrato);
     } else {
       const numerico = !['symbol', 'atom'].includes(a.tipo), simbolo = a.tipo === 'symbol' && a.quanti === 1;
       const scrivi = a.nome === 'out' ? prima.replace('n', 'm') : VALORI[a.nome] ?? (a.stile === 'font' ? 'Two Words' : simbolo ? 'some text' : numerico ? (prima || '3').split(' ').map((x) => Number(x) + 1).join(' ') : a.nome === 'loop' ? (tipo === 'roll' ? '100. 900.' : '[ 1 1 1/4 ] [ 1 1 1/2 ]') : 'x');
