@@ -1,69 +1,117 @@
-commons/bell/astNode.cpp
-commons/bell/bach_codableobj.cpp
-commons/bell/builtInFunction.cpp
-commons/bell/builtInFunctionWithFindFn.cpp
-commons/bell/builtInFunctionWithSortFn.cpp
-commons/bell/comparator.cpp
-commons/bell/conditional.cpp
-commons/bell/fnMap.cpp
-commons/bell/function.cpp
-commons/bell/llllIterator.cpp
-commons/bell/mathFunction.cpp
-commons/bell/operator.cpp
-commons/bell/ownedFunction.cpp
-commons/bell/pvManager.cpp
-commons/bell/stringparser/stringparser_nolines.c
-commons/bell/stringparser/stringparser_tab_nolines.c
-commons/foundation/bach_maxutils.c
-commons/foundation/bach_mem.c
-commons/foundation/bach_ss.c
-commons/foundation/bach_threads.c
-commons/foundation/collector_commons.c
-commons/foundation/hatom.c
-commons/foundation/llll_append.c
-commons/foundation/llll_commons.c
-commons/foundation/llll_commons_ext.c
-commons/foundation/llll_commonsyms.c
-commons/foundation/llll_comparisons.c
-commons/foundation/llll_files.c
-commons/foundation/llll_hatom_change.c
-commons/foundation/llll_maxinterface.c
-commons/foundation/llll_sort.cpp
-commons/foundation/llllobj.c
-commons/graphics/bach_cursors.c
-commons/graphics/bach_graphics.c
-commons/graphics/bach_inspector.c
-commons/graphics/bach_jit.c
-commons/graphics/bach_slots.c
-commons/graphics/llll_modifiers.c
-commons/math/bach_128bit.cpp
-commons/math/bach_math_utilities.c
-commons/math/bach_pitch.cpp
-commons/math/llll_expr_commons.c
-commons/math/llll_linearalgebra.c
-commons/math/llll_math.c
-commons/math/llll_settheory.c
-commons/math/rational.c
-commons/math/spectral.c
-commons/notation/notation_commons.c
-commons/notation/notation_dynamics.c
-commons/notation/notation_export.c
-commons/notation/notation_files.c
-commons/notation/notation_goto.c
-commons/notation/notation_maxinterface.c
-commons/notation/notation_pitches.c
-commons/parsers/alterparser/bach_alterparser.c
-commons/parsers/chkparser/bach_chkparser.c
-commons/parsers/exprparser/bach_exprparser.c
-commons/parsers/pitchparser/bach_pitchparser.c
-commons/parsers/strparser/bach_strparser.c
-commons/parsers/strparser/bach_strparser_tab.c
-commons/parsers/symparser/bach_symparser.c
-commons/parsers/symparser/bach_symparser_tab.c
-mains/roll/roll.c
-mains/roll/roll_files.c
-mains/score/score.c
-mains/score/score_api.c
-mains/score/score_files.cpp
-mains/score/score_readxml.cpp
-mains/score/score_writexml.cpp
+# tipo file — i tipi sono spiegati in compila.sh; «mac» usa anche compila/piattaforma.h
+bach commons/bell/astNode.cpp
+mac commons/bell/bach_codableobj.cpp
+bach commons/bell/builtInFunction.cpp
+bach commons/bell/builtInFunctionWithFindFn.cpp
+bach commons/bell/builtInFunctionWithSortFn.cpp
+bach commons/bell/comparator.cpp
+bach commons/bell/conditional.cpp
+bach commons/bell/fnMap.cpp
+bach commons/bell/function.cpp
+bach commons/bell/llllIterator.cpp
+bach commons/bell/mathFunction.cpp
+bach commons/bell/operator.cpp
+bach commons/bell/ownedFunction.cpp
+bach commons/bell/pvManager.cpp
+bach commons/bell/stringparser/stringparser_nolines.c
+bach commons/bell/stringparser/stringparser_tab_nolines.c
+bach commons/foundation/bach_maxutils.c
+bach commons/foundation/bach_mem.c
+bach commons/foundation/bach_ss.c
+bach commons/foundation/bach_threads.c
+bach commons/foundation/collector_commons.c
+bach commons/foundation/hatom.c
+bach commons/foundation/llll_append.c
+bach commons/foundation/llll_commons.c
+bach commons/foundation/llll_commons_ext.c
+bach commons/foundation/llll_commonsyms.c
+bach commons/foundation/llll_comparisons.c
+mac commons/foundation/llll_files.c
+bach commons/foundation/llll_hatom_change.c
+bach commons/foundation/llll_maxinterface.c
+bach commons/foundation/llll_sort.cpp
+bach commons/foundation/llllobj.c
+bach commons/graphics/bach_cursors.c
+bach commons/graphics/bach_graphics.c
+bach commons/graphics/bach_inspector.c
+bach commons/graphics/bach_jit.c
+bach commons/graphics/bach_slots.c
+bach commons/graphics/llll_modifiers.c
+bach commons/math/bach_128bit.cpp
+bach commons/math/bach_math_utilities.c
+bach commons/math/bach_pitch.cpp
+bach commons/math/llll_expr_commons.c
+bach commons/math/llll_linearalgebra.c
+bach commons/math/llll_math.c
+bach commons/math/llll_settheory.c
+bach commons/math/rational.c
+bach commons/math/spectral.c
+bach commons/notation/notation_commons.c
+bach commons/notation/notation_dynamics.c
+bach commons/notation/notation_export.c
+bach commons/notation/notation_files.c
+bach commons/notation/notation_goto.c
+bach commons/notation/notation_maxinterface.c
+bach commons/notation/notation_pitches.c
+bach commons/parsers/alterparser/bach_alterparser.c
+bach commons/parsers/chkparser/bach_chkparser.c
+bach commons/parsers/exprparser/bach_exprparser.c
+bach commons/parsers/pitchparser/bach_pitchparser.c
+bach commons/parsers/strparser/bach_strparser.c
+bach commons/parsers/strparser/bach_strparser_tab.c
+bach commons/parsers/symparser/bach_symparser.c
+bach commons/parsers/symparser/bach_symparser_tab.c
+bach mains/roll/roll.c
+bach mains/roll/roll_files.c
+bach mains/score/score.c
+bach mains/score/score_api.c
+mac mains/score/score_files.cpp
+bach mains/score/score_readxml.cpp
+bach mains/score/score_writexml.cpp
+mac mains/bach/bach.c
+# FFT
+c commons/libraries/kiss_fft/kiss_fft.c
+# MusicXML
+mac commons/libraries/mxml/mxml-attr.c
+mac commons/libraries/mxml/mxml-entity.c
+mac commons/libraries/mxml/mxml-file.c
+mac commons/libraries/mxml/mxml-get.c
+mac commons/libraries/mxml/mxml-index.c
+mac commons/libraries/mxml/mxml-node.c
+mac commons/libraries/mxml/mxml-private.c
+mac commons/libraries/mxml/mxml-search.c
+mac commons/libraries/mxml/mxml-set.c
+mac commons/libraries/mxml/mxml-string.c
+# SDIF: serve solo a bach.readsdif e bach.writesdif, non a roll e score
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifCheck.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifConvToText.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifErrMess.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifFGet.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifFPrint.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifFPut.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifFRead.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifFScan.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifFWrite.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifFile.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifFrame.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifFrameType.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifGlobals.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifHard_OS.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifHash.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifHighLevel.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifList.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifMatrix.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifMatrixType.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifNameValue.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifPreTypes.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifPrint.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifRWLowLevel.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifSelect.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifSignatureTab.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifStreamID.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifString.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifTest.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifTextConv.c
+sdif commons/libraries/SDIF-3.11.4-src/sdif/SdifTimePosition.c
+# Nostro
+qui compila/piattaforma.cpp
