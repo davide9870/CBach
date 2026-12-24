@@ -234,7 +234,9 @@
 
 - I font si scelgono dagli attributi `notationfont`, `accidentalsfont` e `articulationsfont`. L'inspector mostra un menu con November for bach e Bravura. Provato in Chromium nel roll e nello score: si parte da Bravura, si sceglie November nei tre attributi, bach lo ridà e il disegno cambia; «Reset to defaults» torna a Bravura.
 
-- Il pannello si apre sulla scheda Roll o Score; Selection, finché è vuota, dice di cliccare una nota e premere Cmd I. Prima si apriva su Selection, vuota, e poteva sembrare che gli inspector mancassero.
+- Il pannello si apre sulla scheda Roll o Score, non su Selection che all'inizio è vuota.
+- Con Selection davanti, l'inspector di bach si apre da sé alla prima nota selezionata e poi segue la selezione; la tastiera resta alla notazione (chiesto da Davide). Cmd I funziona come prima e porta avanti la scheda. In Max serve sempre Cmd I.
+- Aggiunto `ponte_altezza`: con altre chiavi o voci bach restringe la propria scatola, e sotto il roll restava del vuoto. `web/riquadro.js` ora ridà l'altezza della pagina.
 
 **Prossimo passo**: prova a mano di Davide, poi unione a `main` insieme al Filo 2B (il 2A c'è già).
 
@@ -245,9 +247,7 @@
 - Unendo le prove è venuto fuori un difetto dell'ascolto: Ctrl e trascina spegneva il loop appena iniziato. Corretto, anche su `main`.
 - Altri due difetti corretti solo su questo ramo: il controllo del loop e del cursore guardava anche l'inspector di bach, che non è né roll né score, e leggeva memoria non sua; al primo Play la prima nota poteva arrivare tardi, ora l'attesa iniziale è più lunga di 0,2 secondi.
 
-**Provato**, con mouse e tastiera simulati in Chromium su Linux: nota cambiata con le frecce, aggiunta con Cmd clic, trascinata, e cambiata mentre suona; ogni volta esce la versione nuova. La barra spaziatrice avvia e ferma. Rifatte su questo ramo, con la Z al posto di Option: 58 prove del suono, 16 del ponte, 63 dei pannelli, 204 righe di gesti in nativo, 33 gesti nella pagina, le 8 immagini di Max.
-
-**Da correggere**: quando cambiano le chiavi bach restringe la propria scatola, come in Max, e nella pagina sotto resta del vuoto. I pulsanti degli esempi la riempiono di nuovo; `web/riquadro.js` ancora no.
+**Provato**, con mouse e tastiera simulati in Chromium su Linux: nota cambiata con le frecce, aggiunta con Cmd clic, trascinata, e cambiata mentre suona; ogni volta esce la versione nuova. La barra spaziatrice avvia e ferma. Rifatte su questo ramo, con la Z al posto di Option: 58 prove del suono, 16 del ponte, 63 dei pannelli, 204 righe di gesti in nativo, 34 gesti nella pagina, le 8 immagini di Max.
 
 **Non provato**: uso a mano, Mac, app Claude.
 
@@ -286,3 +286,32 @@ Il ramo parte da `claude/project-thread-kkxu9l`. Nessuna modifica a bach né ai 
 **Scelte tecniche (si possono cambiare)**: nome provvisorio della skill `bach-roll-score`; il file MusicXML si chiama `.musicxml`.
 
 **Prossimo passo**: `llll.js` del Filo 3, la pagina definitiva e il pacchetto.
+
+## 25 dicembre 2026 — Filo 3, prototipo (ramo `filo-3`)
+**Fatto**
+- Nella barra di roll e score ci sono **Open**, **Copy llll** ed **Export** (`.txt` e `.llll`). Un file si apre anche trascinandolo sulla notazione. Nessuna modifica a bach.
+- `web/llll.js` apre e riscrive i file con le funzioni di bach; non usa nulla del browser, così serve anche al Filo 5. `web/documento.js` ha i pulsanti; altre esportazioni si aggiungono con `aggiungiEsportazione`. `web/zip.js` crea uno zip.
+- Il ramo parte da `claude/project-thread-kkxu9l`, che contiene i Fili 2B, 2C e 2D.
+
+**Come funziona**
+- bach spesso non dice che un file è sbagliato, e uno score senza la parola iniziale cancella ciò che c'era. Perciò ogni file si apre prima in un oggetto di prova: se bach non lo legge, la pagina lo spiega e il contenuto resta. L'apertura si annulla con «undo».
+- Negli artifact si può salvare solo con la capacità «downloads», che non accetta `.llll`: lì il file va in uno zip. Il `.txt` si salva così com'è.
+
+**Due perdite trovate e corrette da fuori**
+- `writetxt` di bach arrotonda a 6 decimali, anche in Max. Quando non bastano, la pagina ne chiede di più con `@maxdecimals`. Se bastano, il file resta identico a quello di Max.
+- `tonedivision` (semitoni, quarti, ottavi) non sta nel file: in Max lo tiene la patch. Un file con alterazioni di quarto di tono, aperto in un oggetto a semitoni, veniva poi salvato con note cambiate. Se bach avvisa, la pagina passa a quarti o a ottavi di tono, il primo che basta (scelta mia, si può cambiare).
+
+**Provato**, in Chromium su Linux
+- `prove/prototipo/giro.mjs`, 54 prove: gli 8 esempi di Max, aperti da `.txt` e da `.llll` ed esportati, sono identici byte per byte ai file di Max, anche dopo averli ascoltati per intero. Nota spostata con la tastiera, ascoltata, esportata, riaperta. Copia e incolla, trascinamento, «undo», accenti e simboli, 17 file sbagliati, salvataggio negli artifact con una capacità simulata.
+- `prove/prototipo/patch.mjs`: 1168 roll e score veri, presi dalle patch di bach; 1162 tornano uguali, numero per numero, nei due formati.
+- Rifatte dopo l'unione con gli altri rami: 63 prove dei pannelli, 34 gesti nella pagina, le 8 immagini di Max, 58 prove del suono.
+
+**Differenze di bach, non corrette** (le altre 6): gli accordi con lo stesso onset si scambiano di posto a ogni apertura (4 roll); un valore iniziale di uno slot fuori dai limiti torna nei limiti (1 roll); alcune durate legate vengono divise in un altro modo alla prima apertura (1 score). Succede anche con il formato `.llll`.
+
+**Da sapere**: `clearall` non svuota l'oggetto, a differenza di `clear`: nel codice di bach azzera solo le uscite.
+
+**Non provato**: i file esportati riaperti dentro Max; Mac, app Claude, Safari, Firefox; il salvataggio vero in un artifact.
+
+**Non ancora nel prototipo**: warp (Filo 6W), legature (Filo 6L), salvataggio automatico ed esportazioni MusicXML, MIDI e immagine (Filo 5). Hanno i loro rami.
+
+**Prossimo passo**: Davide prova `prove/prototipo/pagina.sh`, cioè la pagina «Prototipo di roll e score», e riapre in Max un file esportato. Poi, con la sua approvazione, il ramo si unisce a `main`.

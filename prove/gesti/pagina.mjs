@@ -62,6 +62,10 @@ await prova('testo: un clic fuori lo conferma', async () => { await clicca('scor
 await prova('dinamiche: Cmd Shift D', async () => { await clicca('roll', [1, 1, 1]); await premi('Meta+Shift+d'); await p.keyboard.type('p<'); await premi('Tab'); await p.keyboard.type('f'); await premi('Escape'); await ha('roll', 'p < ]'); });
 await prova('Alt e lettera, anche quando il Mac dà un simbolo', async () => { await clicca('roll', [1, 1, 1]); await premi('Alt+s'); await ha('roll', '[ 22 stacc ]'); await p.evaluate(() => riquadri.roll.tela.dispatchEvent(new KeyboardEvent('keydown', { key: 'å', code: 'KeyA', altKey: true, bubbles: true, cancelable: true }))); await ha('roll', 'acc'); });
 await prova('slot: 1 apre, doppio clic, Esc chiude', async () => { await clicca('roll', [1, 1, 1]); await premi('7'); await p.waitForTimeout(50); const [x, y] = await testa('roll', 1, 1, 1); await p.mouse.dblclick(x + 14, y + 28); await p.waitForTimeout(50); if (!await p.locator('.bach textarea, .bach input').count()) { await p.screenshot({ path: join(foto, 'slot.png') }); throw new Error('nessun campo di testo'); } await p.keyboard.type('ciao'); await premi('Escape'); await ha('roll', '[ 7 ciao ]'); });
+await prova('inspector: con Selection davanti si apre da sé e la tastiera resta alla notazione', async () => {
+  const lato = p.locator('section:has(#score)'); await lato.getByRole('tab', { name: 'Selection' }).click(); await clicca('score', [1, 1, 1, 1]); await p.waitForTimeout(100);
+  vero(await lato.locator('[role=tabpanel] canvas').isVisible(), 'inspector chiuso'); vero(await p.evaluate(() => document.activeElement === riquadri.score.tela), 'tastiera altrove');
+});
 await prova('inspector: Cmd I, doppio clic su un campo, Invio', async () => {
   await clicca('roll', [1, 1, 1]); await premi('Meta+i'); await p.waitForTimeout(100); const q = await p.locator('section:has(#roll) [role=tabpanel] canvas').boundingBox();
   await p.mouse.dblclick(q.x + 325, q.y + 97); await p.waitForTimeout(50); await p.keyboard.type('250'); await p.screenshot({ path: join(foto, 'inspector.png') }); await premi('Enter'); await ha('roll', '[ 250. [ 6000.');
@@ -139,8 +143,7 @@ await prova('Z e Cmd Z: annulla e ripeti funzionano, la ripetizione della Z no',
 await prova("Z come Option nell'inserimento lineare dello score", async () => {
   const v = [];
   for (const o of ['Alt', 'z']) {
-    await invia('score', '[ [ [[4 4]] ] ]'); const [x, y] = await angolo('score'), q = await p.locator('#score canvas').boundingBox(); await p.keyboard.down('Control'); await p.mouse.click(x + 250, y + .45 * q.height);   // sul rigo, che segue l'altezza del riquadro
-    await p.keyboard.up('Control');
+    await invia('score', '[ [ [[4 4]] ] ]'); const q = await p.locator('#score canvas').boundingBox(); await p.keyboard.down('Control'); await p.mouse.click(q.x + 300, q.y + q.height / 2); await p.keyboard.up('Control');
     await p.keyboard.down(o); await premi('3'); await p.keyboard.up(o); await premi('4', '4', '4'); await ha('score', '1/12'); v.push(await testo('score')); await premi('Escape'); await premi('Escape');
   }
   vero(v[0] === v[1], v.join('\n'));
