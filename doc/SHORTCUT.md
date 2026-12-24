@@ -3,7 +3,7 @@
 Fonte: documentazione ufficiale di bach (voci «mouse» e «keyboard») controllata con `roll_key` e `score_key` nel codice. Tasti per Mac.
 **R** = roll, **S** = score. **\*** = presente nel codice ma non nella documentazione.
 
-**Regola:** gli shortcut restano quelli di bach. Si cambia un tasto solo se il conflitto è provato. Al posto di Cmd si usa **Ctrl**; al posto di Option, con il mouse, si tiene premuta la **O** (proposta, da confermare). La traduzione sta nell'adattatore (`web/interazione.js`), mai nel codice di bach. Il tasto originale resta valido dove arriva.
+**Regola:** gli shortcut restano quelli di bach. Si cambia un tasto solo se il conflitto è provato. Al posto di Cmd si usa **Ctrl**; al posto di Option, con il mouse, si tiene premuta la **Z**. La traduzione sta nell'adattatore (`web/interazione.js`), mai nel codice di bach. Il tasto originale resta valido dove arriva.
 
 ## 1. Conflitti e cambiamenti
 
@@ -14,7 +14,7 @@ Fonte: documentazione ufficiale di bach (voci «mouse» e «keyboard») controll
 | Cmd T | Legatura di valore | S | Ctrl T | Chrome apre una scheda. Nell'app Claude Cmd T arriva | nell'app arrivano entrambi |
 | Cmd Shift T | Blocca l'albero ritmico della misura | S | Ctrl Shift T | Chrome riapre una scheda. Nell'app Claude arriva | nell'app arrivano entrambi |
 | Cmd 2 … Cmd 9 | Dividi gli accordi in 2 … 9 parti | S | Ctrl 2 … Ctrl 9 | nell'app Claude non arrivano | scelti da Davide, arrivano nell'app |
-| Option con il mouse | tutti i gesti qui sotto | R S | O tenuta premuta | nell'app Claude Option e il mouse selezionano un'area da commentare | proposto, da confermare e da provare nell'app |
+| Option con il mouse | tutti i gesti qui sotto | R S | Z tenuta premuta | nell'app Claude Option e il mouse selezionano un'area da commentare | scelta da Davide, da provare nell'app |
 
 Alt + (pizzicato mano sinistra) non cambia tasto, ma negli artifact non era riconosciuto: corretto nell'adattatore, da provare su una tastiera vera.
 
@@ -22,25 +22,26 @@ Alt + (pizzicato mano sinistra) non cambia tasto, ma negli artifact non era rico
 
 Nell'app Claude, Option e il mouse aprono **Comment**, il commento su un'area dell'artifact: il gesto non arriva a bach. Togliere il pulsante Comment dalla pagina (`ui`, `claims: ["comment"]`) e richiudere la modalità commento non basta: provato da Davide. Non c'è un'impostazione nota per spegnerlo.
 
-Con la O tenuta premuta, bach riceve lo stesso gesto come se fosse Option:
+Con la Z tenuta premuta, bach riceve lo stesso gesto come se fosse Option:
 
-| bach | Con la O | Azione | Dove |
+| bach | Con la Z | Azione | Dove |
 |---|---|---|---|
-| Alt trascina la testa | O trascina | Copia in un nuovo accordo (S: nello stesso) | R S |
-| Alt Shift trascina la testa | O Shift trascina | Copia nello stesso accordo | R |
-| Alt clic sulla linea di durata | O clic | Nuovo punto | R S |
-| Shift Alt clic | O Shift clic | Nuovo marker | R S |
-| Alt trascina un marker | O trascina | Duplica | R S |
-| Cmd Alt clic sul rigo | O Cmd clic | Nuovo tempo | S |
-| Cmd Alt trascina | O Cmd trascina | Zoom sulla zona (Shift: riduci) | R S |
-| Ctrl Alt trascina | O Ctrl trascina | Scorri | R S |
-| Shift Alt trascina la chiave | O Shift trascina | Spazio sotto la voce | R S |
-| Alt clic, o trascina, con il cursore visibile | O clic, o trascina | Sposta il cursore di ascolto | R S |
-| Alt nelle finestre degli slot | O | Come Alt | R S |
+| Alt trascina la testa | Z trascina | Copia in un nuovo accordo (S: nello stesso) | R S |
+| Alt Shift trascina la testa | Z Shift trascina | Copia nello stesso accordo | R |
+| Alt clic sulla linea di durata | Z clic | Nuovo punto | R S |
+| Shift Alt clic | Z Shift clic | Nuovo marker | R S |
+| Alt trascina un marker | Z trascina | Duplica | R S |
+| Cmd Alt clic sul rigo | Z Cmd clic | Nuovo tempo | S |
+| Cmd Alt trascina | Z Cmd trascina | Zoom sulla zona (Shift: riduci) | R S |
+| Ctrl Alt trascina | Z Ctrl trascina | Scorri | R S |
+| Shift Alt trascina la chiave | Z Shift trascina | Spazio sotto la voce | R S |
+| Alt clic, o trascina, con il cursore visibile | Z clic, o trascina | Sposta il cursore di ascolto | R S |
+| Alt nelle finestre degli slot | Z | Come Alt | R S |
 
-- Si preme prima la O, poi gli altri tasti, poi si usa il mouse.
-- La O vale anche con la tastiera: O e S fanno lo staccato, come Alt S.
-- In bach la O è libera, anche nell'inserimento lineare. Mentre si scrive un testo resta una lettera. Se uno slot dell'utente usa la O, vince lo slot e il sostituto non è disponibile.
+- Si preme prima la Z, poi gli altri tasti, poi si usa il mouse.
+- Cmd Z e Cmd Shift Z restano annulla e ripeti: lì Cmd si preme per primo.
+- La Z vale anche con la tastiera: Z e S fanno lo staccato, come Alt S. Restano fuori **Alt Z** (accento e staccato) e **Alt Shift Z** (accento e portato), perché la Z non può fare due parti insieme: lì serve Option.
+- In bach la Z da sola è libera, anche nell'inserimento lineare. Mentre si scrive un testo resta una lettera. Se uno slot dell'utente usa la Z, vince lo slot e il sostituto non è disponibile.
 
 ### Provati nell'app Claude, senza cambiamenti
 
@@ -68,8 +69,8 @@ Ctrl Alt F, G e D, tenuti di riserva per Cmd F, G e D, non servono nell'app.
 ### Non ancora provati
 
 - Gli stessi tasti in un browser su Mac. Che Chrome tenga per sé Cmd T e Cmd Shift T risulta dal suo codice, non da una prova.
-- Option e una lettera senza altri tasti (articolazioni), nell'app Claude.
-- La O nell'app Claude.
+- Option e una lettera senza altri tasti (articolazioni, compresi Alt Z e Alt Shift Z), nell'app Claude.
+- La Z nell'app Claude.
 
 L'elenco completo delle prove è in `prove/gesti/esiti.md`; la pagina per rifarle è `prove/gesti/conflitti.html`.
 

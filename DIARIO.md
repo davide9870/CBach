@@ -140,13 +140,13 @@
 - Il testo si scrive in un campo della pagina sopra il disegno; ogni tasto passa prima da bach.
 - La tastiera vale solo quando il riquadro della notazione è attivo; lo stesso per la rotella.
 - Nello score Cmd T, Cmd Shift T e Cmd 2 … 9 si possono fare anche con Ctrl al posto di Cmd: i primi due in Chrome, i numeri nell'app Claude non arrivano. Sono le uniche sostituzioni, in `web/interazione.js`. Quella dei numeri è scelta da Davide.
-- Option con il mouse: nell'app Claude apre i commenti dell'artifact, e dalla pagina non si riesce a spegnerli. Proposta: la O tenuta premuta vale come Option, per tutti i gesti. Aspetta la conferma di Davide.
+- Option con il mouse: nell'app Claude apre i commenti dell'artifact, e dalla pagina non si riesce a spegnerli. La Z tenuta premuta vale come Option, per tutti i gesti (scelta di Davide). Cmd Z resta annulla. Alt Z e Alt Shift Z non hanno sostituto.
 - La velocità della rotella è scelta da me: non c'è un riferimento preso da Max.
 
 **Provato**
-- 203 prove sui dati, che coprono le sezioni 2–6 di `doc/SHORTCUT.md`, in nativo e in WebAssembly: tutte riuscite.
+- 204 prove sui dati, che coprono le sezioni 2–6 di `doc/SHORTCUT.md`, in nativo e in WebAssembly: tutte riuscite.
 - A mano, da Davide: nell'app Claude su Mac arrivano 55 combinazioni su 63, compresi i sostituti Ctrl 2 … Ctrl 9; non arrivano solo Cmd 2 … Cmd 9.
-- 31 prove nella pagina con mouse e tastiera simulati, in Chromium su Linux: tutte riuscite.
+- 33 prove nella pagina con mouse e tastiera simulati, in Chromium su Linux: tutte riuscite.
 - Prove dei fili 1 e 2A rifatte su questo ramo: tutte riuscite, compresi gli 8 esempi di Max.
 
 - Roll e score dentro una copia locale del visore degli artifact di Claude: 218 combinazioni di tasti (109 per oggetto), tutte arrivate a bach. Trovato e corretto un difetto: Alt + non era riconosciuto, perché negli artifact il browser non dice quale tastiera è in uso.
@@ -158,4 +158,4 @@
 
 **Da sapere**: in cinque punti `doc/SHORTCUT.md` e il codice di bach non coincidono (elenco in fondo a `prove/gesti/esiti.md`). Vale il codice.
 
-**Prossimo passo**: Davide prova la O nell'app Claude e conferma; poi si unisce il ramo a `main`, con la sua approvazione.
+**Prossimo passo**: Davide prova la Z nell'app Claude; poi si unisce il ramo a `main`, con la sua approvazione.
