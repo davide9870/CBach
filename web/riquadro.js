@@ -1,0 +1,30 @@
+// riquadro.js — un oggetto di bach dentro un elemento della pagina: tiene la
+// misura uguale a quella dell'elemento e ridisegna quando bach lo chiede.
+const DISEGNO = 0;   // PONTE_CAMBIA_DISEGNO
+
+export function creaRiquadro(motore, oggetto, elemento) {
+  const tela = document.createElement('canvas');
+  tela.style.cssText = 'display:block;width:100%;height:100%';
+  elemento.append(tela);
+  const superficie = motore.schermo.registra(tela);
+  let attesa = 0, w = 0, h = 0, d = 0;
+  function disegna() {
+    attesa = 0; if (!w || !h) return;
+    motore.schermo.prepara(superficie, w, h, d);
+    motore.disegna(oggetto, superficie);
+  }
+  const chiedi = () => { attesa ||= requestAnimationFrame(disegna); };
+  function misura() {
+    const r = elemento.getBoundingClientRect(), nd = window.devicePixelRatio || 1;
+    if (r.width === w && r.height === h && nd === d) return;
+    [w, h, d] = [r.width, r.height, nd];
+    if (w && h) { motore.misura(oggetto, w, h, d); chiedi(); }
+  }
+  const smetti = motore.su('cambio', (o, cosa) => { if (o === oggetto && cosa === DISEGNO) chiedi(); });
+  const occhio = new ResizeObserver(misura); occhio.observe(elemento);
+  window.addEventListener('resize', misura); misura();
+  return {
+    tela, oggetto, chiedi, disegna,
+    chiudi() { smetti(); occhio.disconnect(); window.removeEventListener('resize', misura); cancelAnimationFrame(attesa); motore.schermo.dimentica(superficie); tela.remove(); },
+  };
+}

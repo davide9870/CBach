@@ -94,8 +94,38 @@ PONTE_API int ponte_cambia(ponte_oggetto *o, const char *attributo, const char *
 PONTE_API int ponte_misura(ponte_oggetto *o, double larghezza, double altezza, double densita);
 
 /* Disegna sulla superficie data. Che cosa sia lo decide l'adattatore: il
- * ponte la passa così com'è. */
+ * ponte la passa così com'è, e deve essere già pulita. Con NULL, o senza
+ * adattatore, fa tutto il giro ma scarta i segni: serve a chi vuole solo le
+ * posizioni, che bach calcola mentre disegna. */
 PONTE_API int ponte_disegna(ponte_oggetto *o, void *superficie);
+
+/* Chi sa disegnare davvero: il browser, o una libreria grafica in nativo.
+ * Coordinate in punti, colori rosso-verde-blu-alfa fra 0 e 1.
+ * Un percorso è una fila di numeri: 0 x y (vai a), 1 x y (linea),
+ * 2 x1 y1 x2 y2 x y (curva), 3 (chiudi). */
+typedef struct { const char *famiglia; int corsivo, grassetto; double corpo; } ponte_font;
+typedef struct {
+    /* Superficie nascosta e trasparente, di larghezza x altezza punti. */
+    void *(*crea)(void *dati, double larghezza, double altezza, double densita);
+    void (*distruggi)(void *dati, void *s);
+    void (*riempi)(void *dati, void *s, const double *percorso, int numeri, const double *colore);
+    /* Estremi tagliati, angoli a punta. */
+    void (*traccia)(void *dati, void *s, const double *percorso, int numeri, double spessore, const double *colore);
+    /* Una riga; x è il bordo sinistro, y la linea di base. */
+    void (*testo)(void *dati, void *s, const char *utf8, const ponte_font *f, double x, double y, const double *colore);
+    /* da e a: x, y, larghezza, altezza. */
+    void (*copia)(void *dati, void *s, void *origine, const double *da, const double *a, double alfa);
+    /* Sostituisce il contenuto: 4 byte per pixel, RGBA, alfa non premoltiplicato. */
+    void (*pixel)(void *dati, void *s, const unsigned char *rgba, int larghezza, int altezza);
+    /* Immagine di bach, per esempio "cursor_note"; NULL se non c'è. */
+    void *(*risorsa)(void *dati, const char *nome, int *larghezza, int *altezza);
+    /* Larghezza di una riga, e quanto il font sta sopra e sotto la linea di base. */
+    double (*misura)(void *dati, const char *utf8, const ponte_font *f, double *sopra, double *sotto);
+    /* File "png" o "jpeg" con il contenuto; 0 se non si può. */
+    int (*immagine)(void *dati, void *s, const char *formato, double dpi, const unsigned char **byte, long *quanti);
+} ponte_adattatore;
+/* Uno solo per tutti gli oggetti; a non si copia. NULL per toglierlo. */
+PONTE_API void ponte_schermo(const ponte_adattatore *a, void *dati);
 
 /* ---- Mouse e tastiera ----------------------------------------------- */
 
