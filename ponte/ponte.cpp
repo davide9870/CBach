@@ -3,6 +3,7 @@
 // bach arriva qui senza modifiche: le tre ext_main sono quelle dei tre
 // oggetti originali, rinominate solo al momento di compilare.
 #include "../finto-max/finto-max.h"
+#include "../finto-max/disegno.h"
 #include "foundation/llllobj.h"
 #include "filtro.h"
 #include "ponte.h"
@@ -17,7 +18,7 @@ extern "C" void bach_ext_main(void *);
 extern "C" void roll_ext_main(void *);
 extern "C" void score_ext_main(void *);
 
-struct ponte_oggetto { t_object *x; t_object *patcher; bool distrutto; };
+struct ponte_oggetto { t_object *x; t_object *patcher; bool distrutto; double densita = 1; };
 
 static std::string errore, testo;
 static ponte_su_uscita su_uscita; static void *dati_uscita;
@@ -228,15 +229,22 @@ int ponte_cambia(ponte_oggetto *o, const char *attributo, const char *valore) {
     return esito(errori, mancanti);
 }
 
-// ---- Schermo, mouse e tastiera: li completano i Fili 2A e 2B
+// ---- Schermo, mouse e tastiera: mouse e tastiera li completa il Filo 2B
 
-int ponte_misura(ponte_oggetto *o, double larghezza, double altezza, double) {
+int ponte_misura(ponte_oggetto *o, double larghezza, double altezza, double densita) {
     if (int e = controlla(o)) return e;
-    if (larghezza <= 0 || altezza <= 0) return fallito(PONTE_ARGOMENTO, "size must be positive");
+    if (larghezza <= 0 || altezza <= 0 || densita <= 0) return fallito(PONTE_ARGOMENTO, "size must be positive");
+    o->densita = densita;
     t_size s = {larghezza, altezza}; jbox_set_patching_size(o->x, &s);
     return PONTE_OK;
 }
-int ponte_disegna(ponte_oggetto *o, void *) { if (int e = controlla(o)) return e; return fallito(PONTE_MANCANTE, "drawing is not available yet"); }
+int ponte_disegna(ponte_oggetto *o, void *superficie) {
+    if (int e = controlla(o)) return e;
+    int errori = errori_visti; long mancanti = fm_mancanti_chiamate();
+    if (!fm_disegna(o->x, superficie, o->densita)) return fallito(PONTE_ARGOMENTO, "this object cannot be drawn");
+    return esito(errori, mancanti);
+}
+void ponte_schermo(const ponte_adattatore *a, void *dati) { fm_disegno_azzera(); fm_adattatore = a; fm_adattatore_dati = dati; }
 int ponte_mouse(ponte_oggetto *o, int, double, double, int, int, double, double) { if (int e = controlla(o)) return e; return fallito(PONTE_MANCANTE, "mouse input is not available yet"); }
 int ponte_tasto(ponte_oggetto *o, int, int, int) { if (controlla(o)) return 0; fallito(PONTE_MANCANTE, "keyboard input is not available yet"); return 0; }
 
