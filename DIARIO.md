@@ -240,8 +240,9 @@
 - `web/index.html` ha la disposizione del Filo 2D, con mouse e tastiera del 2B e ascolto del 2C. Il tempo lo manda avanti solo l'ascolto.
 - `prove/ascolto/pagina.sh` prepara la stessa pagina con in più gli esempi del kit (`prove/ascolto/esempi.js`).
 - Unendo le prove è venuto fuori un difetto dell'ascolto: Ctrl e trascina spegneva il loop appena iniziato. Corretto, anche su `main`.
+- Altri due difetti corretti solo su questo ramo: il controllo del loop e del cursore guardava anche l'inspector di bach, che non è né roll né score, e leggeva memoria non sua; al primo Play la prima nota poteva arrivare tardi, ora l'attesa iniziale è più lunga di 0,2 secondi.
 
-**Provato**, con mouse e tastiera simulati in Chromium su Linux: nota cambiata con le frecce, aggiunta con Cmd clic, trascinata, e cambiata mentre suona; ogni volta esce la versione nuova. La barra spaziatrice avvia e ferma.
+**Provato**, con mouse e tastiera simulati in Chromium su Linux: nota cambiata con le frecce, aggiunta con Cmd clic, trascinata, e cambiata mentre suona; ogni volta esce la versione nuova. La barra spaziatrice avvia e ferma. Rifatte su questo ramo: 58 prove del suono, 16 del ponte, 63 dei pannelli, 201 righe di gesti in nativo, 18 gesti nella pagina (otto volte), le 8 immagini di Max.
 
 **Non provato**: uso a mano, Mac, app Claude.
 

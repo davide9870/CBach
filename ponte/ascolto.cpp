@@ -9,6 +9,11 @@
 #include <map>
 
 static t_notation_obj *notazione(void *x) { return (t_notation_obj *)x; }
+// Fra gli oggetti del ponte c'è anche l'inspector di bach, che non ha né tempo né loop.
+static bool ha_un_tempo(void *x) {
+    t_symbol *n = object_classname(x);
+    return n == gensym("bach.roll") || n == gensym("bach.score");
+}
 
 // ---- Cursore
 
@@ -18,6 +23,7 @@ static std::map<void *, std::deque<Tratto>> tratti;
 static double ritardo_disegno;
 
 static double cursore(void *x, double ritardo) {
+    if (!ha_un_tempo(x)) return NAN;
     t_notation_obj *r = notazione(x);
     if (!r->playing || r->playing_scheduling_type != k_SCHEDULING_STANDARD) { tratti.erase(x); return NAN; }
     // bach segna l'istante e il punto da cui è partito, e li riscrive a ogni giro
@@ -41,6 +47,7 @@ CursoreUdito::~CursoreUdito() { if (cambiato) { notazione(x)->play_head_ms = ms;
 // ---- Loop lungo zero
 
 void ascolto_controlla_loop(void *x) {
+    if (!ha_un_tempo(x)) return;
     t_notation_obj *r = notazione(x);
     auto vuoto = [&] { return r->show_loop_region && r->use_loop_region && r->loop_region.end.position_ms - r->loop_region.start.position_ms < 1; };
     if (!vuoto()) return;

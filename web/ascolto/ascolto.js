@@ -14,6 +14,7 @@ import { completa, insieme, leggiLlll, leggiNote, slotAmpiezza, suono, valore, r
 
 const ANTICIPO = .1;          // di quanto bach precede il suono, in secondi
 const ANTICIPO_NASCOSTA = 1.6; // a pagina nascosta il browser rallenta i timer fino a uno al secondo
+const PRIMO = .3;             // al primo Play, mentre la pagina finisce di caricare, serve più margine
 const PRONTO = .015;          // note singole, a riposo: il minimo per arrivare in tempo
 
 export class Ascolto {
@@ -98,10 +99,10 @@ export class Ascolto {
     const soli = !this.#qualcunoSuona();
     s.suona = true; s.cursore = s.partenza ?? 0;
     if (!this.suoni.prontoPer(s.suono)) {   // SuperCollider si sta caricando: bach aspetta sulla prima nota
-      if (!this.fermo) { this.fermo = true; this.suoni.prepara(s.suono).then(() => { this.fermo = false; this.#avanti(); }); }
+      if (!this.fermo) { this.fermo = true; this.suoni.prepara(s.suono).then(() => { this.fermo = false; this.#avanti(PRIMO); }); }
     } else if (soli) this.#avanti();
   }
-  #avanti() { this.audio = true; this.anticipo = ANTICIPO; this.#riparti(); this.attesa?.splice(0).forEach((f) => f()); }
+  #avanti(anticipo = ANTICIPO) { this.audio = true; this.anticipo = anticipo; this.#riparti(); this.attesa?.splice(0).forEach((f) => f()); }
   #finisce(s) { s.suona = false; if (!this.#qualcunoSuona()) { this.anticipo = PRONTO; this.#riparti(); } }
   #zitto(s) { if (s.canale) this.suoni.zittisci(s.canale); s.canale = null; if (this.attesa) this.attesa = this.attesa.filter((f) => f.di !== s); }
 
