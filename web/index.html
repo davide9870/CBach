@@ -30,7 +30,7 @@
     window.motore = motore;
     motore.su('console', (o, livello, testo) => console[['log', 'warn', 'error'][livello]](testo));
     // Il tempo di bach va avanti con quello dell'ascolto.
-    const ascolto = window.ascolto = new Ascolto({ ponte: motore, suoni: new Suoni() });
+    const ascolto = new Ascolto({ ponte: motore, suoni: new Suoni() });
     window.riquadri = {}; window.pannelli = {};
     for (const tipo of ['roll', 'score']) {
       const oggetto = motore.crea(tipo), elemento = document.getElementById(tipo), sezione = elemento.closest('section');
@@ -40,7 +40,7 @@
       creaInterazione(motore, riquadri[tipo], { tipo, selezione, apri: () => apri('selection') });
       ascolto.aggiungi(oggetto, tipo); elemento.before(creaBarra(ascolto, oggetto));
     }
-    ascolto.avvia();
+    ascolto.avvia(); window.ascolto = ascolto;
     stato.textContent = '';
   } catch (e) { stato.textContent = `Could not start: ${e.message}`; throw e; }
 </script>

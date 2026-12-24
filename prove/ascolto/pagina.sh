@@ -1,8 +1,9 @@
 #!/bin/bash
 # Uso: prove/ascolto/pagina.sh
-# Prepara in uscita/ascolta la pagina per ascoltare a mano gli esempi del kit.
+# Prepara in uscita/ascolta la pagina vera con in più gli esempi del kit, per provarla a mano.
 set -e
 cd "$(dirname "$0")/../.."; bash compila/web.sh
-rm -rf uscita/ascolta; cp -R uscita/web uscita/ascolta; cp prove/ascolto/ascolta.html uscita/ascolta/index.html
-mkdir uscita/ascolta/esempi; cp kit-max/esempi/{roll,score}-?-*.txt uscita/ascolta/esempi/
+rm -rf uscita/ascolta; cp -R uscita/web uscita/ascolta
+mkdir uscita/ascolta/esempi; cp kit-max/esempi/{roll,score}-?-*.txt uscita/ascolta/esempi/; cp prove/ascolto/esempi.js uscita/ascolta/
+sed -i.bak 's#</html>#<script type="module" src="esempi.js"></script>\n</html>#' uscita/ascolta/index.html; rm uscita/ascolta/index.html.bak
 echo "Pagina pronta in uscita/ascolta"
