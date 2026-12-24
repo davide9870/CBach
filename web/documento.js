@@ -19,8 +19,6 @@ export function creaDocumento({ motore, oggetto, tipo, elemento: casa, riquadro,
     ascolto?.ferma(oggetto);
     const avvisi = apriLlll(motore, oggetto, tipo, byte);
     motore.invia(oggetto, 0, 'setcursor 0'); motore.avanza(0);
-    // Se il file cambia le chiavi bach restringe la propria scatola, come in Max: qui la riempie di nuovo.
-    const q = casa.getBoundingClientRect(); if (q.width && q.height) motore.misura(oggetto, q.width, q.height, devicePixelRatio);
     riquadro.chiedi();
     nome = nomeFile.replace(/\.[^.]*$/, '') || vuoto; titolo.textContent = nome;
     di(avvisi.length ? `Opened. bach says: ${avvisi.join(' ')}` : 'Opened.');

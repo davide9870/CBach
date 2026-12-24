@@ -252,3 +252,32 @@
 **Non provato**: uso a mano, Mac, app Claude.
 
 **Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, i Fili 2B e 2D si uniscono a `main` da questo ramo.
+
+## 25 dicembre 2026 — Filo 3, prototipo (ramo `filo-3`)
+**Fatto**
+- Nella barra di roll e score ci sono **Open**, **Copy llll** ed **Export** (`.txt` e `.llll`). Un file si apre anche trascinandolo sulla notazione. Nessuna modifica a bach.
+- `web/llll.js` apre e riscrive i file con le funzioni di bach; non usa nulla del browser, così serve anche al Filo 5. `web/documento.js` ha i pulsanti; altre esportazioni si aggiungono con `aggiungiEsportazione`. `web/zip.js` crea uno zip.
+- Il ramo parte da `claude/project-thread-kkxu9l`, che contiene i Fili 2B, 2C e 2D.
+
+**Come funziona**
+- bach spesso non dice che un file è sbagliato, e uno score senza la parola iniziale cancella ciò che c'era. Perciò ogni file si apre prima in un oggetto di prova: se bach non lo legge, la pagina lo spiega e il contenuto resta. L'apertura si annulla con «undo».
+- Negli artifact si può salvare solo con la capacità «downloads», che non accetta `.llll`: lì il file va in uno zip. Il `.txt` si salva così com'è.
+
+**Due perdite trovate e corrette da fuori**
+- `writetxt` di bach arrotonda a 6 decimali, anche in Max. Quando non bastano, la pagina ne chiede di più con `@maxdecimals`. Se bastano, il file resta identico a quello di Max.
+- `tonedivision` (semitoni, quarti, ottavi) non sta nel file: in Max lo tiene la patch. Un file con alterazioni di quarto di tono, aperto in un oggetto a semitoni, veniva poi salvato con note cambiate. Se bach avvisa, la pagina passa a quarti o a ottavi di tono, il primo che basta (scelta mia, si può cambiare).
+
+**Provato**, in Chromium su Linux
+- `prove/prototipo/giro.mjs`, 54 prove: gli 8 esempi di Max, aperti da `.txt` e da `.llll` ed esportati, sono identici byte per byte ai file di Max, anche dopo averli ascoltati per intero. Nota spostata con la tastiera, ascoltata, esportata, riaperta. Copia e incolla, trascinamento, «undo», accenti e simboli, 17 file sbagliati, salvataggio negli artifact con una capacità simulata.
+- `prove/prototipo/patch.mjs`: 1168 roll e score veri, presi dalle patch di bach; 1162 tornano uguali, numero per numero, nei due formati.
+- Rifatte dopo l'unione con gli altri rami: 63 prove dei pannelli, 34 gesti nella pagina, le 8 immagini di Max, 58 prove del suono.
+
+**Differenze di bach, non corrette** (le altre 6): gli accordi con lo stesso onset si scambiano di posto a ogni apertura (4 roll); un valore iniziale di uno slot fuori dai limiti torna nei limiti (1 roll); alcune durate legate vengono divise in un altro modo alla prima apertura (1 score). Succede anche con il formato `.llll`.
+
+**Da sapere**: `clearall` non svuota l'oggetto, a differenza di `clear`: nel codice di bach azzera solo le uscite.
+
+**Non provato**: i file esportati riaperti dentro Max; Mac, app Claude, Safari, Firefox; il salvataggio vero in un artifact.
+
+**Non ancora nel prototipo**: warp (Filo 6W), legature (Filo 6L), salvataggio automatico ed esportazioni MusicXML, MIDI e immagine (Filo 5). Hanno i loro rami.
+
+**Prossimo passo**: Davide prova `prove/prototipo/pagina.sh`, cioè la pagina «Prototipo di roll e score», e riapre in Max un file esportato. Poi, con la sua approvazione, il ramo si unisce a `main`.
