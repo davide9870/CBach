@@ -5,6 +5,7 @@
 // Puntatori, oggetti e testi passano come numeri "double": nel codice i
 // puntatori sono a 64 bit e JavaScript li riceverebbe come BigInt.
 #include "../ponte/ponte.h"
+#include "../ponte/ascolto.h"
 #include <emscripten.h>
 #include <stdlib.h>
 #include <string.h>
@@ -74,3 +75,9 @@ ESPORTA int web_disegna(double o, int superficie) { int e = ponte_disegna(O, (vo
 ESPORTA int web_mouse(double o, int evento, double x, double y, int tasto, int mod, double dx, double dy) { return ponte_mouse(O, evento, x, y, tasto, mod, dx, dy); }
 ESPORTA int web_tasto(double o, int codice, int mod, int carattere) { return ponte_tasto(O, codice, mod, carattere); }
 ESPORTA int web_avanza(double ms) { int e = ponte_avanza(ms); consegna(); return e; }
+// ---- Ascolto (ponte/ascolto.h)
+ESPORTA double web_adesso() { return ponte_adesso(); }
+ESPORTA double web_chiedi(double o, double m) { double r = num(ponte_chiedi(O, T(m))); consegna(); return r; }
+ESPORTA double web_note(double o) { double r = num(ponte_note(O)); consegna(); return r; }
+ESPORTA double web_cursore(double o, double ritardo) { return ponte_cursore(O, ritardo); }
+ESPORTA void web_ritardo_cursore(double ms) { ponte_ritardo_cursore(ms); }

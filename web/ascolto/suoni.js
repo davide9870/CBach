@@ -13,37 +13,45 @@ const hz = (cents) => 440 * 2 ** ((cents - 6900) / 1200);
 export class Suoni {
   // sc e piano: indirizzi delle cartelle di compila/suoni.sh. avvisa(testo): messaggi per la persona, in inglese.
   constructor({ sc = "sc/", piano = "piano/", avvisa = console.warn } = {}) {
-    Object.assign(this, { dove: { sc: new URL(sc, document.baseURI).href, piano: new URL(piano, document.baseURI).href }, avvisa, scelto: "sine", motore: null, pronto: false, gruppo: 1000 });
+    Object.assign(this, { dove: { sc: new URL(sc, document.baseURI).href, piano: new URL(piano, document.baseURI).href }, avvisa, motore: null, pronto: false, gruppo: 1000 });
   }
   // Da chiamare dopo un gesto della persona: prima il browser non lascia partire l'audio.
-  prepara() {
+  // "piano" carica anche i campioni.
+  prepara(quale = "sine") {
     this.contesto ??= new AudioContext({ latencyHint: "interactive" });
     if (this.contesto.state === "suspended") this.contesto.resume();
-    return this.preparato ??= this.#avvia();
+    this.preparato ??= this.#avvia();
+    return quale === "piano" ? this.preparato.then(() => this.#campioni()) : this.preparato;
   }
+  prontoPer(quale) { return this.pronto && (quale !== "piano" || !!this.campioni || this.senzaPiano); }
   async #avvia() {
     const c = this.contesto;
-    this.uscita = c.createDynamicsCompressor(); Object.assign(this.uscita.threshold, { value: -6 }); this.uscita.ratio.value = 12; this.uscita.attack.value = .003; this.uscita.connect(c.destination);
+    // Un limitatore, perché molte note insieme non distorcano.
+    const l = c.createDynamicsCompressor(); l.threshold.value = -6; l.ratio.value = 12; l.attack.value = .003; l.connect(c.destination);
+    this.uscita = c.createGain(); this.uscita.connect(l);
     let attesa;
     try {
       const { SuperSonic } = await import(this.dove.sc + "supersonic.js");
       const s = new SuperSonic({ baseURL: this.dove.sc, coreBaseURL: this.dove.sc, mode: "postMessage", audioContext: c, autoConnect: false, scsynthOptions: { maxNodes: 4096 } });
       await Promise.race([(async () => { await s.init(); s.send("/d_recv", Uint8Array.from(atob(SINUSOIDE), (x) => x.charCodeAt(0))); await s.sync(); await s.clock.settled(); })(), new Promise((_, no) => { attesa = setTimeout(() => no(Error("no answer")), 12000); })]);
-      s.node.connect(this.uscita); this.s = s; this.osc = SuperSonic.osc; this.motore = "SuperCollider";
+      s.node.connect(this.uscita); this.s = s; await this.#accorda(); c.addEventListener("statechange", () => { if (c.state === "running") this.#accorda(); });
+       this.osc = SuperSonic.osc; this.motore = "SuperCollider";
     } catch (e) { this.motore = "browser"; this.avvisa(`SuperCollider did not start (${e.message}): the browser's own oscillators are used instead`); }
     clearTimeout(attesa);
-    if (this.scelto === "piano") await this.#campioni();
     this.pronto = true;
-  }
-  async scegli(nome) {
-    if (nome === "piano" && this.contesto) await this.#campioni();
-    this.scelto = nome;
   }
   #campioni() {
     return this.caricati ??= Promise.all(CAMPIONI.map(async ([cents, file, scarto, inizio]) => {
       const r = await fetch(this.dove.piano + file); if (!r.ok) throw Error(`${file}: ${r.status}`);
       return { cents: cents + scarto, inizio, dati: await this.contesto.decodeAudioData(await r.arrayBuffer()) };
-    })).then((c) => { this.campioni = c; }, (e) => { this.caricati = null; this.scelto = "sine"; this.avvisa(`The piano could not be loaded (${e.message}): sine is used instead`); });
+    })).then((c) => { this.campioni = c; }, (e) => { this.senzaPiano = true; this.avvisa(`The piano could not be loaded (${e.message}): sine is used instead`); });
+  }
+  // L'istante presente, in secondi di "contesto". currentTime da solo avanza a scatti di
+  // qualche millesimo; l'orologio di SuperCollider è continuo, ma conta dal 1900.
+  get ora() { return this.s ? this.s.clock.now() - this.dal1900 : this.contesto.currentTime; }
+  async #accorda() {
+    const d = []; for (let i = 0; i < 40; i++) { d.push(this.s.clock.now() - this.contesto.currentTime); await new Promise((f) => setTimeout(f, 7)); }
+    this.dal1900 = d.sort((a, b) => a - b)[d.length >> 1];
   }
   // Ritardo fra l'orologio di "contesto" e ciò che esce davvero dagli altoparlanti.
   get latenza() { return this.contesto ? (this.contesto.outputLatency || this.contesto.baseLatency || 0) : 0; }
@@ -56,19 +64,18 @@ export class Suoni {
   }
   // Zittisce in pochi millesimi, senza click, e dimentica ciò che era in arrivo.
   zittisci(c) {
-    const t = this.contesto.currentTime;
+    const t = this.ora;
     c.guadagno.gain.setValueAtTime(1, t); c.guadagno.gain.linearRampToValueAtTime(0, t + .015);
     for (const v of c.vivi) try { v.stop(t + .02); } catch { /* già finito */ }
     if (this.s) { this.s.send("/n_set", c.gruppo, "viva", 0); this.#manda(t + .06, ["/n_free", c.gruppo]); }
   }
   // nota: ciò che dà suono() di note.js.
-  suona(c, nota, quando, volume, pan = 0) {
-    if (this.scelto === "piano" && this.campioni) this.#piano(c, nota, quando, volume, pan);
+  suona(quale, c, nota, quando, volume, pan = 0) {
+    if (quale === "piano" && this.campioni) this.#piano(c, nota, quando, volume, pan);
     else if (this.s) this.#sinusoide(c, nota, quando, volume, pan);
     else this.#oscillatore(c, nota, quando, volume, pan);
   }
-  #manda(quando, messaggio) { this.s.sendOSC(this.osc.encodeBundle(quando + this.#ntp(), [messaggio])); }
-  #ntp() { return this.s.clock.now() - this.contesto.currentTime; }
+  #manda(quando, messaggio) { this.s.sendOSC(this.osc.encodeBundle(quando + this.dal1900, [messaggio])); }
   #curva(p, soglia, cosa) {
     const { punti, errore } = sfoltisci(p, TRATTI + 1);
     if (errore > soglia) this.avvisa(`A note has too many ${cosa} points (${p.length}): it is played with ${TRATTI + 1}`);

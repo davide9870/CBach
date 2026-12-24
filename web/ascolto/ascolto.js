@@ -5,20 +5,16 @@
 // orologio segua quello dell'audio, un po' in anticipo, e ogni nota uscita si
 // prenota all'istante esatto in cui bach l'ha mandata.
 //
-//   const ascolto = new Ascolto({ ponte, suoni });
+//   const ascolto = new Ascolto({ ponte: motore, suoni: new Suoni() });
 //   ascolto.aggiungi(oggetto, "roll");
-//   ponte_ricevi  → ascolto.uscita(oggetto, numero, testo)
-//   ponte_avvisa  → ascolto.cambio(oggetto, cosa)
-//   ascolto.avvia();          da qui in poi solo l'ascolto chiama ponte_avanza
+//   ascolto.avvia();          da qui in poi solo l'ascolto chiama motore.avanza
 //
-// "ponte" ha i comandi di ponte.h e ascolto.h: avanza, adesso, invia, chiedi, note,
-// cursore, ritardoCursore, leggi.
+// "ponte" è l'oggetto dato da web/motore.js.
 import { completa, insieme, leggiLlll, leggiNote, slotAmpiezza, suono, valore, raddrizza } from "./note.js";
 
 const ANTICIPO = .1;          // di quanto bach precede il suono, in secondi
 const ANTICIPO_NASCOSTA = 1.6; // a pagina nascosta il browser rallenta i timer fino a uno al secondo
 const PRONTO = .015;          // note singole, a riposo: il minimo per arrivare in tempo
-const CAMBIA_DISEGNO = 0;     // ponte_cambiamento, in ponte.h
 
 export class Ascolto {
   constructor({ ponte, suoni, avvisa = console.warn }) {
@@ -29,27 +25,31 @@ export class Ascolto {
     this.modificatori = [];
     this.#riparti();
   }
-  aggiungi(o, tipo) { this.oggetti.set(o, { o, tipo, uscita: tipo === "roll" ? 6 : 7, suona: false, sporca: 1, note: new Map(), elenco: [], volume: .5, inizio: 0, cursore: 0, poi: [] }); }
+  aggiungi(o, tipo) { this.oggetti.set(o, { o, tipo, uscita: tipo === "roll" ? 6 : 7, suona: false, suono: "sine", sporca: 1, note: new Map(), elenco: [], volume: .5, pausa: 0, cursore: 0, poi: [] }); }
   togli(o) { const s = this.oggetti.get(o); if (s) this.#zitto(s); this.oggetti.delete(o); }
   avvia() {
     const gesto = () => this.suoni.prepara();
     for (const e of ["pointerdown", "keydown"]) addEventListener(e, gesto, { once: true, capture: true });
-    document.addEventListener("visibilitychange", () => { this.passo(); });
+    document.addEventListener("visibilitychange", () => this.passo());
+    this.ponte.su("uscita", (...a) => this.uscita(...a)); this.ponte.su("cambio", (...a) => this.cambio(...a));
     this.timer = setInterval(() => this.passo(), 10);
   }
   spegni() { clearInterval(this.timer); }
 
   // ---- Comandi. Fanno le stesse cose dei tasti di bach, che continuano a valere.
-  suona(o, selezione = false) { this.suoni.prepara(); this.#elenco(this.oggetti.get(o)); return this.ponte.invia(o, selezione ? "play selection" : "play"); }
-  pausa(o) { return this.ponte.invia(o, "pause"); }
-  ferma(o) { return this.ponte.invia(o, "stop"); }
-  loop(o, acceso) { this.ponte.invia(o, `useloop ${acceso ? 1 : 0}`); if (acceso) this.ponte.invia(o, "showloop 1"); }
-  scegliSuono(nome) { return this.suoni.scegli(nome); }   // "sine" o "piano"; vale dalla nota successiva
+  suona(o, selezione = false) { this.suoni.prepara(this.oggetti.get(o).suono);
+    this.ponte.avanza(0);   // finisce i lavori che bach ha rimandato, poi prepara l'elenco
+    this.oggetti.get(o).sporca ||= 1; this.#elenco(this.oggetti.get(o)); return this.ponte.invia(o, 0, selezione ? "play selection" : "play"); }
+  pausa(o) { return this.ponte.invia(o, 0, "pause"); }
+  ferma(o) { return this.ponte.invia(o, 0, "stop"); }
+  loop(o, acceso) { this.ponte.invia(o, 0, `useloop ${acceso ? 1 : 0}`); if (acceso) this.ponte.invia(o, 0, "showloop 1"); }
+  // "sine" o "piano"; vale dalla nota successiva.
+  async scegliSuono(o, nome) { if (this.suoni.contesto) await this.suoni.prepara(nome); this.oggetti.get(o).suono = nome; }
   staSuonando(o) { return !!this.oggetti.get(o)?.suona; }
 
   // ---- Tempo
 
-  #ora() { return this.audio ? this.suoni.contesto.currentTime : performance.now() / 1000; }
+  #ora() { return this.audio ? this.suoni.ora : performance.now() / 1000; }
   // L'istante di bach T (ms) si sente a base + T/1000. Cambiare base non fa saltare bach.
   #riparti() { this.base = this.#ora() + this.anticipo - this.ponte.adesso() / 1000; }
   #qualcunoSuona() { for (const s of this.oggetti.values()) if (s.suona) return true; return false; }
@@ -67,7 +67,7 @@ export class Ascolto {
     for (const s of this.oggetti.values()) {
       for (const f of s.poi.splice(0)) f();
       if (s.suona) { const q = this.cursore(s.o); if (!Number.isNaN(q)) s.cursore = q; }
-      else if (s.sporca && performance.now() - s.sporca > 250) this.#elenco(s);
+      else if (s.sporca && performance.now() - s.sporca > s.pausa) this.#elenco(s);
     }
   }
   // Dove si trova ciò che si sta sentendo, in ms; NaN da fermo.
@@ -78,7 +78,8 @@ export class Ascolto {
 
   // ---- Avvisi del ponte
 
-  cambio(o, cosa) { const s = this.oggetti.get(o); if (s && cosa !== CAMBIA_DISEGNO) s.sporca = performance.now(); }
+  // Vale anche un semplice ridisegno: per un contenuto nuovo arrivato da messaggio bach non avvisa in altro modo.
+  cambio(o) { const s = this.oggetti.get(o); if (s) s.sporca = performance.now(); }
   uscita(o, numero, testo) {
     const s = this.oggetti.get(o); if (!s || numero !== s.uscita) return;
     const parola = testo.split(" ", 1)[0];
@@ -88,16 +89,16 @@ export class Ascolto {
     else if (parola === "stop" || parola === "pause") {
       if (!s.suona) return;
       // bach è più avanti di ciò che si sente: la pausa deve restare dove si è sentita.
-      if (parola === "pause") { const q = s.cursore; s.poi.push(() => { if (!s.suona) this.ponte.invia(o, `setcursor ${q}`); }); }
+      if (parola === "pause") { const q = s.cursore; s.poi.push(() => { if (!s.suona) this.ponte.invia(o, 0, `setcursor ${q}`); }); }
       this.#zitto(s); this.#finisce(s);
     } else if (parola === "end") this.#finisce(s);   // le ultime note arrivano in fondo
   }
   #parte(s) {
     if (s.suona) this.#zitto(s);
     const soli = !this.#qualcunoSuona();
-    s.suona = true; s.inizio = s.cursore = s.partenza ?? 0;
-    if (!this.suoni.pronto) {   // SuperCollider si sta caricando: bach aspetta sulla prima nota
-      if (!this.fermo) { this.fermo = true; this.suoni.prepara().then(() => { this.fermo = false; this.#avanti(); }); }
+    s.suona = true; s.cursore = s.partenza ?? 0;
+    if (!this.suoni.prontoPer(s.suono)) {   // SuperCollider si sta caricando: bach aspetta sulla prima nota
+      if (!this.fermo) { this.fermo = true; this.suoni.prepara(s.suono).then(() => { this.fermo = false; this.#avanti(); }); }
     } else if (soli) this.#avanti();
   }
   #avanti() { this.audio = true; this.anticipo = ANTICIPO; this.#riparti(); this.attesa?.splice(0).forEach((f) => f()); }
@@ -109,9 +110,9 @@ export class Ascolto {
   // L'elenco completo, passato dai modificatori. Chiave: il testo con cui la nota esce da bach.
   #elenco(s) {
     if (s.suona || !s.sporca) return;
-    s.sporca = 0; s.note.clear();
+    const inizio = performance.now(); s.note.clear();
     try {
-      const testi = this.ponte.note(s.o); if (!testi) return;
+      const testi = this.ponte.note(s.o); if (!testi) throw Error(this.ponte.errore());
       let note = completa(testi.filter(([n, t]) => n === s.uscita && /^(note|chord) /.test(t)).flatMap(([, t]) => leggiNote(t)));
       s.slot = slotAmpiezza(leggiLlll(this.ponte.chiedi(s.o, "dump slotinfo")?.[0]?.[1] ?? "").flat().slice(1).filter((e) => e[0] !== "slotinfo"));
       s.max = Number(this.ponte.leggi(s.o, "slopemapping")) === 1;
@@ -120,7 +121,10 @@ export class Ascolto {
       if (note.length !== prima.length) throw Error("a playback modifier changed the number of notes");
       prima.forEach((p, i) => { const v = s.note.get(p.testo); if (v) v.push([p, note[i]]); else s.note.set(p.testo, [[p, note[i]]]); });
       s.volume = .5 / Math.sqrt(Math.max(1, insieme(note)));
+      // Mentre si modifica un pezzo lungo, l'elenco non si rifà a ogni ritocco.
+      s.pausa = Math.min(500, 10 * (performance.now() - inizio));
     } catch (e) { this.avvisa(`Playback: ${e.message}`); }
+    s.sporca = 0;   // alla fine: leggere le note fa chiedere a bach un ridisegno, che non è un cambiamento
   }
   // Coppie [nota uscita da bach, nota da suonare]. Un accordo ne ha più d'una con lo stesso testo.
   #cerca(s, testo) {
@@ -145,13 +149,13 @@ export class Ascolto {
       for (const [p, n, da] of coppie) {
         const t = this.base + (quando + (da ? 0 : n.onset - p.onset)) / 1000, ritardo = ora + .004 - t;
         this.conta.note++; if (ritardo > 0) { this.conta.tardi++; this.conta.peggio = Math.max(this.conta.peggio, ritardo); }
-        voci.suona(s.canale, suono(n, s.slot, { max: s.max, da }), Math.max(t, ora + .004), s.volume);
+        voci.suona(s.suono, s.canale, suono(n, s.slot, { max: s.max, da }), Math.max(t, ora + .004), s.volume);
       }
     };
-    if (this.suoni.pronto && !this.fermo && this.audio) return suona();
+    if (this.suoni.prontoPer(s.suono) && !this.fermo && this.audio) return suona();
     suona.di = s; (this.attesa ??= []).push(suona);
     // Una nota sola, a riposo, con l'audio non ancora pronto: parte appena può.
-    if (!s.suona) this.suoni.prepara().then(() => { if (!this.#qualcunoSuona()) this.#aRiposo(); });
+    if (!s.suona) this.suoni.prepara(s.suono).then(() => { if (!this.#qualcunoSuona()) this.#aRiposo(); });
   }
   #aRiposo() { this.audio = true; this.anticipo = PRONTO; this.#riparti(); for (const f of this.attesa?.splice(0) ?? []) f(); }
 }

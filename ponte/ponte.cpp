@@ -241,6 +241,7 @@ int ponte_misura(ponte_oggetto *o, double larghezza, double altezza, double dens
 int ponte_disegna(ponte_oggetto *o, void *superficie) {
     if (int e = controlla(o)) return e;
     int errori = errori_visti; long mancanti = fm_mancanti_chiamate();
+    CursoreUdito cursore(o->x);   // mostra il cursore dove si sente: vedi ascolto.h
     if (!fm_disegna(o->x, superficie, o->densita)) return fallito(PONTE_ARGOMENTO, "this object cannot be drawn");
     return esito(errori, mancanti);
 }
