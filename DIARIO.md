@@ -252,3 +252,36 @@
 **Non provato**: uso a mano, Mac, app Claude.
 
 **Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, i Fili 2B e 2D si uniscono a `main` da questo ramo.
+
+## 24 dicembre 2026 — Filo 5, skill: la parte che non dipende dal prototipo (ramo `filo-5`)
+Il ramo parte da `claude/project-thread-kkxu9l`. Nessuna modifica a bach né ai file degli altri fili.
+
+**Fatto**
+- `web/esporta.js`: MusicXML, MIDI e PNG scritti da bach, uguali nella pagina e da riga di comando.
+- `web/condividi.js`: la pagina salva da sola il brano nell'archivio dell'artifact (capacità «db») circa un secondo dopo ogni modifica, lo riapre, ed esegue i messaggi di bach che Claude scrive nello stesso archivio. Ogni documento ha un solo autore. Se il brano è cambiato a mano dopo la lettura di Claude, la pagina rifiuta i messaggi e lo dice.
+- `skill/`: istruzioni per Claude (`SKILL.md`), formato degli llll con esempi eseguiti dalle prove, `strumenti/bach.mjs`, che apre, modifica ed esporta senza browser con lo stesso WebAssembly della pagina.
+- Diviso con il Filo 3: lui apre e scrive i file llll (`web/llll.js`, `web/documento.js`), qui il salvataggio automatico e le altre esportazioni.
+
+**Risposta alla domanda sull'app Claude**: a una pagina aperta non si scrive direttamente. Si passa dall'archivio dell'artifact: Claude vi scrive, la pagina è avvisata e agisce; le modifiche a mano fanno il percorso inverso. Un documento può arrivare a 256 KiB: i brani più grandi vanno a pezzi.
+
+**Provato**
+- `node prove/condividi.mjs`, in Node con un archivio finto: 11 su 11. Gli 8 esempi salvati e riaperti tornano uguali, attributi compresi; messaggi, rifiuto, selezione, brano di 12000 note.
+- `node prove/skill.mjs`: 10 esempi del formato, nessun errore.
+- MusicXML degli esempi letti con music21, MIDI con mido: misure, note e durate attese. PNG in Chromium.
+- In una copia locale del visore degli artifact, con la capacità «db» simulata: messaggio di Claude eseguito e confermato, nota aggiunta con il mouse salvata, brano ritrovato alla riapertura.
+
+**Non provato**
+- La stessa cosa nell'app Claude vera: pagina di prova creata, va aperta da Davide. Dal suo computer il browser di Claude non è collegato al suo account.
+- MusicXML in Dorico o MuseScore. MIDI in un sequencer.
+- `bach.mjs` legge e scrive i file con un `llll.js` provvisorio, non salvato qui: quello vero arriva dal Filo 3.
+- La stessa pagina aperta due volte insieme: tutte e due eseguirebbero i messaggi.
+
+**Da sapere**
+- Il MIDI di bach arrotonda le altezze al semitono: nessun pitch bend. Nel MusicXML quarti e ottavi di tono restano.
+- `tonedivision` non sta nell'llll. Un brano a ottavi di tono riaperto in un oggetto nuovo dà avvisi, e riscrivendolo le alterazioni scelte a mano cambiano. `condividi.js` salva anche gli attributi, i file no.
+- `@dpi` di `exportimage` non cambia i pixel: la grandezza dipende da `vzoom`.
+- Negli artifact si possono scaricare solo alcuni tipi di file, e `.mid`, `.xml` e `.llll` non ci sono: serve uno zip.
+
+**Scelte tecniche (si possono cambiare)**: nome provvisorio della skill `bach-roll-score`; il file MusicXML si chiama `.musicxml`.
+
+**Prossimo passo**: prova nell'app; poi `llll.js` del Filo 3, la pagina definitiva e il pacchetto.
