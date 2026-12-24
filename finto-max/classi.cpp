@@ -4,6 +4,7 @@
 // (elenchi di metodi e attributi) sta in ClasseDati, appeso a c_extra.
 // Ciò che Max tiene accanto a ogni oggetto sta in Accanto.
 #include "interno.h"
+#include "disegno.h"
 #include <stdarg.h>
 #include <string.h>
 #include <algorithm>
@@ -205,7 +206,7 @@ t_max_err class_attr_addattr_format(t_class *c, C74_CONST char *attrname, C74_CO
         t_atom x;
         switch (*f) {
             case 's': atom_setsym(&x, va_arg(v, t_symbol *)); break;
-            case 'c': case 'l': atom_setlong(&x, va_arg(v, long)); break;
+            case 'c': case 'l': atom_setlong(&x, (int)va_arg(v, long)); break;   // chi chiama passa quasi sempre un int: in WebAssembly il resto degli 8 byte non è suo
             case 'f': case 'd': atom_setfloat(&x, va_arg(v, double)); break;
             case 'a': x = *va_arg(v, t_atom *); break;
             case 'o': atom_setobj(&x, va_arg(v, void *)); break;
@@ -291,6 +292,7 @@ t_max_err fm_attr_metti(void *x, t_attr *a, long ac, t_atom *av) {
                 if (d->ha_max && e.a_w.w_float > d->max) e.a_w.w_float = d->max;
             }
         }
+    if (fm_font_attributo(a->name)) fm_font_entra(v);
     if (a->set) return (t_max_err)((void *(*)(void *, void *, long, t_atom *))a->set)(x, a, v.size(), v.data());
     if (d->posizione < 0) { d->valore = v; return 0; }
     Tipo t = tipo_di(a); if (t == T_IGNOTO) return MAX_ERR_GENERIC;
@@ -312,6 +314,7 @@ t_max_err fm_attr_prendi(void *x, t_attr *a, long *ac, t_atom **av) {
         v.resize(n);
         for (long i = 0; i < n; i++) leggi_valore(t, (char *)x + d->posizione + i * misura(t), &v[i]);
     }
+    if (fm_font_attributo(a->name)) fm_font_esce(v);
     long n = v.size();
     if (*ac && *av) n = std::min(n, *ac);
     else *av = (t_atom *)sysmem_newptrclear((n + 1) * sizeof(t_atom));

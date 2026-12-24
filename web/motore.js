@@ -1,0 +1,49 @@
+// motore.js — bach nel browser. avvia() carica il WebAssembly, i font e le
+// immagini, e dà un oggetto con gli stessi comandi di ponte/ponte.h.
+import crea from './motore-wasm.mjs';
+import { Schermo } from './schermo.js';
+
+const FONT = { 'November for bach': 'font/November%20for%20bach.otf', 'Bravura': 'font/Bravura.woff2' };
+
+export async function avvia({ base = new URL('.', import.meta.url).href } = {}) {
+  const ascolta = { uscita: new Set(), console: new Set(), cambio: new Set() };
+  const chiama = nome => (...a) => { for (const f of [...ascolta[nome]]) f(...a); };
+  const elenco = await (await fetch(new URL('risorse/elenco.json', base))).json();
+  const [M, risorse] = await Promise.all([
+    crea({ su_uscita: chiama('uscita'), su_console: chiama('console'), su_cambio: chiama('cambio') }),
+    Promise.all(elenco.map(async n => { const i = new Image(); i.src = new URL(`risorse/${n}.png`, base).href; await i.decode(); return [n, i]; })),
+    ...Object.entries(FONT).map(async ([n, u]) => document.fonts.add(await new FontFace(n, `url("${new URL(u, base).href}")`).load())),
+  ]);
+  const leggi = new TextDecoder(), scrivi = new TextEncoder();
+  M.testo = p => { const h = M.HEAPU8; let f = p; while (h[f]) f++; return leggi.decode(h.slice(p, f)); };
+  const schermo = M.schermo = new Schermo(new Map(risorse));
+  // Presta i testi a una funzione e poi libera la memoria.
+  const con = (testi, f) => {
+    const p = testi.map(t => { if (t == null) return 0; const b = scrivi.encode(String(t)), q = M._web_memoria(b.length + 1); M.HEAPU8.set(b, q); M.HEAPU8[q + b.length] = 0; return q; });
+    try { return f(...p); } finally { p.forEach(q => q && M._web_libera(q)); }
+  };
+  const errore = () => M.testo(M._web_errore());
+  const esito = e => ({ esito: e, errore: e ? errore() : '' });
+  const testo = p => p ? M.testo(p) : null;
+  if (M._web_avvia()) throw new Error(errore());
+  return {
+    schermo, file: M.FS,
+    crea(tipo, argomenti = '') { const o = con([tipo, argomenti], M._web_crea); if (!o) throw new Error(errore()); return o; },
+    distruggi: o => M._web_distruggi(o),
+    invia: (o, ingresso, m) => con([m], p => esito(M._web_invia(o, ingresso, p))),
+    messaggi: o => JSON.parse(testo(M._web_messaggi(o)) ?? 'null'),
+    attributi: o => JSON.parse(testo(M._web_attributi(o)) ?? 'null'),
+    leggi: (o, nome) => con([nome], p => testo(M._web_leggi(o, p))),
+    cambia: (o, nome, valore) => con([nome, valore], (p, q) => esito(M._web_cambia(o, p, q))),
+    misura: (o, larghezza, altezza, densita = 1) => esito(M._web_misura(o, larghezza, altezza, densita)),
+    // superficie: il numero dato da schermo.registra(canvas); 0 per il giro senza segni.
+    disegna: (o, superficie = 0) => esito(M._web_disegna(o, superficie)),
+    mouse: (o, evento, x, y, tasto = 0, modificatori = 0, dx = 0, dy = 0) => esito(M._web_mouse(o, evento, x, y, tasto, modificatori, dx, dy)),
+    tasto: (o, codice, modificatori = 0, carattere = 0) => M._web_tasto(o, codice, modificatori, carattere) === 1,
+    avanza: ms => esito(M._web_avanza(ms)),
+    errore,
+    // cosa: 'uscita' (oggetto, uscita, llll), 'console' (oggetto o null, livello, testo),
+    // 'cambio' (oggetto, cosa, dettaglio o null). Restituisce la funzione per smettere.
+    su(cosa, f) { ascolta[cosa].add(f); return () => ascolta[cosa].delete(f); },
+  };
+}
