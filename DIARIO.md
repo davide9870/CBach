@@ -49,8 +49,8 @@
 - Nessuna modifica a bach.
 
 **Provato, in nativo e in WebAssembly (con Node), con risultati identici**
-- 7 llll di prova scritti da me: caricati, riscritti, copiati in un secondo oggetto, salvati e riaperti in `.txt` e in `.llll`.
-- Annulla e ripeti da messaggio: 7 passi sul roll e 5 sullo score, avanti e indietro.
+- 6 llll di prova scritti da me: caricati, riscritti, copiati in un secondo oggetto, salvati e riaperti in `.txt` e in `.llll`.
+- Annulla e ripeti da messaggio: 7 passi sul roll e 5 sullo score, avanti e indietro. Nello score il confronto lascia fuori le travature (`leveltype`): bach le ricalcola e «undo» non le riporta indietro.
 - Attributi letti e riscritti, e scritti nella scatola alla creazione; `play` fa uscire le note al millisecondo giusto.
 - Gli 8 esempi del kit si aprono e si riscrivono.
 
