@@ -5,13 +5,18 @@
 #include "interno.h"
 #include <string.h>
 
-struct FmPatcher { t_object o; t_object *vista; t_object *scatola; t_symbol *nome; t_rect rect; char bloccato, scorri_h, scorri_v, modificato; };
+struct FmPatcher { t_object o; std::vector<t_object *> *dentro; t_object *vista; t_object *scatola; t_symbol *nome; t_rect rect; char bloccato, scorri_h, scorri_v, modificato; };
 struct FmVista { t_object o; t_object *patcher; double zoom; };
-struct FmTesto { t_object o; std::string *s; t_jrgba colore; };
+struct FmTesto { t_object o; std::string *s; t_jrgba colore; t_fm_testo come; };
 
 static void patcher_getassoc(FmPatcher *, t_object **b) { *b = nullptr; }   // non sta dentro un altro oggetto
-static void patcher_vis(FmPatcher *) { fm_manca("jpatcher: vis", "(apre una finestra)"); }
-static void patcher_libera(FmPatcher *p) { object_free(p->vista); }
+// La finestra la mostra chi sta fuori, quando la scatola dentro chiede il fuoco (jbox_grabfocus).
+static void patcher_vis(FmPatcher *) {}
+static void patcher_libera(FmPatcher *p) {
+    // Come in Max, chiudere una finestra libera anche le scatole che contiene.
+    while (!p->dentro->empty()) { t_object *b = p->dentro->back(); p->dentro->pop_back(); object_free(b); }
+    delete p->dentro; object_free(p->vista);
+}
 static void *patcher_new(t_symbol *, long, t_atom *);
 static t_class *classe_patcher() {
     static t_class *c;
@@ -29,11 +34,15 @@ static t_class *classe_patcher() {
     }
     return c;
 }
+// Un solo campo di testo alla volta può essere aperto, come il fuoco della tastiera.
+static t_object *in_scrittura;
+static void avvisa(t_object *x, int cosa) { if (fm_avvisi.interazione) fm_avvisi.interazione(x, cosa); }
 static void vista_insertboxtext(FmVista *, t_object *box, const char *testo) {
-    fm_manca("patcherview: insertboxtext", "(apre il campo di testo)");
-    if (t_object *t = jbox_get_textfield(box)) object_method(t, gensym("settext"), testo ? testo : "");
+    t_object *t = jbox_get_textfield(box); if (!t) { fm_manca("patcherview: insertboxtext", "(una scatola senza testo)"); return; }
+    object_method(t, gensym("settext"), testo ? testo : "");
+    in_scrittura = box; avvisa(box, FM_TESTO_APERTO);
 }
-static void vista_endeditbox(FmVista *) { fm_manca("patcherview: endeditbox", "(chiude il campo di testo)"); }
+static void vista_endeditbox(FmVista *) { fm_testo_chiudi(); }
 static t_class *classe_vista() {
     static t_class *c;
     if (!c) {
@@ -46,7 +55,7 @@ static t_class *classe_vista() {
 static void *patcher_new(t_symbol *, long, t_atom *) {
     FmPatcher *p = (FmPatcher *)object_alloc(classe_patcher());
     FmVista *v = (FmVista *)object_alloc(classe_vista()); v->patcher = &p->o; v->zoom = 1;
-    p->vista = &v->o; p->nome = gensym(""); p->rect = {0, 0, 640, 480};
+    p->vista = &v->o; p->dentro = new std::vector<t_object *>; p->nome = gensym(""); p->rect = {0, 0, 640, 480};
     return p;
 }
 t_object *jpatcher_get_box(t_object *p) { return ((FmPatcher *)p)->scatola; }
@@ -73,16 +82,37 @@ static t_class *classe_testo() {
     }
     return c;
 }
-// Aspetto e comportamento del campo: li userà il Filo 2B. Senza finestra non cambiano i dati.
-t_max_err textfield_set_autoscroll(t_object *, char) { return 0; }
-t_max_err textfield_set_editonclick(t_object *, char) { return 0; }
-t_max_err textfield_set_justification(t_object *, char) { return 0; }
-t_max_err textfield_set_noactivate(t_object *, char) { return 0; }
+// Come va mostrato il campo: lo legge chi sta fuori, con fm_testo().
+#define COME(t) ((FmTesto *)(t))->come
+t_max_err textfield_set_autoscroll(t_object *t, char c) { if (t) COME(t).scorre = c; return 0; }
+t_max_err textfield_set_justification(t_object *t, char c) { if (t) COME(t).giustifica = c; return 0; }
 t_max_err textfield_set_textcolor(t_object *t, t_jrgba *c) { if (t) ((FmTesto *)t)->colore = *c; return 0; }
-t_max_err textfield_set_textmargins(t_object *, double, double, double, double) { return 0; }
+t_max_err textfield_set_textmargins(t_object *t, double sin, double su, double des, double giu) {
+    if (t) { COME(t).sinistra = sin; COME(t).sopra = su; COME(t).destra = des; COME(t).sotto = giu; } return 0;
+}
+t_max_err textfield_set_wantsreturn(t_object *t, char c) { if (t) COME(t).vuole_invio = c; return 0; }
+t_max_err textfield_set_wordwrap(t_object *t, char c) { if (t) COME(t).a_capo = c; return 0; }
+// Questi valgono per i campi che si aprono con un clic: in bach li apre sempre il codice.
+t_max_err textfield_set_editonclick(t_object *, char) { return 0; }
+t_max_err textfield_set_noactivate(t_object *, char) { return 0; }
 t_max_err textfield_set_useellipsis(t_object *, char) { return 0; }
-t_max_err textfield_set_wantsreturn(t_object *, char) { return 0; }
-t_max_err textfield_set_wordwrap(t_object *, char) { return 0; }
+
+bool fm_testo_aperto(t_object *x) { return x && in_scrittura == x; }
+bool fm_testo(t_object *x, t_fm_testo *come) {
+    if (!fm_testo_aperto(x)) return false;
+    FmTesto *t = (FmTesto *)jbox_get_textfield(x); t_jbox *b = (t_jbox *)x;
+    *come = t->come; come->testo = t->s->c_str(); come->colore = t->colore;
+    come->carattere = b->b_fontname; come->corpo = b->b_fontsize;
+    return true;
+}
+bool fm_testo_scrivi(t_object *x, const char *testo) { if (!fm_testo_aperto(x)) return false; testo_set((FmTesto *)jbox_get_textfield(x), testo); return true; }
+void fm_testo_chiudi() {
+    t_object *x = in_scrittura; if (!x) return;
+    in_scrittura = nullptr;
+    // È il momento in cui Max chiama "enter": bach legge il testo e lo mette al suo posto.
+    if (method m = zgetfn(x, gensym("enter"))) ((void (*)(t_object *))m)(x);
+    if (!in_scrittura) avvisa(x, FM_TESTO_CHIUSO);
+}
 
 // ---- t_jbox
 
@@ -124,7 +154,10 @@ t_max_err jbox_new(t_jbox *b, long flags, long argc, t_atom *argv) {
     return 0;
 }
 void jbox_ready(t_jbox *b) { b->b_boxflags |= JBOX_FLAG_READY; }
-void jbox_free(t_jbox *b) { object_free(b->b_textfield); b->b_textfield = nullptr; }
+void jbox_free(t_jbox *b) {
+    if (in_scrittura == (t_object *)b) in_scrittura = nullptr;
+    if (b->b_patcher) { auto &d = *((FmPatcher *)b->b_patcher)->dentro; for (size_t i = 0; i < d.size(); i++) if (d[i] == (t_object *)b) { d.erase(d.begin() + i); break; } }
+    object_free(b->b_textfield); b->b_textfield = nullptr; }
 void jbox_redraw(t_jbox *b) { if (b && b->b_boxflags & JBOX_FLAG_READY && fm_avvisi.ridisegna) fm_avvisi.ridisegna((t_object *)b); }
 t_max_err jbox_notify(t_jbox *b, t_symbol *, t_symbol *msg, void *, void *dati) {
     if (msg == gensym("attr_modified") && dati) {
@@ -136,7 +169,6 @@ t_max_err jbox_notify(t_jbox *b, t_symbol *, t_symbol *msg, void *, void *dati) 
 t_object *jbox_get_object(t_object *b) { return b ? ((t_jbox *)b)->b_firstin : nullptr; }
 t_object *jbox_get_patcher(t_object *b) { return b ? ((t_jbox *)b)->b_patcher : nullptr; }
 t_object *jbox_get_textfield(t_object *b) { return b ? ((t_jbox *)b)->b_textfield : nullptr; }
-void jbox_grabfocus(t_jbox *) { FM_MANCA(); }
 t_max_err jbox_get_patching_size(t_object *b, t_size *s) { t_rect &r = ((t_jbox *)b)->b_patching_rect; *s = {r.width, r.height}; return 0; }
 t_max_err jbox_get_presentation_size(t_object *b, t_size *s) { t_rect &r = ((t_jbox *)b)->b_presentation_rect; *s = {r.width, r.height}; return 0; }
 static void misura(t_object *b, t_rect &r, t_size *s, const char *nome) {
@@ -200,6 +232,7 @@ t_object *newobject_sprintf(t_object *patcher, C74_CONST char *fmt, ...) {
     long ac; t_atom *av; fm_leggi_atomi(b, &ac, &av);
     t_dictionary *d = dictionary_new(); attr_args_dictionary(d, ac, av); sysmem_freeptr(av);
     t_object *x = fm_crea_da_dizionario(patcher, d); object_free(d);
+    if (x && patcher && object_class(x)->c_flags & CLASS_FLAG_UIOBJECT) ((FmPatcher *)patcher)->dentro->push_back(x);
     return x;
 }
 

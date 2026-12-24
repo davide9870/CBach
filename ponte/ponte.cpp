@@ -6,6 +6,8 @@
 #include "foundation/llllobj.h"
 #include "filtro.h"
 #include "ponte.h"
+#include "notation/notation.h"
+#include "max_keydefs.h"
 #include <charconv>
 #include <cmath>
 #include <string>
@@ -16,12 +18,18 @@ extern "C" void bach_ext_main(void *);
 extern "C" void roll_ext_main(void *);
 extern "C" void score_ext_main(void *);
 
-struct ponte_oggetto { t_object *x; t_object *patcher; bool distrutto; };
+struct Clic { double x, y; long mod; };
+struct ponte_oggetto {
+    t_object *x; t_object *patcher; bool distrutto;
+    ponte_oggetto *padrone = nullptr;    // solo per un inspector: il suo roll o score
+    bool menu = false; Clic clic = {};   // il clic che ha aperto il menu, da ripetere
+};
 
 static std::string errore, testo;
 static ponte_su_uscita su_uscita; static void *dati_uscita;
 static ponte_su_console su_console; static void *dati_console;
 static ponte_su_cambio su_cambio; static void *dati_cambio;
+static ponte_su_richiesta su_richiesta; static void *dati_richiesta;
 static std::vector<ponte_oggetto *> oggetti;
 static std::vector<std::pair<int, std::string>> prima_dell_avviso;   // righe uscite prima di ponte_console
 static bool avviato;
@@ -66,6 +74,8 @@ static void uscita(t_object *x, int n, t_symbol *s, long ac, t_atom *av) {
     // L'ultima uscita di roll e score manda bang quando cambia il contenuto.
     if (s == gensym("bang") && n == llllobj_get_numouts(x, LLLL_OBJ_UI) - 1) cambiato(x, PONTE_CAMBIA_DATI, nullptr);
 }
+static void interazione(t_object *x, int cosa);
+static void misura_finestra(ponte_oggetto *o);
 
 extern "C" {
 
@@ -78,6 +88,7 @@ int ponte_avvia() {
     fm_avvisi.uscita = uscita;
     fm_avvisi.ridisegna = [](t_object *x) { cambiato(x, PONTE_CAMBIA_DISEGNO, nullptr); };
     fm_avvisi.attributo = [](t_object *x, t_symbol *s) { cambiato(x, PONTE_CAMBIA_ATTRIBUTO, s->s_name); };
+    fm_avvisi.interazione = interazione;
     // bach ricava la propria cartella dal posto in cui trova il suo file principale.
     fm_file_noto("bach.mxo", "/bach/extensions/bach.mxo");
     bach_ext_main(nullptr);
@@ -108,6 +119,14 @@ ponte_oggetto *ponte_crea(const char *tipo, const char *argomenti) {
 void ponte_distruggi(ponte_oggetto *o) {
     if (!o) return;
     for (size_t i = 0; i < oggetti.size(); i++) if (oggetti[i] == o) {
+        if (o->padrone) {   // un inspector: come chiudere la sua finestra in Max
+            ponte_oggetto *p = o->padrone;
+            if (fm_testo_aperto(o->x)) fm_testo_chiudi();
+            oggetti.erase(oggetti.begin() + i); object_free(o->patcher); delete o;
+            if (su_richiesta) su_richiesta(dati_richiesta, p, PONTE_CHIUDE_INSPECTOR, nullptr);
+            return;
+        }
+        if (ponte_oggetto *n = ponte_inspector(o)) { ponte_distruggi(n); ponte_distruggi(o); return; }
         oggetti.erase(oggetti.begin() + i);
         object_free(o->x); object_free(o->patcher); delete o;
         return;
@@ -214,16 +233,134 @@ int ponte_cambia(ponte_oggetto *o, const char *attributo, const char *valore) {
     return esito(errori, mancanti);
 }
 
-// ---- Schermo, mouse e tastiera: li completano i Fili 2A e 2B
+// ---- Schermo
 
 int ponte_misura(ponte_oggetto *o, double larghezza, double altezza, double) {
     if (int e = controlla(o)) return e;
     if (larghezza <= 0 || altezza <= 0) return fallito(PONTE_ARGOMENTO, "size must be positive");
     t_size s = {larghezza, altezza}; jbox_set_patching_size(o->x, &s);
+    if (o->padrone) misura_finestra(o);
     return PONTE_OK;
 }
 int ponte_disegna(ponte_oggetto *o, void *) { if (int e = controlla(o)) return e; return fallito(PONTE_MANCANTE, "drawing is not available yet"); }
-int ponte_mouse(ponte_oggetto *o, int, double, double, int, int, double, double) { if (int e = controlla(o)) return e; return fallito(PONTE_MANCANTE, "mouse input is not available yet"); }
-int ponte_tasto(ponte_oggetto *o, int, int, int) { if (controlla(o)) return 0; fallito(PONTE_MANCANTE, "keyboard input is not available yet"); return 0; }
 
+// ---- Mouse e tastiera
+
+void ponte_richieste(ponte_su_richiesta avviso, void *dati) { su_richiesta = avviso; dati_richiesta = dati; }
+
+static void ripeti_clic(ponte_oggetto *o, int id) {
+    o->menu = false; fm_menu_chiudi();
+    if (id) {
+        Clic c = o->clic;
+        fm_menu_risposta(id);
+        fm_mouse(o->x, "mousedown", c.x, c.y, c.mod, 0, 0);
+        if (!fm_menu_risposta_usata()) console(o->x, FM_ERRORE, "the item under the menu is no longer there: nothing was done");
+    }
+    fm_mouse(o->x, "mouseup", o->clic.x, o->clic.y, o->clic.mod, 0, 0);
+}
+static long modificatori_max(int m) {
+    return (m & PONTE_SHIFT ? eShiftKey : 0) | (m & PONTE_CMD ? eCommandKey : 0) | (m & PONTE_CTRL ? eControlKey : 0)
+         | (m & PONTE_ALT ? eAltKey : 0) | (m & PONTE_BLOCMAIUSC ? eCapsLock : 0);
+}
+int ponte_mouse(ponte_oggetto *o, int evento, double x, double y, int tasto, int modificatori, double dx, double dy) {
+    if (int e = controlla(o)) return e;
+    static const char *nomi[] = {"mouseenter", "mousemove", "mouseleave", "mousedown", "mousedrag", "mouseup", "mousedoubleclick", "mousewheel"};
+    if (evento < 0 || evento > PONTE_MOUSE_ROTELLA) return fallito(PONTE_ARGOMENTO, "no such mouse event");
+    int errori = errori_visti; long mancanti = fm_mancanti_chiamate();
+    if (evento == PONTE_MOUSE_GIU) {
+        fm_testo_chiudi();   // in Max un clic fuori dal testo lo conferma
+        for (auto *p : oggetti) if (p->menu) ripeti_clic(p, 0);
+    } else if (o->menu) return PONTE_OK;
+    long mod = modificatori_max(modificatori) | (tasto == 1 ? eLeftButton : tasto == 2 ? eRightButton : 0);
+    evnum_incr();
+    fm_mouse(o->x, nomi[evento], x, y, mod, dx, dy);
+    if (evento == PONTE_MOUSE_GIU && fm_menu()) {
+        o->menu = true; o->clic = {x, y, mod};
+        std::string t = "{\"x\":" + std::to_string(x) + ",\"y\":" + std::to_string(y) + ",\"voci\":" + fm_menu() + "}";
+        if (su_richiesta) su_richiesta(dati_richiesta, o, PONTE_CHIEDE_MENU, t.c_str());
+    }
+    return esito(errori, mancanti);
+}
+int ponte_menu(ponte_oggetto *o, int id) {
+    if (int e = controlla(o)) return e;
+    if (!o->menu) return fallito(PONTE_ARGOMENTO, "no menu is open");
+    int errori = errori_visti; long mancanti = fm_mancanti_chiamate();
+    ripeti_clic(o, id);
+    return esito(errori, mancanti);
+}
+int ponte_tasto(ponte_oggetto *o, int codice, int modificatori, int carattere) {
+    if (controlla(o)) return 0;
+    // I codici di Max, e il carattere che Max dà ai tasti che non scrivono.
+    static const struct { int ponte, max, carattere; } tasti[] = {
+        {PONTE_TASTO_SU, JKEY_UPARROW, 30}, {PONTE_TASTO_GIU, JKEY_DOWNARROW, 31}, {PONTE_TASTO_SINISTRA, JKEY_LEFTARROW, 28},
+        {PONTE_TASTO_DESTRA, JKEY_RIGHTARROW, 29}, {PONTE_TASTO_INVIO, JKEY_RETURN, 13}, {PONTE_TASTO_TAB, JKEY_TAB, 9},
+        {PONTE_TASTO_ESC, JKEY_ESC, 27}, {PONTE_TASTO_CANCELLA, JKEY_BACKSPACE, 8}, {PONTE_TASTO_CANC, JKEY_DELETE, 127},
+        {PONTE_TASTO_INIZIO, JKEY_HOME, 1}, {PONTE_TASTO_FINE, JKEY_END, 4}, {PONTE_TASTO_PAGINA_SU, JKEY_PAGEUP, 11}, {PONTE_TASTO_PAGINA_GIU, JKEY_PAGEDOWN, 12}};
+    long k = codice, c = carattere, mod = modificatori_max(modificatori);
+    for (auto &t : tasti) if (t.ponte == codice) { k = t.max; c = t.carattere; }
+    if (!o->padrone && !fm_testo_aperto(o->x) && filtro_tasto(o->x, k, mod) == FILTRO_FATTO) return 1;
+    return fm_tasto(o->x, k, mod, c);
+}
+int ponte_fuoco(ponte_oggetto *o, int preso) {
+    if (int e = controlla(o)) return e;
+    int errori = errori_visti; long mancanti = fm_mancanti_chiamate();
+    if (!preso && fm_testo_aperto(o->x)) fm_testo_chiudi();
+    fm_fuoco(o->x, preso);
+    return esito(errori, mancanti);
+}
+
+// ---- Testo e inspector
+
+static std::string numero_js(double d) { char b[40]; snprintf(b, sizeof b, "%.6g", d); return b; }
+static std::string descrivi_testo(t_object *x) {
+    t_fm_testo t; if (!fm_testo(x, &t)) return "";
+    auto n = numero_js; int g = t.giustifica;
+    return "{\"testo\":" + js(t.testo) + ",\"carattere\":" + js(t.carattere ? t.carattere->s_name : "") + ",\"corpo\":" + n(t.corpo)
+        + ",\"colore\":[" + n(t.colore.red) + "," + n(t.colore.green) + "," + n(t.colore.blue) + "," + n(t.colore.alpha)
+        + "],\"margini\":[" + n(t.sinistra) + "," + n(t.sopra) + "," + n(t.destra) + "," + n(t.sotto)
+        + "],\"allinea\":\"" + (g & JGRAPHICS_TEXT_JUSTIFICATION_RIGHT ? "right" : g & JGRAPHICS_TEXT_JUSTIFICATION_HCENTERED ? "center" : "left")
+        + "\",\"in_basso\":" + (g & JGRAPHICS_TEXT_JUSTIFICATION_BOTTOM ? "true" : "false") + ",\"a_capo\":" + (t.a_capo ? "true" : "false") + "}";
+}
+const char *ponte_testo(ponte_oggetto *o) {
+    if (controlla(o)) return nullptr;
+    testo = descrivi_testo(o->x);
+    if (testo.empty()) { fallito(PONTE_RIFIUTATO, "no text field is open"); return nullptr; }
+    return testo.c_str();
+}
+int ponte_scrivi(ponte_oggetto *o, const char *t) {
+    if (int e = controlla(o)) return e;
+    return t && fm_testo_scrivi(o->x, t) ? PONTE_OK : fallito(PONTE_RIFIUTATO, "no text field is open");
+}
+ponte_oggetto *ponte_inspector(ponte_oggetto *o) {
+    if (controlla(o)) return nullptr;
+    for (auto *p : oggetti) if (p->padrone == o) return p;
+    return nullptr;
+}
+
+}
+
+// L'inspector di bach prende la propria misura dalla finestra che lo contiene.
+static void misura_finestra(ponte_oggetto *o) {
+    t_size s; jbox_get_patching_size(o->x, &s);
+    t_atom r[4]; atom_setfloat(r, 0); atom_setfloat(r + 1, 0); atom_setfloat(r + 2, s.width); atom_setfloat(r + 3, s.height);
+    object_attr_setvalueof(o->patcher, gensym("rect"), 4, r);
+}
+static void interazione(t_object *x, int cosa) {
+    ponte_oggetto *o = di(x);
+    if (cosa == FM_FUOCO) {   // bach lo chiede solo per il suo inspector, dopo averlo aperto o richiamato
+        if (!o) {
+            ponte_oggetto *p = di((t_object *)((t_bach_inspector_ui *)x)->notation_obj); if (!p) return;
+            o = new ponte_oggetto{x, jbox_get_patcher(x), false}; o->padrone = p; oggetti.push_back(o);
+            misura_finestra(o);
+        }
+        if (su_richiesta) su_richiesta(dati_richiesta, o->padrone, PONTE_CHIEDE_INSPECTOR, nullptr);
+        return;
+    }
+    if (!o || !su_richiesta) return;
+    if (cosa == FM_TESTO_APERTO) su_richiesta(dati_richiesta, o, PONTE_CHIEDE_TESTO, descrivi_testo(x).c_str());
+    if (cosa == FM_TESTO_CHIUSO) su_richiesta(dati_richiesta, o, PONTE_CHIUDE_TESTO, nullptr);
+    if (cosa == FM_CURSORE) {
+        int hx, hy; const char *n = fm_cursore(&hx, &hy);
+        su_richiesta(dati_richiesta, o, PONTE_CHIEDE_CURSORE, ("{\"nome\":" + js(n) + ",\"x\":" + std::to_string(hx) + ",\"y\":" + std::to_string(hy) + "}").c_str());
+    }
 }

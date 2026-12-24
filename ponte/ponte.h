@@ -130,6 +130,44 @@ typedef enum {
 } ponte_tasti;
 PONTE_API int ponte_tasto(ponte_oggetto *o, int codice, int modificatori, int carattere);
 
+/* Il riquadro prende o perde la tastiera. Perderla chiude il testo aperto. */
+PONTE_API int ponte_fuoco(ponte_oggetto *o, int preso);
+
+/* ---- Ciò che bach chiede di mostrare --------------------------------- */
+
+/* Menu, campi di testo, cursori e inspector li disegna chi sta fuori. */
+typedef enum {
+    PONTE_CHIEDE_MENU,       /* dettaglio: JSON {"x":..,"y":..,"voci":[...]} */
+    PONTE_CHIEDE_TESTO,      /* dettaglio: JSON, vedi ponte_testo */
+    PONTE_CHIUDE_TESTO,      /* dettaglio NULL */
+    PONTE_CHIEDE_CURSORE,    /* dettaglio: JSON {"nome":"cursor_note","x":10,"y":10} */
+    PONTE_CHIEDE_INSPECTOR,  /* da mostrare in primo piano: ponte_inspector(o) */
+    PONTE_CHIUDE_INSPECTOR   /* ponte_inspector(o) non vale più */
+} ponte_richiesta;
+typedef void (*ponte_su_richiesta)(void *dati, ponte_oggetto *o, int cosa, const char *dettaglio);
+PONTE_API void ponte_richieste(ponte_su_richiesta avviso, void *dati);
+
+/* Menu. Ogni voce è {"testo","id"}, {"testo","voci"} per un sottomenu, oppure
+ * {"linea":true}; "segno" e "spenta" compaiono solo se veri. Si apre con un clic
+ * destro. Finché è aperto il mouse non arriva a bach; ponte_menu lo chiude, con
+ * l'id scelto o con 0. Un nuovo clic lo chiude senza scegliere. */
+PONTE_API int ponte_menu(ponte_oggetto *o, int id);
+
+/* Campo di testo aperto, o NULL:
+ *   {"testo":"p","carattere":"Arial","corpo":12,"colore":[r,g,b,a],
+ *    "margini":[sinistra,sopra,destra,sotto],"allinea":"left|center|right",
+ *    "in_basso":false,"a_capo":true}
+ * Chi sta fuori mostra il campo, vi scrive e a ogni modifica passa il testo intero
+ * a ponte_scrivi. I tasti vanno prima a ponte_tasto: se dà 1 (Tab, Invio, Esc) li
+ * ha usati bach, se dà 0 sono del campo. */
+PONTE_API const char *ponte_testo(ponte_oggetto *o);
+PONTE_API int ponte_scrivi(ponte_oggetto *o, const char *testo);
+
+/* L'inspector di bach è un oggetto a parte: riceve ponte_misura, ponte_disegna,
+ * ponte_mouse e ponte_tasto come gli altri. NULL se è chiuso. ponte_distruggi
+ * sull'inspector lo chiude; distruggere il roll o lo score chiude anche il suo. */
+PONTE_API ponte_oggetto *ponte_inspector(ponte_oggetto *o);
+
 /* ---- Tempo ---------------------------------------------------------- */
 
 /* Porta avanti gli orologi di Max di questi millisecondi ed esegue in ordine

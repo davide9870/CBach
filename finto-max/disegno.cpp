@@ -1,6 +1,6 @@
-// disegno.cpp — jgraphics, livelli, font, cursori, menu.
+// disegno.cpp — jgraphics, livelli, font.
 //
-// Ancora vuoto: lo riempiranno il Filo 2A (disegno) e il Filo 2B (mouse e menu).
+// Ancora vuoto: lo riempirà il Filo 2A. Cursori e menu sono in interazione.cpp.
 // Ogni funzione si annuncia con il proprio nome e non fa nulla.
 #include "interno.h"
 #include "jit.common.h"
@@ -59,17 +59,6 @@ void jgraphics_stroke_preserve(t_jgraphics *) { DISEGNO(); }
 void jgraphics_surface_destroy(t_jsurface *) { DISEGNO(); }
 void jmonitor_getdisplayrect(long, long, t_rect *r) { DISEGNO(); *r = {0, 0, 0, 0}; }
 long jmonitor_getnumdisplays() { DISEGNO(); return 0; }
-void jmouse_getposition_global(int *x, int *y) { DISEGNO(); if (x) *x = 0; if (y) *y = 0; }
-void jmouse_setcursor(t_object *, t_object *, t_jmouse_cursortype) { DISEGNO(); }
-void jmouse_setcursor_surface(t_object *, t_object *, t_jsurface *, int, int) { DISEGNO(); }
-void jmouse_setposition_box(t_object *, t_object *, double, double) { DISEGNO(); }
-void jpopupmenu_additem(t_jpopupmenu *, int, const char *, t_jrgba *, int, int, t_jsurface *) { DISEGNO(); }
-void jpopupmenu_addseperator(t_jpopupmenu *) { DISEGNO(); }
-void jpopupmenu_addsubmenu(t_jpopupmenu *, const char *, t_jpopupmenu *, int) { DISEGNO(); }
-t_jpopupmenu *jpopupmenu_create() { DISEGNO(); return 0; }
-void jpopupmenu_destroy(t_jpopupmenu *) { DISEGNO(); }
-int jpopupmenu_popup(t_jpopupmenu *, t_pt, int) { FM_MANCA(); return 0; }
-void jpopupmenu_setfont(t_jpopupmenu *, t_jfont *) { DISEGNO(); }
 t_jtextlayout *jtextlayout_create() { DISEGNO(); return 0; }
 void jtextlayout_destroy(t_jtextlayout *) { DISEGNO(); }
 void jtextlayout_draw(t_jtextlayout *, t_jgraphics *) { DISEGNO(); }
@@ -86,3 +75,6 @@ static struct Jit { Jit() {
     _jit_sym_float64 = gensym("float64"); _jit_sym_getdata = gensym("getdata"); _jit_sym_getinfo = gensym("getinfo");
     _jit_sym_lock = gensym("lock"); _jit_sym_long = gensym("long"); _jit_sym_setinfo = gensym("setinfo");
 } } jit_pronto;
+
+// Nome della risorsa da cui viene una superficie: serve ai cursori (Filo 2A).
+const char *fm_superficie_risorsa(t_jsurface *) { return nullptr; }
