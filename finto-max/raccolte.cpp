@@ -96,7 +96,8 @@ t_max_err hashtab_methodall_imp(void *x, void *s, void *p1, void *p2, void *p3, 
 
 // ---- Dizionari
 
-struct Voce { t_symbol *chiave; std::vector<t_atom> atomi; bool stringa = false; std::string testo; };
+// "lista": Max scrive fra parentesi quadre anche un solo valore, se è entrato con dictionary_appendatoms.
+struct Voce { t_symbol *chiave; std::vector<t_atom> atomi; bool stringa = false, lista = false; std::string testo; };
 struct FmDiz { t_dictionary d; std::vector<Voce *> *voci; };
 #define VV(x) (*((FmDiz *)(x))->voci)
 
@@ -115,17 +116,21 @@ t_dictionary *dictionary_new() { FmDiz *x = (FmDiz *)object_alloc(classe_diz());
 static Voce *trova(const t_dictionary *d, t_symbol *k) { if (d) for (auto *v : VV(d)) if (v->chiave == k) return v; return nullptr; }
 static Voce *pronta(t_dictionary *d, t_symbol *k) {
     Voce *v = trova(d, k);
-    if (v) { voce_svuota(v); v->stringa = false; } else { v = new Voce; v->chiave = k; VV(d).push_back(v); }
+    if (v) { voce_svuota(v); v->stringa = v->lista = false; } else { v = new Voce; v->chiave = k; VV(d).push_back(v); }
     return v;
 }
 t_max_err dictionary_appendatoms(t_dictionary *d, t_symbol *key, long argc, t_atom *argv) {
     if (!d) return MAX_ERR_INVALID_PTR;
     std::vector<t_atom> nuovi(argv, argv + argc);   // argv può venire dalla voce stessa
-    pronta(d, key)->atomi = nuovi; return 0;
+    Voce *v = pronta(d, key); v->atomi = nuovi; v->lista = true; return 0;
 }
-t_max_err dictionary_appendlong(t_dictionary *d, t_symbol *key, t_atom_long v) { t_atom a; atom_setlong(&a, v); return dictionary_appendatoms(d, key, 1, &a); }
-t_max_err dictionary_appendsym(t_dictionary *d, t_symbol *key, t_symbol *v) { t_atom a; atom_setsym(&a, v); return dictionary_appendatoms(d, key, 1, &a); }
-t_max_err dictionary_appenddictionary(t_dictionary *d, t_symbol *key, t_object *v) { t_atom a; atom_setobj(&a, v); return dictionary_appendatoms(d, key, 1, &a); }
+static t_max_err aggiungi_uno(t_dictionary *d, t_symbol *key, t_atom a) {
+    if (!d) return MAX_ERR_INVALID_PTR;
+    pronta(d, key)->atomi.assign(1, a); return 0;
+}
+t_max_err dictionary_appendlong(t_dictionary *d, t_symbol *key, t_atom_long v) { t_atom a; atom_setlong(&a, v); return aggiungi_uno(d, key, a); }
+t_max_err dictionary_appendsym(t_dictionary *d, t_symbol *key, t_symbol *v) { t_atom a; atom_setsym(&a, v); return aggiungi_uno(d, key, a); }
+t_max_err dictionary_appenddictionary(t_dictionary *d, t_symbol *key, t_object *v) { t_atom a; atom_setobj(&a, v); return aggiungi_uno(d, key, a); }
 t_max_err dictionary_appendstring(t_dictionary *d, t_symbol *key, const char *s) {
     if (!d) return MAX_ERR_INVALID_PTR;
     Voce *v = pronta(d, key); v->stringa = true; v->testo = s;
@@ -198,7 +203,7 @@ struct Json {
             spazi();
             if (*p == '"') { std::string s = stringa(); dictionary_appendstring(d, k, s.c_str()); }
             else if (*p == '[') { std::vector<t_atom> v; lista(v); dictionary_appendatoms(d, k, v.size(), v.data()); }
-            else { t_atom a; valore(&a); dictionary_appendatoms(d, k, 1, &a); }
+            else { t_atom a; valore(&a); aggiungi_uno(d, k, a); }
         } while (ok && c(','));
         if (!c('}')) ok = false;
         return d;
@@ -258,7 +263,7 @@ static std::string diz_testo(t_dictionary *d, std::string r) {
     std::string s = "{\n", r2 = r + "\t"; bool primo = true;
     for (auto *v : VV(d)) {
         s += (primo ? "" : ",\n") + r2 + js(v->chiave->s_name) + " : "; primo = false;
-        if (v->atomi.size() == 1) s += atomo_json(&v->atomi[0], r2);
+        if (v->atomi.size() == 1 && !v->lista) s += atomo_json(&v->atomi[0], r2);
         else { s += "[ "; for (size_t i = 0; i < v->atomi.size(); i++) s += (i ? ", " : "") + atomo_json(&v->atomi[i], r2); s += " ]"; }
     }
     return s + "\n" + r + "}";

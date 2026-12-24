@@ -178,12 +178,18 @@ static const char *ESEMPI[][2] = {{"roll-1-note-semplici", ""}, {"roll-2-quarti-
 static void prova_kit(const string &kit) {
     int senza = 0;
     for (auto &e : ESEMPI) {
-        string n = e[0], qui = "/tmp/motore-" + n + ".txt";
+        string n = e[0], qui = "/tmp/motore-" + n, ris = kit + "/risultati/" + n;
         ponte_oggetto *o = ponte_crea(n[0] == 'r' ? "roll" : "score", (string("@zoom 100 @vzoom 100 ") + e[1]).c_str());
-        manda(o, "clearall"); manda(o, "read `" + kit + "/esempi/" + n + ".txt"); ponte_avanza(600); manda(o, "writetxt `" + qui); ponte_avanza(600);
-        string nostro = leggi_file(qui), max = leggi_file(kit + "/risultati/" + n + ".txt");
+        manda(o, "clearall"); manda(o, "read `" + kit + "/esempi/" + n + ".txt"); ponte_avanza(600); manda(o, "writetxt `" + qui + ".txt"); manda(o, "write " + qui + ".llll"); ponte_avanza(600);
+        string nostro = leggi_file(qui + ".txt"), max = leggi_file(ris + ".txt"), max_llll = leggi_file(ris + ".llll");
         prova(n + ": aperto e riscritto", nostro.size() > 1000);
-        if (max.empty()) senza++; else { string d = differenza(max, nostro); prova(n + ": uguale a Max", d.empty(), d); }
+        if (max.empty() || max_llll.empty()) senza++;
+        else {   // file identici, byte per byte
+            prova(n + ": .txt identico a quello di Max", nostro == max, differenza(max, nostro));
+            prova(n + ": .llll identico a quello di Max", leggi_file(qui + ".llll") == max_llll);
+            manda(o, "clearall"); manda(o, "read `" + ris + ".llll"); ponte_avanza(600); manda(o, "writetxt `" + qui + "-2.txt"); ponte_avanza(600);
+            string riletto = leggi_file(qui + "-2.txt"); prova(n + ": il .llll di Max si apre e torna uguale", riletto == max, differenza(max, riletto));
+        }
         ponte_distruggi(o);
     }
     if (senza) printf("NON FATTO: per %d esempi mancano i file salvati da Max in %s/risultati\n", senza, kit.c_str());

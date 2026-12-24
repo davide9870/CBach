@@ -45,19 +45,19 @@
 - `finto-max/`: memoria, simboli, atomi, dizionari, classi, attributi, messaggi, uscite, orologi, file. Il disegno c'è solo di nome: ogni funzione che manca si annuncia sulla console (Fili 2A e 2B).
 - `ponte/ponte.cpp`: i comandi di `ponte.h`, tranne disegno, mouse e tastiera, che rispondono «non ancora disponibile».
 - `compila/motore.sh`: mette bach, finto Max e ponte in `uscita/<modo>/libmotore.a`.
-- `prove/motore.sh`: le prove di questo filo. Confronta anche gli 8 esempi con quelli di Max, appena ci saranno.
+- `prove/motore.sh`: le prove di questo filo. Confronta anche gli 8 esempi con quelli di Max. I file di Max sono sul ramo `filo-0-kit`, in `kit-max/risultati/`.
 - Nessuna modifica a bach.
 
 **Provato, in nativo e in WebAssembly (con Node), con risultati identici**
 - 6 llll di prova scritti da me: caricati, riscritti, copiati in un secondo oggetto, salvati e riaperti in `.txt` e in `.llll`.
 - Annulla e ripeti da messaggio: 7 passi sul roll e 5 sullo score, avanti e indietro. Nello score il confronto lascia fuori le travature (`leveltype`): bach le ricalcola e «undo» non le riporta indietro.
 - Attributi letti e riscritti, e scritti nella scatola alla creazione; `play` fa uscire le note al millisecondo giusto.
-- Gli 8 esempi del kit si aprono e si riscrivono.
+- **Confronto con Max**: gli 8 esempi, aperti e salvati dal motore, danno file `.txt` e `.llll` identici byte per byte a quelli salvati da Davide con il kit (Max 9.0.3, bach 0.8.3). I `.llll` di Max si aprono nel motore e tornano uguali.
 
 **Provato solo in nativo**: 1117 messaggi (tutti quelli registrati e gli esempi della documentazione), uno alla volta, più un controllo degli errori di memoria.
 
 **Non provato**
-- **Il confronto degli 8 esempi con Max**: servono i file che Davide salva con il kit. Fino ad allora il filo non è chiuso.
+- Le 8 immagini del kit: servono al Filo 2A, qui non c'è ancora il disegno.
 - Disegno, mouse, tastiera, browser, Mac.
 
 **Errori di bach trovati (non corretti: serve il sì di Davide)**
@@ -71,6 +71,8 @@
 - La finestra con i sostenitori di bach, che in Max si apre con il primo oggetto, è segnata come già mostrata. I ringraziamenti restano sulla console.
 - `getdomain` risponde `undefined` nel roll finché non si disegna: lo calcola il disegno.
 
-**Prossimo passo**: Davide esegue il kit in Max; poi `prove/motore.sh nativo kit-max` e lo stesso con `wasm`. Intanto possono partire i Fili 2A e 2B.
+**Una differenza trovata e corretta nel confronto**: nei `.llll` Max scrive `"data_count" : [ 1 ]`, il finto Max scriveva `1`. Il contenuto musicale era già uguale. Corretto in `finto-max/raccolte.cpp`.
+
+**Prossimo passo**: approvazione di Davide e unione a `main`. Possono partire i Fili 2A e 2B.
 
 **Aggiunta, `cut slot` ed `exportmidi`**: un filtro esterno prima di bach può evitare i due crash. Provato a parte, solo in nativo; non è nel progetto, aspetta il sì di Davide. Per il Filo 2B: dal codice, Cmd X con una sola dinamica selezionata può dare lo stesso errore di `cut slot`.
