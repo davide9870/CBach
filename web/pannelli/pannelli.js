@@ -10,7 +10,7 @@ const CAMBIA_DATI = 1, CAMBIA_ATTRIBUTO = 2;   // ponte_cambiamento, in ponte.h
 
 export function creaPannelli({ motore, oggetto, tipo, riferimento, lato, sotto }) {
   const dati = leggiDati(motore, oggetto, tipo, riferimento);
-  const selezione = h('div', { class: 'bp-scorre' });
+  const selezione = h('div', { class: 'bp-scorre bp-selezione' }, h('p', { class: 'bp-vuoto' }, `Click one note in the ${tipo}, then press ${/Mac|iPhone|iPad/.test(navigator.platform) ? 'Cmd' : 'Ctrl'} I to inspect it.`));
   const inspector = creaInspector({ motore, oggetto, tipo, dati, apriVoce: (nome) => apri('reference', nome, 'attribute') });
   const voci = creaRiferimento({ motore, oggetto, tipo, dati, usaMessaggio: (nome) => messaggi.usa(nome), apriAttributo: (nome) => apri('object', nome) });
   const messaggi = creaMessaggi({ motore, oggetto, tipo, dati, dopo: aggiorna });
@@ -51,7 +51,7 @@ export function creaPannelli({ motore, oggetto, tipo, riferimento, lato, sotto }
     if (o !== oggetto || (cosa !== CAMBIA_DATI && cosa !== CAMBIA_ATTRIBUTO) || inAttesa) return;
     inAttesa = requestAnimationFrame(() => { inAttesa = 0; aggiorna(); });
   });
-  apri('selection');
+  apri('object');
 
   return { selezione, apri, distruggi() {
     smetti(); cancelAnimationFrame(inAttesa); messaggi.distruggi();

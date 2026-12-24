@@ -3,41 +3,75 @@
 Fonte: documentazione ufficiale di bach (voci «mouse» e «keyboard») controllata con `roll_key` e `score_key` nel codice. Tasti per Mac.
 **R** = roll, **S** = score. **\*** = presente nel codice ma non nella documentazione.
 
-**Regola:** gli shortcut restano quelli di bach. Si cambia un tasto solo se il conflitto è reale, e la sostituzione è sempre la stessa: **Ctrl al posto di Cmd**. La traduzione sta nell'adattatore, mai nel codice di bach.
+**Regola:** gli shortcut restano quelli di bach. Si cambia un tasto solo se il conflitto è provato. Al posto di Cmd si usa **Ctrl**; al posto di Option, con il mouse, si tiene premuta la **O** (proposta, da confermare). La traduzione sta nell'adattatore (`web/interazione.js`), mai nel codice di bach. Il tasto originale resta valido dove arriva.
 
-## 1. Conflitti
+## 1. Conflitti e cambiamenti
 
-### Da sostituire: il browser tiene il tasto per sé
+### Tasti cambiati
 
-| bach | Azione | Dove | Sostituzione |
+| bach | Azione | Dove | Al suo posto | Perché | Stato |
+|---|---|---|---|---|---|
+| Cmd T | Legatura di valore | S | Ctrl T | Chrome apre una scheda. Nell'app Claude Cmd T arriva | nell'app arrivano entrambi |
+| Cmd Shift T | Blocca l'albero ritmico della misura | S | Ctrl Shift T | Chrome riapre una scheda. Nell'app Claude arriva | nell'app arrivano entrambi |
+| Cmd 2 … Cmd 9 | Dividi gli accordi in 2 … 9 parti | S | Ctrl 2 … Ctrl 9 | nell'app Claude non arrivano | scelti da Davide, arrivano nell'app |
+| Option con il mouse | tutti i gesti qui sotto | R S | O tenuta premuta | nell'app Claude Option e il mouse selezionano un'area da commentare | proposto, da confermare e da provare nell'app |
+
+Alt + (pizzicato mano sinistra) non cambia tasto, ma negli artifact non era riconosciuto: corretto nell'adattatore, da provare su una tastiera vera.
+
+### Option e i commenti di Claude
+
+Nell'app Claude, Option e il mouse aprono **Comment**, il commento su un'area dell'artifact: il gesto non arriva a bach. Togliere il pulsante Comment dalla pagina (`ui`, `claims: ["comment"]`) e richiudere la modalità commento non basta: provato da Davide. Non c'è un'impostazione nota per spegnerlo.
+
+Con la O tenuta premuta, bach riceve lo stesso gesto come se fosse Option:
+
+| bach | Con la O | Azione | Dove |
 |---|---|---|---|
-| Cmd T | Legatura di valore | S | Ctrl T |
-| Cmd Shift T | Blocca l'albero ritmico della misura | S | Ctrl Shift T |
+| Alt trascina la testa | O trascina | Copia in un nuovo accordo (S: nello stesso) | R S |
+| Alt Shift trascina la testa | O Shift trascina | Copia nello stesso accordo | R |
+| Alt clic sulla linea di durata | O clic | Nuovo punto | R S |
+| Shift Alt clic | O Shift clic | Nuovo marker | R S |
+| Alt trascina un marker | O trascina | Duplica | R S |
+| Cmd Alt clic sul rigo | O Cmd clic | Nuovo tempo | S |
+| Cmd Alt trascina | O Cmd trascina | Zoom sulla zona (Shift: riduci) | R S |
+| Ctrl Alt trascina | O Ctrl trascina | Scorri | R S |
+| Shift Alt trascina la chiave | O Shift trascina | Spazio sotto la voce | R S |
+| Alt clic, o trascina, con il cursore visibile | O clic, o trascina | Sposta il cursore di ascolto | R S |
+| Alt nelle finestre degli slot | O | Come Alt | R S |
 
-### Da provare: di solito la pagina può intercettarli
+- Si preme prima la O, poi gli altri tasti, poi si usa il mouse.
+- La O vale anche con la tastiera: O e S fanno lo staccato, come Alt S.
+- In bach la O è libera, anche nell'inserimento lineare. Mentre si scrive un testo resta una lettera. Se uno slot dell'utente usa la O, vince lo slot e il sostituto non è disponibile.
 
-Se la prova riesce, restano come in bach. Se fallisce, si usa Ctrl.
+### Provati nell'app Claude, senza cambiamenti
 
-| bach | Azione | Dove | Nel browser |
-|---|---|---|---|
-| Cmd 2 … Cmd 9 | Dividi gli accordi in 2 … 9 parti | S | cambia scheda |
-| Cmd Alt 2 … 9 | Dividi ogni accordo singolarmente | S | |
-| Cmd R | Riscrivi le alterazioni * | R S | ricarica |
-| Cmd Shift R | Porta le altezze alla griglia di toni * | R S | ricarica senza cache |
-| Cmd P | Mostra il cursore | R S | stampa |
-| Cmd L, Cmd Shift L | Blocca, loop, testo | R S | barra dell'indirizzo |
-| Cmd F | Distribuisci nel tempo | R | cerca |
-| Cmd G | Raggruppa | R | cerca successivo |
-| Cmd Y | Allinea gli onset | R | cronologia |
-| Cmd D | Duplica le misure * | S | preferiti |
-| Cmd J | Solo | R S | download |
-| Cmd Shift J, H, G, F, D, Y | Albero ritmico, dinamiche, unisci | S | varie |
-| Cmd Alt Shift I | Accelerando o rallentando | S | strumenti sviluppatore |
-| Cmd ← → | Nota precedente, successiva | R S | indietro, avanti |
-| Ctrl clic | Velocity, loop, inserimento lineare | R S | menu contestuale |
+Prova a mano di Davide su Mac, 24 dicembre 2026: arrivano e restano come in bach.
 
-Attenzione: con Ctrl, le lettere da A a G sono già usate da bach (cambiano la nota). Se Cmd F, G o D falliscono, serve un altro tasto: **Ctrl Alt F, G, D**.
-Anche gli shortcut dell'app Claude vanno provati dal vivo: non ne ho un elenco verificato.
+| bach | Azione | Dove |
+|---|---|---|
+| Cmd Alt 2 … 9 | Dividi ogni accordo singolarmente | S |
+| Cmd R | Riscrivi le alterazioni * | R S |
+| Cmd Shift R | Porta le altezze alla griglia di toni * | R S |
+| Cmd P | Mostra il cursore | R S |
+| Cmd L, Cmd Shift L | Blocca, loop, testo | R S |
+| Cmd F, G, Y | Distribuisci, raggruppa, allinea | R |
+| Cmd D | Duplica le misure * | S |
+| Cmd J | Solo | R S |
+| Cmd Shift J, H, G, F, D, Y | Albero ritmico, dinamiche, unisci | S |
+| Cmd Alt Shift I | Accelerando o rallentando | S |
+| Cmd frecce | Seleziona l'elemento vicino | R S |
+| Ctrl Shift ↑ ↓, Alt Ctrl ← → | Altezza, durata | R S |
+| Cmd I, Cmd U, Cmd Alt V, Cmd Shift C, X, V | Inspector, mute, copia e incolla | R S |
+| Ctrl clic | Velocity, loop, inserimento lineare | R S |
+
+Ctrl Alt F, G e D, tenuti di riserva per Cmd F, G e D, non servono nell'app.
+
+### Non ancora provati
+
+- Gli stessi tasti in un browser su Mac. Che Chrome tenga per sé Cmd T e Cmd Shift T risulta dal suo codice, non da una prova.
+- Option e una lettera senza altri tasti (articolazioni), nell'app Claude.
+- La O nell'app Claude.
+
+L'elenco completo delle prove è in `prove/gesti/esiti.md`; la pagina per rifarle è `prove/gesti/conflitti.html`.
 
 ## 2. Tasti comuni a roll e score
 

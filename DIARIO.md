@@ -171,7 +171,7 @@
 - Mouse, rotella, tastiera, menu, campi di testo, cursori, appunti e inspector originale di bach funzionano attraverso il ponte (`finto-max/interazione.cpp`, `ponte/ponte.cpp`).
 - `web/interazione.js` li collega alla pagina. Si usa con `creaInterazione(motore, riquadro, { tipo, selezione, apri })`: `selezione` è l'elemento dove appare l'inspector, `apri` la funzione che ne apre la scheda.
 - Il filtro ferma anche il tasto: Cmd X con una dinamica selezionata e nessuno slot aperto chiudeva il programma, ora taglia.
-- Tabella degli esiti in `prove/gesti/esiti.md`; `doc/SHORTCUT.md` non è stato toccato.
+- Tabella degli esiti in `prove/gesti/esiti.md`. In `doc/SHORTCUT.md`, su richiesta di Davide, la sezione 1 riporta tutti i cambiamenti ai tasti.
 - Uniti `filo-2a` e `main` in questo ramo. Nessuna modifica a bach.
 
 **Scelte tecniche (si possono cambiare)**
@@ -179,24 +179,25 @@
 - Il testo si scrive in un campo della pagina sopra il disegno; ogni tasto passa prima da bach.
 - La tastiera vale solo quando il riquadro della notazione è attivo; lo stesso per la rotella.
 - Nello score Cmd T, Cmd Shift T e Cmd 2 … 9 si possono fare anche con Ctrl al posto di Cmd: i primi due in Chrome, i numeri nell'app Claude non arrivano. Sono le uniche sostituzioni, in `web/interazione.js`. Quella dei numeri è scelta da Davide.
+- Option con il mouse: nell'app Claude apre i commenti dell'artifact, e dalla pagina non si riesce a spegnerli. Proposta: la O tenuta premuta vale come Option, per tutti i gesti. Aspetta la conferma di Davide.
 - La velocità della rotella è scelta da me: non c'è un riferimento preso da Max.
 
 **Provato**
-- 201 prove sui dati, che coprono le sezioni 2–6 di `doc/SHORTCUT.md`, in nativo e in WebAssembly: tutte riuscite.
-- A mano, da Davide: nell'app Claude su Mac arrivano 47 combinazioni su 55; non arrivano Cmd 2 … Cmd 9.
-- 18 prove nella pagina con mouse e tastiera simulati, in Chromium su Linux: tutte riuscite.
+- 203 prove sui dati, che coprono le sezioni 2–6 di `doc/SHORTCUT.md`, in nativo e in WebAssembly: tutte riuscite.
+- A mano, da Davide: nell'app Claude su Mac arrivano 55 combinazioni su 63, compresi i sostituti Ctrl 2 … Ctrl 9; non arrivano solo Cmd 2 … Cmd 9.
+- 31 prove nella pagina con mouse e tastiera simulati, in Chromium su Linux: tutte riuscite.
 - Prove dei fili 1 e 2A rifatte su questo ramo: tutte riuscite, compresi gli 8 esempi di Max.
 
 - Roll e score dentro una copia locale del visore degli artifact di Claude: 218 combinazioni di tasti (109 per oggetto), tutte arrivate a bach. Trovato e corretto un difetto: Alt + non era riconosciuto, perché negli artifact il browser non dice quale tastiera è in uso.
 
 **Non provato**
-- I conflitti di tasti in un browser vero su Mac, e Ctrl 2 … 9 nell'app Claude: `prove/gesti/conflitti.html`.
+- I conflitti di tasti in un browser vero su Mac: `prove/gesti/conflitti.html`.
 - Uso a mano, Safari, Firefox, trackpad; confronto dei gesti con Max.
 - La pagina insieme ai pannelli del filo 2D: i due `index.html` vanno uniti.
 
 **Da sapere**: in cinque punti `doc/SHORTCUT.md` e il codice di bach non coincidono (elenco in fondo a `prove/gesti/esiti.md`). Vale il codice.
 
-**Prossimo passo**: Davide prova i conflitti; poi si riportano gli esiti in `doc/SHORTCUT.md` e si unisce il ramo a `main`, con la sua approvazione.
+**Prossimo passo**: Davide prova la O nell'app Claude e conferma; poi si unisce il ramo a `main`, con la sua approvazione.
 
 ## 24 dicembre 2026 — Filo 2D, pannelli (ramo `filo-2d`)
 **Fatto**
@@ -232,6 +233,8 @@
 - Un elenco si svuota senza valori, ma `preventedit` ignora il messaggio vuoto: serve `preventedit null`. Lo fa il pannello.
 
 - I font si scelgono dagli attributi `notationfont`, `accidentalsfont` e `articulationsfont`. L'inspector mostra un menu con November for bach e Bravura. Provato in Chromium nel roll e nello score: si parte da Bravura, si sceglie November nei tre attributi, bach lo ridà e il disegno cambia; «Reset to defaults» torna a Bravura.
+
+- Il pannello si apre sulla scheda Roll o Score; Selection, finché è vuota, dice di cliccare una nota e premere Cmd I. Prima si apriva su Selection, vuota, e poteva sembrare che gli inspector mancassero.
 
 **Prossimo passo**: prova a mano di Davide, poi unione a `main` insieme al Filo 2B (il 2A c'è già).
 
