@@ -194,4 +194,6 @@
 
 - I font si scelgono dagli attributi `notationfont`, `accidentalsfont` e `articulationsfont`. L'inspector mostra un menu con November for bach e Bravura. Provato in Chromium nel roll e nello score: si parte da Bravura, si sceglie November nei tre attributi, bach lo ridà e il disegno cambia; «Reset to defaults» torna a Bravura.
 
+- Il pannello si apre sulla scheda Roll o Score; Selection, finché è vuota, dice di cliccare una nota e premere Cmd I. Prima si apriva su Selection, vuota, e a Davide sembrava che gli inspector mancassero.
+
 **Prossimo passo**: prova a mano di Davide, poi unione a `main` insieme al Filo 2B (il 2A c'è già).

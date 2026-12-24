@@ -12,7 +12,7 @@ const p = creaPannelli({ motore, oggetto, tipo: 'roll', riferimento, lato, sotto
 - `lato`, `sotto`: due elementi vuoti, con un'altezza data dalla pagina.
 
 Restituisce:
-- `selezione`: elemento vuoto nella scheda Selection, per l'inspector originale di bach (Filo 2B).
+- `selezione`: elemento nella scheda Selection, per l'inspector originale di bach (Filo 2B). Finché è vuoto dice come aprirlo; ci si aggiunge con `append`.
 - `apri(scheda, nome)`: scheda `'selection'`, `'object'` o `'reference'`; `nome` apre un attributo o una voce.
 - `distruggi()`: toglie tutto. Va chiamato prima di distruggere l'oggetto di bach.
 
