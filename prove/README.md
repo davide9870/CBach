@@ -11,3 +11,7 @@ Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscript
 `prove/motore.sh [nativo|wasm] [cartella kit-max]` prova il motore senza finestra, solo attraverso `ponte/ponte.h`: llll di prova caricati e riscritti, file `.txt` e `.llll`, annulla e ripeti, tutti gli attributi, `play` a tempo. Con la cartella del kit apre gli 8 esempi e controlla che i file salvati siano identici a quelli di Max; se mancano, lo dice.
 
 `prove/disegno.sh` prova il disegno: gli 8 esempi disegnati in Chromium devono coincidere con le immagini di Max, e i segni devono essere uguali in nativo e in WebAssembly. Poi li ridisegna con Bravura. Serve Playwright per Node; le immagini, con il confronto accanto, restano in `uscita/immagini/`.
+
+`prove/ascolto.sh` prova l'ascolto. Prima i comandi del ponte, in nativo. Poi il suono vero: la pagina suona in Chromium, il suono viene registrato e misurato, e i valori attesi si calcolano dagli llll. Con `node prove/ascolto/prova.mjs loop` si esegue solo una prova. Va eseguita da sola: con altri browser al lavoro qualche nota può arrivare tardi. Serve Playwright per Node.
+
+`prove/ascolto/pagina.sh` prepara in `uscita/ascolta` la pagina per ascoltare a mano gli esempi del kit.
