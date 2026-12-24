@@ -63,7 +63,7 @@ try {
   for (const nome of ESEMPI) {
     const testo = await readFile(join(radice, 'kit-max/esempi', nome + '.txt'), 'utf8');
     const r = await pagina.evaluate(({ nome, testo, attributi, misura, FONT }) => {
-      const m = window.motore; m.fontNote(FONT ?? 'November for bach'); const o = m.crea(nome.split('-')[0], attributi), errori = [];
+      const m = window.motore, o = m.crea(nome.split('-')[0], attributi + (FONT ? ` @notationfont ${FONT} @accidentalsfont ${FONT} @articulationsfont ${FONT}` : '')), errori = [];
       const smetti = m.su('console', (x, l, t) => { if (l) errori.push(t); });
       m.misura(o, ...misura, 1); m.file.writeFile('/e.txt', testo);
       for (const c of ['clearall', 'read /e.txt']) { const e = m.invia(o, 0, c); if (e.esito) errori.push(`${c}: ${e.errore}`); m.avanza(600); }
