@@ -43,7 +43,7 @@ def stati(k):
 
 # ---- Messaggi, attributi ed esempi della documentazione
 def elenco(prog, k):
-    t = subprocess.run([prog, 'elenco', k], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=AMB).stdout
+    t = subprocess.run((['node'] if prog.endswith('.js') else []) + [prog, 'elenco', k], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=AMB).stdout
     m, a = t.split('\f'); g = lambda s: json.loads(s[s.index('['):])
     return [x['nome'] for x in g(m)], [x for x in g(a) if not x.get('sola_lettura')]
 def esempi(k):
@@ -267,6 +267,8 @@ if __name__ == '__main__':
     parte, prog, cartella = sys.argv[1], os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3]); WASM = prog.endswith('.js'); CONTROLLO = '/controllo/' in prog
     gen = {'noti': gen_noti, 'singoli': gen_singoli, 'attributi': gen_attributi, 'contenuto': gen_contenuto, 'casi': gen_casi}
     bl = list(gen[parte](prog)) if parte in gen else list((gen_ripulite if parte == 'ripulite' else gen_sequenze)(prog, int(sys.argv[4]), int(sys.argv[5])))
+    # In WebAssembly ogni blocco costa fino a due minuti: delle parti lunghe basta una prova ogni venti.
+    if WASM and parte in ('singoli', 'attributi', 'contenuto'): bl = [(k, st, a, p, c[::20]) for k, st, a, p, c in bl]
     d = f'{cartella}/{parte}'; t0 = time.time(); tutte, no, fatte, altri = esegui(prog, d, bl); simboli(prog, no, tutte); g = gruppi(tutte, no)
     corte = riduci_tutte(prog, d, tutte, no) if parte in ('sequenze', 'ripulite') else []
     json.dump({'ridotte': corte, 'prove': len(tutte), 'fatte': fatte, 'errori': len(no), 'stati_falliti': altri, 'gruppi': g}, open(f'{cartella}/{parte}.json', 'w'), indent=1, ensure_ascii=False)

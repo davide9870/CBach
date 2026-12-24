@@ -126,3 +126,30 @@
 - Le larghezze dei font stanno in una tabella (`finto-max/metriche.inc`): la disposizione non dipende dal browser. Arial e Times usano Liberation, che ha le stesse larghezze.
 
 **Prossimo passo**: unire a `main` i Fili 2B, 2C e 2D. Ramo unito a `main` con l'approvazione di Davide.
+
+## 24 dicembre 2026 — Crash test dei messaggi (ramo `claude/project-thread-zz4ii3`)
+Davide ha scelto: prova completa e report, le soluzioni le decide lui dopo. Nessun filtro nuovo, bach intatto.
+
+**Fatto**
+- `prove/crash.sh`: manda tutti i messaggi e gli attributi modificabili di roll e score con argomenti mancanti, sbagliati ed enormi, contenuti rovinati e sequenze a caso ripetibili. Ogni prova è in un programma separato; le sequenze che falliscono si riducono da sole ai pochi messaggi che bastano.
+- `prove/crash-casi.txt`: 65 casi minimi, numerati per causa come nel report. `bash prove/crash.sh nativo casi` li rilancia in 15 secondi.
+- Modo `controllo` in `compila/`: il motore nativo che si ferma al primo accesso sbagliato alla memoria.
+- Report con cause e soluzioni: https://claude.ai/artifact/D2bhUkw18zZTBEfMjnrrKK
+
+**Trovato**: 27 cause in bach. Dodici con messaggi scritti bene, per esempio `exportpwgl`, `symduration … @adaptts 1`, `tail = 1000` su una sola nota di un accordo, `deletevoice` con note selezionate. Le altre con argomenti sbagliati o enormi; la più diffusa è una parentesi in più o in meno.
+
+**Provato**
+- Senza il filtro del ponte il test ritrova da solo `cut slot` ed `exportmidi`; con il filtro no.
+- In nativo circa 500.000 prove senza disegno, più 37.500 sequenze con il disegno.
+- PROVE_CONTROLLO
+- In WebAssembly i casi minimi, 15.000 sequenze e un campione delle altre parti.
+- `prove/motore.sh nativo|wasm kit-max`: tutto riuscito dopo le modifiche a `compila/`.
+
+**Non provato**: dentro Max; mouse e tastiera; messaggi dai file aperti con `read`; i modi di evitare gli errori come filtro vero e proprio (provati solo a mano, con il messaggio alternativo).
+
+**Da sapere**
+- In WebAssembly un puntatore vuoto non ferma il programma: quasi tutti gli errori passano in silenzio e si vedono solo in nativo.
+- `ponte_invia` con un ingresso che non esiste blocca il motore: è del ponte, non di bach.
+- Nella documentazione di bach `adapttsscope` è un nome sbagliato: il codice legge `adaptscope`.
+
+**Prossimo passo**: Davide sceglie quali errori evitare con il filtro e se correggere bach per `exportpwgl` ed `exportlilypond`.

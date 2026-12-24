@@ -11,3 +11,12 @@ Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscript
 `prove/motore.sh [nativo|wasm] [cartella kit-max]` prova il motore senza finestra, solo attraverso `ponte/ponte.h`: llll di prova caricati e riscritti, file `.txt` e `.llll`, annulla e ripeti, tutti gli attributi, `play` a tempo. Con la cartella del kit apre gli 8 esempi e controlla che i file salvati siano identici a quelli di Max; se mancano, lo dice.
 
 `prove/disegno.sh` prova il disegno: gli 8 esempi disegnati in Chromium devono coincidere con le immagini di Max, e i segni devono essere uguali in nativo e in WebAssembly. Poi li ridisegna con Bravura. Serve Playwright per Node; le immagini, con il confronto accanto, restano in `uscita/immagini/`.
+
+`prove/crash.sh [nativo|controllo|wasm] [parti]` è il crash test: manda a bach messaggi e attributi in condizioni estreme, ogni prova in un programma separato.
+
+- `noti`: senza il filtro del ponte, deve ritrovare i due crash già noti.
+- `casi`: i 65 casi minimi di `crash-casi.txt`, numerati per causa come nel report. Dura circa 15 secondi; in WebAssembly 6 minuti.
+- `singoli`, `attributi`, `contenuto`: ogni messaggio e attributo con argomenti mancanti, sbagliati, enormi; contenuti sbagliati.
+- `sequenze`, `ripulite`: messaggi a caso, ripetibili e ridotti al minimo; `ripulite` lascia fuori le cause già note. `SEQUENZE=3000 SEME=7` ne cambia numero e sorteggio.
+
+`controllo` è il nativo che si ferma al primo accesso sbagliato alla memoria (AddressSanitizer: su Ubuntu serve `libclang-rt-18-dev`). Senza parti le esegue tutte, circa mezz'ora in nativo. Il test elenca gli errori, non fallisce: quelli di bach ci sono ancora.
