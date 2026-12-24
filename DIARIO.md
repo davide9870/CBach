@@ -178,18 +178,19 @@
 - Menu: bach si aspetta la risposta subito, la pagina la dà dopo. Alla scelta si ripete lo stesso clic, con la risposta già pronta.
 - Il testo si scrive in un campo della pagina sopra il disegno; ogni tasto passa prima da bach.
 - La tastiera vale solo quando il riquadro della notazione è attivo; lo stesso per la rotella.
-- Cmd T e Cmd Shift T hanno anche Ctrl T e Ctrl Shift T. È l'unica sostituzione, in `web/interazione.js`.
+- Nello score Cmd T, Cmd Shift T e Cmd 2 … 9 si possono fare anche con Ctrl al posto di Cmd: i primi due in Chrome, i numeri nell'app Claude non arrivano. Sono le uniche sostituzioni, in `web/interazione.js`. Quella dei numeri è scelta da Davide.
 - La velocità della rotella è scelta da me: non c'è un riferimento preso da Max.
 
 **Provato**
 - 201 prove sui dati, che coprono le sezioni 2–6 di `doc/SHORTCUT.md`, in nativo e in WebAssembly: tutte riuscite.
-- 17 prove nella pagina con mouse e tastiera simulati, in Chromium su Linux: tutte riuscite.
+- A mano, da Davide: nell'app Claude su Mac arrivano 47 combinazioni su 55; non arrivano Cmd 2 … Cmd 9.
+- 18 prove nella pagina con mouse e tastiera simulati, in Chromium su Linux: tutte riuscite.
 - Prove dei fili 1 e 2A rifatte su questo ramo: tutte riuscite, compresi gli 8 esempi di Max.
 
 - Roll e score dentro una copia locale del visore degli artifact di Claude: 218 combinazioni di tasti (109 per oggetto), tutte arrivate a bach. Trovato e corretto un difetto: Alt + non era riconosciuto, perché negli artifact il browser non dice quale tastiera è in uso.
 
 **Non provato**
-- I conflitti di tasti in un browser vero su Mac e nell'app Claude: servono le mani di Davide, con `prove/gesti/conflitti.html`.
+- I conflitti di tasti in un browser vero su Mac, e Ctrl 2 … 9 nell'app Claude: `prove/gesti/conflitti.html`.
 - Uso a mano, Safari, Firefox, trackpad; confronto dei gesti con Max.
 - La pagina insieme ai pannelli del filo 2D: i due `index.html` vanno uniti.
 
