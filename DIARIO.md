@@ -244,6 +244,8 @@
 
 **Provato**, con mouse e tastiera simulati in Chromium su Linux: nota cambiata con le frecce, aggiunta con Cmd clic, trascinata, e cambiata mentre suona; ogni volta esce la versione nuova. La barra spaziatrice avvia e ferma. Rifatte su questo ramo: 58 prove del suono, 16 del ponte, 63 dei pannelli, 201 righe di gesti in nativo, 18 gesti nella pagina (otto volte), le 8 immagini di Max.
 
+**Da correggere**: quando cambiano le chiavi bach restringe la propria scatola, come in Max, e nella pagina sotto resta del vuoto. I pulsanti degli esempi la riempiono di nuovo; `web/riquadro.js` ancora no.
+
 **Non provato**: uso a mano, Mac, app Claude.
 
 **Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, i Fili 2B e 2D si uniscono a `main` da questo ramo.
