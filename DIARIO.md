@@ -89,7 +89,7 @@
 
 **Una differenza trovata e corretta nel confronto**: nei `.llll` Max scrive `"data_count" : [ 1 ]`, il finto Max scriveva `1`. Il contenuto musicale era già uguale. Corretto in `finto-max/raccolte.cpp`.
 
-**Prossimo passo**: approvazione di Davide e unione a `main`. Possono partire i Fili 2A e 2B.
+**Prossimo passo**: Fili 2A e 2B. Ramo unito a `main` con l'approvazione di Davide.
 
 **Aggiunta, filtro per `cut slot` ed `exportmidi`** (scelta di Davide: filtro esterno, bach intatto)
 - Fatto: `ponte/filtro.cpp`, chiamato da `ponte_invia` prima di bach. Senza finestra aperta, `cut slot N` e `cut slot all` diventano `copy slot` più `eraseslot`; senza numero o con uno slot che non esiste si fermano con un errore. `exportmidi` si ferma solo se nessuna voce richiesta è valida.
