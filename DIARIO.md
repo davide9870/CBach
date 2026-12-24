@@ -252,3 +252,42 @@
 **Non provato**: uso a mano, Mac, app Claude.
 
 **Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, i Fili 2B e 2D si uniscono a `main` da questo ramo.
+
+## 25 dicembre 2026 — Filo 6W, warp del roll (ramo `filo-6w`)
+Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-thread-kkxu9l`.
+
+**Fatto**
+- `script/warp.js`: la mappa (tempo originale → tempo mostrato) e i cambiamenti del roll. `script/llll.js` legge e riscrive un llll lasciando identico ciò che non si tocca.
+- `web/warp.js`: striscia dei marker sopra il roll e linee tratteggiate. `web/livello.js`: il livello di disegno sopra bach, comune con il Filo 6L.
+- `ponte/annulla.*` (aggiunta al ponte): un numero su un passo di annulla, così la mappa va avanti e indietro insieme alle note. Nessuna modifica a bach.
+- `web/interazione.js` esporta il suo menu; `web/riquadro.js` avvisa dopo ogni disegno; `compila/web.sh` copia `script/`.
+- Pagina di prova: `bash prove/warp/pagina.sh`, risultato in `uscita/warp`. `web/index.html` non è cambiato: lo unisce il Filo 3. Come si collega è in `prove/warp/pagina.js`.
+
+**Come si usa**: W mostra e nasconde. Nella striscia: doppio clic aggiunge, si trascina, clic e Backspace toglie, Esc interrompe, clic destro apre il menu (togli, slot che seguono, copia nei marker di bach).
+
+**Come funziona**: a ogni spostamento il roll si legge con `dump`, ogni tempo torna all'originale con la mappa vecchia, passa nella nuova, e il roll si rimanda a bach con un messaggio. Il primo movimento crea il passo di annulla, i seguenti lo aggiornano.
+
+**Provato** (`bash prove/warp.sh`, in Chromium su Linux)
+- 53 prove sui dati: onset, fine, glissandi, slot relativi (function e spat), slot in millisecondi, marker di bach, testi con segni speciali, annulla e ripeti, note cambiate a mano fra due spostamenti, 200 spostamenti e ritorno (errore sotto 0,001 ms), i 4 roll del kit, gruppi.
+- 28 prove nella pagina con mouse e tastiera simulati, compresi il suono e la vista che scorre.
+- Rifatte: 63 prove dei pannelli, 33 gesti nella pagina, 58 del suono, 33 del motore in nativo con gli 8 esempi, le 8 immagini di Max.
+
+**Non provato**: uso a mano, Mac, app Claude, trackpad; slot `3dfunction` e `dynfilter`; spostare un marker mentre il roll suona; `ponte/annulla` in nativo (solo compilato); la pagina insieme alle legature.
+
+**Scelte tecniche (si possono cambiare)**
+- L'inizio, 0, resta fermo. Dopo l'ultimo marker le durate restano quelle originali e tutto si sposta in blocco.
+- I marker di bach si spostano con la musica. La regione di loop e il cursore no.
+- Vicino a un attacco (7 punti) il doppio clic mette il marker esattamente lì, altrimenti al millisecondo.
+- Un tratto si può comprimere al massimo di 100 volte: oltre, note diverse finirebbero insieme.
+- La striscia sta fuori dal riquadro di bach, così non copre righello e nomi dei marker e non gli toglie nessun gesto. Quando compare, il roll si abbassa di 24 punti.
+- La mappa si salva come llll: `warp [ 1500. 2100. ] [ slots [ 1 fixed ] ]`. Salvataggio e riapertura insieme al roll: `warp.testo()` e `warp.apri(llll, testo)`.
+
+**Limiti**
+- A ogni cambiamento del warp la selezione e la finestra dello slot si chiudono: è il comportamento di bach quando riceve un roll intero.
+- I marker si vedono solo nella vista a scorrimento.
+- `droplastundo` di bach fonde due passi: se uno è del warp, dopo l'annulla la mappa può non corrispondere.
+- 1000 note con glissando: circa 30 ms a movimento.
+
+**Comportamenti di bach da conoscere**: scrive `a\b` senza raddoppiare la barra e rileggendolo la perde (lo evita `script/llll.js`); annullando un cambio di tutto il roll riscrive `width temporal` degli slot come `width duration`, anche senza il warp.
+
+**Prossimo passo**: Davide prova la pagina; il Filo 3 mette pulsante e livello in `web/index.html`; poi unione a `main` con la sua approvazione.

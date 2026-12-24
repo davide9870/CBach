@@ -23,3 +23,5 @@ Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscript
 `prove/gesti/conflitti.html` si apre a mano su un Mac: mostra un tasto alla volta e segna se arriva alla pagina o se lo prende il browser.
 
 `prove/pannelli.mjs [cartella per le immagini]` prova i pannelli nella pagina vera, in Chromium, dopo `bash compila/web.sh`: cambia ogni attributo di roll e score dal suo controllo e lo richiede a bach, poi ripristino, messaggi giusti e sbagliati, riferimento. Serve Playwright.
+
+`prove/warp.sh` prova il warp del roll: prima i dati (`prove/warp/dati.mjs`), poi marker, mouse e tasto W nella pagina (`prove/warp/gesti.mjs`). Le immagini restano in `uscita/warp-immagini`. `prove/warp/pagina.sh` prepara in `uscita/warp` la pagina per provarlo a mano. Serve Playwright per Node.

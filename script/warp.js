@@ -178,6 +178,8 @@ export class Warp {
     const dopo = leggiStato(testo), prima = this.stato; this.#presa = null;
     this.#prudente(() => { this.#invia(llll); this.#segna(prima, dopo); }); this.#cambia(dopo);
   }
+  // Per un roll nuovo arrivato per altra via: la mappa di prima non lo riguarda. Non crea un passo di annulla.
+  dimentica() { this.#presa = null; this.#storia.clear(); this.#cambia(VUOTO); }
   // Copia la mappa nei marker di bach, con il tempo originale nel nome. Rifarlo sostituisce quelli di prima.
   esportaMarker() {
     const albero = this.#dump(); let m = albero.find((e) => Array.isArray(e) && e[0] === 'markers');
