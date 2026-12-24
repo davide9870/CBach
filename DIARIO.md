@@ -124,3 +124,32 @@
 - Le larghezze dei font stanno in una tabella (`finto-max/metriche.inc`): la disposizione non dipende dal browser. Arial e Times usano Liberation, che ha le stesse larghezze.
 
 **Prossimo passo**: Davide guarda le immagini e la pagina, poi si unisce a `main`. Quindi il Filo 2B, mouse e tastiera.
+
+## 24 dicembre 2026 — Filo 2B, mouse e tastiera (ramo `filo-2b`)
+**Fatto**
+- Mouse, rotella, tastiera, menu, campi di testo, cursori, appunti e inspector originale di bach funzionano attraverso il ponte (`finto-max/interazione.cpp`, `ponte/ponte.cpp`).
+- `web/interazione.js` li collega alla pagina. Si usa con `creaInterazione(motore, riquadro, { tipo, selezione, apri })`: `selezione` è l'elemento dove appare l'inspector, `apri` la funzione che ne apre la scheda.
+- Il filtro ferma anche il tasto: Cmd X con una dinamica selezionata e nessuno slot aperto chiudeva il programma, ora taglia.
+- Tabella degli esiti in `prove/gesti/esiti.md`; `doc/SHORTCUT.md` non è stato toccato.
+- Unito `filo-2a` in questo ramo. Nessuna modifica a bach.
+
+**Scelte tecniche (si possono cambiare)**
+- Menu: bach si aspetta la risposta subito, la pagina la dà dopo. Alla scelta si ripete lo stesso clic, con la risposta già pronta.
+- Il testo si scrive in un campo della pagina sopra il disegno; ogni tasto passa prima da bach.
+- La tastiera vale solo quando il riquadro della notazione è attivo; lo stesso per la rotella.
+- Cmd T e Cmd Shift T hanno anche Ctrl T e Ctrl Shift T. È l'unica sostituzione, in `web/interazione.js`.
+- La velocità della rotella è scelta da me: non c'è un riferimento preso da Max.
+
+**Provato**
+- 201 prove sui dati, che coprono le sezioni 2–6 di `doc/SHORTCUT.md`, in nativo e in WebAssembly: tutte riuscite.
+- 17 prove nella pagina con mouse e tastiera simulati, in Chromium su Linux: tutte riuscite.
+- Prove dei fili 1 e 2A rifatte su questo ramo: tutte riuscite, compresi gli 8 esempi di Max.
+
+**Non provato**
+- I conflitti di tasti in un browser vero su Mac e nell'app Claude: servono le mani di Davide, con `prove/gesti/conflitti.html`.
+- Uso a mano, Safari, Firefox, trackpad; confronto dei gesti con Max.
+- La pagina insieme ai pannelli del filo 2D: i due `index.html` vanno uniti.
+
+**Da sapere**: in cinque punti `doc/SHORTCUT.md` e il codice di bach non coincidono (elenco in fondo a `prove/gesti/esiti.md`). Vale il codice.
+
+**Prossimo passo**: Davide prova i conflitti; poi si riportano gli esiti in `doc/SHORTCUT.md` e si unisce il ramo a `main`, con la sua approvazione.
