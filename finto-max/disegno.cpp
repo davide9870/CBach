@@ -83,6 +83,7 @@ typedef std::vector<double> Percorso;
 struct t_jpath { Percorso p; };
 struct t_jgraphics {
     void *s;                              // NULL: i segni si scartano
+    double densita = 1;                       // della superficie
     double c[4] = {0, 0, 0, 1};
     double spessore = 1;
     Percorso p;
@@ -92,7 +93,7 @@ static void metti(t_jgraphics *g, std::initializer_list<double> v) { g->p.insert
 static void riempi(t_jgraphics *g, const Percorso &p) { if (g->s && !p.empty()) A->riempi(AD_, g->s, p.data(), p.size(), g->c); }
 static void traccia(t_jgraphics *g, const Percorso &p, double w) { if (g->s && !p.empty() && w > 0) A->traccia(AD_, g->s, p.data(), p.size(), w, g->c); }
 
-t_jgraphics *jgraphics_create(t_jsurface *s) { return new t_jgraphics{superficie_di(s)}; }
+t_jgraphics *jgraphics_create(t_jsurface *s) { return new t_jgraphics{superficie_di(s), s->densita}; }
 void jgraphics_destroy(t_jgraphics *g) { delete g; }
 void jgraphics_set_source_rgba(t_jgraphics *g, double r, double v, double b, double a) {
     if (!g) return;
@@ -166,7 +167,7 @@ t_jgraphics *jbox_start_layer(t_object *b, t_object *, t_symbol *nome, double w,
     if (l.valido && l.s->w == W && l.s->h == H && l.s->densita == densita_ora && !scarta) return nullptr;
     libera(l);
     l = {new t_jsurface{W, H, densita_ora}, nullptr, false};
-    return l.g = new t_jgraphics{scarta ? nullptr : superficie_di(l.s)};
+    return l.g = new t_jgraphics{scarta ? nullptr : superficie_di(l.s), densita_ora};
 }
 t_max_err jbox_end_layer(t_object *b, t_object *, t_symbol *nome) {
     auto i = livelli.find({b, nome}); if (i == livelli.end() || !i->second.g) return MAX_ERR_GENERIC;
@@ -195,7 +196,7 @@ t_object *patcherview_get_jgraphics(t_object *) { return (t_object *)pennello_or
 bool fm_disegna(t_object *x, void *superficie, double densita) {
     FmMetodo *m = fm_metodo(x, gensym("paint")); if (!m) return false;
     t_jgraphics *g0 = pennello_ora; double d0 = densita_ora;
-    t_jgraphics g{A ? superficie : nullptr};
+    t_jgraphics g{A ? superficie : nullptr, densita};
     pennello_ora = &g; densita_ora = densita;
     ((void (*)(t_object *, t_object *))m->m.messlist_entry.m_fun)(x, jpatcher_get_firstview(jbox_get_patcher(x)));
     pennello_ora = g0; densita_ora = d0;
@@ -259,6 +260,42 @@ t_max_err jfont_getfontlist(long *n, t_symbol ***v) {
     *n = l.size(); *v = (t_symbol **)sysmem_newptr(l.size() * sizeof(t_symbol *)); std::copy(l.begin(), l.end(), *v); return 0;
 }
 
+// ---- Bravura al posto di November
+// bach ha misure complete solo per «November for bach»: per Bravura le sue tabelle
+// sono segnate "TO DO", e pause, codette e articolazioni cadono fuori posto.
+// Perciò bach dispone tutto con November, e qui si cambia solo il segno disegnato.
+
+struct Cambio { int da, a; double destra, su, scala; };
+#include "bravura.inc"
+static bool bravura = false;
+bool fm_font_note(const char *famiglia) {
+    bool b = !strcasecmp(famiglia, "Bravura");
+    if (!b && strcasecmp(famiglia, "November for bach")) return false;
+    if (b != bravura) { bravura = b; fm_disegno_azzera(); }
+    return true;
+}
+static std::string in_utf8(int c) {
+    if (c < 0x80) return {(char)c};
+    if (c < 0x800) return {(char)(0xC0 | c >> 6), (char)(0x80 | (c & 63))};
+    return {(char)(0xE0 | c >> 12), (char)(0x80 | (c >> 6 & 63)), (char)(0x80 | (c & 63))};
+}
+static void scrivi(const t_jgraphics *g, const std::string &testo, const t_jfont *f, double x, double y, const double *colore) {
+    ponte_font q = per_fuori(f);
+    if (!bravura || strcasecmp(q.famiglia, "November for bach")) { A->testo(AD_, g->s, testo.c_str(), &q, x, y, colore); return; }
+    // La linea di base va sul pixel intero come farebbe November; poi si corregge.
+    double sopra, sotto, base = ceil(y * g->densita - 1e-6) / g->densita;
+    for (const char *p = testo.c_str(); *p;) {
+        std::string segno = in_utf8(utf8(p)); const char *t = segno.c_str(); int c = utf8(t); bool trovato = false;
+        for (const Cambio &k : BRAVURA) if (k.da == c) {
+            ponte_font b = {"Bravura", 0, 0, q.corpo * k.scala}; trovato = true;
+            A->testo(AD_, g->s, in_utf8(k.a).c_str(), &b, x + k.destra * q.corpo, base - k.su * q.corpo, colore);
+        }
+        // Senza un segno corrispondente resta quello di November.
+        if (!trovato && c != ' ') A->testo(AD_, g->s, segno.c_str(), &q, x, y, colore);
+        x += larga(f, segno, &sopra, &sotto);
+    }
+}
+
 // ---- Testo in un riquadro
 
 struct t_jtextlayout { std::string t; t_jfont f; t_rect r; int giustifica, modo; double c[4] = {0, 0, 0, 1}; };
@@ -271,9 +308,9 @@ void jtextlayout_set(t_jtextlayout *t, const char *s, t_jfont *f, double x, doub
 void jtextlayout_draw(t_jtextlayout *t, t_jgraphics *g) {
     if (!g || !g->s || t->t.empty() || !(t->f.corpo > 0)) return;
     double a, b; std::vector<std::string> r;
-    if (t->modo & (JGRAPHICS_TEXTLAYOUT_NOWRAP | JGRAPHICS_TEXTLAYOUT_USEELLIPSIS)) {
+    if (t->modo & JGRAPHICS_TEXTLAYOUT_NOWRAP) {
         r = righe(t->t);
-        if (t->modo & JGRAPHICS_TEXTLAYOUT_USEELLIPSIS) for (auto &x : r) if (larga(&t->f, x, &a, &b) > t->r.width) {
+        if ((t->modo & JGRAPHICS_TEXTLAYOUT_USEELLIPSIS) == JGRAPHICS_TEXTLAYOUT_USEELLIPSIS) for (auto &x : r) if (larga(&t->f, x, &a, &b) > t->r.width) {
             do { do x.pop_back(); while (!x.empty() && (x.back() & 0xC0) == 0x80); if (!x.empty() && (x.back() & 0xC0) == 0xC0) x.pop_back(); }
             while (!x.empty() && larga(&t->f, x + "...", &a, &b) > t->r.width);
             x += "...";
@@ -289,7 +326,7 @@ void jtextlayout_draw(t_jtextlayout *t, t_jgraphics *g) {
         }
         r.push_back(riga);
     }
-    ponte_font f = per_fuori(&t->f); int k = t->giustifica; larga(&t->f, "", &a, &b);
+    int k = t->giustifica; larga(&t->f, "", &a, &b);
     double alta = (a + b) * r.size(), y = t->r.y;
     if (k & JGRAPHICS_TEXT_JUSTIFICATION_BOTTOM) y += t->r.height - alta;
     else if (k & JGRAPHICS_TEXT_JUSTIFICATION_VCENTERED) y += (t->r.height - alta) / 2;
@@ -297,7 +334,7 @@ void jtextlayout_draw(t_jtextlayout *t, t_jgraphics *g) {
         double p, q, x = t->r.x, w = k & (JGRAPHICS_TEXT_JUSTIFICATION_RIGHT | JGRAPHICS_TEXT_JUSTIFICATION_HCENTERED) ? larga(&t->f, s, &p, &q) : 0;
         if (k & JGRAPHICS_TEXT_JUSTIFICATION_RIGHT) x += t->r.width - w;
         else if (k & JGRAPHICS_TEXT_JUSTIFICATION_HCENTERED) x += (t->r.width - w) / 2;
-        if (!s.empty()) A->testo(AD_, g->s, s.c_str(), &f, x, y + a, t->c);
+        if (!s.empty()) scrivi(g, s, &t->f, x, y + a, t->c);
         y += a + b;
     }
 }

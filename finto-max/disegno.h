@@ -8,4 +8,7 @@ extern const ponte_adattatore *fm_adattatore; extern void *fm_adattatore_dati;
 bool fm_disegna(t_object *x, void *superficie, double densita);
 void fm_livelli_togli(t_object *scatola);     /* quando la scatola sparisce */
 void fm_disegno_azzera();                     /* quando cambia l'adattatore */
+/* Con che font si vedono i segni musicali: "November for bach" (come in Max) o
+ * "Bravura". Per bach non cambia niente. false se il font non c'è. */
+bool fm_font_note(const char *famiglia);
 const char *fm_superficie_risorsa(t_jsurface *s);   /* "cursor_note"; "" se non viene da una risorsa */

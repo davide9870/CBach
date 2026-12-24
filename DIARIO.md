@@ -96,3 +96,31 @@
 - Provato, in nativo e in WebAssembly: 76 prove in `prove/motore.cpp`, più gli 8 esempi del kit. Solo in nativo: nessun errore di memoria.
 - Non provato: `cut slot` con la finestra dello slot aperta; i due crash dentro Max.
 - Per il Filo 2B: il filtro vede solo i messaggi, non i tasti. Dal codice, Cmd X con una sola dinamica selezionata può dare lo stesso errore di `cut slot`.
+
+## 24 dicembre 2026 — Filo 2A, disegno (ramo `filo-2a`)
+**Fatto**
+- `finto-max/disegno.cpp`: `jgraphics`, livelli, testo e font. Non disegna da solo: passa segni semplici (linee, curve, testo, immagini) a chi sa disegnare, descritto in `ponte/ponte.h` alla voce «Schermo».
+- `web/`: la pagina comune ai fili. `adattatore.cpp` e `schermo.js` portano i segni sul canvas, `motore.js` carica bach nel browser, `riquadro.js` mette un oggetto nella pagina. Si prepara con `bash compila/web.sh`, il risultato è in `uscita/web`.
+- Bravura è il font della pagina. «November for bach» resta disponibile per il confronto con Max: `motore.fontNote("November for bach")`.
+- Nessuna modifica a bach.
+
+**Provato** (`bash prove/disegno.sh`)
+- Le 8 immagini, disegnate con November in Chromium, coincidono con quelle di Max: stesse misure, stessi segni al loro posto. Il confronto ammette un pixel e la sfumatura dei bordi; Mac disegna i tratti sottili un poco più spessi.
+- I segni che bach disegna per gli 8 esempi, con i due font, sono identici in nativo e in WebAssembly (1599 righe).
+- Con Bravura ogni segno musicale degli esempi ha il suo corrispondente. A occhio, accanto a November: teste di ogni forma, pause, codette fino a 1/128, alterazioni di ottavo di tono, articolazioni e dinamiche.
+- A occhio, senza un'immagine di Max: zoom verticale, schermo ad alta densità, selezione, righello, legenda, slot 1–7 sullo sfondo, finestra di uno slot di tipo function, colore di sfondo.
+- Il disegno degli esempi non fa errori di memoria (valgrind, in nativo). Le prove del Filo 1 con gli 8 esempi passano ancora, nei due modi.
+
+**Non provato**: Safari, Firefox e Mac; le finestre degli slot di altro tipo; inspector; cursore di `play` e loop; immagini JPEG e su più pagine; le funzioni Jitter, che si segnalano con il loro nome.
+
+**Errori trovati e corretti fuori da bach**
+- In WebAssembly comparivano caratteri sbagliati: 8/8 al posto di 4/4, chiave di do al posto di fa. Alcune funzioni di bach ricevono una fila di `int` e la leggono come `long`: su Mac funziona, in WebAssembly legge due numeri per volta. Risolto con `compila/argomenti.h`, applicato solo ai tre file che ne hanno bisogno (tipo `arg` in `compila/file.txt`).
+- Max su Mac appoggia il testo sul primo pixel intero più in basso, e misura le parole in precisione semplice: nello score quest'ultima cosa decide se una travatura è inclinata. La pagina fa lo stesso.
+
+**Scelte tecniche (si possono cambiare)**
+- Le misure di bach per Bravura sono incomplete (nel suo codice sono segnate «TO DO»): pause, codette, tempo metronomico e articolazioni finivano fuori posto, e le dinamiche sono comunque scritte in November. Perciò bach continua a disporre tutto con le misure di November, e il finto Max disegna al suo posto il segno di Bravura, corretto in posizione e grandezza. La disposizione resta quella verificata con Max. La tabella è `finto-max/bravura.inc`, creata da `strumenti/crea-bravura.py`.
+- Conseguenza: gli attributi `notationfont`, `accidentalsfont` e `articulationsfont` continuano a dire «November for bach», e i file restano adatti a Max. Chi scrive lì «Bravura» ottiene il Bravura incompleto di bach.
+- Per ±3/8 di tono November e Bravura usano segni diversi (per esempio diesis con freccia in giù): la scelta è quella di bach per Bravura.
+- Le larghezze dei font stanno in una tabella (`finto-max/metriche.inc`): la disposizione non dipende dal browser. Arial e Times usano Liberation, che ha le stesse larghezze.
+
+**Prossimo passo**: Davide guarda le immagini e la pagina, poi si unisce a `main`. Quindi il Filo 2B, mouse e tastiera.

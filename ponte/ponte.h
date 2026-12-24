@@ -127,6 +127,11 @@ typedef struct {
 /* Uno solo per tutti gli oggetti; a non si copia. NULL per toglierlo. */
 PONTE_API void ponte_schermo(const ponte_adattatore *a, void *dati);
 
+/* Il font dei segni musicali, per tutti gli oggetti: "November for bach", come
+ * in Max e come si parte, oppure "Bravura". Cambia solo ciò che si vede: per bach
+ * il font resta November, così la disposizione è la stessa. */
+PONTE_API int ponte_font_note(const char *famiglia);
+
 /* ---- Mouse e tastiera ----------------------------------------------- */
 
 typedef enum {

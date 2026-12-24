@@ -252,6 +252,10 @@ int ponte_disegna(ponte_oggetto *o, void *superficie) {
     return esito(errori, mancanti);
 }
 void ponte_schermo(const ponte_adattatore *a, void *dati) { fm_disegno_azzera(); fm_adattatore = a; fm_adattatore_dati = dati; }
+int ponte_font_note(const char *famiglia) {
+    if (!famiglia || !fm_font_note(famiglia)) return fallito(PONTE_ARGOMENTO, "music font must be \"November for bach\" or \"Bravura\"");
+    return PONTE_OK;
+}
 
 // ---- Mouse e tastiera
 

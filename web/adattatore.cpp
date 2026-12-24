@@ -63,6 +63,7 @@ ESPORTA int web_avvia() {
 }
 #define O punt<ponte_oggetto>(o)
 #define T(x) punt<const char>(x)
+ESPORTA int web_font_note(double famiglia) { return ponte_font_note(T(famiglia)); }
 ESPORTA double web_errore() { return num(ponte_errore()); }
 ESPORTA double web_crea(double tipo, double argomenti) { return num(ponte_crea(T(tipo), T(argomenti))); }
 ESPORTA void web_distruggi(double o) { ponte_distruggi(O); consegna(); }

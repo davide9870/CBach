@@ -5,7 +5,7 @@
 // due immagini coincidono se hanno la stessa misura e se ogni pixel più scuro di
 // metà in una ha inchiostro nell'altra, nello stesso punto o in uno dei vicini.
 // Per ogni esempio salva anche <nome>-confronto.png: rosso = solo Max, blu = solo qui.
-// FONT_NOTE=Bravura disegna con un altro font, e allora il confronto si salta.
+// FONT_NOTE=Bravura disegna con Bravura, e allora il confronto si salta.
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
@@ -63,7 +63,7 @@ try {
   for (const nome of ESEMPI) {
     const testo = await readFile(join(radice, 'kit-max/esempi', nome + '.txt'), 'utf8');
     const r = await pagina.evaluate(({ nome, testo, attributi, misura, FONT }) => {
-      const m = window.motore, o = m.crea(nome.split('-')[0], attributi + (FONT ? ` @noteheadsfont ${FONT} @accidentalsfont ${FONT} @articulationsfont ${FONT}` : '')), errori = [];
+      const m = window.motore; m.fontNote(FONT ?? 'November for bach'); const o = m.crea(nome.split('-')[0], attributi), errori = [];
       const smetti = m.su('console', (x, l, t) => { if (l) errori.push(t); });
       m.misura(o, ...misura, 1); m.file.writeFile('/e.txt', testo);
       for (const c of ['clearall', 'read /e.txt']) { const e = m.invia(o, 0, c); if (e.esito) errori.push(`${c}: ${e.errore}`); m.avanza(600); }
