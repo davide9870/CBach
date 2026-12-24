@@ -1,20 +1,22 @@
 ; Prove dei tasti di bach.score, una per riga di doc/SHORTCUT.md. Il formato è spiegato in roll.txt
 macro P score | > [ [ [[4 4]] [1/4 [6000 100]] [1/4 [6400 100]] [1/2 [6700 100] [7000 100]] ] [ [[4 4]] [1/1 [6900 100]] ] ]
 macro Q score 2 | > [ [ [[4 4]] [1/2 [6000 100]] [1/2 [6400 100]] ] ] [ [ [[4 4]] [1/1 [4800 100]] ] ]
-macro D score | > [ [ [[4 4]] [1/2 [6000 100 [slots [20 mf]]]] [1/2 [6400 100]] ] ]
-macro S score | > [ [ [[4 4]] [1/2 [6000 100 [slots [1 [0 0 0] [1 100 0]] [3 1 2] [10 a b] [21 la] [22 staccato]]]] [1/2 [6400 100]] ] ] | > sel chord 1 1
-macro G score | > [ [ [[4 4]] [1/2 [6000 100 [breakpoints [0 0 0] [0.5 300 0.4] [1 600 0]]]] [1/2 [6400 100]] ] ]
+macro D score | > [ [ [[4 4]] [1/2 [6000 100 0 [slots [20 mf]]]] [1/2 [6400 100]] ] ]
+macro S score | > [ [ [[4 4]] [1/2 [6000 100 0 [slots [1 [0 0 0] [1 100 0]] [3 1 2] [10 a b] [21 la] [22 staccato]]]] [1/2 [6400 100]] ] ] | > sel chord 1 1
+macro L score | > [ [ [[4 4]] [1/2 [6000 100 1]] [1/8 [6000 100]] [3/8 [6100 100]] ] ]
+macro N score | > [ [ [[4 4]] [[1/8 [6000 100]] [1/8 [6100 100]] [1/8 [6200 100]] [1/8 [6300 100]]] [1/2 [6700 100]] ] ]
+macro G score | > [ [ [[4 4]] [1/2 [6000 100 0 [breakpoints [0 0 0] [0.5 300 0.4] [1 600 0]]]] [1/2 [6400 100]] ] ]
 
 # 2 Backspace: elimina la selezione
 P
 > sel chord 1 2
 tasto backspace
-?
+= [ -1/4 0 ]
 # 2 Backspace su una coda: toglie il glissando
 G
 > sel tails
 tasto backspace
-?
+= [ 1. 0. 0. ]
 # 2 Su e giù: altezza di un passo
 P
 > sel chord 1 1
@@ -29,15 +31,16 @@ tasto shift+up
 = [ 1/4 [ 7200.
 tasto shift+down shift+down
 = [ 1/4 [ 4800.
+; anche qui il codice fa il contrario della documentazione
 # 2 Ctrl Shift su e giù: altezza senza cambiare voce
 Q
 > sel chord 1 1 1
 tasto ctrl+shift+down ctrl+shift+down
-?
+= [ 4800. 100 0 0 ] [ 7500.
 Q
 > sel chord 1 1 1
 tasto shift+down shift+down
-?
+= [ 1/2 [ 3600.
 # 2 Ctrl A … Ctrl G: trasforma in La, Si, Do, Re, Mi, Fa, Sol
 P
 > sel chord 1 1
@@ -89,12 +92,13 @@ tasto cmd+c
 > unsel all
 > sel measure 2
 tasto cmd+v
-?
+! 6900.
+= 0 ] [ [ [ 4 4 ] [ ] ] [ leveltype 1 ] [ [ leveltype 8 ] [ 1/4 [ 6000.
 # 2 Cmd X: taglia
 P
 > sel measure 1
 tasto cmd+x
-?
+= [ [ [ 4 4 ] [ ] ] [ -1 0 ] 0 ] [ [
 # 2 Cmd X su una dinamica, senza finestra di slot
 D
 mouse clic testo:Å
@@ -107,11 +111,11 @@ tasto 1 cmd+shift+c esc
 > unsel all
 > sel chord 1 2
 tasto 1 cmd+v
-?
+= [ 6400. 100 0 [ slots [ 1 [ 0. 0. 0. ] [ 1. 100. 0. ] ] [ 3 1 2 ] [ 10 a b ] [ 21 la ] [ 22 staccato ] ]
 # 2 Cmd A: seleziona tutto
 P
 tasto cmd+a up
-= [ 1/1 [ 7000.
+= [ 1 [ 7000.
 = [ 1/4 [ 6100.
 # 2 Cmd frecce: seleziona l'elemento vicino
 P
@@ -254,89 +258,100 @@ tasto esc
 D
 mouse clic testo:Å
 tasto up
-= ] f = ]
+= [ auto f = ]
 tasto down down
-= ] mp = ]
+= [ auto mp = ]
 
 ; ---- 4. Solo bach.score
 # 4 Cmd 2 … Cmd 9: dividi in 2 … 9 parti
 P
 > sel chord 2 1
 tasto cmd+2
-?
+= [ 1/2 [ 6900. 100 0 0 ] 0 ] [ 1/2 [ 6900.
 P
 > sel chord 1 1
 tasto cmd+3
-?
+= [ leveltype 25 ] [ 1/12 [ 6000. 100 0 0 ] 0 ] [ 1/12 [ 6000. 100 0 0 ] 0 ] [ 1/12 [ 6000. 100 0 0 ] 0 ]
 P
 > sel chord 1 1
 > sel chord 1 2
 tasto cmd+3
-?
+= [ leveltype 25 ] [ 1/12 [ 6000. 100 0 0 ] 0 ] [ 1/12 [ 6000. 100 0 0 ] 0 ] [ 1/12 [ 6000. 100 0 0 ] 0 ]
+= [ leveltype 25 ] [ 1/12 [ 6400. 100 0 0 ] 0 ] [ 1/12 [ 6400. 100 0 0 ] 0 ] [ 1/12 [ 6400. 100 0 0 ] 0 ]
 P
 > sel chord 1 1
 tasto cmd+9
-?
+= [ 1/36 [ 6000. 100 0 0 ] 0 ] [ 1/36 [ 6000. 100 0 0 ] 0 ] [ 1/36 [ 6000. 100 0 0 ] 0 ] [ 1/36 [ 6000. 100 0 0 ] 0 ] [ 1/36 [ 6000. 100 0 0 ] 0 ] [ 1/36 [ 6000. 100 0 0 ] 0 ] [ 1/36 [ 6000. 100 0 0 ] 0 ] [ 1/36 [ 6000. 100 0 0 ] 0 ] [ 1/36 [ 6000. 100 0 0 ] 0 ]
 # 4 Cmd Alt 2 … 9: dividi ogni accordo singolarmente
 P
 > sel chord 1 1
 > sel chord 1 2
 tasto cmd+alt+3
-?
+= [ leveltype 25 ] [ 1/12 [ 6000. 100 0 0 ] 0 ] [ 1/12 [ 6000. 100 0 0 ] 0 ] [ 1/12 [ 6000. 100 0 0 ] 0 ]
+= [ leveltype 25 ] [ 1/12 [ 6400. 100 0 0 ] 0 ] [ 1/12 [ 6400. 100 0 0 ] 0 ] [ 1/12 [ 6400. 100 0 0 ] 0 ]
+; la differenza si vede con le note legate: Cmd le divide insieme, Cmd Alt una per una
+L
+> sel all
+tasto cmd+3
+= [ 5/24 [ 6000. 100 0 0 ] 0 ] [ 5/24
+L
+> sel all
+tasto cmd+alt+3
+= [ 1/6 [ 6000. 100 0 0 ] 0 ] [ 1/6 [ 6000. 100 0 0 ] 0 ] [ 1/6 [ 6000. 100 1 0 ] 0 ]
 # 4 Cmd Shift Y: unisci gli accordi
 P
 > sel chord 1 1
 > sel chord 1 2
 tasto cmd+shift+y
-?
+= [ 1/2 [ 6000. 100 0 0 ] [ 6400. 100 0 0 ] 0 ]
+; la prima volta lega le due metà, che bach riscrive come un intero; la seconda lega l'intero a ciò che segue
 # 4 Cmd T: legatura di valore
 score
 > [ [ [[4 4]] [1/2 [6000 100]] [1/2 [6000 100]] ] ]
 > sel chord 1 1
 tasto cmd+t
-?
+= [ 1 [ 6000. 100 0 0 ] 0 ]
 tasto cmd+t
-?
+= [ 1 [ 6000. 100 1 0 ] 0 ]
 # 4 Cmd D: duplica le misure selezionate
 P
 > sel measure 1
 tasto cmd+d
-?
+= [ 7000. 100 0 0 ] 0 ] 0 ] [ [ [ 4 4 ] [ ] ] [ leveltype 1 ] [ [ leveltype 8 ] [ 1/4 [ 6000.
 # 4 Shift Backspace: elimina le misure
 P
 > sel measure 1
 tasto shift+backspace
-?
+! 6000.
+= 6900.
 # 4 Cmd Shift L con misure selezionate: blocca le stanghette
 P
 > sel measure 1
 tasto cmd+shift+l
-?
-# 4 Tab: ricalcola le travature
-P
+= [ width 
+# 4 Cmd Shift J: togli tutti i livelli. Tab: ricalcola le travature
+N
 > sel measure 1
+tasto cmd+shift+j
+! leveltype 8
+! leveltype 10
 tasto tab
-?
-# 4 Cmd Shift G, H, J: aggiungi un livello, togli il più esterno, togli tutti
-P
+= [ leveltype 8 ] [ 1/8 [ 6000. 100 0 0 ] 0 ] [ 1/8 [ 6100.
+# 4 Cmd Shift G, F, H: aggiungi un livello ritmico, fissalo, togli il più esterno
+N
 > sel chord 1 1
 > sel chord 1 2
 tasto cmd+shift+g
-?
-tasto cmd+shift+h
-?
-tasto cmd+shift+j
-?
-# 4 Cmd Shift F: fissa i livelli
-P
-> sel measure 1
+= [ leveltype 9 ] [ 1/8 [ 6000.
 tasto cmd+shift+f
-?
+= [ leveltype 1 ] [ 1/8 [ 6000.
+tasto cmd+shift+h
+= [ leveltype 1 ] [ 1/8 [ 6000. 100 0 0 ] 0 ] [ 1/8 [ 6100. 100 0 0 ] 0 ] [ [ leveltype 10 ]
 # 4 Cmd Shift T: blocca l'albero ritmico
 P
 > sel measure 1
 tasto cmd+shift+t
-?
+= [ 7000. 100 0 0 ] 0 ] 8 ]
 # 4 Shift V: invia l'accordo intero
 P
 > sel note 1 1 3 2

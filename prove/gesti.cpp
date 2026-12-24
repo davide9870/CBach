@@ -68,7 +68,7 @@ static std::vector<Scritta> scritte() {
 static bool punto(string s, double &x, double &y) {
     std::vector<string> v; std::istringstream i(s); string q; while (std::getline(i, q, ',')) v.push_back(q);
     size_t d = v[0].find(':'); if (d == string::npos) return false;
-    string che = v[0].substr(0, d), quale = v[0].substr(d + 1); bool trovato = false;
+    string che = v[0].substr(0, d), quale = v[0].substr(d + 1); bool trovato = false; for (char &c : quale) if (c == '_') c = ' ';
     if (che == "testo") { for (auto &t : scritte()) if (!trovato && t.t == quale) { x = t.x + 3; y = t.y - 3; trovato = true; } }
     else {
         std::vector<int> n; std::istringstream j(quale); while (std::getline(j, q, '.')) n.push_back(atoi(q.c_str()));

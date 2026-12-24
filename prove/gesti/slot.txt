@@ -1,0 +1,85 @@
+; Mouse e tasti dentro le finestre degli slot, e inspector di bach. Il formato è spiegato in roll.txt
+macro S roll | > [ [0 [6000 500 100 [slots [1 [0 0 0] [0.5 60 0] [1 100 0]] [3 10 20 30] [7 ciao]]]] [1000 [6400 500 100]] ] | > sel chord 1
+
+# slot function: clic aggiunge un punto, si trascina, Cmd clic lo elimina
+S
+tasto 1
+mouse clic 70 125
+= [ 0.4 65.31428571428575 0. ]
+mouse giu 70 125
+mouse trascina 70 115
+mouse su 70 115
+! 65.31428571428575
+! [ 3 10 20 30 ] [ 7 ciao ] ] 0 ] 0 ] [ 1000. [ 6400. 500. 100 [
+mouse clic 70 115 cmd
+= [ 1 [ 0. 0. 0. ] [ 0.5 60. 0. ] [ 1. 100. 0. ] ]
+# slot function: Backspace elimina i punti selezionati
+S
+tasto 1
+mouse giu 60 100 shift
+mouse trascina 90 150 shift
+mouse su 90 150 shift
+tasto backspace
+= [ 1 [ 0. 0. 0. ] [ 1. 100. 0. ] ]
+= [ 1000. [ 6400.
+# slot function: Ctrl trascina un segmento, curva
+S
+tasto 1
+mouse giu 62 139 ctrl
+mouse trascina 62 120 ctrl
+mouse su 62 120 ctrl
+= [ 0.5 60. -0.217
+# slot intlist: si trascina la barra
+S
+tasto 3
+mouse giu 60 140
+mouse trascina 60 120
+mouse su 60 120
+= [ 3 92 20 30 ]
+# slot text: doppio clic, si scrive, Esc conferma
+S
+tasto 7
+mouse doppio 60 110
+chiede testo
+scrivi prova
+tasto esc
+chiede chiudi testo
+= [ 7 prova ]
+# clic fuori dalla finestra: si chiude
+S
+tasto 1
+vede velocity en
+mouse clic 500 200
+vede! velocity en
+
+# inspector di un accordo: nome, onset, mute, frecce
+S
+tasto cmd+i
+inspector
+vede Chord 1 Of Voice 1
+mouse doppio testo:onset,125,-2
+chiede testo
+scrivi 250
+tasto enter
+= [ 250. [ 6000.
+mouse clic testo:mute,125,0
+= [ 7 ciao ] ] 2 ] 2 ]
+tasto right
+vede Chord 2 Of Voice 1
+oggetto
+# inspector di una nota: altezza e velocity
+roll
+> [ [0 [6000 500 100] [6400 500 100]] ]
+> sel note 1 2
+tasto cmd+i
+inspector
+vede Velocity
+oggetto
+# inspector di uno slot
+S
+tasto 1 cmd+i
+inspector
+vede Slotinfo For Slot 1
+tasto right
+vede Slotinfo For Slot 2
+oggetto

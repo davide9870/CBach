@@ -4,6 +4,7 @@
 ; tasto a b c           preme i tasti            tasto0         lo stesso, ma bach non deve usarli
 ; = testo   ! testo     il contenuto lo contiene, non lo contiene
 ; @ attributo valore    esce testo / esce! testo     chiede testo (menu, campi, inspector)
+; nei testi _ vale spazio
 ; vede testo            una scritta disegnata    scritte    elenca tutte le scritte
 ; Al posto di x y: testo:Å   nota:1.2.1 (voce, accordo, nota)   coda:1.2.1   misura:1.2, anche con ",dx,dy"
 ; scrivi testo          nel campo aperto         inspector, oggetto    a chi vanno i tasti

@@ -119,7 +119,10 @@ bool fm_tasto(t_object *x, long codice, long mod, long carattere) {
     evnum_incr();
     if (fm_testo_aperto(x)) {   // come in Max: prima la scatola, poi il campo di testo
         method f = metodo(x, "keyfilter");
-        return f && !((f_filtro)f)(x, vista_di(x), &codice, &mod, &carattere);
+        if (f && !((f_filtro)f)(x, vista_di(x), &codice, &mod, &carattere)) return true;
+        t_fm_testo t;   // in Max Esc chiude il campo, e anche Invio se il campo non va a capo con Invio
+        if (codice != JKEY_ESC && (codice != JKEY_RETURN || !fm_testo(x, &t) || t.vuole_invio)) return false;
+        fm_testo_chiudi(); return true;
     }
     method m = metodo(x, "key");
     return m && ((f_tasto)m)(x, vista_di(x), codice, mod, carattere);

@@ -120,6 +120,7 @@ ponte_oggetto *ponte_crea(const char *tipo, const char *argomenti) {
 void ponte_distruggi(ponte_oggetto *o) {
     if (!o) return;
     for (size_t i = 0; i < oggetti.size(); i++) if (oggetti[i] == o) {
+        if (o->menu) fm_menu_chiudi();
         if (o->padrone) {   // un inspector: come chiudere la sua finestra in Max
             ponte_oggetto *p = o->padrone;
             if (fm_testo_aperto(o->x)) fm_testo_chiudi();
