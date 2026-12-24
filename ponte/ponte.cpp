@@ -5,13 +5,15 @@
 #include "../finto-max/finto-max.h"
 #include "foundation/llllobj.h"
 #include "ponte.h"
+#include <charconv>
+#include <cmath>
 #include <string>
 #include <string.h>
 #include <vector>
 
-extern "C" void ext_main_bach(void *);
-extern "C" void ext_main_roll(void *);
-extern "C" void ext_main_score(void *);
+extern "C" void bach_ext_main(void *);
+extern "C" void roll_ext_main(void *);
+extern "C" void score_ext_main(void *);
 
 struct ponte_oggetto { t_object *x; t_object *patcher; bool distrutto; };
 
@@ -32,8 +34,16 @@ static void console(t_object *x, int livello, const char *t) {
     if (su_console) su_console(dati_console, di(x), livello, t);
     else prima_dell_avviso.push_back({livello, t});
 }
+// Il testo più corto che, riletto, dà lo stesso numero: 6433.33 e non 6433.329999999999927.
+static char *numero(t_hatom *h, long) {
+    if (h->h_type != H_DOUBLE || !std::isfinite(h->h_w.w_double)) return nullptr;
+    char *b = (char *)bach_newptr(400), *f = std::to_chars(b, b + 398, h->h_w.w_double, std::chars_format::fixed).ptr;
+    if (!memchr(b, '.', f - b)) *f++ = '.';
+    *f = 0; return b;
+}
 static std::string llll_testo(t_llll *ll) {
-    char *b = nullptr; llll_to_text_buf(ll, &b, 0, 15, 0);   // 15 decimali: nessun numero perde precisione visibile
+    // Con le regole di virgolette dei file di bach, così il testo si può rileggere.
+    char *b = nullptr; llll_to_text_buf(ll, &b, 0, BACH_DEFAULT_MAXDECIMALS, 0, LLLL_TE_SMART, LLLL_TB_SMART, numero);
     std::string s = b ? b : ""; if (b) bach_freeptr(b);
     return s;
 }
@@ -69,14 +79,14 @@ int ponte_avvia() {
     fm_avvisi.attributo = [](t_object *x, t_symbol *s) { cambiato(x, PONTE_CAMBIA_ATTRIBUTO, s->s_name); };
     // bach ricava la propria cartella dal posto in cui trova il suo file principale.
     fm_file_noto("bach.mxo", "/bach/extensions/bach.mxo");
-    ext_main_bach(nullptr);
+    bach_ext_main(nullptr);
     if (!gensym("bach")->s_thing) return fallito(PONTE_RIFIUTATO, "bach did not start");
     // Al primo oggetto bach apre una finestra con i sostenitori del progetto.
     // Qui non ci sono finestre: la si segna come già mostrata, come fa bach
     // stesso. I ringraziamenti restano sulla console.
     ((t_bach *)gensym("bach")->s_thing)->b_ss = (t_object *)-1;
-    ext_main_roll(nullptr);
-    ext_main_score(nullptr);
+    roll_ext_main(nullptr);
+    score_ext_main(nullptr);
     fm_avanza(0);
     if (!class_findbyname(CLASS_BOX, gensym("bach.roll")) || !class_findbyname(CLASS_BOX, gensym("bach.score")))
         return fallito(PONTE_RIFIUTATO, "bach.roll or bach.score was not registered");

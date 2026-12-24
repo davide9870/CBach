@@ -81,16 +81,17 @@ static void svuota_code() {
     }
 }
 void fm_avanza(double ms) {
-    double fine = adesso + std::max(0., ms);
+    double fine = adesso + std::max(0., ms); std::set<FmOrologio *> scattati;
     svuota_code();
     for (;;) {
         double a = agenda.empty() ? HUGE_VAL : agenda.begin()->first, b = suonano.empty() ? HUGE_VAL : suonano.begin()->first;
         if (std::min(a, b) > fine) break;
+        // Con 0 ogni orologio scatta una volta sola: uno che si riaccende a zero non deve bloccare tutto.
+        if (!ms && b < a && !scattati.insert(suonano.begin()->second).second) break;
         adesso = std::max(adesso, std::min(a, b)); evento++;
         if (a <= b) { Lavoro l = std::move(agenda.begin()->second); agenda.erase(agenda.begin()); esegui(l); }
         else { FmOrologio *c = suonano.begin()->second; spegni(c); ((void *(*)(void *))c->f)(c->di); }
         svuota_code();
-        if (!ms && b <= a) break;   // un orologio che si riaccende a zero non deve bloccare tutto
     }
     if (fine > adesso) adesso = fine;
 }

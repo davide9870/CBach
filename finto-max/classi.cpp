@@ -355,7 +355,13 @@ t_max_err object_attr_setjrgba(void *x, t_symbol *s, t_jrgba *c) {
     return object_attr_setvalueof(x, s, 4, a);
 }
 t_max_err object_attr_setcolor(t_object *x, t_symbol *s, t_jrgba *c) { return object_attr_setjrgba(x, s, c); }
-t_max_err object_attr_setdisabled(t_object *, t_symbol *, long) { FM_MANCA(); return MAX_ERR_GENERIC; }
+// Disattivato = in grigio nell'inspector; il valore si può cambiare lo stesso.
+t_max_err object_attr_setdisabled(t_object *x, t_symbol *s, long c) {
+    if (!fm_attr_trova(x, s)) return MAX_ERR_GENERIC;
+    if (c) accanto(x).disattivati.insert(s); else accanto(x).disattivati.erase(s);
+    return 0;
+}
+long object_attr_getdisabled(t_object *x, t_symbol *s) { Accanto *a = accanto_se(x); return a && a->disattivati.count(s); }
 
 t_max_err atoms_to_jrgba(long ac, t_atom *av, t_jrgba *c) {
     if (ac < 3) return MAX_ERR_GENERIC;

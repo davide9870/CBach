@@ -5,7 +5,7 @@
 #include "interno.h"
 #include <string.h>
 
-struct FmPatcher { t_object o; t_object *vista; t_object *scatola; t_symbol *nome; t_rect rect; char bloccato, scorri_h, scorri_v; };
+struct FmPatcher { t_object o; t_object *vista; t_object *scatola; t_symbol *nome; t_rect rect; char bloccato, scorri_h, scorri_v, modificato; };
 struct FmVista { t_object o; t_object *patcher; double zoom; };
 struct FmTesto { t_object o; std::string *s; t_jrgba colore; };
 
@@ -23,6 +23,7 @@ static t_class *classe_patcher() {
         CLASS_ATTR_CHAR(c, "locked", 0, FmPatcher, bloccato);
         CLASS_ATTR_CHAR(c, "enablehscroll", 0, FmPatcher, scorri_h);
         CLASS_ATTR_CHAR(c, "enablevscroll", 0, FmPatcher, scorri_v);
+        CLASS_ATTR_CHAR(c, "dirty", 0, FmPatcher, modificato);
         CLASS_ATTR_DOUBLE_ARRAY(c, "rect", 0, FmPatcher, rect, 4);
         class_register(CLASS_NOBOX, c);
     }

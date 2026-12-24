@@ -152,7 +152,8 @@ static void scrivi_v(t_object *x, int livello, const char *fmt, va_list a) {
 }
 #define SCRIVE(nome, x, livello) { va_list a; va_start(a, nome); scrivi_v(x, livello, nome, a); va_end(a); }
 void post(C74_CONST char *fmt, ...) SCRIVE(fmt, nullptr, FM_NOTA)
-void cpost(C74_CONST char *fmt, ...) SCRIVE(fmt, nullptr, FM_NOTA)
+// In Max cpost scrive sulla console del sistema, non su quella di Max.
+void cpost(C74_CONST char *fmt, ...) { va_list v; va_start(v, fmt); vfprintf(stderr, fmt, v); va_end(v); fputc('\n', stderr); }
 void error(C74_CONST char *fmt, ...) SCRIVE(fmt, nullptr, FM_ERRORE)
 void object_post(t_object *x, C74_CONST char *s, ...) SCRIVE(s, x, FM_NOTA)
 void object_warn(t_object *x, C74_CONST char *s, ...) SCRIVE(s, x, FM_ATTENZIONE)

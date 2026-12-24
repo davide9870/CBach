@@ -9,6 +9,7 @@
 #include "ext_charset.h"
 #include "ext_obex_util.h"
 #include <string>
+#include <set>
 #include <vector>
 #include <unordered_map>
 
@@ -48,6 +49,7 @@ struct Accanto {
     std::vector<FmUscita *> uscite;                    // in ordine di creazione: l'ultima è a sinistra
     std::vector<void *> ascoltano;                     // chi riceve notify
     std::vector<t_attr *> attr;                        // attributi del solo oggetto
+    std::set<t_symbol *> disattivati;                  // attributi in grigio nell'inspector
     long ingresso = 0;
 };
 Accanto &accanto(void *x);
