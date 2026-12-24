@@ -101,7 +101,7 @@
 **Fatto**
 - `finto-max/disegno.cpp`: `jgraphics`, livelli, testo e font. Non disegna da solo: passa segni semplici (linee, curve, testo, immagini) a chi sa disegnare, descritto in `ponte/ponte.h` alla voce «Schermo».
 - `web/`: la pagina comune ai fili. `adattatore.cpp` e `schermo.js` portano i segni sul canvas, `motore.js` carica bach nel browser, `riquadro.js` mette un oggetto nella pagina. Si prepara con `bash compila/web.sh`, il risultato è in `uscita/web`.
-- November for bach è il font di partenza, come in Max; Bravura si sceglie (deciso da Davide). La scelta sta negli attributi di bach `notationfont`, `accidentalsfont` e `articulationsfont`, anche dall'inspector.
+- Roll e score nascono con Bravura; November for bach si può scegliere (deciso da Davide). Per vedere come in Max si sceglie November. La scelta sta negli attributi di bach `notationfont`, `accidentalsfont` e `articulationsfont`, anche dall'inspector.
 - Nessuna modifica a bach.
 
 **Provato** (`bash prove/disegno.sh`)
@@ -121,11 +121,9 @@
 **Scelte tecniche (si possono cambiare)**
 - Le misure di bach per Bravura sono incomplete (nel suo codice sono segnate «TO DO»): pause, codette, tempo metronomico e articolazioni finivano fuori posto, e le dinamiche sono comunque scritte in November. Perciò bach continua a disporre tutto con le misure di November, e il finto Max disegna al suo posto il segno di Bravura, corretto in posizione e grandezza. La disposizione resta quella verificata con Max. La tabella è `finto-max/bravura.inc`, creata da `strumenti/crea-bravura.py`.
 - Chi scrive «Bravura» in uno dei tre attributi rilegge «Bravura», ma bach riceve un altro modo di scrivere November (`NovemberForBach`: bach non guarda spazi e maiuscole). Il finto Max riconosce quel nome e disegna Bravura. Ogni attributo vale per i propri segni e per il proprio oggetto. Le dinamiche, che in bach hanno il font fisso, seguono `notationfont`.
-- `ponte_attributi` elenca i due font come scelte. Altri nomi si possono scrivere, come in Max, ma il loro font non è nella pagina.
+- Il font di partenza lo mette `ponte_crea`; per bach e per Max resta November. `ponte_attributi` elenca i due font come scelte. Altri nomi si possono scrivere, come in Max, ma il loro font non è nella pagina.
 - Per ±3/8 di tono November e Bravura usano segni diversi (per esempio diesis con freccia in giù): la scelta è quella di bach per Bravura.
 - Le larghezze dei font stanno in una tabella (`finto-max/metriche.inc`): la disposizione non dipende dal browser. Arial e Times usano Liberation, che ha le stesse larghezze.
-
-**Da decidere**: `ISTRUZIONI.md` (regola 6) e `PROMPT.md` dicono ancora «Bravura come font»; si cambiano solo con l'autorizzazione di Davide.
 
 **Prossimo passo**: Davide guarda le immagini e la pagina, poi si unisce a `main`. Quindi il Filo 2B, mouse e tastiera.
 
@@ -191,6 +189,7 @@
 - `loop` dello score con un nome che non esiste (`loop pippo`): bach chiude due volte lo stesso mutex. Il finto Max lo segnala e prosegue; dentro Max potrebbe bloccarsi. Non provato in Max.
 - Un elenco si svuota senza valori, ma `preventedit` ignora il messaggio vuoto: serve `preventedit null`. Lo fa il pannello.
 
-- I font si scelgono dagli attributi `notationfont`, `accidentalsfont` e `articulationsfont`. L'inspector mostra un menu con November for bach e Bravura. Provato nello score in Chromium: scelto Bravura nei tre attributi, bach lo ridà e il disegno resta in ordine; «Reset to defaults» torna al font di partenza.
+- I font si scelgono dagli attributi `notationfont`, `accidentalsfont` e `articulationsfont`. L'inspector mostra un menu con November for bach e Bravura. Provato in Chromium nel roll e nello score: si parte da Bravura, si sceglie November nei tre attributi, bach lo ridà e il disegno cambia; «Reset to defaults» torna a Bravura.
+- `prove/gesti.cpp` crea gli oggetti con November, perché i copioni cercano i segni con i suoi caratteri.
 
 **Prossimo passo**: prova a mano di Davide, poi unione a `main` insieme ai Fili 2A e 2B.

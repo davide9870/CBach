@@ -274,7 +274,7 @@ t_max_err jfont_getfontlist(long *n, t_symbol ***v) {
 
 struct Cambio { int da, a; double destra, su, scala; };
 #include "bravura.inc"
-const char *const FM_FONT_NOTE[2] = {"November for bach", "Bravura"};
+const char *const FM_FONT_NOTE[2] = {"Bravura", "November for bach"};
 bool fm_font_attributo(t_symbol *n) { return n == gensym("notationfont") || n == gensym("accidentalsfont") || n == gensym("articulationsfont"); }
 void fm_font_entra(std::vector<t_atom> &v) {
     if (v.size() != 1 || v[0].a_type != A_SYM) return;

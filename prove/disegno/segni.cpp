@@ -30,7 +30,8 @@ int main(int, char **a) {
         ponte_oggetto *o = ponte_crea(tipo, "");
         auto vale = [&](const char *a, const char *v) { const char *t = ponte_leggi(o, a); if (!t || strcmp(t, v)) printf("ERRORE %s %s: %s, non %s\n", tipo, a, t ? t : "", v); };
         const char *N = "\"November for bach\"";
-        vale("notationfont", N); vale("accidentalsfont", N); vale("articulationsfont", N);
+        vale("notationfont", "Bravura"); vale("accidentalsfont", "Bravura"); vale("articulationsfont", "Bravura");
+        for (const char *a : {"notationfont", "accidentalsfont", "articulationsfont"}) { ponte_cambia(o, a, N); vale(a, N); }
         ponte_cambia(o, "notationfont", "\"Bravura\""); vale("notationfont", "Bravura"); vale("accidentalsfont", N);
         ponte_invia(o, 0, "accidentalsfont bravura"); vale("accidentalsfont", "Bravura");
         ponte_cambia(o, "notationfont", N); vale("notationfont", N); vale("accidentalsfont", "Bravura");

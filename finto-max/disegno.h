@@ -11,7 +11,7 @@ void fm_livelli_togli(t_object *scatola);     /* quando la scatola sparisce */
 void fm_disegno_azzera();                     /* quando cambia l'adattatore */
 /* Bravura negli attributi del font di bach (vedi disegno.cpp). "entra" cambia il
  * valore da dare a bach, "esce" lo rimette come l'ha scritto chi usa il programma. */
-extern const char *const FM_FONT_NOTE[2];     /* i font dei segni musicali che ci sono */
+extern const char *const FM_FONT_NOTE[2];     /* i font dei segni musicali che ci sono; il primo è quello di partenza */
 bool fm_font_attributo(t_symbol *nome);
 void fm_font_entra(std::vector<t_atom> &v);
 void fm_font_esce(std::vector<t_atom> &v);
