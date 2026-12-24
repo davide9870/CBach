@@ -1,0 +1,9 @@
+# Prove
+
+`prove/prova.sh` compila tutto in nativo e in WebAssembly ed esegue i controlli; con `nativo` o `wasm` fa solo quel modo. Finisce con un errore se qualcosa non va.
+
+1. **Compilazione**: tutti i file di `compila/file.txt`.
+2. **Collegamento**: nessun nome doppio, e mancano solo funzioni di Max già in elenco (`doc/funzioni-max.txt` e `compila/funzioni-in-piu.txt`).
+3. **`librerie.cpp`**: esegue frazioni, FFT, MusicXML, SDIF ed eccezioni con il codice vero di bach.
+
+Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscripten (300 MB) in `esterni/`.
