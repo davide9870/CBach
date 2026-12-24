@@ -234,7 +234,9 @@
 
 - I font si scelgono dagli attributi `notationfont`, `accidentalsfont` e `articulationsfont`. L'inspector mostra un menu con November for bach e Bravura. Provato in Chromium nel roll e nello score: si parte da Bravura, si sceglie November nei tre attributi, bach lo ridà e il disegno cambia; «Reset to defaults» torna a Bravura.
 
-- Il pannello si apre sulla scheda Roll o Score; Selection, finché è vuota, dice di cliccare una nota e premere Cmd I. Prima si apriva su Selection, vuota, e poteva sembrare che gli inspector mancassero.
+- Il pannello si apre sulla scheda Roll o Score, non su Selection che all'inizio è vuota.
+- Con Selection davanti, l'inspector di bach si apre da sé alla prima nota selezionata e poi segue la selezione; la tastiera resta alla notazione (chiesto da Davide). Cmd I funziona come prima e porta avanti la scheda. In Max serve sempre Cmd I.
+- Aggiunto `ponte_altezza`: con altre chiavi o voci bach restringe la propria scatola, e sotto il roll restava del vuoto. `web/riquadro.js` ora ridà l'altezza della pagina.
 
 **Prossimo passo**: prova a mano di Davide, poi unione a `main` insieme al Filo 2B (il 2A c'è già).
 
@@ -245,9 +247,7 @@
 - Unendo le prove è venuto fuori un difetto dell'ascolto: Ctrl e trascina spegneva il loop appena iniziato. Corretto, anche su `main`.
 - Altri due difetti corretti solo su questo ramo: il controllo del loop e del cursore guardava anche l'inspector di bach, che non è né roll né score, e leggeva memoria non sua; al primo Play la prima nota poteva arrivare tardi, ora l'attesa iniziale è più lunga di 0,2 secondi.
 
-**Provato**, con mouse e tastiera simulati in Chromium su Linux: nota cambiata con le frecce, aggiunta con Cmd clic, trascinata, e cambiata mentre suona; ogni volta esce la versione nuova. La barra spaziatrice avvia e ferma. Rifatte su questo ramo, con la Z al posto di Option: 58 prove del suono, 16 del ponte, 63 dei pannelli, 204 righe di gesti in nativo, 33 gesti nella pagina, le 8 immagini di Max.
-
-**Da correggere**: quando cambiano le chiavi bach restringe la propria scatola, come in Max, e nella pagina sotto resta del vuoto. I pulsanti degli esempi la riempiono di nuovo; `web/riquadro.js` ancora no.
+**Provato**, con mouse e tastiera simulati in Chromium su Linux: nota cambiata con le frecce, aggiunta con Cmd clic, trascinata, e cambiata mentre suona; ogni volta esce la versione nuova. La barra spaziatrice avvia e ferma. Rifatte su questo ramo, con la Z al posto di Option: 58 prove del suono, 16 del ponte, 63 dei pannelli, 204 righe di gesti in nativo, 34 gesti nella pagina, le 8 immagini di Max.
 
 **Non provato**: uso a mano, Mac, app Claude.
 

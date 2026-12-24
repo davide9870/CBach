@@ -221,6 +221,10 @@ PONTE_API void ponte_avvisa(ponte_su_cambio avviso, void *dati);
  * attuali non ha effetto; altrimenti 0. Si può leggere e cambiare lo stesso. */
 PONTE_API int ponte_disattivato(ponte_oggetto *o, const char *attributo);
 
+/* L'altezza attuale dell'oggetto. Con altre chiavi o voci bach cambia da sé quella data
+ * con ponte_misura, come in Max; chi ha un riquadro fisso la ridà con ponte_misura. */
+PONTE_API double ponte_altezza(ponte_oggetto *o);
+
 #ifdef __cplusplus
 }
 #endif
