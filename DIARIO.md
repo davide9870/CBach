@@ -261,14 +261,14 @@ Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-t
 - `web/warp.js`: striscia dei marker sopra il roll e linee tratteggiate. `web/livello.js`: il livello di disegno sopra bach, comune con il Filo 6L.
 - `ponte/annulla.*` (aggiunta al ponte): un numero su un passo di annulla, così la mappa va avanti e indietro insieme alle note. Nessuna modifica a bach.
 - `web/interazione.js` esporta il suo menu; `web/riquadro.js` avvisa dopo ogni disegno; `compila/web.sh` copia `script/`.
-- Pagina di prova: `bash prove/warp/pagina.sh`, risultato in `uscita/warp`. `web/index.html` non è cambiato: lo unisce il Filo 3. Come si collega è in `prove/warp/pagina.js`.
+- Pagina di prova: `bash prove/warp/pagina.sh`, risultato in `uscita/warp`; già pronta in https://claude.ai/artifact/Uh1APKD745rd8ovprecoS8. `web/index.html` non è cambiato: lo unisce il Filo 3. Come si collega è in `prove/warp/pagina.js`.
 
 **Come si usa**: W mostra e nasconde. Nella striscia: doppio clic aggiunge, si trascina, clic e Backspace toglie, Esc interrompe, clic destro apre il menu (togli, slot che seguono, copia nei marker di bach).
 
 **Come funziona**: a ogni spostamento il roll si legge con `dump`, ogni tempo torna all'originale con la mappa vecchia, passa nella nuova, e il roll si rimanda a bach con un messaggio. Il primo movimento crea il passo di annulla, i seguenti lo aggiornano.
 
 **Provato** (`bash prove/warp.sh`, in Chromium su Linux)
-- 53 prove sui dati: onset, fine, glissandi, slot relativi (function e spat), slot in millisecondi, marker di bach, testi con segni speciali, annulla e ripeti, note cambiate a mano fra due spostamenti, 200 spostamenti e ritorno (errore sotto 0,001 ms), i 4 roll del kit, gruppi.
+- 55 prove sui dati: onset, fine, glissandi, slot relativi (function e spat), slot in millisecondi, marker di bach, testi con segni speciali, annulla e ripeti, note cambiate a mano fra due spostamenti, 200 spostamenti e ritorno (errore sotto 0,001 ms), i 4 roll del kit, gruppi, alterazioni scelte a mano con due valori di `tonedivision`.
 - 28 prove nella pagina con mouse e tastiera simulati, compresi il suono e la vista che scorre.
 - Rifatte: 63 prove dei pannelli, 33 gesti nella pagina, 58 del suono, 33 del motore in nativo con gli 8 esempi, le 8 immagini di Max.
 

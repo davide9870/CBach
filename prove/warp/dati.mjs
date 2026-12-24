@@ -134,6 +134,10 @@ for (const nome of (await readdir('kit-max/risultati')).filter((n) => /^roll.*\.
   prova(`${nome}: ${A.length} note, andata`, A.length > 0 && vicini(X.map((n) => n.on), A.map((n) => T(n.on))) && vicini(X.map((n) => n.fine), A.map((n) => T(n.fine))));
   prova(`${nome}: ritorno e annulla`, vicini(B.map((n) => n.on), A.map((n) => n.on)) && vicini(B.map((n) => n.fine), A.map((n) => n.fine)) && e.c === e.a);
 }
+for (const divisione of ['8', '2']) {   // le alterazioni scelte a mano, anche con una divisione del tono che non le mostra
+  const r = (await readFile('kit-max/risultati/roll-2-quarti-e-ottavi.txt', 'utf8')).replace(/\s+/g, ' ');
+  prova(`quarti e ottavi di tono, tonedivision ${divisione}: un cambiamento del warp non tocca altro`, await fa(([r, d]) => { motore.cambia(o, 'tonedivision', d); w.apri(r); const a = dump(); w.aggiungi(1000); return dump() === a || [a, dump()].map((x) => x.slice(-900)); }, [r, divisione]) === true);
+}
 prova('i gruppi di bach restano', await fa(() => { w.apri('roll [ [ 0. [ 6000. 100. 100 ] ] [ 500. [ 6100. 100. 100 ] ] [ 900. [ 6200. 100. 100 ] ] ]'); di('sel chord 1 1'); di('sel chord 1 2'); di('group'); di('clearselection'); const g = () => /\[ groups.*? \[ markers/.exec(dump())?.[0], a = g(); w.aggiungi(500); w.sposta(0, 700); return a && a.length > 22 && a === g() || [a, g()]; }) === true, await fa(() => dump().match(/\[ groups[^\n]{0,80}/)?.[0]));
 
 // Quanto costa
