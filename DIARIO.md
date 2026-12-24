@@ -60,7 +60,7 @@
 - Le 8 immagini del kit: servono al Filo 2A, qui non c'è ancora il disegno.
 - Disegno, mouse, tastiera, browser, Mac.
 
-**Errori di bach trovati (non corretti: serve il sì di Davide)**
+**Errori di bach trovati (codice di bach non corretto; 1 e 2 evitati dal filtro, 3 dalla memoria del finto Max)**
 1. `cut slot` con note selezionate e senza la finestra di uno slot aperta: in nativo il programma si chiude (`get_activeitem_undo_item`, `bach_slots.c`).
 2. `exportmidi`, in roll e score, quando non resta nessuna voce valida: il programma si chiude, e l'oggetto resta «occupato» (`roll_dowritemidi`, `score_dowritemidi`). Succede anche con `[voices [[1 3]]]`, un esempio della documentazione di bach: la forma giusta è `[voices [1 3]]`.
 3. In alcuni punti bach rilegge memoria appena liberata (annulla, `exportpwgl`, cambio del contenuto durante `play`). Aggirato da fuori, in `finto-max/memoria.cpp`: i blocchi piccoli si liberano un po' dopo.
@@ -75,4 +75,8 @@
 
 **Prossimo passo**: approvazione di Davide e unione a `main`. Possono partire i Fili 2A e 2B.
 
-**Aggiunta, `cut slot` ed `exportmidi`**: un filtro esterno prima di bach può evitare i due crash. Provato a parte, solo in nativo; non è nel progetto, aspetta il sì di Davide. Per il Filo 2B: dal codice, Cmd X con una sola dinamica selezionata può dare lo stesso errore di `cut slot`.
+**Aggiunta, filtro per `cut slot` ed `exportmidi`** (scelta di Davide: filtro esterno, bach intatto)
+- Fatto: `ponte/filtro.cpp`, chiamato da `ponte_invia` prima di bach. Senza finestra aperta, `cut slot N` e `cut slot all` diventano `copy slot` più `eraseslot`; senza numero o con uno slot che non esiste si fermano con un errore. `exportmidi` si ferma solo se nessuna voce richiesta è valida.
+- Provato, in nativo e in WebAssembly: 76 prove in `prove/motore.cpp`, più gli 8 esempi del kit. Solo in nativo: nessun errore di memoria.
+- Non provato: `cut slot` con la finestra dello slot aperta; i due crash dentro Max.
+- Per il Filo 2B: il filtro vede solo i messaggi, non i tasti. Dal codice, Cmd X con una sola dinamica selezionata può dare lo stesso errore di `cut slot`.

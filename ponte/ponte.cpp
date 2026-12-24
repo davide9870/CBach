@@ -4,6 +4,7 @@
 // oggetti originali, rinominate solo al momento di compilare.
 #include "../finto-max/finto-max.h"
 #include "foundation/llllobj.h"
+#include "filtro.h"
 #include "ponte.h"
 #include <charconv>
 #include <cmath>
@@ -138,7 +139,7 @@ int ponte_invia(ponte_oggetto *o, int ingresso, const char *messaggio) {
     int visti = 0; bool ignoto = false;
     for (long i = 0; i <= ac;) {
         long j = i; while (j < ac && av[j].a_type != A_COMMA && av[j].a_type != A_SEMI) j++;
-        if (j > i) { visti++; if (!fm_invia(o->x, ingresso, nullptr, j - i, av + i)) ignoto = true; }
+        if (j > i) { visti++; if (filtro_messaggio(o->x, ingresso, j - i, av + i) == FILTRO_PASSA && !fm_invia(o->x, ingresso, nullptr, j - i, av + i)) ignoto = true; }
         i = j + 1;
     }
     sysmem_freeptr(av);

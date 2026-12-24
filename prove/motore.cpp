@@ -159,6 +159,43 @@ static void prova_attributi(const char *tipo, size_t minimo) {
     ponte_distruggi(o);
 }
 
+// ---- filtro: i messaggi che fanno chiudere bach si fermano, o funzionano
+
+static void prova_filtro(const char *tipo) {
+    bool roll = !strcmp(tipo, "roll"); string T = string(tipo) + ", filtro: ", mid = "/tmp/motore-filtro.mid";
+    ponte_oggetto *o = ponte_crea(tipo, nullptr);
+    string slot = "[ slots [ 1 [ 0. 0. 0. ] [ 1. 100. 0. ] ] [ 21 ciao ] ]";
+    string voce = roll ? "[ [ 0. [ 6000. 500. 100 " + slot + " ] ] ] " : "[ [ [ [ 4 4 ] ] [ 1 [ 6000. 100 0 " + slot + " ] ] ] ] ";
+    manda(o, string(tipo) + " " + voce + voce + voce + voce);
+    auto stato = [&] { return senza_travature(chiedi(o, "dump body")); };
+    auto quanti = [&](const char *cosa) { string s = stato(); int n = 0; for (size_t i = 0; (i = s.find(cosa, i)) != string::npos; i++) n++; return n; };
+    const string prima = stato();
+    auto fermato = [&](const string &m, const char *perche) {
+        int e = ponte_invia(o, 0, m.c_str()); string d = ponte_errore(); ponte_avanza(0);
+        prova(T + "«" + m + "» si ferma con un errore", e == PONTE_RIFIUTATO && d.find(perche) != string::npos, std::to_string(e) + " " + d);
+    };
+    // exportmidi: nessuna voce valida, scritta in tutti i modi che bach accetta
+    for (string v : {"[voices 9]", "[voices 0]", "[voices []]", "[voices pippo]", "[voices [3 1]]", "[voices [[1 3]]]", "[voices [[1 3] 4 7]]", "@voices 9", "[voices 1] [voices 9]"}) {
+        remove(mid.c_str()); fermato("exportmidi " + mid + " " + v, "no valid voices"); prova(T + "nessun file con " + v, leggi_file(mid).empty());
+    }
+    for (string v : {"", "[voices]", "[voices 1 3]", "[voices 1 9]", "[voices [1 3]]", "@voices 1", "[voices 1] [format 1]"}) {
+        remove(mid.c_str()); manda(o, "exportmidi " + mid + " " + v); prova(T + "exportmidi " + v + " scrive il file", leggi_file(mid).substr(0, 4) == "MThd");
+    }
+    // cut slot, con le note selezionate e nessuna finestra aperta
+    manda(o, "sel all");
+    for (string s : {"cut slot", "cut slot active"}) fermato(s, "no slot window");
+    for (string s : {"cut slot 0", "cut slot 31", "cut slot 99", "cut slot pippo"}) fermato(s, "slot number");
+    string d = differenza(prima, stato()); prova(T + "i messaggi fermati non cambiano nulla", d.empty(), d);
+    manda(o, "cut slot 1"); string dopo = stato();
+    prova(T + "cut slot 1 toglie lo slot 1 e lascia gli altri", quanti("[ 1 [ 0.") == 0 && quanti("[ 21 ciao ]") == 4, dopo);
+    manda(o, "undo"); d = differenza(prima, stato()); prova(T + "annulla cut slot 1", d.empty(), d);
+    manda(o, "redo"); d = differenza(dopo, stato()); prova(T + "ripeti cut slot 1", d.empty(), d);
+    manda(o, "sel all"); manda(o, "paste slot"); d = differenza(prima, stato()); prova(T + "incolla lo slot tagliato", d.empty(), d);
+    manda(o, "sel all"); manda(o, "cut slot all"); prova(T + "cut slot all toglie tutti gli slot", quanti("ciao") == 0 && quanti("slots") == 0, stato());
+    manda(o, "undo"); d = differenza(prima, stato()); prova(T + "annulla cut slot all", d.empty(), d);
+    ponte_distruggi(o);
+}
+
 // ---- orologi: suonare fa uscire le note al momento giusto
 
 static void prova_tempo() {
@@ -206,6 +243,7 @@ int main(int argc, char **argv) {
         prova_annulla("roll", {"roll [ [ 0. [ 6000. 500. 100 ] ] [ 500. [ 6400. 1000. 64 ] [ 6700. 1000. 80 ] ] ]", "addchord [ 250. [ 6100. 100. 90 ] ]", "sel all, velocity = 33", "sel chord 1, cents = cents + 50", "addmarker 1000. fine", "sel notes, delete", "clearmarkers"});
         prova_annulla("score", {"score [ [ [ [ 4 4 ] ] [ 1/4 [ 6000. 100 ] ] [ 1/4 [ 6000. 100 ] ] [ 1/2 [ 6000. 100 ] ] ] ]", "appendmeasure [ [ [ 3 4 ] [ ] ] [ 3/4 [ 6200. 100 ] ] ]", "sel all, velocity = 33", "sel chord 1, split 3", "clear"});
         prova_attributi("roll", 150); prova_attributi("score", 200);
+        prova_filtro("roll"); prova_filtro("score");
         prova_tempo();
     }
     std::set<string> mancanti; for (auto &c : console) if (c.find("finto Max") != string::npos) mancanti.insert(c);
