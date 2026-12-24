@@ -125,7 +125,7 @@
 - Per ±3/8 di tono November e Bravura usano segni diversi (per esempio diesis con freccia in giù): la scelta è quella di bach per Bravura.
 - Le larghezze dei font stanno in una tabella (`finto-max/metriche.inc`): la disposizione non dipende dal browser. Arial e Times usano Liberation, che ha le stesse larghezze.
 
-**Prossimo passo**: unire a `main` i Fili 2B, 2C e 2D. Ramo unito a `main` con l'approvazione di Davide.
+**Prossimo passo**: unire a `main` i Fili 2B e 2D. Ramo unito a `main` con l'approvazione di Davide.
 
 ## 24 dicembre 2026 — Filo 2C, ascolto (ramo `filo-2c`)
 **Fatto**
@@ -156,7 +156,7 @@
 - `maxslope`, velocity nei breakpoint, inviluppi con più di 64 tratti (vengono semplificati, con un avviso).
 
 **Comportamenti di bach da conoscere**
-- In uno score nuovo `showloop 1` seguito da `play` gira all'infinito, perché il suo loop è lungo zero. Evitato da fuori in `ponte_avanza`; se la regione è davvero vuota il loop si spegne con un avviso.
+- In uno score nuovo `showloop 1` seguito da `play` gira all'infinito, perché il suo loop è lungo zero. Evitato da fuori in `ponte_avanza`; se mentre suona la regione è davvero vuota, il loop si spegne con un avviso.
 - Le acciaccature escono con durata 0: il player le tiene fino alla nota seguente della voce. Quelle prima del primo tempo hanno onset negativo e `play` dall'inizio le salta; dal codice, in Max è lo stesso.
 - Nell'accelerando cresce in modo lineare la durata del quarto, non il numero del metronomo.
 - Dopo un loop il cursore resta all'inizio del loop.
@@ -164,7 +164,7 @@
 
 **Limiti scelti**: il pianoforte non fa glissandi né inviluppi. Le note aggiunte durante l'ascolto suonano, ma i modificatori le vedono solo al Play seguente. I campioni sono Salamander (CC BY 3.0) e non quelli della skill, che non hanno un'origine scritta.
 
-**Prossimo passo**: Davide ascolta gli esempi (`prove/ascolto/pagina.sh`); poi si unisce a `main`.
+**Prossimo passo**: unire a `main` i Fili 2B e 2D; la pagina comune è `web/index.html`. Ramo unito a `main` con l'approvazione di Davide.
 
 ## 24 dicembre 2026 — Filo 2B, mouse e tastiera (ramo `filo-2b`)
 **Fatto**
@@ -234,3 +234,15 @@
 - I font si scelgono dagli attributi `notationfont`, `accidentalsfont` e `articulationsfont`. L'inspector mostra un menu con November for bach e Bravura. Provato in Chromium nel roll e nello score: si parte da Bravura, si sceglie November nei tre attributi, bach lo ridà e il disegno cambia; «Reset to defaults» torna a Bravura.
 
 **Prossimo passo**: prova a mano di Davide, poi unione a `main` insieme al Filo 2B (il 2A c'è già).
+
+## 25 dicembre 2026 — Fili 2B, 2C e 2D insieme (ramo `claude/project-thread-kkxu9l`)
+**Fatto**
+- `web/index.html` ha la disposizione del Filo 2D, con mouse e tastiera del 2B e ascolto del 2C. Il tempo lo manda avanti solo l'ascolto.
+- `prove/ascolto/pagina.sh` prepara la stessa pagina con in più gli esempi del kit (`prove/ascolto/esempi.js`).
+- Unendo le prove è venuto fuori un difetto dell'ascolto: Ctrl e trascina spegneva il loop appena iniziato. Corretto, anche su `main`.
+
+**Provato**, con mouse e tastiera simulati in Chromium su Linux: nota cambiata con le frecce, aggiunta con Cmd clic, trascinata, e cambiata mentre suona; ogni volta esce la versione nuova. La barra spaziatrice avvia e ferma.
+
+**Non provato**: uso a mano, Mac, app Claude.
+
+**Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, i Fili 2B e 2D si uniscono a `main` da questo ramo.
