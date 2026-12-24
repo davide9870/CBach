@@ -1,0 +1,230 @@
+; Prove dei tasti di bach.roll, una per riga di doc/SHORTCUT.md. Si lanciano con prove/gesti.sh
+; # titolo              inizia una prova
+; roll, score [args]    oggetto nuovo            > messaggio    lo invia
+; tasto a b c           preme i tasti            tasto0         lo stesso, ma bach non deve usarli
+; = testo   ! testo     il contenuto lo contiene, non lo contiene
+; @ attributo valore    esce testo / esce! testo     chiede testo (menu, campi, inspector)
+; scrivi testo          nel campo aperto         inspector, oggetto    a chi vanno i tasti
+; mouse giu|destro|trascina|su|clic|doppio|muove|rotella x y [modificatori] [dx dy]     scegli id
+macro R roll | > [ [0 [6000 500 100]] [1000 [6400 500 100]] [2000 [6700 500 100] [7000 500 100]] ]
+macro G roll | > [ [0 [6000 1000 100 [breakpoints [0 0 0] [0.5 300 0.4] [1 600 0]]]] [2000 [6400 1000 100]] ]
+macro V roll 2 | > [ [0 [6000 500 100]] [1000 [6400 500 100]] ] [ [0 [4800 500 100]] ]
+
+# 2 Backspace: elimina la selezione
+R
+> sel chord 2
+tasto backspace
+= [ [ 0. [ 6000. 500. 100 0 ] 0 ] [ 2000.
+# 2 Backspace su una coda: toglie il glissando
+G
+> sel tails
+tasto backspace
+! 600.
+= 0.5 300.
+# 2 Su e giù: altezza di un passo
+R
+> sel chord 1
+tasto up
+= [ 0. [ 6100.
+tasto down down
+= [ 0. [ 5900.
+# 2 Shift su e giù: altezza di un'ottava
+R
+> sel chord 1
+tasto shift+up
+= [ 0. [ 7200.
+tasto shift+down shift+down
+= [ 0. [ 4800.
+# 2 Ctrl Shift su e giù: altezza senza cambiare voce
+V
+> sel chord 1 1
+tasto ctrl+shift+down ctrl+shift+down
+; il codice fa il contrario della documentazione: è con Ctrl Shift che la voce può cambiare
+= [ [ 0. [ 4800. 500. 100 0 ] [ 6900.
+V
+> sel chord 1 1
+tasto shift+down shift+down
+= roll [ [ 0. [ 3600.
+# 2 Ctrl A … Ctrl G: trasforma in La, Si, Do, Re, Mi, Fa, Sol
+R
+> sel chord 1
+tasto ctrl+a
+= [ 0. [ 5700.
+tasto ctrl+b
+= [ 0. [ 5900.
+tasto ctrl+c
+= [ 0. [ 6000.
+tasto ctrl+d
+= [ 0. [ 6200.
+tasto ctrl+e
+= [ 0. [ 6400.
+tasto ctrl+f
+= [ 0. [ 6500.
+tasto ctrl+g
+= [ 0. [ 6700.
+# 2 Cmd R: riscrivi le alterazioni
+roll
+> [ [0 [Db5 500 100]] ]
+= Db5
+> sel all
+tasto cmd+r
+! Db5
+# 2 Cmd Shift R: altezze alla griglia di toni
+roll
+> [ [0 [6030 500 100]] ]
+> sel all
+tasto cmd+shift+r
+= [ 0. [ 6000.
+# 2 Cmd L con selezione: blocca o sblocca
+R
+> sel chord 1
+tasto cmd+l
+= [ 6000. 500. 100 1 ] 1 ]
+tasto up
+= [ 0. [ 6000.
+tasto cmd+l up
+= [ 0. [ 6100.
+# 2 Cmd Z, Cmd Shift Z: annulla, ripeti
+R
+> sel chord 1
+tasto up cmd+z
+= [ 0. [ 6000.
+tasto cmd+shift+z
+= [ 0. [ 6100.
+# 2 Cmd C, Cmd V: copia, incolla
+R
+> sel chord 2
+tasto cmd+c cmd+shift+v
+= [ 1000. [ 6400. 500. 100 0 ] 0 ] [ 1000. [ 6400.
+# 2 Cmd X: taglia
+R
+> sel chord 2
+tasto cmd+x
+! 6400.
+# 2 Cmd X su una dinamica, senza finestra di slot
+roll
+> [ [0 [6000 500 100 [slots [20 mf]]]] [1000 [6400 500 100]] ]
+> sel dynamics
+> evalsel
+tasto cmd+x
+?
+# 2 Cmd Shift C: copia tutti gli slot della nota
+roll
+> [ [0 [6000 500 100 [slots [5 12] [6 0.5]]]] [1000 [6400 500 100]] ]
+> sel chord 1
+tasto 5 cmd+shift+c esc
+> unsel all
+> sel chord 2
+tasto cmd+v
+= [ 1000. [ 6400. 500. 100 [ slots [ 5 12 ] [ 6 0.5 ] ]
+# 2 Cmd A: seleziona tutto
+R
+tasto cmd+a up
+= [ 0. [ 6100.
+= [ 6500.
+= [ 6800. 500. 100 0 ] [ 7100.
+# 2 Cmd frecce: seleziona l'elemento vicino
+R
+> sel chord 1
+tasto cmd+right up
+= [ 0. [ 6000.
+= 6500.
+tasto cmd+left up
+= [ 0. [ 6100.
+V
+> sel chord 1 1
+tasto cmd+down up
+= ] [ [ 0. [ 4900.
+tasto cmd+up up
+= roll [ [ 0. [ 6100.
+# 2 Cmd I: inspector
+R
+> sel chord 1
+tasto cmd+i
+chiede inspector
+# 2 Esc su un punto del glissando: curva iniziale
+G
+> sel breakpoints
+tasto esc
+= [ 0.5 300. 0. ]
+# 2 Spazio: suona o ferma
+R
+tasto space
+esce 6000.
+avanza 600
+esce! 6400.
+tasto space
+avanza 3000
+esce! 6400.
+# 2 Shift Spazio: suona la selezione; durante l'ascolto, pausa
+R
+> sel chord 2
+tasto shift+space
+avanza 3000
+esce 6400.
+esce! 6000.
+R
+tasto space
+avanza 600
+tasto shift+space
+avanza 3000
+esce! 6400.
+tasto space
+avanza 1000
+esce 6400.
+# 2 Invio: cursore all'inizio, o all'inizio del loop
+R
+> setcursor 1000
+tasto enter
+> getcursor
+esce cursor 0.
+> setcursor 1500
+> loop 1000 2000
+tasto cmd+l enter
+> getcursor
+esce cursor 1000.
+# 2 V: invia la selezione fuori dal tempo
+R
+> sel chord 2
+tasto v
+esce 6400.
+esce! 6000.
+# 2 Shift Alt V: invia tutto il contenuto
+R
+; la documentazione dice «tutto il contenuto»; il codice del roll manda solo la selezione
+> sel chord 3
+tasto shift+alt+v
+esce 7000.
+esce! 6400.
+# 2 Cmd P: mostra il cursore
+R
+@ showplayhead 0
+tasto cmd+p
+@ showplayhead 1
+# 2 Cmd J: solo
+R
+> sel chord 1
+tasto cmd+j
+= [ 6000. 500. 100 4 ] 4 ]
+# 2 Cmd U: mute
+R
+> sel chord 1
+tasto cmd+u
+= [ 6000. 500. 100 2 ] 2 ]
+# 2 Cmd L senza selezione: mostra il loop
+R
+tasto cmd+l
+@ showloop 1
+# 2 Cmd Shift L senza selezione: attiva il loop
+R
+@ useloop 0
+tasto cmd+shift+l
+@ useloop 1
+
+; ---- Slot
+# 2 1 … 9, 0: apri lo slot da 1 a 10
+macro S roll | > [ [0 [6000 500 100 [slots [1 [0 0 0] [1 100 0]] [3 1 2] [10 a b] [20 mf] [21 la] [22 staccato] [23 diamond] [24 nota]]]] [1000 [6400 500 100]] ] | > sel chord 1
+S
+tasto 1
+> getopenslot
+?

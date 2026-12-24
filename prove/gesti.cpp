@@ -53,12 +53,18 @@ int main(int argc, char **argv) {
     }, nullptr);
     std::ifstream f(argv[1]); if (!f) { printf("non trovo %s\n", argv[1]); return 2; }
     string riga, titolo; int n = 0, prove = 0, errori = 0, errori_riga = 0; double mx = 0, my = 0;
-    std::vector<string> base;   // "sempre": righe ripetute a ogni nuovo oggetto
+    std::map<string, std::vector<string>> macro;   // "macro NOME riga | riga": poi basta scrivere NOME
     auto chiudi = [&] { if (!titolo.empty()) { prove++; if (errori_riga) errori++; printf("%s %s\n", errori_riga ? "ERRORE" : "ok    ", titolo.c_str()); } errori_riga = 0; };
     auto male = [&](const string &s) { errori_riga++; printf("    riga %d: %s\n", n, s.c_str()); };
     std::function<void(const string &)> esegui = [&](const string &r) {
         size_t s = r.find(' '); string c = r.substr(0, s), a = s == string::npos ? "" : pulito(r.substr(s));
         auto p = parole(a);
+        if (macro.count(r)) { for (auto &m : macro[r]) esegui(m); return; }
+        if (c == "macro") {
+            s = a.find(' '); std::istringstream i(a.substr(s)); string m; auto &v = macro[a.substr(0, s)];
+            while (std::getline(i, m, '|')) v.push_back(pulito(m));
+            return;
+        }
         if (c == "roll" || c == "score") {
             if (radice) ponte_distruggi(radice);
             radice = o = ponte_crea(c.c_str(), a.c_str()); if (!o) { male(ponte_errore()); return; }
