@@ -15,7 +15,7 @@ Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscript
 `prove/crash.sh [nativo|controllo|wasm] [parti]` è il crash test: manda a bach messaggi e attributi in condizioni estreme, ogni prova in un programma separato.
 
 - `noti`: senza il filtro del ponte, deve ritrovare i due crash già noti.
-- `casi`: i 65 casi minimi di `crash-casi.txt`, numerati per causa come nel report. Dura circa 15 secondi; in WebAssembly 6 minuti.
+- `casi`: i 66 casi minimi di `crash-casi.txt`, numerati per causa come nel report. Dura circa 15 secondi; in WebAssembly 6 minuti.
 - `singoli`, `attributi`, `contenuto`: ogni messaggio e attributo con argomenti mancanti, sbagliati, enormi; contenuti sbagliati.
 - `sequenze`, `ripulite`: messaggi a caso, ripetibili e ridotti al minimo; `ripulite` lascia fuori le cause già note. `SEQUENZE=3000 SEME=7` ne cambia numero e sorteggio.
 

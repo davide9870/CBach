@@ -132,17 +132,17 @@ Davide ha scelto: prova completa e report, le soluzioni le decide lui dopo. Ness
 
 **Fatto**
 - `prove/crash.sh`: manda tutti i messaggi e gli attributi modificabili di roll e score con argomenti mancanti, sbagliati ed enormi, contenuti rovinati e sequenze a caso ripetibili. Ogni prova è in un programma separato; le sequenze che falliscono si riducono da sole ai pochi messaggi che bastano.
-- `prove/crash-casi.txt`: 65 casi minimi, numerati per causa come nel report. `bash prove/crash.sh nativo casi` li rilancia in 15 secondi.
+- `prove/crash-casi.txt`: 66 casi minimi, numerati per causa come nel report. `bash prove/crash.sh nativo casi` li rilancia in 15 secondi.
 - Modo `controllo` in `compila/`: il motore nativo che si ferma al primo accesso sbagliato alla memoria.
 - Report con cause e soluzioni: https://claude.ai/artifact/D2bhUkw18zZTBEfMjnrrKK
 
-**Trovato**: 27 cause in bach. Dodici con messaggi scritti bene, per esempio `exportpwgl`, `symduration … @adaptts 1`, `tail = 1000` su una sola nota di un accordo, `deletevoice` con note selezionate. Le altre con argomenti sbagliati o enormi; la più diffusa è una parentesi in più o in meno.
+**Trovato**: 28 cause in bach. Dodici con messaggi scritti bene, per esempio `exportpwgl`, `symduration … @adaptts 1`, `tail = 1000` su una sola nota di un accordo, `deletevoice` con note selezionate. Le altre con argomenti sbagliati o enormi; la più diffusa è una parentesi in più o in meno.
 
 **Provato**
 - Senza il filtro del ponte il test ritrova da solo `cut slot` ed `exportmidi`; con il filtro no.
 - In nativo circa 500.000 prove senza disegno, più 37.500 sequenze con il disegno.
-- PROVE_CONTROLLO
-- In WebAssembly i casi minimi, 15.000 sequenze e un campione delle altre parti.
+- Con il controllo della memoria e con il disegno, circa 236.000 prove; quelle combinate sono un campione.
+- In WebAssembly i casi minimi, 15.000 sequenze e un campione delle altre parti (circa 25.000 prove).
 - `prove/motore.sh nativo|wasm kit-max`: tutto riuscito dopo le modifiche a `compila/`.
 
 **Non provato**: dentro Max; mouse e tastiera; messaggi dai file aperti con `read`; i modi di evitare gli errori come filtro vero e proprio (provati solo a mano, con il messaggio alternativo).

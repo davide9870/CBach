@@ -69,5 +69,7 @@
 25 score selezionato join
 25 score selezionato split 3
 25 roll una roll [ [ [ 6000. 500. 100 0 ] 0 ] 0 ]
+# Trovati per ultimi
 26 roll una addmarker 500 Foo ; a:labelfamilies=2
 27 roll una roll [ [ 0. [ 6000. 500. 100 [ slots [ 22 99999 ] ] 0 ] 0 ] 0 ]
+28 score una overtype [ [ 5 1 ] [ 5 1 1/4 ] ] [ [ [ 1/8 [ C4 100 0 ] ] [ 1/8 [ E4 100 0 ] ] ] ]
