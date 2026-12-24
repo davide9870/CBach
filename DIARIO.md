@@ -133,7 +133,7 @@
 - `web/interazione.js` li collega alla pagina. Si usa con `creaInterazione(motore, riquadro, { tipo, selezione, apri })`: `selezione` è l'elemento dove appare l'inspector, `apri` la funzione che ne apre la scheda.
 - Il filtro ferma anche il tasto: Cmd X con una dinamica selezionata e nessuno slot aperto chiudeva il programma, ora taglia.
 - Tabella degli esiti in `prove/gesti/esiti.md`; `doc/SHORTCUT.md` non è stato toccato.
-- Unito `filo-2a` in questo ramo. Nessuna modifica a bach.
+- Uniti `filo-2a` e `main` in questo ramo. Nessuna modifica a bach.
 
 **Scelte tecniche (si possono cambiare)**
 - Menu: bach si aspetta la risposta subito, la pagina la dà dopo. Alla scelta si ripete lo stesso clic, con la risposta già pronta.

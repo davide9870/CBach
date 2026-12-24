@@ -6,7 +6,7 @@
 ; @ attributo valore    esce testo / esce! testo     chiede testo (menu, campi, inspector)
 ; nei testi _ vale spazio
 ; vede testo            una scritta disegnata    scritte    elenca tutte le scritte
-; Al posto di x y: testo:Å   nota:1.2.1 (voce, accordo, nota)   coda:1.2.1   misura:1.2, anche con ",dx,dy"
+; Al posto di x y: testo:parola, anche un segno di Bravura (E52D mf, E4E4 pausa di metà)   nota:1.2.1 (voce, accordo, nota)   coda:1.2.1   misura:1.2, anche con ",dx,dy"
 ; scrivi testo          nel campo aperto         inspector, oggetto    a chi vanno i tasti
 ; mouse giu|destro|trascina|su|clic|doppio|muove|rotella x y [modificatori] [dx dy]     scegli id
 macro R roll | > [ [0 [6000 500 100]] [1000 [6400 500 100]] [2000 [6700 500 100] [7000 500 100]] ]
@@ -301,14 +301,14 @@ tasto esc
 = f = ]
 # 2 Su e giù su una dinamica: più forte, più piano
 D
-mouse clic testo:Å
+mouse clic testo:
 tasto up
 = ] f = ]
 tasto down down
 = ] mp = ]
 # 2 Cmd X su una dinamica, senza finestra di slot
 D
-mouse clic testo:Å
+mouse clic testo:
 tasto cmd+x
 ! mf
 = [ 6000. 500. 100

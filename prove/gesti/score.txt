@@ -101,7 +101,7 @@ tasto cmd+x
 = [ [ [ 4 4 ] [ ] ] [ -1 0 ] 0 ] [ [
 # 2 Cmd X su una dinamica, senza finestra di slot
 D
-mouse clic testo:Å
+mouse clic testo:,8,-4
 tasto cmd+x
 ! mf
 = [ 1/2 [ 6000.
@@ -256,7 +256,7 @@ tasto esc
 = f = ]
 # 2 Su e giù su una dinamica: più forte, più piano
 D
-mouse clic testo:Å
+mouse clic testo:,8,-4
 tasto up
 = [ auto f = ]
 tasto down down
