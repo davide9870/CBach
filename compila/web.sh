@@ -14,4 +14,5 @@ fi
 cp "esterni/bach/fonts/November for bach.otf" "$D/font/"
 cp esterni/bach/source/resources/{cursors,icons}/*.png "$D/risorse/"
 (cd "$D/risorse" && ls *.png | sed 's/\.png$//; s/.*/"&"/' | paste -sd, | sed 's/.*/[&]/' > elenco.json)
+python3 strumenti/estrai-riferimento.py esterni/bach "$D/riferimento.json"   # per i pannelli
 echo "Pagina pronta in $D"

@@ -96,3 +96,40 @@
 - Provato, in nativo e in WebAssembly: 76 prove in `prove/motore.cpp`, più gli 8 esempi del kit. Solo in nativo: nessun errore di memoria.
 - Non provato: `cut slot` con la finestra dello slot aperta; i due crash dentro Max.
 - Per il Filo 2B: il filtro vede solo i messaggi, non i tasti. Dal codice, Cmd X con una sola dinamica selezionata può dare lo stesso errore di `cut slot`.
+
+## 24 dicembre 2026 — Filo 2D, pannelli (ramo `filo-2d`)
+**Fatto**
+- `web/pannelli/`: inspector dell'oggetto, riferimento, riga dei messaggi; come si usano è in `web/pannelli/LEGGIMI.md`. Nessuna modifica a bach.
+- Il ramo parte da `main` e contiene già `filo-2a` (de327d3), perché i pannelli stanno nella sua pagina. `web/index.html` ha ora la disposizione della bozza: notazione, messaggi sotto, pannello a destra, una volta per il roll e una per lo score.
+- Aggiunto, senza cambiare ciò che c'era: `ponte_disattivato` in `ponte.h` (dice se bach ha messo un attributo in grigio) e la stessa funzione in `web/motore.js`; `compila/web.sh` crea anche `riferimento.json`.
+
+**Provato, in Chromium con bach in WebAssembly** (`prove/pannelli.mjs`, 63 prove)
+- Tutti gli attributi, 199 del roll e 275 dello score: cambiati uno per uno dal loro controllo e riletti uguali da bach.
+- `Reset to defaults`; messaggi giusti, sbagliati, incompleti e con parentesi aperte; tutte le voci dei messaggi del riferimento; ricerca; «Use in message»; «Edit in inspector».
+- Le prove del motore (`prove/motore.sh`) passano ancora, in nativo e in WebAssembly.
+
+**Non provato**
+- Altri browser, Mac, app Claude, schermi stretti.
+- L'inspector originale di bach nella scheda Selection: lo mette il Filo 2B. Ora la scheda è vuota.
+- Confronto con l'inspector di Max: l'aspetto segue la bozza, non Max.
+
+**I due elenchi: ciò che bach registra e la sua documentazione**
+- Tutti i 198 e 274 attributi documentati sono registrati, con le stesse categorie, etichette e scelte. In più bach registra `markercolor`, che la documentazione non ha: nel pannello c'è, quindi i numeri sono 199 e 275.
+- Fuori dal pannello, ma usabili come messaggi: 7 attributi della scatola di Max (posizione nel patcher e simili) e 6 nomi alternativi, segnati alla voce dell'attributo principale.
+- Valori iniziali diversi fra documentazione e bach: nello score `showdurations` (1 e 0) e `tempodigits` (1 e 2). Il pannello usa sempre quelli veri, chiesti a un oggetto appena creato.
+- Messaggi registrati ma non documentati: 25 nel roll e 30 nello score, per esempio `playselection` e `rebeam`. Nel riferimento ci sono, con scritto che la descrizione manca, tranne `int`, `float` e `anything`, che sono la voce `llll`.
+- Il riferimento ha quindi 152 voci di messaggi per il roll e 174 per lo score, comprese mouse, tastiera e trascinamento.
+
+**Scelte tecniche (si possono cambiare)**
+- Max trasforma in 0 una parola scritta dove serve un numero, senza dirlo. Qui il pannello e la riga dei messaggi si fermano prima e lo spiegano. Vale solo per `attributo valore`; più messaggi divisi da virgole vanno a bach come sono.
+- Dopo ogni cambio il valore si rilegge da bach. Se bach lo ha corretto o ignorato, il pannello lo dice.
+- `Reset to defaults` non tocca ciò che bach salva insieme alla musica: voci, chiavi, armature, nomi, righi, canali, parti, voci nascoste, distanza fra le voci e loop. Altrimenti rimettere `clefs` o `numvoices` cancellerebbe delle voci. L'elenco si ricava dal `dump`, non è scritto a mano.
+- Gli attributi in grigio si possono cambiare lo stesso.
+- Un errore di bach compare nella riga dei messaggi anche se non è stato inviato nulla; se si ripete, resta una riga con il conto.
+
+**Da sapere**
+- `loop` dello score con un nome che non esiste (`loop pippo`): bach chiude due volte lo stesso mutex. Il finto Max lo segnala e prosegue; dentro Max potrebbe bloccarsi. Non provato in Max.
+- Un elenco si svuota senza valori, ma `preventedit` ignora il messaggio vuoto: serve `preventedit null`. Lo fa il pannello.
+- Nella pagina, con «November for bach», alcune teste di nota escono come riquadri e la chiave di F come chiave di C. Riguarda il disegno: segnalato al Filo 2A.
+
+**Prossimo passo**: prova a mano di Davide, poi unione a `main` insieme al Filo 2A.

@@ -24,7 +24,7 @@
 .bp-tasto[aria-pressed=true], .bp-scuro { background: #1a1a1a; color: #fff; }
 .bp-scuro { height: 32px; padding: 0 14px; border: 1px solid #1a1a1a; }
 .bp-testata { flex: none; padding: 10px 12px; border-bottom: 1px solid #999; }
-.bp-testata > .bp-campo { width: 100%; margin-bottom: 8px; }
+.bp-testata:not(.bp-fila) > .bp-campo { width: 100%; margin-bottom: 8px; }
 .bp-piede { flex: none; padding: 9px 12px; border-top: 1px solid #999; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fafafa; }
 .bp-vuoto { margin: 0; padding: 12px; color: #555; }
 

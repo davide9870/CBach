@@ -1,5 +1,5 @@
-// Prova i pannelli in Chromium, da soli, con bach vero in WebAssembly.
-// Uso: bash web/pannelli/prova/costruisci.sh && node prove/pannelli.mjs [cartella per le immagini]
+// Prova i pannelli nella pagina vera, in Chromium, con bach in WebAssembly.
+// Uso: bash compila/web.sh && node prove/pannelli.mjs [cartella per le immagini]
 // Serve Playwright. Ogni attributo si cambia dal suo controllo, come farebbe una
 // persona, e poi il valore si chiede a bach.
 import http from 'node:http';
@@ -13,7 +13,7 @@ let playwright; try { playwright = chiedi('playwright'); } catch { playwright = 
 
 const tipi = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm' };
 const server = http.createServer(async (q, r) => {
-  const f = path.join(radice, path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)));
+  const f = path.join(radice, 'uscita/web', path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)));
   try { const d = await readFile(f); r.writeHead(200, { 'content-type': tipi[path.extname(f)] || 'application/octet-stream' }); r.end(d); }
   catch { r.writeHead(404); r.end(); }
 }).listen(0, '127.0.0.1');
@@ -26,16 +26,17 @@ const browser = await playwright.chromium.launch(), guai = [];
 // Roll e score in due pagine, insieme.
 await Promise.all(['roll', 'score'].map(async (tipo) => {
 const pagina = await browser.newPage({ viewport: { width: 1360, height: 720 } });
-pagina.on('pageerror', (e) => guai.push(String(e))); pagina.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('favicon')) guai.push(m.text()); });
-await pagina.goto(`http://127.0.0.1:${server.address().port}/web/pannelli/prova/index.html`);
-await pagina.waitForSelector('body[data-pronto]');
+pagina.on('pageerror', (e) => guai.push(String(e))); pagina.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('favicon')) guai.push(`${r.status()} ${r.url()}`); });
+await pagina.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+await pagina.waitForFunction(() => window.pannelli?.score || /Could not/.test(document.getElementById('status').textContent));
+await pagina.evaluate(() => { window.prova = { motore }; for (const t of ['roll', 'score']) { prova[t] = { oggetto: riquadri[t].oggetto, pannelli: pannelli[t] }; pannelli[t].apri('object'); } });
 const foto = async (nome) => { if (immagini) { await mkdir(immagini, { recursive: true }); await pagina.screenshot({ path: path.join(immagini, nome + '.png') }); } };
 
 // Valori per gli attributi che vogliono una forma precisa; gli altri si ricavano dal tipo.
 const VALORI = { dumpplaycmd: 'v', pitcheditrange: '6000 7200', defaultnoteslots: '[ 5 42 ]', maxundosteps: '20', clefs: 'F', keys: 'DM', enharmonictable: 'default',
   voicenames: '"Violin I"', stafflines: '4', vzoom: '80', slotwinalpha: '50', numparts: '1', preventedit: 'onset', automessage: 'dump',  spacingproportionality: '0.25', voicespacing: '3. 20.' };
 
-  const S = pagina.locator(`#${tipo}`), leggi = (n) => pagina.evaluate(([t, n]) => prova.motore.leggi(prova[t].oggetto, n), [tipo, n]);
+  const S = pagina.locator('section', { has: pagina.locator(`#${tipo}`) }), leggi = (n) => pagina.evaluate(([t, n]) => prova.motore.leggi(prova[t].oggetto, n), [tipo, n]);
   const uguali = (a, b) => { const p = (s) => s.split(/\s+/).map((x) => (x !== '' && !isNaN(x) ? Number(x) : x)); const [x, y] = [p(a), p(b)]; return x.length === y.length && x.every((v, i) => typeof v === 'number' && typeof y[i] === 'number' ? Math.abs(v - y[i]) < 1e-5 : v === y[i]); };
   await S.scrollIntoViewIfNeeded();
   const attributi = (await pagina.evaluate((t) => prova.motore.attributi(prova[t].oggetto), tipo)).filter((a) => a.categoria && !a.alias_di);
@@ -89,6 +90,12 @@ const VALORI = { dumpplaycmd: 'v', pitcheditrange: '6000 7200', defaultnoteslots
   await S.getByRole('button', { name: 'Reset to defaults' }).click();
   prova(`${tipo}: il ripristino lascia voci, chiavi, nomi e note`, await dump() === prima && await leggi('zoom') === '100.', [await leggi('clefs'), await leggi('zoom')]);
 
+  // ---- le voci: cambiano anche gli attributi che hanno un valore per voce
+  const voci3 = S.locator('[data-attributo="numvoices"] input'); await voci3.fill('3'); await voci3.press('Enter');
+  prova(`${tipo}: numvoices si cambia dal pannello, e le chiavi mostrate seguono`, await leggi('numvoices') === '3' && await voci3.inputValue() === '3'
+    && (await leggi('clefs')).split(' ').length === 3 && await S.locator('[data-attributo="clefs"] input').inputValue() === await leggi('clefs'), await leggi('clefs'));
+  await manda(musica);
+
   // ---- riga dei messaggi
   const risposta = async (t, ok) => { const r = await manda(t); prova(`${tipo}: «${t}» → ${r.righe[0]?.slice(0, 90)}`, r.messaggio === t && ok(r), r); return r; };
   await risposta('nonesiste 1', (r) => r.errore && r.righe.length === 1 && r.righe[0] === `bach.${tipo} doesn't understand “nonesiste”.`);
@@ -115,6 +122,11 @@ const VALORI = { dumpplaycmd: 'v', pitcheditrange: '6000 7200', defaultnoteslots
   await pagina.evaluate((t) => prova.motore.cambia(prova[t].oggetto, 'tonedivision', '8'), tipo); await pagina.waitForTimeout(60);
   prova(`${tipo}: un cambio fatto fuori dal pannello si vede`, await S.locator('[data-attributo="tonedivision"] input').inputValue() === '8');
 
+  // uno stesso errore a ogni ridisegno sta su una riga sola
+  await registro.evaluate((e) => { e.dataset.righe = e.childElementCount; });
+  await pagina.evaluate((t) => { for (let i = 0; i < 5; i++) prova.motore.invia(prova[t].oggetto, 0, 'nonesiste'); }, tipo);
+  prova(`${tipo}: un errore ripetuto sta su una riga, con il conto`, await registro.evaluate((e) => e.childElementCount - e.dataset.righe) === 1 && (await ultima().textContent()).includes('(5 times)'), await ultima().textContent());
+
   // ---- riferimento
   await S.locator('[data-attributo="tonedivision"] .bp-aiuto').click();
   const voce = S.getByRole('tabpanel', { name: 'Reference' });
@@ -126,7 +138,7 @@ const VALORI = { dumpplaycmd: 'v', pitcheditrange: '6000 7200', defaultnoteslots
   await foto(`${tipo}-riferimento`);
   const voci = await voce.locator('.bp-voce strong').allTextContents(), vuote = [];
   for (const n of voci) {
-    const r = await pagina.evaluate(([t, n]) => { const L = document.getElementById(t); prova[t].pannelli.apri('reference', n); return { h: L.querySelector('h2').textContent, testo: L.querySelector('.bp-testo p')?.textContent || '', sunto: L.querySelector('.bp-titolo p').textContent }; }, [tipo, n]);
+    const r = await pagina.evaluate(([t, n]) => { const L = document.getElementById(t).closest('section'); prova[t].pannelli.apri('reference', n); return { h: L.querySelector('h2').textContent, testo: L.querySelector('.bp-testo p')?.textContent || '', sunto: L.querySelector('.bp-titolo p').textContent }; }, [tipo, n]);
     if (r.h !== n || (!r.testo && !/^Not described/.test(r.sunto))) vuote.push(n);
   }
   prova(`${tipo}: si aprono tutte le ${voci.length} voci dei messaggi, comprese mouse e tastiera`, !vuote.length && voci.includes('(mouse)') && voci.includes('(keyboard)'), vuote);

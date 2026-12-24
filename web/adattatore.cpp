@@ -69,6 +69,7 @@ ESPORTA double web_messaggi(double o) { return num(ponte_messaggi(O)); }
 ESPORTA double web_attributi(double o) { return num(ponte_attributi(O)); }
 ESPORTA double web_leggi(double o, double nome) { return num(ponte_leggi(O, T(nome))); }
 ESPORTA int web_cambia(double o, double nome, double valore) { return ponte_cambia(O, T(nome), T(valore)); }
+ESPORTA int web_disattivato(double o, double nome) { return ponte_disattivato(O, T(nome)); }
 ESPORTA int web_misura(double o, double w, double h, double densita) { return ponte_misura(O, w, h, densita); }
 ESPORTA int web_disegna(double o, int superficie) { int e = ponte_disegna(O, (void *)(intptr_t)superficie); consegna(); return e; }
 ESPORTA int web_mouse(double o, int evento, double x, double y, int tasto, int mod, double dx, double dy) { return ponte_mouse(O, evento, x, y, tasto, mod, dx, dy); }

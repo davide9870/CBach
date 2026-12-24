@@ -13,7 +13,7 @@ export function creaInspector({ motore, oggetto, tipo, dati, apriVoce }) {
   const conta = h('span', { role: 'status' });
   const ripristina = h('button', { type: 'button', class: 'bp-tasto', onclick: riportaTutto }, 'Reset to defaults');
   const gruppi = categorie.map((c) => {
-    const g = h('section', {}, h('h3', {}, c));
+    const g = h('div', { class: 'bp-gruppo' }, h('h3', {}, c));
     for (const a of dati.attributi.values()) if (a.categoria === c) { const r = riga(a); righe.set(a.nome, r); g.append(r.elemento); }
     elenco.append(g); return g;
   });

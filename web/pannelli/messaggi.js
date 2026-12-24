@@ -20,7 +20,7 @@ export function creaMessaggi({ motore, oggetto, tipo, dati, dopo }) {
     motore.su('console', (o, livello, testo) => {
       if (o && o !== oggetto) return;
       const riga = { testo: pulisci(testo), classe: livello === 2 ? 'bp-errore' : livello === 1 ? 'bp-avviso' : '' };
-      if (raccolta) raccolta.push(riga); else if (livello) aggiungi(null, [riga]);
+      if (raccolta) raccolta.push(riga); else if (livello) daSola(riga);
     }),
   ];
   const pulisci = (t) => t.replace(/^finto Max, non ancora disponibile: /, 'Not available yet in this version: ');
@@ -34,6 +34,15 @@ export function creaMessaggi({ motore, oggetto, tipo, dati, dopo }) {
     })));
     while (registro.childElementCount > RIGHE) registro.lastElementChild.remove();
     registro.scrollTop = 0;
+  }
+
+  // Lo stesso avviso a ogni ridisegno occupa una riga sola, con il conto.
+  let ultima = null;
+  function daSola(riga) {
+    if (ultima && ultima.testo === riga.testo && ultima.elemento === registro.firstElementChild) { ultima.conto.textContent = ` (${++ultima.volte} times)`; return; }
+    aggiungi(null, [riga]);
+    ultima = { testo: riga.testo, volte: 1, elemento: registro.firstElementChild, conto: h('span') };
+    ultima.elemento.lastElementChild.append(ultima.conto);
   }
 
   function invia() {
