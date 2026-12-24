@@ -100,7 +100,7 @@
 ## 24 dicembre 2026 — Filo 2D, pannelli (ramo `filo-2d`)
 **Fatto**
 - `web/pannelli/`: inspector dell'oggetto, riferimento, riga dei messaggi; come si usano è in `web/pannelli/LEGGIMI.md`. Nessuna modifica a bach.
-- Il ramo parte da `main` e contiene già `filo-2a` (de327d3), perché i pannelli stanno nella sua pagina. `web/index.html` ha ora la disposizione della bozza: notazione, messaggi sotto, pannello a destra, una volta per il roll e una per lo score.
+- Il ramo parte da `main` e contiene già `filo-2a` (e75d253), perché i pannelli stanno nella sua pagina. `web/index.html` ha ora la disposizione della bozza: notazione, messaggi sotto, pannello a destra, una volta per il roll e una per lo score.
 - Aggiunto, senza cambiare ciò che c'era: `ponte_disattivato` in `ponte.h` (dice se bach ha messo un attributo in grigio) e la stessa funzione in `web/motore.js`; `compila/web.sh` crea anche `riferimento.json`.
 
 **Provato, in Chromium con bach in WebAssembly** (`prove/pannelli.mjs`, 63 prove)
@@ -130,6 +130,5 @@
 **Da sapere**
 - `loop` dello score con un nome che non esiste (`loop pippo`): bach chiude due volte lo stesso mutex. Il finto Max lo segnala e prosegue; dentro Max potrebbe bloccarsi. Non provato in Max.
 - Un elenco si svuota senza valori, ma `preventedit` ignora il messaggio vuoto: serve `preventedit null`. Lo fa il pannello.
-- Nella pagina, con «November for bach», alcune teste di nota escono come riquadri e la chiave di F come chiave di C. Riguarda il disegno: segnalato al Filo 2A.
 
 **Prossimo passo**: prova a mano di Davide, poi unione a `main` insieme al Filo 2A.
