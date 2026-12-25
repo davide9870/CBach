@@ -126,6 +126,11 @@
 - Le larghezze dei font stanno in una tabella (`finto-max/metriche.inc`): la disposizione non dipende dal browser. Arial e Times usano Liberation, che ha le stesse larghezze.
 
 **Prossimo passo**: unire a `main` i Fili 2B, 2C e 2D. Ramo unito a `main` con l'approvazione di Davide.
+**Prossimo passo**: unire a `main` il Filo 2D. Ramo unito a `main` con l'approvazione di Davide.
+
+**Prossimo passo**: unire a `main` i Fili 2B, 2C e 2D. Ramo unito a `main` con l'approvazione di Davide.
+
+**Prossimo passo**: unire a `main` i Fili 2B e 2D. Ramo unito a `main` con l'approvazione di Davide.
 
 ## 24 dicembre 2026 — Filo 2C, ascolto (ramo `filo-2c`)
 **Fatto**
@@ -198,6 +203,11 @@
 
 **Da sapere**: in cinque punti `doc/SHORTCUT.md` e il codice di bach non coincidono (elenco in fondo a `prove/gesti/esiti.md`). Vale il codice.
 
+**Provato a mano da Davide**: la Z nell'app Claude funziona; se un giorno si potrà spegnere il gesto dei commenti, preferisce Option.
+
+**Prossimo passo**: unire a `main` il Filo 2D. Ramo unito a `main` con l'approvazione di Davide.
+
+
 **Prossimo passo**: Davide prova la Z nell'app Claude; poi si unisce il ramo a `main`, con la sua approvazione.
 
 ## 24 dicembre 2026 — Filo 2D, pannelli (ramo `filo-2d`)
@@ -239,7 +249,7 @@
 - Con Selection davanti, l'inspector di bach si apre da sé alla prima nota selezionata e poi segue la selezione; la tastiera resta alla notazione (chiesto da Davide). Cmd I funziona come prima e porta avanti la scheda. In Max serve sempre Cmd I.
 - Aggiunto `ponte_altezza`: con altre chiavi o voci bach restringe la propria scatola, e sotto il roll restava del vuoto. `web/riquadro.js` ora ridà l'altezza della pagina.
 
-**Prossimo passo**: prova a mano di Davide, poi unione a `main` insieme al Filo 2B (il 2A c'è già).
+**Prossimo passo**: approvazione di Davide, poi unione a `main`, che contiene già 2A, 2B e 2C.
 
 ## 25 dicembre 2026 — Fili 2B, 2C e 2D insieme (ramo `claude/project-thread-kkxu9l`)
 **Fatto**
@@ -251,6 +261,9 @@
 **Provato**, con mouse e tastiera simulati in Chromium su Linux: nota cambiata con le frecce, aggiunta con Cmd clic, trascinata, e cambiata mentre suona; ogni volta esce la versione nuova. La barra spaziatrice avvia e ferma. Rifatte su questo ramo, con la Z al posto di Option: 58 prove del suono, 16 del ponte, 63 dei pannelli, 204 righe di gesti in nativo, 34 gesti nella pagina, le 8 immagini di Max.
 
 **Non provato**: uso a mano, Mac, app Claude.
+
+**Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, il Filo 2D si unisce a `main`. Il ramo `filo-2d` contiene ora tutto questo.
+
 
 **Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, i Fili 2B e 2D si uniscono a `main` da questo ramo.
 
@@ -289,31 +302,35 @@ Il ramo parte da `claude/project-thread-kkxu9l`. Nessuna modifica a bach né ai 
 **Prossimo passo**: `llll.js` del Filo 3, la pagina definitiva e il pacchetto.
 
 ## 25 dicembre 2026 — Filo 3, prototipo (ramo `filo-3`)
+**Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, il Filo 2D si unisce a `main`. Il ramo `filo-2d` contiene ora tutto questo.
+
+## 25 dicembre 2026 — Rotella e trackpad senza scegliere il riquadro (stesso ramo)
+
+Chiesto da Davide: far scorrere roll e score quando il puntatore ci passa sopra, senza sceglierli prima.
+
 **Fatto**
-- Nella barra di roll e score ci sono **Open**, **Copy llll** ed **Export** (`.txt` e `.llll`). Un file si apre anche trascinandolo sulla notazione. Nessuna modifica a bach.
-- `web/llll.js` apre e riscrive i file con le funzioni di bach; non usa nulla del browser, così serve anche al Filo 5. `web/documento.js` ha i pulsanti; altre esportazioni si aggiungono con `aggiungiEsportazione`. `web/zip.js` crea uno zip.
-- Il ramo parte da `claude/project-thread-kkxu9l`, che contiene i Fili 2B, 2C e 2D.
+- La rotella (o due dita sul trackpad) muove la notazione sotto il puntatore, in orizzontale e in verticale; Cmd e rotella fa lo zoom. La tastiera resta dov'era. `web/interazione.js`.
+- In verticale, se la notazione è già tutta visibile o è in fondo, scorre la pagina. Si decide all'inizio di ogni gesto, così arrivati in fondo la pagina non parte da sola. Se il riquadro è scelto resta come prima: tutto va a bach.
+- Il ponte ha una funzione in più, `ponte_scorre`, che dice se la vista può ancora muoversi in verticale. Nessuna modifica a bach.
+- L'inspector di bach scorre ancora solo se è scelto.
+- Preso da `main`: Ctrl clic in Firefox e filtro degli errori. La riga dei messaggi riconosce anche l'avviso del filtro per le parentesi non chiuse.
 
-**Come funziona**
-- bach spesso non dice che un file è sbagliato, e uno score senza la parola iniziale cancella ciò che c'era. Perciò ogni file si apre prima in un oggetto di prova: se bach non lo legge, la pagina lo spiega e il contenuto resta. L'apertura si annulla con «undo».
-- Negli artifact si può salvare solo con la capacità «downloads», che non accetta `.llll`: lì il file va in uno zip. Il `.txt` si salva così com'è.
+**Provato** in Chromium con una rotella simulata: roll e score, nei due sensi (`prove/gesti/pagina.mjs`).
 
-**Due perdite trovate e corrette da fuori**
-- `writetxt` di bach arrotonda a 6 decimali, anche in Max. Quando non bastano, la pagina ne chiede di più con `@maxdecimals`. Se bastano, il file resta identico a quello di Max.
-- `tonedivision` (semitoni, quarti, ottavi) non sta nel file: in Max lo tiene la patch. Un file con alterazioni di quarto di tono, aperto in un oggetto a semitoni, veniva poi salvato con note cambiate. Se bach avvisa, la pagina passa a quarti o a ottavi di tono, il primo che basta (scelta mia, si può cambiare).
+**Non provato**: trackpad vero, Mac, app Claude, Safari, Firefox.
 
-**Provato**, in Chromium su Linux
-- `prove/prototipo/giro.mjs`, 54 prove: gli 8 esempi di Max, aperti da `.txt` e da `.llll` ed esportati, sono identici byte per byte ai file di Max, anche dopo averli ascoltati per intero. Nota spostata con la tastiera, ascoltata, esportata, riaperta. Copia e incolla, trascinamento, «undo», accenti e simboli, 17 file sbagliati, salvataggio negli artifact con una capacità simulata.
-- `prove/prototipo/patch.mjs`: 1168 roll e score veri, presi dalle patch di bach; 1162 tornano uguali, numero per numero, nei due formati.
-- Rifatte dopo l'unione con gli altri rami: 63 prove dei pannelli, 34 gesti nella pagina, le 8 immagini di Max, 58 prove del suono.
+**Prossimo passo**: prova di Davide sul trackpad.
 
-**Differenze di bach, non corrette** (le altre 6): gli accordi con lo stesso onset si scambiano di posto a ogni apertura (4 roll); un valore iniziale di uno slot fuori dai limiti torna nei limiti (1 roll); alcune durate legate vengono divise in un altro modo alla prima apertura (1 score). Succede anche con il formato `.llll`.
+## 25 dicembre 2026 — Tastiera senza cliccare (stesso ramo)
 
-**Da sapere**: `clearall` non svuota l'oggetto, a differenza di `clear`: nel codice di bach azzera solo le uscite.
+Chiesto da Davide: usare mouse e tastiera su roll e score senza cliccarli prima, e togliere la cornice che cambiava.
 
-**Non provato**: i file esportati riaperti dentro Max; Mac, app Claude, Safari, Firefox; il salvataggio vero in un artifact.
+**Fatto**
+- La tastiera va al riquadro sotto il puntatore. Non la toglie a un testo in corso (quello di bach, o un campo della pagina non vuoto), a un menu aperto o a un trascinamento.
+- Cornice spessa di bach spenta con il suo attributo `showfocus 0`, anche in «Reset to defaults». Resta la cornice sottile fissa. Nessuna modifica a bach.
+- La rotella segue ora la stessa regola con o senza tastiera; con la finestra di uno slot aperta è sempre di bach.
 
-**Non ancora nel prototipo**: warp (Filo 6W), legature (Filo 6L), salvataggio automatico ed esportazioni MusicXML, MIDI e immagine (Filo 5). Hanno i loro rami.
+**Provato** in Chromium: `prove/gesti/pagina.mjs`, `prove/pannelli.mjs`, prove del suono.
 
 **Prossimo passo**: Davide prova `prove/prototipo/pagina.sh`, cioè la pagina «Prototipo di roll e score», e riapre in Max un file esportato. Poi, con la sua approvazione, il ramo si unisce a `main`.
 
@@ -359,8 +376,16 @@ Fatto: ripresa la console dei messaggi nuova di `filo-2d` (dfacbe5: Copy per ogn
 Provato: `prove/pagina.mjs` 12, `pannelli.mjs` 81, `condividi.mjs` 13, `skill.mjs` 10 esempi, `prototipo/giro.mjs` 54: nessuna fallita. La prova dell'inizio vale per il roll: nello score lo scorrimento non si è riusciti a provocare. Non provato nell'app di Claude.
 
 **Provato a mano da Davide**: la Z nell'app Claude funziona; se un giorno si potrà spegnere il gesto dei commenti, preferisce Option.
+**Non provato**: app Claude, Mac, Safari, Firefox. Nell'app può servire un primo clic nella pagina prima che la tastiera arrivi.
 
-**Prossimo passo**: unire a `main` il Filo 2D. Ramo unito a `main` con l'approvazione di Davide.
+## 25 dicembre 2026 — Unione a `main`
+
+Davide ha provato la pagina e ha approvato l'unione: pannelli (Filo 2D), rotella e tastiera senza cliccare.
+
+**Provato prima di unire**: gesti nella pagina (37), pannelli (81), suono (58), ponte (18), motore in nativo (350), disegno.
+
+**Non provato**: le stesse cose insieme a warp e legature, che entrano in `main` dai loro fili.
+
 
 ## 24 dicembre 2026 — Crash test dei messaggi (ramo `claude/project-thread-zz4ii3`)
 Davide ha scelto: prova completa e report, le soluzioni le decide lui dopo. Nessun filtro nuovo, bach intatto.
@@ -436,3 +461,167 @@ Provato: sui quattro roll del kit, con tempo cercato (soluzioni 0 e 1) e tempo d
 **Find tempo fra i marker «new tempo»** (25 dicembre, chiesto da Davide). `skill/quantizza/intervalli.js`, usato da `quantizza.mjs` quando il roll ha marker con quel nome; `quantizza.js` non è cambiato. Provato: tre intervalli a 60, 90 e 72 con una nota che scavalca il marker, un intervallo vuoto, roll senza marker, score riletto da bach senza avvisi, `prove/skill.mjs`. Non provato: in Max, su materiale suonato, con il warp. Prossimo passo: prove di Davide.
 
 **Chiusura del filo** (25 dicembre). Davide ha provato la quantizzazione sul roll di prova nella pagina «Prova new tempo», spostando due marker, e ha chiuso. Il ramo `filo-5` non è unito a `main`; la skill attuale `bach-notazione` resta in uso finché Davide non approva il cambio.
+## 25 dicembre 2026 — Filo 2B, prova in Firefox (ramo `filo-2b`)
+**Fatto**: corretto il Ctrl clic in Firefox su Mac (`web/interazione.js` e la pagina `prove/gesti/conflitti.html`): Firefox non manda `pointerdown`. Nessuna modifica a bach.
+
+**Provato**: a mano da Davide in Firefox, 61 voci su 63 arrivavano (non Cmd T e Ctrl clic). Dopo la correzione, 34 prove nella pagina in Chromium, compresa una che imita gli eventi di Firefox e che senza correzione fallisce.
+
+Poi Davide ha riprovato il Ctrl clic in Firefox: arriva.
+
+**Non provato**: Chrome e Safari; la Z in Firefox.
+
+**Prossimo passo**: con l'approvazione di Davide si unisce a `main`.
+
+
+
+## 25 dicembre 2026 — Filo 3, prototipo (ramo `filo-3`)
+**Fatto**
+- Nella barra di roll e score ci sono **Open**, **Copy llll** ed **Export** (`.txt` e `.llll`). Un file si apre anche trascinandolo sulla notazione. Nessuna modifica a bach.
+- `web/llll.js` apre e riscrive i file con le funzioni di bach; non usa nulla del browser, così serve anche al Filo 5. `web/documento.js` ha i pulsanti; altre esportazioni si aggiungono con `aggiungiEsportazione`. `web/zip.js` crea uno zip.
+- Il ramo parte da `claude/project-thread-kkxu9l`, che contiene i Fili 2B, 2C e 2D.
+
+**Come funziona**
+- bach spesso non dice che un file è sbagliato, e uno score senza la parola iniziale cancella ciò che c'era. Perciò ogni file si apre prima in un oggetto di prova: se bach non lo legge, la pagina lo spiega e il contenuto resta. L'apertura si annulla con «undo».
+- Negli artifact si può salvare solo con la capacità «downloads», che non accetta `.llll`: lì il file va in uno zip. Il `.txt` si salva così com'è.
+
+**Tre perdite trovate e corrette da fuori**
+- Una barra rovesciata in un testo (`a\b`): bach la scrive senza proteggerla nel `.txt` e in `dump`, e rileggendo la perde. La pagina la raddoppia.
+- `writetxt` di bach arrotonda a 6 decimali, anche in Max. Quando non bastano, la pagina ne chiede di più con `@maxdecimals`. Se bastano, il file resta identico a quello di Max.
+- `tonedivision` (semitoni, quarti, ottavi) non sta nel file: in Max lo tiene la patch. Un file con alterazioni di quarto di tono, aperto in un oggetto a semitoni, veniva poi salvato con note cambiate. Se bach avvisa, la pagina passa a quarti o a ottavi di tono, il primo che basta (scelta mia, si può cambiare).
+
+**Provato**, in Chromium su Linux
+- `prove/prototipo/giro.mjs`, 54 prove: gli 8 esempi di Max, aperti da `.txt` e da `.llll` ed esportati, sono identici byte per byte ai file di Max, anche dopo averli ascoltati per intero. Nota spostata con la tastiera, ascoltata, esportata, riaperta. Copia e incolla, trascinamento, «undo», accenti e simboli, 17 file sbagliati, salvataggio negli artifact con una capacità simulata.
+- `prove/prototipo/patch.mjs`: 1168 roll e score veri, presi dalle patch di bach; 1162 tornano uguali, numero per numero, nei due formati.
+- Rifatte dopo l'unione con gli altri rami: 63 prove dei pannelli, 34 gesti nella pagina, le 8 immagini di Max, 58 prove del suono.
+
+**Differenze di bach, non corrette** (le altre 6): gli accordi con lo stesso onset si scambiano di posto a ogni apertura (4 roll); un valore iniziale di uno slot fuori dai limiti torna nei limiti (1 roll); alcune durate legate vengono divise in un altro modo alla prima apertura (1 score). Succede anche con il formato `.llll`.
+
+**Da sapere**: `clearall` non svuota l'oggetto, a differenza di `clear`: nel codice di bach azzera solo le uscite.
+
+**Non provato**: i file esportati riaperti dentro Max; Mac, app Claude, Safari, Firefox; il salvataggio vero in un artifact.
+
+**Non ancora nel prototipo**: warp (Filo 6W), legature (Filo 6L), salvataggio automatico ed esportazioni MusicXML, MIDI e immagine (Filo 5). Hanno i loro rami.
+
+**Prossimo passo**: Davide prova `prove/prototipo/pagina.sh`, cioè la pagina «Prototipo di roll e score», e riapre in Max un file esportato. Poi, con la sua approvazione, il ramo si unisce a `main`.
+
+### Aggiunte dopo la prima consegna (25 dicembre)
+
+- La vista non torna più all'inizio dopo lo scorrimento (correzione del Filo 6L in `ponte/ascolto.cpp`). Provato nella pagina con rotella e clic simulati: prima della correzione la vista tornava indietro, ora resta.
+- Console dei messaggi nuova del Filo 2D (Copy per messaggio, Clear, 3 righe con Show all).
+- Una prova di `giro.mjs` contava sul ritorno della vista all'inizio: ora riporta lei la vista prima di cliccare.
+- Rifatte: 54 prove del giro, 81 dei pannelli, 58 del suono, 18 del ponte. Non provato: Mac e app Claude.
+- Un file aperto con Open si mostra dall'inizio anche se la vista era stata scorsa (correzione del Filo 5 in `web/documento.js`). Provato nella pagina: il roll ripartiva da dove si era rimasti, ora da zero; 54 prove del giro.
+
+### Dopo la prova di Davide in Max (25 dicembre)
+
+- **Copy di `dump`**: la console copiava tutte le uscite con «Outlet n:», e incollate in Max davano un roll con molte voci vuote. Ora Copy dà solo l'llll intero (prima uscita), senza altro. In generale, di una risposta di bach si copia il contenuto senza «Outlet n:».
+- **Data e ora** accanto a ogni voce della console (ora del computer). Non entrano in ciò che si copia.
+- Ripresi dalla pagina dell'ascolto: rotella e tasti vanno al riquadro sotto il puntatore, senza cliccare; niente cornice spessa. Arriva con loro il Ctrl clic in Firefox su Mac.
+- Per llll molto lunghi: Export in `.txt` e in Max il messaggio `read`.
+- Provato in Chromium su Linux: 83 prove dei pannelli, 54 del giro, 58 del suono, 18 del ponte, 36 righe di gesti. Non provato: l'incolla in Max, Mac, app Claude.
+
+**Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, i Fili 2B e 2D si uniscono a `main` da questo ramo.
+
+## 24 dicembre 2026 — Filo 6L, legature di portamento (ramo `filo-6l`)
+Parte da `claude/project-thread-kkxu9l`. Nessuna modifica al codice di bach.
+
+**Fatto**
+- `script/legature.js` decide quali archi ci sono. Ogni arco è scritto nello slot `legato` (tipo llll, il primo libero da 30 in giù) delle note dei due accordi estremi: `[inizio id]` e `[fine id]`. S crea, toglie o sostituisce, con un solo passo di undo.
+- `script/durate.js` allunga le note legate, solo per l'ascolto: 20 ms oltre la nota seguente, se il vuoto è al massimo 100 ms. Le due misure si cambiano dalla pagina. Il roll non viene toccato.
+- `web/legature.js` disegna gli archi sul livello comune al warp (`web/livello.js`, Filo 6W) e gestisce clic, Backspace, Esc e menu (Above, Below, Automatic side, Delete slur).
+- `script/musicxml.js` aggiunge `<slur>` al file scritto da bach. La pagina non ha ancora un pulsante di esportazione: chi lo farà deve chiamare `conLegature`.
+- `ponte/legature.h` e `.cpp`, nuovi: elenco degli accordi, posizioni disegnate, scrittura di uno slot con un solo undo.
+- Aggiunte a file di altri fili: `web/motore.js` e `web/adattatore.cpp` (le chiamate del ponte nuovo), `compila/web.sh` (copia `script/`), `web/interazione.js` (`creaMenu` esportata), `web/ascolto/note.js` (dissolvenze `sale` e `scende`; la sovrapposizione delle legature non abbassa il volume).
+- `prove/legature.sh` esegue tutte le prove; `prove/legature/pagina.sh` prepara la pagina per provare a mano.
+
+**Scelte tecniche, reversibili**
+- Il lato scelto dal menu sta nello stesso slot: `[inizio 3 below]`. Senza parola il lato è automatico.
+- Una copia si riconosce dal numero che bach dà a ogni accordo e non riusa mai. Copie e resti di archi si sistemano da soli, senza un passo di undo.
+- Nello score un vuoto di più di 1 ms fra due note è una pausa scritta, e resta.
+- Una nota legata di valore conta come una sola: l'arco comincia sulla prima parte o finisce sull'ultima.
+
+**Provato** su Linux, con Chromium e con mouse e tasti simulati: 22 prove del ponte in nativo, senza errori di memoria con valgrind; 80 sui dati (undo, spostamenti, copia, taglia e incolla, divisione e unione nello score, salvataggio `.txt` e `.llll` riaperto dal motore); 29 sul suono, in parte registrato; 18 sul disegno, contando i pixel in comune fra archi e note, con roll a zoom 65, 100 e 250 e score a 70, 100 e 180; 42 sui gesti; 4 sul MusicXML. Misure: fra due note attaccate il suono cala di 17,7 dB senza arco e di meno di 1 dB con l'arco. Rifatte anche le prove di motore, gesti, pannelli, ascolto e disegno: passano.
+
+**Non provato**: passaggio da Max vero, ascolto a orecchio, Mac, app Claude. Il MusicXML non si prova in altri programmi, per scelta di Davide. Zoom molto piccoli (roll 40, score 45): le note si coprono fra loro e qualche arco tocca l'alterazione di una nota vicina. Il numero di misura può finire sotto un arco.
+
+**Difetto dell'ascolto corretto qui**, dopo la segnalazione di Davide (25 dicembre): nelle pagine con l'ascolto la vista di roll e score tornava all'inizio dopo ogni scorrimento. `ponte_note` (`ponte/ascolto.cpp`) suona il brano da capo per avere l'elenco delle note, e bach scorreva fin lì. Ora durante quella chiamata `catch_playhead` è spento, poi torna com'era; mentre si suona la vista segue ancora il cursore. È un commit a sé, da riprendere negli altri rami. Provato con rotella e clic simulati su roll e score, prima e dopo la correzione, e con una prova nuova in `prove/ascolto/ponte.cpp`.
+
+**Prossimo passo**: Davide prova la pagina (https://claude.ai/artifact/5TukWeNFAoZqEDygzvRxcv) e fa passare un file con archi da Max. Poi il Filo 3 mette le legature nella pagina vera, e il ramo si unisce a `main`.
+
+**25 dicembre, legature e quantizzazione.** Provati i due quantizzatori della skill (`filo-5`, commit f3a5de0; non sono `bach.quantize`) su roll con legature fatte con S, poi lo score aperto nel motore. Modi «cerca» e «dato», 5 casi su 5 con note distinte: archi al loro posto, anche con note spezzate sulla battuta (l'arco finisce sull'ultima parte legata) e con due voci. Due note a 20 ms finiscono nello stesso accordo e l'arco fra loro sparisce. Modo «pulsazioni»: l'arco si perde, perché `quantizza/da-pulsazioni.js` conserva gli slot diversi dalla curva solo sulla prima nota di tutto il risultato (`j === 0`); non corretto, segnalato al filo della skill. Ritorno da score a roll con `daScore` e `aRoll` dello stesso pacchetto: stessi archi. Non provato: bach.quantize, bach.score2roll, Max.
+
+**25 dicembre, maniglie delle legature** (richiesta di Davide, «come in Dorico»). Un clic sull'arco lo sceglie e mostra un tondino a ciascun capo. Trascinandolo compare un arco tratteggiato e un cerchio sulla nota a cui si aggancerà; al rilascio l'arco va lì, con un solo passo di undo. Esc annulla. Scelte mie, reversibili: l'estremo resta nella stessa voce, non scavalca l'altro capo e non incrocia un altro arco (un estremo in comune va bene), così il trascinamento non cancella mai nulla; si spostano solo i capi, non la curvatura; la vista non scorre mentre si trascina. Codice: `mete` e `sposta` in `script/legature.js`, maniglie in `web/legature.js`. Provato con il mouse simulato in Chromium, roll e score (`prove/legature.sh`, 60 gesti e le altre prove passano). Non provato: app Claude, Mac, Max, trackpad.
+
+**25 dicembre, incroci e archi annidati** (regola di Davide, che sostituisce quella di `PROMPT.md` «niente archi annidati» e «S che incrocia sostituisce»; `PROMPT.md` non è toccato): «l'unico caso proibito è mettere due legature sulle stesse note». S aggiunge quindi anche un arco dentro, fuori o a cavallo di un altro; sugli stessi estremi lo toglie, come prima. Le maniglie si fermano solo davanti a un arco uguale. Due archi uguali arrivati da un file: ne resta uno. Il disegno fa passare l'arco più lungo sopra quelli che contiene; due archi incrociati si incrociano anche a video. MusicXML: numeri diversi per archi che si sovrappongono. Provato: `prove/legature.sh` passa; guardate le figure nel roll con annidati, incrociati, estremo comune e tre livelli. Non provato: figure nello score con archi annidati, suono a orecchio, lettura del MusicXML in altri programmi, Max.
+
+**25 dicembre, unione a `main`** (Davide: «unisci»). Unito `filo-6l` al `main` di quel momento (29ae263, con pannelli e tastiera al puntatore). Conflitti solo in `DIARIO.md` e `prove/README.md`. Passano `prove/legature.sh`, motore, disegno, gesti (nativo e pagina) e pannelli. In `prove/ascolto.sh` una prova sul cursore («linea disegnata», scarto 3,1 pixel) è fallita nella serie intera ed è passata due volte da sola. La pagina vera non mostra ancora le legature: il codice è in `main`, il collegamento alla pagina resta da fare.
+
+## 25 dicembre 2026 — Filo 6W, warp del roll (ramo `filo-6w`)
+Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-thread-kkxu9l`.
+
+**Fatto**
+- `script/warp.js`: la mappa (tempo originale → tempo mostrato) e i cambiamenti del roll. `script/llll.js` legge e riscrive un llll lasciando identico ciò che non si tocca.
+- `web/warp.js`: striscia dei marker sopra il roll e linee tratteggiate. `web/livello.js`: il livello di disegno sopra bach, comune con il Filo 6L.
+- `ponte/annulla.*` (aggiunta al ponte): un numero su un passo di annulla, così la mappa va avanti e indietro insieme alle note. Nessuna modifica a bach.
+- `web/interazione.js` esporta il suo menu; `web/riquadro.js` avvisa dopo ogni disegno; `compila/web.sh` copia `script/`.
+- Pagina di prova: `bash prove/warp/pagina.sh`, risultato in `uscita/warp`; già pronta in https://claude.ai/artifact/Uh1APKD745rd8ovprecoS8. `web/index.html` non è cambiato: lo unisce il Filo 3. Come si collega è in `prove/warp/pagina.js`.
+
+**Come si usa**: W mostra e nasconde. Nella striscia: doppio clic nel vuoto aggiunge, su un marker cambia l'etichetta, si trascina, clic e Backspace toglie, Esc interrompe, clic destro apre il menu (aggiungi, riporta all'originale, togli, slot che seguono, copia nei marker di bach).
+
+**Come funziona**: a ogni spostamento il roll si legge con `dump`, ogni tempo torna all'originale con la mappa vecchia, passa nella nuova, e il roll si rimanda a bach con un messaggio. Il primo movimento crea il passo di annulla, i seguenti lo aggiornano.
+
+**Provato** (`bash prove/warp.sh`, in Chromium su Linux)
+- 55 prove sui dati: onset, fine, glissandi, slot relativi (function e spat), slot in millisecondi, marker di bach, testi con segni speciali, annulla e ripeti, note cambiate a mano fra due spostamenti, 200 spostamenti e ritorno (errore sotto 0,001 ms), i 4 roll del kit, gruppi, alterazioni scelte a mano con due valori di `tonedivision`.
+- 28 prove nella pagina con mouse e tastiera simulati, compresi il suono e la vista che scorre.
+- Rifatte: 63 prove dei pannelli, 33 gesti nella pagina, 58 del suono, 33 del motore in nativo con gli 8 esempi, le 8 immagini di Max.
+
+**Non provato**: uso a mano, Mac, app Claude, trackpad; slot `3dfunction` e `dynfilter`; spostare un marker mentre il roll suona; `ponte/annulla` in nativo (solo compilato); la pagina insieme alle legature.
+
+**Scelte tecniche (si possono cambiare)**
+- L'inizio, 0, resta fermo. Dopo l'ultimo marker le durate restano quelle originali e tutto si sposta in blocco.
+- I marker di bach si spostano con la musica. La regione di loop e il cursore no.
+- Vicino a un attacco (7 punti) il doppio clic mette il marker esattamente lì, altrimenti al millisecondo.
+- Un tratto si può comprimere al massimo di 100 volte: oltre, note diverse finirebbero insieme.
+- La striscia sta fuori dal riquadro di bach, così non copre righello e nomi dei marker e non gli toglie nessun gesto. Quando compare, il roll si abbassa di 36 punti.
+- La mappa si salva come llll: `warp [ 1500. 2100. ] [ slots [ 1 fixed ] ]`. Salvataggio e riapertura insieme al roll: `warp.testo()` e `warp.apri(llll, testo)`.
+
+**Limiti**
+- A ogni cambiamento del warp la selezione e la finestra dello slot si chiudono: è il comportamento di bach quando riceve un roll intero.
+- I marker si vedono solo nella vista a scorrimento.
+- `droplastundo` di bach fonde due passi: se uno è del warp, dopo l'annulla la mappa può non corrispondere.
+- 1000 note con glissando: circa 30 ms a movimento.
+
+**Comportamenti di bach da conoscere**: scrive `a\b` senza raddoppiare la barra e rileggendolo la perde (lo evita `script/llll.js`); annullando un cambio di tutto il roll riscrive `width temporal` degli slot come `width duration`, anche senza il warp.
+
+**Dopo la prima prova di Davide** (stessa notte, app Claude per Mac)
+- Ogni marker ha un'etichetta: `warp 1`, `warp 2` … Doppio clic sul marker o sull'etichetta e il testo si modifica, come nei marker di bach; Invio, Esc o un clic altrove lo tengono. Si salva con la mappa: `warp [ 1500. 2100. "warp 1" ]`. Le mappe senza etichetta si aprono ancora.
+- La striscia ha due righe, 36 punti: sopra le etichette, sotto i tempi. Un'etichetta che non entra prima del marker seguente è accorciata con «…».
+- Menu: «Add Warp Marker» nel punto del clic; «Reset Marker» riporta il marker al suo tempo originale senza toglierlo. Se un vicino occupa quel posto la voce è spenta e dice quale marker lo blocca, perché i marker non si scavalcano.
+- «Copy to bach Markers»: due nomi, l'etichetta e `original 1500`. Nella copia la barra rovesciata diventa `/`, perché bach rileggerebbe male il nome.
+- La vista tornava all'inizio dopo lo scorrimento: corretto dal Filo 6L in `ponte/ascolto.cpp` (preso con cherry-pick).
+- La vista saltava anche con un clic nel vuoto sotto il roll: con altre chiavi bach restringe la propria scatola, e tutto ciò che sta sotto vale come barra di scorrimento. Corretto riprendendo dal Filo 3 le stesse righe che tengono pieno il riquadro (`ponte_altezza`, `web/riquadro.js`).
+- Provato: 67 prove sui dati, 41 nella pagina (comprese etichette, menu e rotella), 33 gesti nella pagina, 204 righe di gesti in nativo, 63 dei pannelli, 58 del suono, 18 del ponte dell'ascolto. Tutto con mouse e tastiera simulati in Chromium su Linux; trackpad, Mac e app Claude li prova Davide.
+- Console dei messaggi (Copy per ogni messaggio, Clear, 3 righe con Show all): ripresa dal Filo 2D con cherry-pick di dfacbe5. Rifatte 81 prove dei pannelli e 41 del warp nella pagina.
+- `prove/ascolto/banco.mjs` serve ora i `.css` con il tipo giusto: prima le prove vedevano la pagina senza lo stile dei pannelli.
+
+**Provata a mano da Davide** nell'app Claude: «testato va bene puoi unire».
+
+**Unione a `main`** (25 dicembre): da `main` sono arrivati il filtro degli errori e la tastiera che segue il puntatore. L'etichetta aperta ora la tiene anche se il puntatore passa sul roll. Rifatte sul risultato: 67 prove sui dati, 42 nella pagina, 37 gesti nella pagina, 204 righe di gesti in nativo, 33 del motore, 81 dei pannelli, 18 del ponte dell'ascolto, 58 del suono (una, la pausa, è fallita con 12,5 ms contro un limite di 12 e poi è passata tre volte su tre).
+
+**Warp e legature insieme** (`prove/warp/legature.mjs`, 17 prove nella pagina): trascinando un marker, annullando e ripetendo gli archi restano sulle stesse note; S, W e Backspace non si disturbano. Rifatte sul risultato, tutte riuscite: motore, gesti, disegno, pannelli, suono, legature e warp. Dopo ogni cambio del warp gli accordi hanno numeri nuovi e `script/legature.js` rinumera gli archi da sé. Conflitti dell'unione risolti in `DIARIO.md`, `web/adattatore.cpp`, `web/motore.js` (restano le righe di tutti e due) e `web/livello.js` (in più c'è `prima`, che le legature non usano).
+
+**Prossimo passo**: il Filo 3 mette pulsante e livello in `web/index.html`: in `main` il warp c'è, ma per ora si apre solo dalla sua pagina di prova.
+
+**25 dicembre, legature nella pagina principale** (Davide: «si collega le legature»; ramo `filo-6l`). `web/legature-pagina.js` crea su roll e score archi, maniglie, suono legato e le due misure «Slur overlap» e «Fill gaps up to»; se la pagina ha il comando Export (`documento.js`, Filo 3, non ancora in `main`) vi aggiunge «MusicXML, with slurs» per lo score. Prova nuova: `prove/legature/pagina-vera.mjs`. Il livello di disegno è in `riquadro.livello`, perché il warp possa usare lo stesso. Non provato: il comando Export (manca in `main`), app Claude, Mac.
+
+## 25 dicembre — Il prototipo entra in main
+
+- Davide: «testato va bene», e sì all'unione del prototipo, pannelli compresi.
+- Uniti in `filo-3` il main con pannelli, filtro degli errori, legature e warp; poi `filo-3` portato in `main`.
+- Sul risultato: 54 prove del giro, 83 dei pannelli, 37 righe di gesti nella pagina, warp, legature e disegno passano; in nativo, prima di legature e warp, anche motore, gesti e i casi noti del crash test.
+- Prove del suono: a volte una misura sfora (altezze dello score, o la pausa per pochi ms) e passa ripetendola. Il codice del suono è quello di main.
+- Warp e legature non hanno ancora un comando in `web/index.html`: le legature le collega il Filo 6L, su `filo-6l`.
+
+**25 dicembre, legature in `main`.** Unito il `main` con il prototipo (78e1f23) e ora il comando «MusicXML, with slurs» è nell'Export dello score, provato scaricando il file. Passano `prove/legature.sh`, ascolto, pannelli, gesti nella pagina e il giro del prototipo (quest'ultimo con `LC_ALL=C.UTF-8`). Nelle prove dei gesti e del giro il riquadro di bach si cerca ora con `canvas[role=application]`, perché sopra c'è il foglio delle legature. Non provato: app Claude, Mac.
+
+**La skill nuova diventa quella in uso** (25 dicembre). Davide: bach-notazione resta fra le skill, ma per la notazione si usa solo cbach (`bach-roll-score`). Unito `main` in `filo-5` (legature e warp come libreria): nel pacchetto la pagina ora ha le legature. Un solo MusicXML nel menu dello score, quello con le legature. Provato: legature, warp, giro, condividi, pagina, pannelli, skill, tutte riuscite. Non provato: la pagina unita nell'app Claude, il caricamento del pacchetto su claude.ai. Manca nella pagina (è sul ramo `filo-3`, non in `main`): pulsante Warp markers, griglia in BPM e figura, snap. `filo-5` non è unito a `main`.

@@ -2,8 +2,11 @@
 // messaggio e ogni «attributo valore», con le risposte di bach sotto.
 import { h } from './dom.js';
 import { cambiaAttributo } from './dati.js';
+import { barre } from '../llll.js';
 
 const TAGLIO = 1000, RIGHE = 200;   // risposte lunghe accorciate, messaggi ricordati
+const ORA = new Intl.DateTimeFormat('en-GB', { dateStyle: 'short', timeStyle: 'medium' });   // ora del computer
+const segnaOra = (e) => { const d = new Date(); e.dateTime = d.toISOString(); e.textContent = ORA.format(d); };
 
 export function creaMessaggi({ motore, oggetto, tipo, dati, dopo }) {
   const id = `bp-messaggio-${tipo}-${Math.random().toString(36).slice(2, 8)}`;
@@ -20,7 +23,7 @@ export function creaMessaggi({ motore, oggetto, tipo, dati, dopo }) {
   // La console di bach si vede sempre, anche quando non si è inviato nulla:
   // un errore dopo un clic nella notazione non deve sparire.
   const smetti = [
-    motore.su('uscita', (o, uscita, testo) => { if (raccolta && o === oggetto) raccolta.push({ testo: `Outlet ${uscita + 1}: ${testo}` }); }),
+    motore.su('uscita', (o, uscita, testo) => { if (raccolta && o === oggetto) raccolta.push({ testo: `Outlet ${uscita + 1}: ${testo}`, uscita, llll: testo }); }),
     motore.su('console', (o, livello, testo) => {
       if (o && o !== oggetto) return;
       const riga = { testo: pulisci(testo), classe: livello === 2 ? 'bp-errore' : livello === 1 ? 'bp-avviso' : '' };
@@ -42,15 +45,25 @@ export function creaMessaggi({ motore, oggetto, tipo, dati, dopo }) {
     };
     const apri = h('button', { type: 'button', class: 'bp-tasto', hidden: true, onclick: () => mostra(!corpo.classList.contains('bp-aperto')) });
     const copia = h('button', { type: 'button', class: 'bp-tasto', onclick: async () => {
-      const ok = await copiaTesto([messaggio, ...righe.map((r) => r.testo)].filter((t) => t != null).join('\n'));
+      const ok = await copiaTesto(daCopiare(messaggio, righe));
       copia.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { copia.textContent = 'Copy'; }, 1500);
     } }, 'Copy');
     mostra(false);
-    const voce = h('div', { class: 'bp-risposta' }, corpo, apri, copia);
+    const ora = h('time', { class: 'bp-ora' }); segnaOra(ora);
+    const voce = h('div', { class: 'bp-risposta' }, corpo, ora, apri, copia);
     tagliati.set(voce, { corpo, apri, lungo: righe.some((r) => r.testo.length > TAGLIO) });
     registro.prepend(voce); misura(voce);
     while (registro.childElementCount > RIGHE) registro.lastElementChild.remove();
     registro.scrollTop = 0;
+  }
+
+  // Se bach ha risposto, si copia l'llll come lo legge Max, senza «Outlet n:». Di «dump», che ripete
+  // il contenuto a pezzi sulle altre uscite, basta l'llll intero, che esce dalla prima.
+  function daCopiare(messaggio, righe) {
+    const uscite = righe.filter((r) => r.llll != null);
+    if (!uscite.length) return [messaggio, ...righe.map((r) => r.testo)].filter((t) => t != null).join('\n');
+    const intero = uscite.find((r) => r.uscita === 0 && /^(roll|score) /.test(r.llll));
+    return (intero ? [intero] : uscite).map((r) => barre(r.llll)).join('\n');
   }
 
   // «Show all» c'è solo se qualcosa è nascosto, e dipende dalla larghezza.
@@ -66,7 +79,7 @@ export function creaMessaggi({ motore, oggetto, tipo, dati, dopo }) {
   // Lo stesso avviso a ogni ridisegno occupa una riga sola, con il conto.
   let ultima = null;
   function daSola(riga) {
-    if (ultima && ultima.testo === riga.testo && ultima.elemento === registro.firstElementChild) { ultima.conto.textContent = ` (${++ultima.volte} times)`; misura(ultima.elemento); return; }
+    if (ultima && ultima.testo === riga.testo && ultima.elemento === registro.firstElementChild) { ultima.conto.textContent = ` (${++ultima.volte} times)`; segnaOra(ultima.elemento.querySelector('time')); misura(ultima.elemento); return; }
     aggiungi(null, [riga]);
     ultima = { testo: riga.testo, volte: 1, elemento: registro.firstElementChild, conto: h('span') };
     ultima.elemento.querySelector('p').append(ultima.conto);
@@ -96,8 +109,7 @@ export function creaMessaggi({ motore, oggetto, tipo, dati, dopo }) {
     const r = motore.invia(oggetto, 0, testo); if (!r.esito) return null;
     const ignoto = /^unknown message(?:: (\S+))?|^doesn't understand/.exec(r.errore);
     if (ignoto) { togli(r.errore); return { testo: `bach.${tipo} doesn't understand “${ignoto[1] || testo}”.`, classe: 'bp-errore' }; }
-    // Parentesi sbagliate: le segnalano sia bach sia il filtro; se ne dice una sola.
-    if (/Bad input llll|unbalanced brackets/.test(r.errore)) { togli('Bad input llll'); togli(`${nome}: unbalanced brackets`); return { testo: 'bach could not read this message: check that every bracket is closed.', classe: 'bp-errore' }; }
+    if (/^Bad input llll$|: unbalanced brackets$/.test(r.errore)) { togli('Bad input llll'); togli(r.errore); return { testo: 'bach could not read this message: check that every bracket is closed.', classe: 'bp-errore' }; }
     return { testo: r.errore, classe: 'bp-errore' };
   }
   const togli = (testo) => { raccolta = raccolta.filter((r) => r.testo !== testo); };

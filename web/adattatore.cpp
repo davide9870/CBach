@@ -6,6 +6,8 @@
 // puntatori sono a 64 bit e JavaScript li riceverebbe come BigInt.
 #include "../ponte/ponte.h"
 #include "../ponte/ascolto.h"
+#include "../ponte/annulla.h"
+#include "../ponte/legature.h"
 #include <emscripten.h>
 #include <stdlib.h>
 #include <string.h>
@@ -73,6 +75,7 @@ ESPORTA double web_attributi(double o) { return num(ponte_attributi(O)); }
 ESPORTA double web_leggi(double o, double nome) { return num(ponte_leggi(O, T(nome))); }
 ESPORTA int web_cambia(double o, double nome, double valore) { return ponte_cambia(O, T(nome), T(valore)); }
 ESPORTA double web_altezza(double o) { return ponte_altezza(O); }
+ESPORTA int web_scorre(double o, int verso) { return ponte_scorre(O, verso); }
 ESPORTA int web_disattivato(double o, double nome) { return ponte_disattivato(O, T(nome)); }
 ESPORTA int web_misura(double o, double w, double h, double densita) { return ponte_misura(O, w, h, densita); }
 ESPORTA int web_disegna(double o, int superficie) { int e = ponte_disegna(O, (void *)(intptr_t)superficie); consegna(); return e; }
@@ -89,3 +92,12 @@ ESPORTA double web_chiedi(double o, double m) { double r = num(ponte_chiedi(O, T
 ESPORTA double web_note(double o) { double r = num(ponte_note(O)); consegna(); return r; }
 ESPORTA double web_cursore(double o, double ritardo) { return ponte_cursore(O, ritardo); }
 ESPORTA void web_ritardo_cursore(double ms) { ponte_ritardo_cursore(ms); }
+// ---- Passi di annulla (ponte/annulla.h)
+ESPORTA int web_segna_passo(double o, int segno) { return ponte_segna_passo(O, segno); }
+ESPORTA int web_segno(double o, int ripeti) { return ponte_segno(O, ripeti); }
+// ---- Legature (ponte/legature.h)
+ESPORTA double web_firma(double o, int slot) { return ponte_firma(O, slot); }
+ESPORTA int web_occupato(double o) { return ponte_occupato(O); }
+ESPORTA double web_accordi(double o, int slot) { return num(ponte_accordi(O, slot)); }
+ESPORTA double web_posizioni(double o, int primo, int ultimo) { return num(ponte_posizioni(O, primo, ultimo)); }
+ESPORTA int web_scrivi_slot(double o, int slot, double info, double contenuti, int undo) { int e = ponte_scrivi_slot(O, slot, T(info), T(contenuti), undo); consegna(); return e; }

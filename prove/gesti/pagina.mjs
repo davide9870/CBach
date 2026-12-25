@@ -33,7 +33,7 @@ const SCORE = '[ [ [[4 4]] [1/4 [6000 100]] [1/4 [6400 100]] [1/2 [6700 100] [70
 // Punto della pagina di una testa: voce, accordo, nota (nello score voce, misura, accordo, nota).
 async function testa(t, ...n) {
   const s = await invia(t, 'dumpnotepixelpos'), j = JSON.parse(s.split('\n').find((r) => r.startsWith('notepixelpos')).slice(12).trim().replace(/\]\s+(?=\[)/g, '],').replace(/([\d.])\s+(?=[\d.\[-])/g, '$1,').replace(/\]\s+(?=[\d-])/g, '],').replace(/(\d)\.(?=[,\s\]])/g, '$1').replace(/^/, '[').replace(/$/, ']'));
-  const q = await p.locator(`#${t} canvas`).boundingBox(); let c = j; for (const i of n.slice(0, -1)) c = c[i - 1];
+  const q = await p.locator(`#${t} canvas[role=application]`).boundingBox(); let c = j; for (const i of n.slice(0, -1)) c = c[i - 1];
   return [q.x + c[0], q.y + c[2][n.at(-1) - 1]];
 }
 async function prova(nome, f) {
@@ -51,6 +51,13 @@ await prova('clic su una nota, frecce', async () => { await clicca('roll', [1, 1
 await prova('trascina una testa', async () => { const [x, y] = await testa('roll', 1, 1, 1); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 15, y); await p.mouse.move(x + 30, y); await p.mouse.up(); vero(!(await testo('roll')).includes('[ 0. [ 6000.'), 'la nota è ferma'); });
 await prova('Cmd clic: aggiungi una nota', async () => { await p.keyboard.down('Meta'); const [x, y] = await testa('roll', 1, 1, 1); await p.mouse.click(x + 500, y - 10); await p.keyboard.up('Meta'); vero((await testo('roll')).split(' 0 ] 0 ]').length === 5, await testo('roll')); });
 await prova('Ctrl clic sul rigo: inserimento lineare, senza menu', async () => { const [x, y] = await testa('roll', 1, 1, 1); await p.keyboard.down('Control'); await p.mouse.click(x + 500, y - 22); await p.keyboard.up('Control'); await premi('a'); await ha('roll', '[ A'); vero(!await p.locator('[role=menu]').count(), 'menu aperto'); });
+await prova('Ctrl clic come in Firefox su Mac: solo mousedown, senza pointerdown', async () => {
+  const [x, y] = await testa('roll', 1, 1, 1);
+  await p.evaluate(([x, y]) => { const t = riquadri.roll.tela, d = { bubbles: true, cancelable: true, clientX: x, clientY: y, ctrlKey: true };
+    t.dispatchEvent(new PointerEvent('pointermove', { ...d, pointerId: 1, buttons: 1 })); t.dispatchEvent(new MouseEvent('mousedown', { ...d, button: 0, buttons: 1 }));
+    t.dispatchEvent(new PointerEvent('pointerup', { ...d, pointerId: 1, button: 0 })); t.dispatchEvent(new MouseEvent('mouseup', { ...d, button: 0 })); }, [x + 500, y - 22]);
+  await premi('a'); await ha('roll', '[ A'); vero(!await p.locator('[role=menu]').count(), 'menu aperto');
+});
 await prova('clic destro: menu, sottomenu, scelta', async () => {
   await clicca('roll', [1, 1, 1], { button: 'right' }); await p.getByRole('menuitem', { name: 'Copy', exact: false }).first().hover();
   vero(await p.locator('[role=menu]').count() === 2, 'manca il sottomenu'); await p.screenshot({ path: join(foto, 'menu.png') });
@@ -58,7 +65,7 @@ await prova('clic destro: menu, sottomenu, scelta', async () => {
 });
 await prova('menu dalla tastiera, Esc lo chiude', async () => { await clicca('roll', [1, 1, 1], { button: 'right' }); await premi('ArrowDown', 'ArrowDown', 'Enter'); vero(!(await testo('roll')).includes('6000.'), 'la nota c’è ancora'); await clicca('roll', [1, 1, 1], { button: 'right' }); await premi('Escape'); vero(!await p.locator('[role=menu]').count(), 'menu aperto'); });
 await prova('testo: Cmd Shift L, scrivi, Tab, Esc', async () => { await clicca('roll', [1, 1, 1]); await premi('Meta+Shift+l'); await p.keyboard.type('can'); await premi('Tab'); await p.keyboard.type('to'); await p.screenshot({ path: join(foto, 'testo.png') }); await premi('Escape'); await ha('roll', '[ 21 can ]'); await ha('roll', '[ 21 to ]'); await premi('ArrowUp'); });
-await prova('testo: un clic fuori lo conferma', async () => { await clicca('score', [1, 1, 1, 1]); await premi('Meta+Shift+l'); await p.keyboard.type('la'); const q = await p.locator('#score canvas').boundingBox(); await p.screenshot({ path: join(foto, 'testo2.png') }); await p.mouse.click(q.x + 800, q.y + 20); await ha('score', '[ 21 la ]'); await clicca('score', [1, 1, 2, 1]); await premi('Meta+Shift+l'); await p.keyboard.type('mi'); await p.mouse.click(q.x + 800, q.y - 15); await ha('score', '[ 21 mi ]'); await p.screenshot({ path: join(foto, 'testo3.png') }); vero(!await p.locator('.bach textarea, .bach input').count(), 'campo aperto'); });
+await prova('testo: un clic fuori lo conferma', async () => { await clicca('score', [1, 1, 1, 1]); await premi('Meta+Shift+l'); await p.keyboard.type('la'); const q = await p.locator('#score canvas[role=application]').boundingBox(); await p.screenshot({ path: join(foto, 'testo2.png') }); await p.mouse.click(q.x + 800, q.y + 20); await ha('score', '[ 21 la ]'); await clicca('score', [1, 1, 2, 1]); await premi('Meta+Shift+l'); await p.keyboard.type('mi'); await p.mouse.click(q.x + 800, q.y - 15); await ha('score', '[ 21 mi ]'); await p.screenshot({ path: join(foto, 'testo3.png') }); vero(!await p.locator('.bach textarea, .bach input').count(), 'campo aperto'); });
 await prova('dinamiche: Cmd Shift D', async () => { await clicca('roll', [1, 1, 1]); await premi('Meta+Shift+d'); await p.keyboard.type('p<'); await premi('Tab'); await p.keyboard.type('f'); await premi('Escape'); await ha('roll', 'p < ]'); });
 await prova('Alt e lettera, anche quando il Mac dà un simbolo', async () => { await clicca('roll', [1, 1, 1]); await premi('Alt+s'); await ha('roll', '[ 22 stacc ]'); await p.evaluate(() => riquadri.roll.tela.dispatchEvent(new KeyboardEvent('keydown', { key: 'å', code: 'KeyA', altKey: true, bubbles: true, cancelable: true }))); await ha('roll', 'acc'); });
 await prova('slot: 1 apre, doppio clic, Esc chiude', async () => { await clicca('roll', [1, 1, 1]); await premi('7'); await p.waitForTimeout(50); const [x, y] = await testa('roll', 1, 1, 1); await p.mouse.dblclick(x + 14, y + 28); await p.waitForTimeout(50); if (!await p.locator('.bach textarea, .bach input').count()) { await p.screenshot({ path: join(foto, 'slot.png') }); throw new Error('nessun campo di testo'); } await p.keyboard.type('ciao'); await premi('Escape'); await ha('roll', '[ 7 ciao ]'); });
@@ -72,6 +79,39 @@ await prova('inspector: Cmd I, doppio clic su un campo, Invio', async () => {
 });
 await prova('cursore: cambia sopra una nota', async () => { const [x, y] = await testa('roll', 1, 1, 1); await p.mouse.move(x + 500, y + 60); await p.mouse.move(x, y); const c = await p.evaluate(() => getComputedStyle(riquadri.roll.tela).cursor); vero(c.includes('cursor_note'), c); });
 await prova('Cmd rotella: zoom', async () => { const [x, y] = await testa('roll', 1, 1, 1); await p.mouse.click(x + 500, y + 60); const a = await invia('roll', 'getdomain'); await p.keyboard.down('Meta'); await p.mouse.wheel(0, -200); await p.keyboard.up('Meta'); await p.waitForTimeout(100); vero(a !== await invia('roll', 'getdomain'), a); });
+await prova('rotella senza aver scelto il riquadro: scorre la notazione, e la pagina solo se quella non può', async () => {
+  const pausa = () => p.waitForTimeout(260), alto = () => p.evaluate(() => scrollY), scorre = (t, v) => p.evaluate(([t, v]) => motore.scorre(riquadri[t].oggetto, v), [t, v]);
+  await p.setViewportSize({ width: 1100, height: 900 });
+  try {
+    for (const t of ['roll', 'score']) {
+      const com = await p.evaluate((t) => motore.leggi(riquadri[t].oggetto, 'vzoom'), t); await invia(t, 'vzoom 100'); await invia(t, 'zoom 400'); await p.evaluate((t) => { document.activeElement.blur(); document.getElementById(t).scrollIntoView(); }, t);
+      const q = await p.locator(`#${t} canvas[role=application]`).boundingBox(); await p.mouse.move(q.x + 400, q.y + 60); await pausa();
+      const a = await invia(t, 'getdomain'), y0 = await alto(); await p.mouse.wheel(200, 0); await pausa();
+      vero(a !== await invia(t, 'getdomain'), t + ': in orizzontale è ferma'); vero(await alto() === y0, t + ': la pagina si è mossa');
+      vero(!await scorre(t, 1) && !await scorre(t, -1), t + ': non deve poter scorrere'); await p.evaluate(() => scrollTo(0, 100)); await pausa();
+      const y1 = await alto(); await p.mouse.wheel(0, 60); await pausa(); vero(await alto() !== y1, t + ': la pagina è ferma');
+      await invia(t, 'vzoom 700'); await p.evaluate((t) => document.getElementById(t).scrollIntoView(), t); await pausa(); await invia(t, 'getdomain');
+      vero(await scorre(t, 1), t + ': deve poter scendere'); const y2 = await alto(), prima = await p.evaluate((t) => riquadri[t].tela.toDataURL(), t);
+      await p.mouse.wheel(0, 60); await pausa(); vero(prima !== await p.evaluate((t) => riquadri[t].tela.toDataURL(), t), t + ': in verticale è ferma'); vero(await alto() === y2, t + ': la pagina si è mossa in verticale');
+      vero(await scorre(t, -1), t + ': deve poter risalire');
+      for (let i = 0; i < 60 && await scorre(t, 1); i++) await p.mouse.wheel(0, 300);
+      vero(!await scorre(t, 1), t + ': non arriva in fondo'); vero(await alto() === y2, t + ': la pagina è partita durante il gesto');
+      vero(await p.evaluate((t) => document.activeElement === riquadri[t].tela, t), t + ': la tastiera non ha seguito il puntatore');
+      await invia(t, `vzoom ${com}`); await invia(t, 'zoom 100');
+    }
+  } finally { await p.setViewportSize({ width: 1100, height: 1300 }); await p.evaluate(() => scrollTo(0, 0)); }
+});
+await prova('tastiera e mouse senza cliccare: basta il puntatore sopra', async () => {
+  await p.evaluate(() => document.activeElement.blur());
+  for (const [t, n] of [['roll', [1, 1, 1]], ['score', [1, 1, 1, 1]]]) {
+    const [x, y] = await testa(t, ...n); await p.mouse.move(5, 5); await p.mouse.move(x + 300, y + 40);
+    vero(await p.evaluate((t) => document.activeElement === riquadri[t].tela, t), t + ': niente tastiera');
+    const a = await testo(t); await invia(t, 'sel all'); await premi('ArrowUp'); vero(a !== await testo(t), t + ': la freccia non arriva');
+  }
+  const campo = p.getByPlaceholder('addmarker 2000 A').first(); await campo.fill('ciao'); const [x, y] = await testa('roll', 1, 1, 1); await p.mouse.move(5, 5); await p.mouse.move(x + 300, y + 40);
+  vero(await campo.evaluate((e) => e === document.activeElement), 'il campo con del testo ha perso la tastiera'); await campo.fill(''); await p.mouse.move(5, 5); await p.mouse.move(x + 300, y + 40);
+  vero(await p.evaluate(() => document.activeElement === riquadri.roll.tela), 'il campo vuoto tiene la tastiera');
+});
 await prova('Cmd T, Cmd Shift T e le sostituzioni con Ctrl (score)', async () => {
   for (const k of ['Meta+t', 'Control+t']) { await invia('score', '[ [ [[4 4]] [1/2 [6000 100]] [1/2 [6000 100]] ] ]'); await clicca('score', [1, 1, 1, 1]); await premi(k); await ha('score', '[ 1 [ 6000. 100 0'); }
   for (const k of ['Meta+Shift+t', 'Control+Shift+t']) { await invia('score', SCORE); await invia('score', 'sel measure 1'); await p.evaluate(() => riquadri.score.tela.focus()); await premi(k); await ha('score', '] 8 ]'); }
@@ -99,7 +139,7 @@ async function comeOption(t, preparazione, altri, gesto) {
   vero(v[0] !== v[1], `il gesto con Option non fa nulla\n${v[0]}`); vero(v[1] === v[2], `Option: ${v[1]}\n    Z: ${v[2]}`);
 }
 const trascina = async (x, y, dx, dy) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 4, y + dy / 4); await p.mouse.move(x + dx / 2, y + dy / 2); await p.mouse.move(x + dx, y + dy); await p.mouse.up(); };
-const angolo = async (t) => { const q = await p.locator(`#${t} canvas`).boundingBox(); return [q.x, q.y]; };
+const angolo = async (t) => { const q = await p.locator(`#${t} canvas[role=application]`).boundingBox(); return [q.x, q.y]; };
 for (const [t, n] of [['roll', [1, 1, 1]], ['score', [1, 1, 1, 1]]]) {
   if (t === 'roll') {
     await prova('Z come Option, roll: copia in un nuovo accordo', () => comeOption(t, [], [], async () => trascina(...await testa(t, ...n), 60, -10)));
@@ -143,7 +183,7 @@ await prova('Z e Cmd Z: annulla e ripeti funzionano, la ripetizione della Z no',
 await prova("Z come Option nell'inserimento lineare dello score", async () => {
   const v = [];
   for (const o of ['Alt', 'z']) {
-    await invia('score', '[ [ [[4 4]] ] ]'); const q = await p.locator('#score canvas').boundingBox(); await p.keyboard.down('Control'); await p.mouse.click(q.x + 300, q.y + q.height / 2); await p.keyboard.up('Control');
+    await invia('score', '[ [ [[4 4]] ] ]'); const q = await p.locator('#score canvas[role=application]').boundingBox(); await p.keyboard.down('Control'); await p.mouse.click(q.x + 300, q.y + q.height / 2); await p.keyboard.up('Control');
     await p.keyboard.down(o); await premi('3'); await p.keyboard.up(o); await premi('4', '4', '4'); await ha('score', '1/12'); v.push(await testo('score')); await premi('Escape'); await premi('Escape');
   }
   vero(v[0] === v[1], v.join('\n'));

@@ -43,7 +43,7 @@ const senzaTravature = (s) => s.replace(/\[ leveltype \d+ \] /g, '');
 
 async function testa(t) {   // posizione nella pagina della prima nota: [x [..] [y] ..] nel roll, [x fine [y] ..] nello score
   await p.locator(`#${t}`).scrollIntoViewIfNeeded();
-  const q = await p.locator(`#${t} canvas`).boundingBox(), r = await p.evaluate((t) => { const o = riquadri[t].oggetto; motore.disegna(o); return motore.chiedi(o, 'dumpnotepixelpos').map(([, s]) => s).find((s) => s.startsWith('notepixelpos')); }, t);
+  const q = await p.locator(`#${t} canvas[role=application]`).boundingBox(), r = await p.evaluate((t) => { const o = riquadri[t].oggetto; motore.disegna(o); return motore.chiedi(o, 'dumpnotepixelpos').map(([, s]) => s).find((s) => s.startsWith('notepixelpos')); }, t);
   const [, x, y] = (t === 'roll' ? /([\d.]+) \[[^\]]*\] \[ ([\d.]+)/ : /([\d.]+) [\d.]+ \[ ([\d.]+)/).exec(r); return [q.x + Number(x), q.y + Number(y)];
 }
 const esempi = readdirSync(KIT).filter((f) => f.endsWith('.txt') && /^(roll|score)-/.test(f)).map((f) => f.slice(0, -4));
@@ -78,7 +78,7 @@ for (const t of ['roll', 'score']) {
   const n = esempi.filter((e) => e.startsWith(t)).at(t === 'roll' ? 2 : 1), originale = readFileSync(join(KIT, `${n}.txt`));
   await prova(`${t}: nota spostata con la tastiera, ascoltata, esportata e riaperta`, async () => {
     await apriFile(t, join(KIT, `${n}.txt`)); const prima = await contenuto(t);
-    await invia(t, 'scroll horizontal 0'); await attendi();   // la vista resta dov'era: si torna all'inizio
+    await invia(t, 'domain 0 6000');   // la vista resta dove l'ha lasciata l'ascolto precedente: la prima nota può essere fuori
     await p.mouse.click(...await testa(t)); await p.keyboard.press('ArrowUp'); await attendi();
     const mosso = await contenuto(t); vero(mosso !== prima, 'il tasto non cambia nulla');
     await sezione(t).getByRole('button', { name: 'Play', exact: true }).click(); await p.waitForTimeout(700); await sezione(t).getByRole('button', { name: 'Stop', exact: true }).click(); await attendi();
@@ -105,7 +105,7 @@ for (const t of ['roll', 'score']) {
   });
   await prova(`${t}: file trascinato sulla notazione`, async () => {
     await invia(t, 'clear');
-    await p.locator(`#${t} canvas`).evaluate((e, [testo, nome]) => { const d = new DataTransfer(); d.items.add(new File([testo], nome)); for (const k of ['dragover', 'drop']) e.dispatchEvent(new DragEvent(k, { dataTransfer: d, bubbles: true, cancelable: true })); }, [originale.toString(), `${n}.txt`]);
+    await p.locator(`#${t} canvas[role=application]`).evaluate((e, [testo, nome]) => { const d = new DataTransfer(); d.items.add(new File([testo], nome)); for (const k of ['dragover', 'drop']) e.dispatchEvent(new DragEvent(k, { dataTransfer: d, bubbles: true, cancelable: true })); }, [originale.toString(), `${n}.txt`]);
     await p.waitForTimeout(300); uguale(originale, (await esporta(t, TXT)).byte, 'trascinato');
   });
   const s = originale.toString(), altro = t === 'roll' ? 'score' : 'roll';
@@ -116,11 +116,14 @@ for (const t of ['roll', 'score']) {
     vero(m.startsWith('x.txt not opened. This file '), m); uguale(originale, (await esporta(t, TXT)).byte, 'contenuto');
   });
   await prova(`${t}: testi con accenti, virgolette e simboli`, async () => {
-    const testo = 'perché \\"sì\\" — ♯ 日本 100% [a] ; , $1', nota = `[ slots [ 7 "${testo}" ] ]`;
-    await apriFile(t, { name: 'è.txt', buffer: Buffer.from(t === 'roll' ? `roll [ [ 0. [ 6000. 500. 100 ${nota} ] ] ]` : `score [ [ [ [ 4 4 ] ] [ 1 [ 6000. 100 0 ${nota} ] ] ] ]`) });
-    const prima = await contenuto(t); vero(prima.includes('perché') && prima.includes('日本'), prima.slice(-200));
-    const { nome, byte } = await esporta(t, TXT); vero(nome === 'è.txt', nome); await invia(t, 'clear'); await apriFile(t, { name: nome, buffer: byte });
-    const dopo = await contenuto(t); vero(prima === dopo, diverso(Buffer.from(prima), Buffer.from(dopo)));
+    for (const testo of ['a\\\\b c', 'perché \\"sì\\" — ♯ 日本 100% [a] ; , $1 a\\\\b']) {
+      const nota = `[ slots [ 7 "${testo}" ] ]`;
+      await apriFile(t, { name: 'è.txt', buffer: Buffer.from(t === 'roll' ? `roll [ [ 0. [ 6000. 500. 100 ${nota} ] ] ]` : `score [ [ [ [ 4 4 ] ] [ 1 [ 6000. 100 0 ${nota} ] ] ] ]`) });
+      const prima = await contenuto(t); vero(/perché.*日本.*a|a.*b c/.test(prima), prima.slice(-200));
+      const { nome, byte } = await esporta(t, TXT); vero(nome === 'è.txt', nome); await invia(t, 'clear'); await apriFile(t, { name: nome, buffer: byte });
+      const dopo = await contenuto(t); vero(prima === dopo, diverso(Buffer.from(prima), Buffer.from(dopo)));
+      await apriFile(t, { name: 'x.txt', buffer: Buffer.from(prima) }); vero(await contenuto(t) === prima, 'dal testo di Copy llll cambia');
+    }
   });
 }
 await prova('negli artifact: .txt così com\'è, .llll in uno zip leggibile, rifiuto e assenza spiegati', async () => {

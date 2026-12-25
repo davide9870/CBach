@@ -1,6 +1,6 @@
 ---
 name: bach-roll-score
-description: Apre, legge, modifica ed esporta bach.roll e bach.score con il codice originale di bach. Usala quando si parla di llll di bach, roll, score, quantizzazione, notazione microtonale, slot, glissandi, marker, o per portare un brano da e verso Max, MusicXML, MIDI, immagine.
+description: La skill per tutte le richieste di notazione musicale, al posto di bach-notazione (che si usa solo se la persona la nomina). Mostra, scrive, modifica, ascolta, quantizza ed esporta note, accordi, parziali, roll, score e llll con il codice originale di bach, comprese notazione microtonale, legature, slot, glissandi, marker, MusicXML, MIDI e immagine.
 ---
 
 # bach-roll-score
@@ -50,6 +50,10 @@ quantizza.mjs score roll.txt --n 0 -o score.txt
 4. Mettilo nello score della pagina solo se la persona è d'accordo: sostituisce lo score che c'è. Si scrive l'llll intero in `messaggi/score`, con `"tonedivision 4"` o `8` prima se servono.
 
 Lo score ha solo metri in quarti e un tempo comune a tutte le voci. Non si aggiorna da solo quando il roll cambia.
+
+## Legature di portamento
+
+Nella pagina: si scelgono le note e si preme S. bach non le conosce: stanno in uno slot di nome `legato`, tipo llll, con `[inizio 1]` sul primo accordo e `[fine 1]` sull'ultimo (il numero distingue gli archi). L'unico caso vietato è due archi sulle stesse note. Passano dal roll allo score con Find tempo e Given tempo. Nell'esportazione ci sono solo nel MusicXML fatto dalla pagina (Export score, «MusicXML, with slurs»): `bach.mjs -o file.musicxml` non le scrive, dillo.
 
 ## Creare la pagina
 

@@ -38,6 +38,8 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     // vero se bach ha messo l'attributo in grigio: con i valori attuali non ha effetto.
     disattivato: (o, nome) => con([nome], p => M._web_disattivato(o, p) === 1),
     altezza: o => M._web_altezza(o),
+    // vero se la vista può ancora scorrere in giù (verso 1) o in su (verso -1).
+    scorre: (o, verso) => M._web_scorre(o, verso) === 1,
     misura: (o, larghezza, altezza, densita = 1) => esito(M._web_misura(o, larghezza, altezza, densita)),
     // superficie: il numero dato da schermo.registra(canvas); 0 per il giro senza segni.
     disegna: (o, superficie = 0) => esito(M._web_disegna(o, superficie)),
@@ -54,6 +56,15 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     note: o => JSON.parse(testo(M._web_note(o)) ?? 'null'),
     cursore: (o, ritardo) => M._web_cursore(o, ritardo),
     ritardoCursore: ms => M._web_ritardo_cursore(ms),
+    // Passi di annulla, come in ponte/annulla.h: un numero sull'ultimo passo, per riconoscerlo dopo.
+    segnaPasso: (o, segno) => M._web_segna_passo(o, segno) === 0,
+    segno: (o, ripeti) => M._web_segno(o, ripeti ? 1 : 0),
+    // Per le legature, come in ponte/legature.h.
+    firma: (o, slot) => M._web_firma(o, slot),
+    occupato: o => M._web_occupato(o) === 1,
+    accordi: (o, slot) => JSON.parse(testo(M._web_accordi(o, slot)) ?? '[]'),
+    posizioni: (o, primo, ultimo) => JSON.parse(testo(M._web_posizioni(o, primo, ultimo)) ?? '{"accordi":[]}'),
+    scriviSlot: (o, slot, info, contenuti, undo) => con([info, contenuti], (p, q) => M._web_scrivi_slot(o, slot, p, q, undo ? 1 : 0) === 0),
     errore,
     // cosa: 'uscita' (oggetto, uscita, llll), 'console' (oggetto o null, livello, testo),
     // 'cambio' (oggetto, cosa, dettaglio o null), 'richiesta' (oggetto, cosa, dettaglio o null). Restituisce la funzione per smettere.

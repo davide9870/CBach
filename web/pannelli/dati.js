@@ -56,6 +56,7 @@ export function creaIniziali(motore, tipo, nomi) {
       const o = motore.crea(tipo);
       try {
         motore.cambia(o, 'numvoices', voci);
+        motore.cambia(o, 'showfocus', 0);   // nella pagina il valore iniziale è questo (index.html)
         perVoci.set(voci, new Map(nomi.map((n) => [n, motore.leggi(o, n)])));
         if (!conMusica) {
           let testo = '';

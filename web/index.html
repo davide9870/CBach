@@ -34,6 +34,7 @@
   import { creaDocumento } from './documento.js';
   import { esporta, esportazioniPer } from './esporta.js';
   import { creaCondivisione } from './condividi.js';
+  import { creaLegaturePagina } from './legature-pagina.js';
   const stato = document.getElementById('status');
   try {
     const [motore, riferimento] = await Promise.all([avvia(), fetch('riferimento.json').then((r) => r.json())]);
@@ -56,6 +57,7 @@
     }
     for (const tipo of ['roll', 'score']) {
       const oggetto = motore.crea(tipo), elemento = document.getElementById(tipo), sezione = elemento.closest('section');
+      motore.cambia(oggetto, 'showfocus', 0);   // la tastiera segue il puntatore: niente cornice che cambia
       riquadri[tipo] = creaRiquadro(motore, oggetto, elemento);
       pannelli[tipo] = creaPannelli({ motore, oggetto, tipo, riferimento, lato: sezione.querySelector('.lato'), sotto: sezione.querySelector('.sotto') });
       const { selezione, apri } = pannelli[tipo];
@@ -65,9 +67,11 @@
       const barre = document.createElement('div'); barre.className = 'barre';
       const salvato = document.createElement('span'); salvato.className = 'doc-salvato'; salvato.setAttribute('role', 'status');
       barre.append(creaBarra(ascolto, oggetto), documenti[tipo].elemento, salvato, documenti[tipo].stato); elemento.before(barre);
-      for (const { nome, etichetta, estensione } of esportazioniPer(tipo)) documenti[tipo].aggiungiEsportazione({ etichetta, estensione, crea: () => esporta(motore, oggetto, nome) });
+      // Il MusicXML lo mette legature-pagina.js, che ci aggiunge le legature: qui ce ne sarebbe un doppione.
+      for (const { nome, etichetta, estensione } of esportazioniPer(tipo).filter((e) => e.nome !== 'musicxml')) documenti[tipo].aggiungiEsportazione({ etichetta, estensione, crea: () => esporta(motore, oggetto, nome) });
       condividi(tipo, oggetto, (t) => { salvato.textContent = t; });
     }
+    window.legature = creaLegaturePagina({ motore, riquadri, ascolto, documenti: window.documenti, prima: document.querySelector('section') });
     ascolto.avvia(); window.ascolto = ascolto;
     stato.textContent = '';
   } catch (e) { stato.textContent = `Could not start: ${e.message}`; throw e; }
