@@ -24,6 +24,7 @@
   import { Ascolto } from './ascolto/ascolto.js';
   import { Suoni } from './ascolto/suoni.js';
   import { creaBarra } from './ascolto/barra.js';
+  import { creaLegaturePagina } from './legature-pagina.js';
   const stato = document.getElementById('status');
   try {
     const [motore, riferimento] = await Promise.all([avvia(), fetch('riferimento.json').then((r) => r.json())]);
@@ -41,6 +42,7 @@
       creaInterazione(motore, riquadri[tipo], { tipo, selezione, apri: () => apri('selection') });
       ascolto.aggiungi(oggetto, tipo); elemento.before(creaBarra(ascolto, oggetto));
     }
+    window.legature = creaLegaturePagina({ motore, riquadri, ascolto, documenti: window.documenti, prima: document.querySelector('section') });
     ascolto.avvia(); window.ascolto = ascolto;
     stato.textContent = '';
   } catch (e) { stato.textContent = `Could not start: ${e.message}`; throw e; }

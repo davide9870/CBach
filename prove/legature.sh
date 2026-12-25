@@ -5,6 +5,7 @@ set -e
 cd "$(dirname "$0")/.."; bash compila/motore.sh nativo; T=nativo; . compila/opzioni.sh
 $CXX -std=c++17 $COLLEGA prove/legature/ponte.cpp uscita/nativo/libmotore.a -o uscita/nativo/motore/legature
 uscita/nativo/motore/legature 2>/dev/null
+bash compila/web.sh; node prove/legature/pagina-vera.mjs
 bash prove/legature/pagina.sh; node prove/legature/suono.mjs
 R=$(mktemp -d); p=()
 node prove/legature/dati.mjs > $R/dati & p+=($!); node prove/legature/xml.mjs > $R/xml & p+=($!)
