@@ -417,3 +417,39 @@ Poi Davide ha riprovato il Ctrl clic in Firefox: arriva.
 - Ripresi dalla pagina dell'ascolto: rotella e tasti vanno al riquadro sotto il puntatore, senza cliccare; niente cornice spessa. Arriva con loro il Ctrl clic in Firefox su Mac.
 - Per llll molto lunghi: Export in `.txt` e in Max il messaggio `read`.
 - Provato in Chromium su Linux: 83 prove dei pannelli, 54 del giro, 58 del suono, 18 del ponte, 36 righe di gesti. Non provato: l'incolla in Max, Mac, app Claude.
+
+**Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, i Fili 2B e 2D si uniscono a `main` da questo ramo.
+
+## 24 dicembre 2026 — Filo 6L, legature di portamento (ramo `filo-6l`)
+Parte da `claude/project-thread-kkxu9l`. Nessuna modifica al codice di bach.
+
+**Fatto**
+- `script/legature.js` decide quali archi ci sono. Ogni arco è scritto nello slot `legato` (tipo llll, il primo libero da 30 in giù) delle note dei due accordi estremi: `[inizio id]` e `[fine id]`. S crea, toglie o sostituisce, con un solo passo di undo.
+- `script/durate.js` allunga le note legate, solo per l'ascolto: 20 ms oltre la nota seguente, se il vuoto è al massimo 100 ms. Le due misure si cambiano dalla pagina. Il roll non viene toccato.
+- `web/legature.js` disegna gli archi sul livello comune al warp (`web/livello.js`, Filo 6W) e gestisce clic, Backspace, Esc e menu (Above, Below, Automatic side, Delete slur).
+- `script/musicxml.js` aggiunge `<slur>` al file scritto da bach. La pagina non ha ancora un pulsante di esportazione: chi lo farà deve chiamare `conLegature`.
+- `ponte/legature.h` e `.cpp`, nuovi: elenco degli accordi, posizioni disegnate, scrittura di uno slot con un solo undo.
+- Aggiunte a file di altri fili: `web/motore.js` e `web/adattatore.cpp` (le chiamate del ponte nuovo), `compila/web.sh` (copia `script/`), `web/interazione.js` (`creaMenu` esportata), `web/ascolto/note.js` (dissolvenze `sale` e `scende`; la sovrapposizione delle legature non abbassa il volume).
+- `prove/legature.sh` esegue tutte le prove; `prove/legature/pagina.sh` prepara la pagina per provare a mano.
+
+**Scelte tecniche, reversibili**
+- Il lato scelto dal menu sta nello stesso slot: `[inizio 3 below]`. Senza parola il lato è automatico.
+- Una copia si riconosce dal numero che bach dà a ogni accordo e non riusa mai. Copie e resti di archi si sistemano da soli, senza un passo di undo.
+- Nello score un vuoto di più di 1 ms fra due note è una pausa scritta, e resta.
+- Una nota legata di valore conta come una sola: l'arco comincia sulla prima parte o finisce sull'ultima.
+
+**Provato** su Linux, con Chromium e con mouse e tasti simulati: 22 prove del ponte in nativo, senza errori di memoria con valgrind; 80 sui dati (undo, spostamenti, copia, taglia e incolla, divisione e unione nello score, salvataggio `.txt` e `.llll` riaperto dal motore); 29 sul suono, in parte registrato; 18 sul disegno, contando i pixel in comune fra archi e note, con roll a zoom 65, 100 e 250 e score a 70, 100 e 180; 42 sui gesti; 4 sul MusicXML. Misure: fra due note attaccate il suono cala di 17,7 dB senza arco e di meno di 1 dB con l'arco. Rifatte anche le prove di motore, gesti, pannelli, ascolto e disegno: passano.
+
+**Non provato**: passaggio da Max vero, ascolto a orecchio, Mac, app Claude. Il MusicXML non si prova in altri programmi, per scelta di Davide. Zoom molto piccoli (roll 40, score 45): le note si coprono fra loro e qualche arco tocca l'alterazione di una nota vicina. Il numero di misura può finire sotto un arco.
+
+**Difetto dell'ascolto corretto qui**, dopo la segnalazione di Davide (25 dicembre): nelle pagine con l'ascolto la vista di roll e score tornava all'inizio dopo ogni scorrimento. `ponte_note` (`ponte/ascolto.cpp`) suona il brano da capo per avere l'elenco delle note, e bach scorreva fin lì. Ora durante quella chiamata `catch_playhead` è spento, poi torna com'era; mentre si suona la vista segue ancora il cursore. È un commit a sé, da riprendere negli altri rami. Provato con rotella e clic simulati su roll e score, prima e dopo la correzione, e con una prova nuova in `prove/ascolto/ponte.cpp`.
+
+**Prossimo passo**: Davide prova la pagina (https://claude.ai/artifact/5TukWeNFAoZqEDygzvRxcv) e fa passare un file con archi da Max. Poi il Filo 3 mette le legature nella pagina vera, e il ramo si unisce a `main`.
+
+**25 dicembre, legature e quantizzazione.** Provati i due quantizzatori della skill (`filo-5`, commit f3a5de0; non sono `bach.quantize`) su roll con legature fatte con S, poi lo score aperto nel motore. Modi «cerca» e «dato», 5 casi su 5 con note distinte: archi al loro posto, anche con note spezzate sulla battuta (l'arco finisce sull'ultima parte legata) e con due voci. Due note a 20 ms finiscono nello stesso accordo e l'arco fra loro sparisce. Modo «pulsazioni»: l'arco si perde, perché `quantizza/da-pulsazioni.js` conserva gli slot diversi dalla curva solo sulla prima nota di tutto il risultato (`j === 0`); non corretto, segnalato al filo della skill. Ritorno da score a roll con `daScore` e `aRoll` dello stesso pacchetto: stessi archi. Non provato: bach.quantize, bach.score2roll, Max.
+
+**25 dicembre, maniglie delle legature** (richiesta di Davide, «come in Dorico»). Un clic sull'arco lo sceglie e mostra un tondino a ciascun capo. Trascinandolo compare un arco tratteggiato e un cerchio sulla nota a cui si aggancerà; al rilascio l'arco va lì, con un solo passo di undo. Esc annulla. Scelte mie, reversibili: l'estremo resta nella stessa voce, non scavalca l'altro capo e non incrocia un altro arco (un estremo in comune va bene), così il trascinamento non cancella mai nulla; si spostano solo i capi, non la curvatura; la vista non scorre mentre si trascina. Codice: `mete` e `sposta` in `script/legature.js`, maniglie in `web/legature.js`. Provato con il mouse simulato in Chromium, roll e score (`prove/legature.sh`, 60 gesti e le altre prove passano). Non provato: app Claude, Mac, Max, trackpad.
+
+**25 dicembre, incroci e archi annidati** (regola di Davide, che sostituisce quella di `PROMPT.md` «niente archi annidati» e «S che incrocia sostituisce»; `PROMPT.md` non è toccato): «l'unico caso proibito è mettere due legature sulle stesse note». S aggiunge quindi anche un arco dentro, fuori o a cavallo di un altro; sugli stessi estremi lo toglie, come prima. Le maniglie si fermano solo davanti a un arco uguale. Due archi uguali arrivati da un file: ne resta uno. Il disegno fa passare l'arco più lungo sopra quelli che contiene; due archi incrociati si incrociano anche a video. MusicXML: numeri diversi per archi che si sovrappongono. Provato: `prove/legature.sh` passa; guardate le figure nel roll con annidati, incrociati, estremo comune e tre livelli. Non provato: figure nello score con archi annidati, suono a orecchio, lettura del MusicXML in altri programmi, Max.
+
+**25 dicembre, unione a `main`** (Davide: «unisci»). Unito `filo-6l` al `main` di quel momento (29ae263, con pannelli e tastiera al puntatore). Conflitti solo in `DIARIO.md` e `prove/README.md`. Passano `prove/legature.sh`, motore, disegno, gesti (nativo e pagina) e pannelli. In `prove/ascolto.sh` una prova sul cursore («linea disegnata», scarto 3,1 pixel) è fallita nella serie intera ed è passata due volte da sola. La pagina vera non mostra ancora le legature: il codice è in `main`, il collegamento alla pagina resta da fare.
