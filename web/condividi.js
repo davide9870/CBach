@@ -3,13 +3,16 @@
 // legge da lì e risponde con messaggi di bach, che la pagina esegue da aperta.
 //
 // Ogni documento ha un solo autore, così nessuno cancella il lavoro dell'altro:
-//   stato/<tipo>         la pagina: versione, corpo, selezione, attributi cambiati
+//   stato/<tipo>         la pagina: versione, titolo, corpo, selezione, attributi cambiati
 //   intestazione/<tipo>  la pagina: chiavi, voci, slotinfo, marker...
 //   parti/<tipo>-<v>-<i> la pagina: il corpo a pezzi, quando è troppo grande
 //   messaggi/<tipo>      Claude: { n, su, messaggi: ["...", ...] }
 //   risposte/<tipo>      la pagina: { n, esiti: [...], versione }
 // «su» è la versione letta da Claude: se nel frattempo il brano è cambiato a mano
 // la pagina non esegue nulla e lo dice.
+//
+// La stessa pagina può essere aperta due volte: ogni copia riprende ciò che salva
+// l'altra, e «turno/<tipo>» fa eseguire i messaggi a una sola.
 import { creaIniziali } from './pannelli/dati.js';
 
 const ATTESA = 900;          // ms di quiete prima di salvare
@@ -39,6 +42,11 @@ export function leggiBrano(motore, oggetto) {
 }
 // «roll [ slotinfo … ] …» + «roll [ … ]» → un llll solo.
 export const unisci = ({ corpo, intestazione }) => `${intestazione} ${corpo.replace(/^\S+\s*/, '')}`;
+// bach scrive a\b senza raddoppiare la barra, e rileggendo un suo testo la perde:
+// si raddoppia dove non sta già proteggendo un altro segno.
+export const proteggi = (testo) => testo.replace(/`(?:[^\s\\]|\\[^])*|"(?:[^"\\]|\\[^])*"|\\/g, (p) => p === '\\' ? '\\\\'
+  : p[0] === '"' ? `"${p.slice(1, -1).replace(/\\(["\\])|\\/g, (m, c) => c ? m : '\\\\')}"` : p);
+const ordinati = (o) => JSON.stringify(Object.entries(o ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)));
 
 // Gli attributi cambiati, che bach non salva insieme alla musica (tonedivision...).
 export function creaAttributi(motore, tipo) {
@@ -57,17 +65,20 @@ export function creaAttributi(motore, tipo) {
 
 // db: quello di claude.use('db'). suonando: dice se l'oggetto sta suonando.
 // stato(testo): che cosa mostrare alla persona, in inglese; '' se va tutto bene.
-export async function creaCondivisione({ motore, oggetto, tipo, db, suonando = () => false, stato = () => {} }) {
+// titolo: { leggi(), metti(nome) }. aperta(): il contenuto è appena stato riaperto.
+export async function creaCondivisione({ motore, oggetto, tipo, db, suonando = () => false, stato = () => {}, titolo = { leggi: () => '', metti() {} }, aperta = () => {} }) {
+  const prova = motore.crea(tipo), vuoto = leggiBrano(motore, prova).corpo;
+  const iniziali = new Map(motore.attributi(prova).map((a) => [a.nome, motore.leggi(prova, a.nome)])); motore.distruggi(prova);
   const doc = (cosa) => db.doc(`${cosa}/${tipo}`);
-  const attributiCambiati = creaAttributi(motore, tipo);
+  const attributiCambiati = creaAttributi(motore, tipo), pagina = Math.random().toString(36).slice(2);
   let versione = 0, ultimo = null, fatto = 0, attesa = 0, coda = Promise.resolve(), chiuso = false, vecchi = 0;
   const problema = (e) => { stato(`Not saved: ${e?.message || e?.code || e}`); };
 
   const adesso = () => {
     const { corpo, intestazione } = leggiBrano(motore, oggetto);
-    return { corpo, intestazione, selezione: JSON.stringify((motore.chiedi(oggetto, 'dumpselection') ?? []).map(([, t]) => t)), attributi: JSON.stringify(attributiCambiati(oggetto)) };
+    return { corpo, intestazione, selezione: JSON.stringify((motore.chiedi(oggetto, 'dumpselection') ?? []).map(([, t]) => t)), attributi: ordinati(attributiCambiati(oggetto)), titolo: titolo.leggi() };
   };
-  const brano = (a) => a && a.corpo + a.intestazione + a.attributi;
+  const brano = (a) => a && a.corpo + a.intestazione + a.attributi + a.titolo;
 
   async function salva() {
     const a = adesso(), nuovo = brano(a) !== brano(ultimo);
@@ -77,8 +88,8 @@ export async function creaCondivisione({ motore, oggetto, tipo, db, suonando = (
     if (pezzi.length > 1 && nuovo) for (const [i, testo] of pezzi.entries()) await db.doc(`parti/${tipo}-${v}-${i}`).set({ testo });
     // Una selezione enorme non serve a nessuno: si dice solo quante note sono.
     const corta = a.selezione.length < 40_000;
-    await doc('stato').set({ versione: v, parti: pezzi.length > 1 ? pezzi.length : 0, corpo: pezzi.length > 1 ? '' : a.corpo,
-      attributi: JSON.parse(a.attributi), selezione: corta ? selezione : [], selezionati: selezione.length });
+    await doc('stato').set({ versione: v, pagina, titolo: a.titolo, parti: pezzi.length > 1 ? pezzi.length : 0, corpo: pezzi.length > 1 ? '' : a.corpo,
+      attributi: Object.fromEntries(JSON.parse(a.attributi)), selezione: corta ? selezione : [], selezionati: selezione.length });
     if (nuovo) { for (let i = 0; i < vecchi; i++) await db.doc(`parti/${tipo}-${versione}-${i}`).delete(); vecchi = pezzi.length > 1 ? pezzi.length : 0; }
     versione = v; ultimo = a; stato('');
   }
@@ -100,6 +111,8 @@ export async function creaCondivisione({ motore, oggetto, tipo, db, suonando = (
   }
   async function ricevi(d) {
     if (!d || !Array.isArray(d.messaggi) || !(d.n > fatto)) return;
+    const turno = await db.doc(`turno/${tipo}`).acquire({ holder: pagina, ttlMs: 10_000 });
+    if (!turno.acquired) { fatto = d.n; return; }   // li esegue l'altra copia della pagina
     // Ciò che è stato fatto a mano fino a un istante fa va salvato prima.
     await salva();
     let esiti = [], rifiutato = '';
@@ -116,29 +129,45 @@ export async function creaCondivisione({ motore, oggetto, tipo, db, suonando = (
     const s = await doc(cosa).get(); if (s.metadata?.fromCache) throw new Error('the saved music cannot be reached right now');
     return s.exists ? s.data() : null;
   };
-  const [s, i, r] = await Promise.all(['stato', 'intestazione', 'risposte'].map(letto));
-  fatto = r?.n ?? 0;
-  if (s) {
+  async function riapri(s) {
     let corpo = s.corpo;
     if (s.parti) {
       const pezzi = await Promise.all(Array.from({ length: s.parti }, (_, k) => db.doc(`parti/${tipo}-${s.versione}-${k}`).get()));
       if (pezzi.some((p) => !p.exists)) throw new Error('part of the saved music is missing');
       corpo = pezzi.map((p) => p.data().testo).join('');
     }
+    const i = await letto('intestazione'), prima = leggiBrano(motore, oggetto).corpo;
+    for (const n of Object.keys(attributiCambiati(oggetto))) if (!(n in (s.attributi ?? {}))) motore.cambia(oggetto, n, iniziali.get(n));
     for (const [n, v] of Object.entries(s.attributi ?? {})) motore.cambia(oggetto, n, v);
-    const e = motore.invia(oggetto, 0, i ? unisci({ corpo, intestazione: i.testo }) : corpo);
+    // Un oggetto vuoto non ha nulla da ritrovare con «undo»; altrimenti il passo resta.
+    const muto = prima === vuoto; if (muto) motore.invia(oggetto, 0, 'inhibitundo 1');
+    const e = motore.invia(oggetto, 0, proteggi(i ? unisci({ corpo, intestazione: i.testo }) : corpo));
+    if (muto) motore.invia(oggetto, 0, 'inhibitundo 0');
     if (e.esito) throw new Error(`bach could not open the saved music: ${e.errore}`);
-    versione = s.versione; vecchi = s.parti; ultimo = adesso();
+    motore.avanza(0);
+    titolo.metti(s.titolo ?? ''); versione = s.versione; vecchi = s.parti;
+    ultimo = { corpo, intestazione: i?.testo ?? '', attributi: ordinati(s.attributi), titolo: s.titolo ?? '', selezione: '' };
+    aperta();
   }
+  const [s, r] = [await letto('stato'), await letto('risposte')];
+  fatto = r?.n ?? 0;
+  // Se bach, rileggendo, ha riordinato qualcosa, «salva» lo scrive: i numeri degli
+  // accordi che legge Claude devono essere quelli veri.
+  if (s) await riapri(s);
   await salva();
+  // Un'altra copia della pagina ha salvato: si riprende da lì.
+  const altrove = (d) => { if (d.pagina !== pagina && d.versione > versione) return riapri(d).then(() => { ultimo = adesso(); }); };
+  const subito = () => { if (document.visibilityState === 'hidden' && !suonando()) metti(salva); };
+  globalThis.document?.addEventListener?.('visibilitychange', subito);
 
   const via = [
     motore.su('cambio', (o) => { if (o === oggetto) programma(); }),
+    doc('stato').onSnapshot((d) => { if (d.exists && !d.metadata.fromCache && !d.metadata.hasPendingWrites) metti(() => altrove(d.data())); }, problema),
     doc('messaggi').onSnapshot((d) => { if (d.exists && !d.metadata.fromCache) metti(() => ricevi(d.data())); }, problema),
   ];
   return {
     salva: () => metti(salva),
     get versione() { return versione; },
-    chiudi() { chiuso = true; clearTimeout(attesa); via.forEach((f) => f()); },
+    chiudi() { chiuso = true; globalThis.document?.removeEventListener?.('visibilitychange', subito); clearTimeout(attesa); via.forEach((f) => f()); },
   };
 }

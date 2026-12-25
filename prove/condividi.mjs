@@ -15,13 +15,14 @@ const attendi = (ms) => new Promise((r) => setTimeout(r, ms));
 const quando = async (f) => { for (let i = 0; i < 100; i++) { const v = f(); if (v) return v; await attendi(50); } throw new Error('non è successo'); };
 
 function archivio() {
-  const dati = new Map(), ascolta = new Map(); let scritture = 0;
+  const dati = new Map(), turni = new Map(), ascolta = new Map(); let scritture = 0;
   const foto = (p) => ({ exists: dati.has(p), data: () => dati.get(p), metadata: { fromCache: false } });
   const avvisa = (p) => (ascolta.get(p) ?? []).forEach((f) => queueMicrotask(() => f(foto(p))));
   return { dati, get scritture() { return scritture; }, scrivi(p, d) { dati.set(p, structuredClone(d)); avvisa(p); },
     doc(p) {
       assert.equal(p.split('/').length % 2, 0, `percorso ${p}`);
       return { get: async () => foto(p), delete: async () => { dati.delete(p); },
+        acquire: async ({ holder }) => { const c = turni.get(p); if (c && c.holder !== holder && c.fine > Date.now()) return { acquired: false }; turni.set(p, { holder, fine: Date.now() + 10_000 }); return { acquired: true }; },
         set: async (d) => { const t = JSON.stringify(d); assert.ok(Buffer.byteLength(t) <= 256 * 1024, `${p}: documento troppo grande`); scritture++; dati.set(p, JSON.parse(t)); avvisa(p); },
         onSnapshot(f) { ascolta.set(p, [...(ascolta.get(p) ?? []), f]); queueMicrotask(() => f(foto(p))); return () => ascolta.set(p, ascolta.get(p).filter((x) => x !== f)); } };
     } };
@@ -74,5 +75,23 @@ await prova('un brano enorme va a pezzi e torna uguale', async () => {
   assert.equal([...db.dati.keys()].filter((k) => k.startsWith('parti/')).length, db.dati.get('stato/roll').parti);
   const p = motore.crea('roll'); (await creaCondivisione({ motore, oggetto: p, tipo: 'roll', db })).chiudi(); assert.equal(tutto(p), tutto(o));
   assert.equal(aPezzi('è ♯ '.repeat(1000), 100).join(''), 'è ♯ '.repeat(1000));
+});
+await prova('barra rovesciata, titolo, undo dopo la riapertura', async () => {
+  const db = archivio(), o = motore.crea('roll'); let nome = 'Il mio brano';
+  motore.invia(o, 0, String.raw`roll [ [ 0. [ 6000. 900. 100 [ slots [ 7 "a\\b c\"d" ] ] ] ] ]`); motore.avanza(600);
+  (await creaCondivisione({ motore, oggetto: o, tipo: 'roll', db, titolo: { leggi: () => nome, metti() {} } })).chiudi();
+  const p = motore.crea('roll'), prima = tutto(o); let letto;
+  (await creaCondivisione({ motore, oggetto: p, tipo: 'roll', db, titolo: { leggi: () => letto, metti: (n) => { letto = n; } } })).chiudi();
+  assert.equal(tutto(p), prima); assert.match(prima, /a\\b c/); assert.equal(letto, nome); assert.equal(db.dati.get('stato/roll').versione, 1);
+  motore.invia(p, 0, 'undo'); motore.avanza(100); assert.equal(tutto(p), prima);
+});
+await prova('la stessa pagina aperta due volte', async () => {
+  const db = archivio(), o = motore.crea('roll'), p = motore.crea('roll');
+  const a = await creaCondivisione({ motore, oggetto: o, tipo: 'roll', db }), b = await creaCondivisione({ motore, oggetto: p, tipo: 'roll', db });
+  db.scrivi('messaggi/roll', { n: 1, messaggi: ['addchord 1 [0. [6000. 500. 100]]'] });
+  await quando(() => /6000/.test(leggiBrano(motore, o).corpo) && /6000/.test(leggiBrano(motore, p).corpo));
+  motore.invia(p, 0, 'tonedivision 4'); motore.invia(p, 0, 'addchord 1 [900. [6250. 500. 100]]'); await b.salva();
+  await quando(() => tutto(o) === tutto(p)); assert.equal(motore.leggi(o, 'tonedivision'), '4'); assert.equal((tutto(o).match(/6000/g) ?? []).length, 1);
+  const s = db.scritture; await attendi(1500); assert.equal(db.scritture, s); a.chiudi(); b.chiudi();
 });
 console.log(`${riuscite} prove riuscite`);

@@ -47,7 +47,8 @@ export function creaDocumento({ motore, oggetto, tipo, elemento: casa, riquadro,
     try { di(`${await consegna(`${nome}.${estensione}`, await crea())} exported.`); }
     catch (e) { if (e.code === 'declined') di(''); else di(`Not exported: ${e.message}`, true); }
   }
-  return { elemento, stato, apri, apriFile, aggiungiEsportazione, chiudi() { fine.abort(); elemento.remove(); stato.remove(); } };
+  return { get nome() { return nome === vuoto ? '' : nome; }, chiama(n) { nome = n || vuoto; titolo.textContent = nome; },
+    elemento, stato, apri, apriFile, aggiungiEsportazione, chiudi() { fine.abort(); elemento.remove(); stato.remove(); } };
 }
 
 // Negli artifact un file si salva solo con la capacità «downloads», che accetta poche

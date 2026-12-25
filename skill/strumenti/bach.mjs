@@ -3,14 +3,15 @@
 // della pagina. Serve a Claude per controllare un llll prima di mostrarlo, per
 // modificarlo con i messaggi di bach e per esportarlo.
 import { existsSync } from 'node:fs';
-import { readFile, writeFile } from 'node:fs/promises';
-import { extname, join } from 'node:path';
+import { cp, readFile, readdir, writeFile } from 'node:fs/promises';
+import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { avviaNode } from './motore-node.mjs';
 
 const USO = `Uso:
   bach.mjs roll|score [file.txt|file.llll|-] [opzioni]
   bach.mjs aiuto roll|score [parola]
+  bach.mjs pagina cartella      copia la pagina lì e stampa l'elenco dei file, per creare l'artifact
 
   -a nome=valore   attributo, impostato prima di aprire il file (tonedivision=8)
   -m "messaggio"   messaggio di bach; si ripete, nell'ordine
@@ -66,6 +67,14 @@ async function immagine(tipo, attributi, testo, opzioni) {
   } finally { await b.close(); servo.close(); }
 }
 
+async function copiaPagina(dove) {
+  if (!dove) fine(USO);
+  const radice = resolve(dove); if (existsSync(radice) && (await readdir(radice)).length) fine(`${radice} non è vuota`);
+  await cp(pagina, radice, { recursive: true });
+  const voci = (await readdir(radice, { recursive: true, withFileTypes: true })).filter((x) => x.isFile()).map((x) => join(x.parentPath, x.name)).sort();
+  console.log(JSON.stringify(voci.map((path) => ({ as: path.slice(radice.length + 1).split(sep).join('/'), path }))));
+}
+
 async function lavora([tipo, ...resto]) {
   const attributi = [], messaggi = [], uscite = []; let file = null, tutto = false, opzioni = '';
   while (resto.length) {
@@ -111,6 +120,7 @@ const [primo, ...altri] = process.argv.slice(2);
 if (!pagina) fine('manca la pagina: nella skill è in app/, nel repository si crea con compila/web.sh');
 try {
   if (primo === 'aiuto') await aiuto(...altri);
+  else if (primo === 'pagina') await copiaPagina(...altri);
   else if (primo === 'roll' || primo === 'score') await lavora([primo, ...altri]);
   else fine(USO);
 } catch (e) { fine(`errore: ${e.message}`); }

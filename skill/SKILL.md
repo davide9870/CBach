@@ -26,13 +26,24 @@ Prima di mostrare un llll scritto da te, fallo passare di qui: se bach stampa un
 
 Il formato, con esempi verificati, è in `riferimenti/formato.md`: leggilo prima di scrivere slot, glissandi, metri o gruppi irregolari.
 
+## Creare la pagina
+
+La pagina ha un roll e uno score. Se la persona ne ha già una, chiedi se il brano nuovo può prendere il posto di quello che c'è; altrimenti creane un'altra.
+
+1. `bach.mjs pagina <cartella nuova dentro la cartella di lavoro>` copia i file e ne stampa l'elenco.
+2. Crea l'artifact con quell'elenco (`publish_files`, oppure lo strumento Artifact), titolo quello del brano, icona `music`.
+3. Dichiara le capacità `{"db": {}, "downloads": {}}` (`declare_capabilities`). Senza `db` la pagina non salva e non ti sente; senza `downloads` non esporta.
+4. Metti il brano: prima controllalo con lo strumento, poi scrivi `messaggi/<tipo>` con `{ "n": 1, "messaggi": ["roll [ … ]"] }`, senza `su`. Se servono quarti o ottavi, prima `"tonedivision 4"` o `"tonedivision 8"`. Si esegue quando la pagina si apre.
+
+Se un documento supera 256 KiB, la persona apre il file con Open nella pagina.
+
 ## Lavorare con la pagina aperta
 
 La pagina salva da sola, circa un secondo dopo ogni modifica, nell'archivio dell'artifact. Ogni documento ha un solo autore. `<tipo>` è `roll` o `score`.
 
 | Documento | Chi scrive | Contenuto |
 |---|---|---|
-| `stato/<tipo>` | la pagina | `versione`, `corpo` (la musica), `attributi` cambiati, `selezione`, `selezionati` (quante note), `parti` |
+| `stato/<tipo>` | la pagina | `versione`, `titolo`, `corpo` (la musica), `attributi` cambiati, `selezione`, `selezionati` (quante note), `parti` |
 | `intestazione/<tipo>` | la pagina | `testo`: chiavi, voci, marker, definizione degli slot |
 | `messaggi/<tipo>` | Claude | `n`, `su`, `messaggi` |
 | `risposte/<tipo>` | la pagina | `n`, `rifiutato`, `esiti`, `versione` |

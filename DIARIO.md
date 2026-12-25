@@ -315,3 +315,23 @@ Il ramo parte da `claude/project-thread-kkxu9l`. Nessuna modifica a bach né ai 
 **Non ancora nel prototipo**: warp (Filo 6W), legature (Filo 6L), salvataggio automatico ed esportazioni MusicXML, MIDI e immagine (Filo 5). Hanno i loro rami.
 
 **Prossimo passo**: Davide prova `prove/prototipo/pagina.sh`, cioè la pagina «Prototipo di roll e score», e riapre in Max un file esportato. Poi, con la sua approvazione, il ramo si unisce a `main`.
+
+## 25 dicembre 2026 — Filo 5, pagina definitiva e pacchetto (ramo `filo-5`)
+
+Fatto:
+- Il prototipo del Filo 3 è unito in `filo-5`. Apertura e scrittura degli llll sono le sue (`web/llll.js`): non ce ne sono due versioni.
+- La pagina `web/index.html` ora salva da sola (accanto ai pulsanti c'è «Saved»), si riapre con lo stesso brano e lo stesso titolo, esegue i messaggi di Claude, e ha in Export anche MusicXML (solo score), MIDI e immagine. Fuori dagli artifact funziona come prima, senza salvataggio.
+- `web/condividi.js`: la stessa pagina aperta due volte resta uguale nelle due copie, e un messaggio di Claude lo esegue una copia sola. La barra rovesciata nei testi non si perde più riaprendo.
+- Riaprendo, il brano si mette con «inhibitundo»: altrimenti il primo Cmd Z svuoterebbe tutto. «droplastundo» viene accettato da bach ma, dopo un messaggio «roll …», non toglie il passo.
+- `compila/skill.sh` fa la cartella intera (`skill/` + pagina in `app/` + licenze + modifiche a bach) e lo zip: 118 file, 8 MB. `bach.mjs pagina cartella` prepara i file per creare l'artifact.
+
+Provato:
+- `prove/condividi.mjs` 13 su 13, `prove/skill.mjs` 10 esempi, `prove/pagina.mjs` (nuova, Chromium con archivio finto) 11 su 11, `prove/pannelli.mjs` 63 su 63, `prove/prototipo/giro.mjs` 54 su 54. Quest'ultima, senza una lingua di sistema UTF-8 (`LC_ALL=C.UTF-8`), fallisce sui nomi di file con accenti: è l'ambiente, non la pagina.
+- Il pacchetto estratto in un'altra cartella: lettura, messaggi, esportazione in txt, mid, musicxml e png da riga di comando.
+- La pagina in una copia locale del visore di Claude: apertura, salvataggio, riapertura, messaggio, richiesta di scaricare il file.
+
+Non provato: la pagina definitiva nell'app di Claude; la skill caricata nell'account; il MIDI in un sequencer.
+
+Scelte di Claude, da confermare: il nome `bach-roll-score`; una pagina con un roll e uno score.
+
+Prossimo passo: prova di Davide, poi il cambio dalla skill attuale, che resta in uso.

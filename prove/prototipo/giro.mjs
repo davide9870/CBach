@@ -1,4 +1,5 @@
 // Uso: node prove/prototipo/giro.mjs     (dopo compila/web.sh; serve playwright)
+// Serve una lingua di sistema UTF-8 (LC_ALL=C.UTF-8), o i nomi di file con accenti falliscono.
 // Il giro completo nella pagina vera, in Chromium: apri un llll di Max, modificalo,
 // ascoltalo, esportalo e riaprilo. I file si passano dai pulsanti, come farebbe una persona.
 // I roll e gli score veri delle patch di bach li prova patch.mjs.
