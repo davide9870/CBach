@@ -3,6 +3,8 @@
 //
 //   const warp = new Warp(motore, oggetto);
 //   warp.aggiungi(2200);             un marker dove ora si vede 2200 ms: niente si sposta
+//   warp.rinomina(0, 'A');           la sua etichetta; all'inizio è "warp 1", "warp 2" …
+//   warp.ripristina(0);              lo riporta al suo tempo originale, senza toglierlo
 //   warp.inizia(0); warp.muovi(2400); warp.fine();     un trascinamento, un solo passo di annulla
 //   warp.testo();                    la mappa come llll, da salvare accanto al roll
 //   warp.apri(llll, testo);          li riapre insieme
@@ -17,7 +19,7 @@ const CIFRE = 6, CIFRE_X = 12;  // dopo la virgola, nei millisecondi e nelle pos
 const CON_TEMPO = new Set(['function', '3dfunction', 'spat', 'dynfilter']);   // slot fatti di punti [x ...]
 const NON_NOTE = new Set(['name', 'slots', 'breakpoints', 'ID']);
 
-// ---- La mappa: [[originale, mostrato], ...] in ordine. L'inizio, 0, resta 0. Fra due marker
+// ---- La mappa: [[originale, mostrato, etichetta], ...] in ordine. L'inizio, 0, resta 0. Fra due marker
 // il rapporto è costante; dopo l'ultimo le durate restano quelle originali e tutto si sposta in blocco.
 function passa(mappa, t, da, a) {
   if (t <= 0) return t;
@@ -34,7 +36,7 @@ export const originale = (mappa, t) => passa(mappa, t, 1, 0);
 export function controlla(mappa) {
   let p = [0, 0];
   for (const m of mappa) {
-    if (!(m.length === 2 && m.every(Number.isFinite))) throw Error('a warp marker needs two times');
+    if (!(Number.isFinite(m[0]) && Number.isFinite(m[1]))) throw Error('a warp marker needs two times');
     if (!(m[0] > p[0] && m[1] > p[1])) throw Error('warp markers must be in increasing order');
     p = m;
   }
@@ -96,9 +98,11 @@ export function trasforma(albero, da, a) {
   return albero;
 }
 
-// ---- La mappa come llll: warp [ originale mostrato ] ... [ slots [ numero follow|fixed ] ... ]
+// ---- La mappa come llll: warp [ originale mostrato "etichetta" ] ... [ slots [ numero follow|fixed ] ... ]
+const traVirgolette = (t) => `"${t.replace(/["\\]/g, '\\$&')}"`;
+const senzaVirgolette = (a) => (a[0] === '"' ? a.slice(1, -1) : a).replace(/\\([^])/g, '$1');
 export function scriviStato({ mappa, scelte }) {
-  const l = ['warp', ...mappa.map((m) => m.map((t) => decimale(t, CIFRE)))], s = Object.entries(scelte);
+  const l = ['warp', ...mappa.map(([o, t, nome]) => [decimale(o, CIFRE), decimale(t, CIFRE), ...(nome ? [traVirgolette(nome)] : [])])], s = Object.entries(scelte);
   if (s.length) l.push(['slots', ...s.map(([n, si]) => [n, si ? 'follow' : 'fixed'])]);
   return scrivi(l);
 }
@@ -106,7 +110,7 @@ export function leggiStato(testo) {
   const l = leggi(testo || 'warp'); if (l[0] !== 'warp') throw Error('a warp map starts with "warp"');
   const scelte = {};
   for (const s of campo(l, 'slots') ?? []) { if (!/^\d+$/.test(s[0]) || !['follow', 'fixed'].includes(s[1])) throw Error('a slot choice is a slot number and "follow" or "fixed"'); scelte[s[0]] = s[1] === 'follow'; }
-  return { mappa: controlla(l.slice(1).filter((e) => e[0] !== 'slots').map((e) => [].concat(e).map(numero))), scelte };
+  return { mappa: controlla(l.slice(1).filter((e) => e[0] !== 'slots').map((e) => [numero(e[0]), numero(e[1]), e.length > 2 ? e.slice(2).map(senzaVirgolette).join(' ') : ''])), scelte };
 }
 
 let segni = 1000000;   // PONTE_PRIMO_SEGNO, in ponte/annulla.h
@@ -127,12 +131,18 @@ export class Warp {
 
   // Un marker dove ora si vede il tempo t. Da solo non sposta nulla. Dà il suo indice, o -1 se è troppo vicino a un altro.
   aggiungi(t) {
-    const m = [originale(this.marker, t), t], i = this.marker.filter((k) => k[1] < t).length;
+    const m = [originale(this.marker, t), t, this.#nomeLibero()], i = this.marker.filter((k) => k[1] < t).length;
     const vicino = (k) => k && (Math.abs(k[0] - m[0]) < DISTANZA || Math.abs(k[1] - m[1]) < DISTANZA);
     if (!(t > 0) || vicino([0, 0]) || vicino(this.marker[i - 1]) || vicino(this.marker[i])) return -1;
     this.#applica({ ...this.stato, mappa: this.marker.toSpliced(i, 0, m) }); return i;
   }
   togli(i) { if (this.marker[i]) this.#applica({ ...this.stato, mappa: this.marker.toSpliced(i, 1) }); }
+  // Come bach con "marker 1", "marker 2" …: il primo numero libero.
+  #nomeLibero() { let n = 1; while (this.marker.some((m) => m[2] === `warp ${n}`)) n++; return `warp ${n}`; }
+  rinomina(i, nome) { const m = this.marker[i]; if (m && nome !== m[2]) this.#applica({ ...this.stato, mappa: this.marker.with(i, [m[0], m[1], nome]) }); }
+  // Chi impedisce al marker i di tornare al suo tempo originale: l'indice del vicino, o -1 se la strada è libera.
+  ostacolo(i) { const o = this.marker[i][0], [min, max] = this.limiti(i); return o < min ? i - 1 : o > max ? i + 1 : -1; }
+  ripristina(i) { if (!this.marker[i] || this.ostacolo(i) >= 0) return false; this.sposta(i, this.marker[i][0]); return true; }
   sposta(i, t) { this.inizia(i); this.muovi(t); this.fine(); }
 
   // Trascinamento: il primo movimento crea il passo di annulla, i seguenti lo aggiornano.
@@ -141,7 +151,7 @@ export class Warp {
     const p = this.#presa; if (!p) return NaN;
     const [min, max] = this.limiti(p.i); t = Math.min(max, Math.max(min, t));
     if (t === this.marker[p.i][1]) return t;
-    const dopo = { ...p.prima, mappa: p.prima.mappa.with(p.i, [p.prima.mappa[p.i][0], t]) };
+    const dopo = { ...p.prima, mappa: p.prima.mappa.with(p.i, [p.prima.mappa[p.i][0], t, p.prima.mappa[p.i][2]]) };
     const albero = trasforma(structuredClone(p.albero), p.prima, dopo);
     if (!p.mosso) { p.segno = this.#manda(albero, p.prima, dopo); p.mosso = true; }
     else {
@@ -180,12 +190,13 @@ export class Warp {
   }
   // Per un roll nuovo arrivato per altra via: la mappa di prima non lo riguarda. Non crea un passo di annulla.
   dimentica() { this.#presa = null; this.#storia.clear(); this.#cambia(VUOTO); }
-  // Copia la mappa nei marker di bach, con il tempo originale nel nome. Rifarlo sostituisce quelli di prima.
+  // Copia la mappa nei marker di bach, con due nomi: l'etichetta e il tempo originale. Rifarlo sostituisce quelli di prima.
+  // Una barra rovesciata nell'etichetta diventa /: con altri segni speciali bach rileggerebbe male il nome.
   esportaMarker() {
     const albero = this.#dump(); let m = albero.find((e) => Array.isArray(e) && e[0] === 'markers');
     if (!m) albero.splice(1, 0, m = ['markers']);
-    const altri = m.slice(1).filter((e) => !/^"warp [\d.]+"$/.test(e[1]));
-    const nuovi = this.marker.map(([o, t]) => [decimale(t, CIFRE), `"warp ${Number(o.toFixed(CIFRE))}"`, 'none']);
+    const altri = m.slice(1).filter((e) => !/^"original [\d.]+"$/.test([].concat(e[1]).at(-1)));
+    const nuovi = this.marker.map(([o, t, nome]) => [decimale(t, CIFRE), [...(nome ? [traVirgolette(nome.replaceAll('\\', '/'))] : []), `"original ${Number(o.toFixed(CIFRE))}"`], 'none']);
     m.splice(1, Infinity, ...[...altri, ...nuovi].sort((a, b) => numero(a[0]) - numero(b[0])));
     this.#prudente(() => this.#scrivi(albero));
   }

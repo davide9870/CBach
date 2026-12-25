@@ -7,10 +7,10 @@ const prova = (nome, ok, d) => { ok ? riuscite++ : fallite++; console.log(`${ok 
 const b = await apri('uscita/warp'), { p } = b; await mkdir('uscita/warp-immagini', { recursive: true });
 await p.waitForFunction(() => window.marker);
 const foto = (n) => p.locator('section[aria-label=Roll] .sinistra').screenshot({ path: `uscita/warp-immagini/${n}.png` });
-const fa = (f, a) => p.evaluate(f, a), fermo = () => p.waitForTimeout(80), M = () => fa(() => warp.marker.map((m) => m.map((t) => Math.round(t * 1000) / 1000)));
+const fa = (f, a) => p.evaluate(f, a), fermo = () => p.waitForTimeout(80), M = () => fa(() => warp.marker.map((m) => m.slice(0, 2).map((t) => Math.round(t * 1000) / 1000)));
 await fa(() => { window.dump = () => motore.chiedi(warp.oggetto, 'dump roll')[0][1]; window.onset = () => warp.attacchi().map((t) => Math.round(t * 1000) / 1000); window.X = (t) => Number(motore.chiedi(warp.oggetto, `timetopixel ${t}`)[0][1].split(' ')[1]); });
 // Un punto della striscia, dal tempo mostrato
-const dove = async (t) => { const r = await fa((t) => { const q = marker.striscia.getBoundingClientRect(); return [q.left + X(t), q.top + 12]; }, t); return r; };
+const dove = async (t) => { const r = await fa((t) => { const q = marker.striscia.getBoundingClientRect(); return [q.left + X(t), q.top + 28]; }, t); return r; };
 const doppio = async (t, dx = 0) => { const [x, y] = await dove(t); await p.mouse.dblclick(x + dx, y); await fermo(); };
 const trascina = async (da, a, prima = async () => {}) => { const [x, y] = await dove(da), [z] = await dove(a); await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 12; i++) { await p.mouse.move(x + (z - x) * i / 12, y); await p.waitForTimeout(15); } await fermo(); await prima(); await p.mouse.up(); await fermo(); };
 
@@ -53,10 +53,32 @@ prova('dopo un clic sul roll Backspace è di nuovo di bach', (await M()).length 
 await p.getByRole('menuitem', { name: 'Slots Following' }).hover(); await fermo(); await p.screenshot({ path: 'uscita/warp-immagini/6-slot.png' });
 const segno = p.getByRole('menuitemcheckbox').first(), quale = (await segno.innerText()).trim(); await segno.click(); await fermo(); prova(`menu: uno slot non segue più il warp (${quale})`, /\[ slots \[ \d+ fixed \] \]/.test(await fa(() => warp.testo())), await fa(() => warp.testo()));
 await p.mouse.click(x, y, { button: 'right' }); await p.keyboard.press('Escape'); await fermo(); prova('menu: Esc lo chiude', !await p.getByRole('menu').count());
-await p.mouse.click(x, y, { button: 'right' }); await p.getByRole('menuitem', { name: 'Copy to bach' }).click(); await fermo(); prova('menu: copiati come marker di bach', (await fa(() => dump())).includes(`"warp ${nota}"`));
+await p.mouse.click(x, y, { button: 'right' }); await p.getByRole('menuitem', { name: 'Copy to bach' }).click(); await fermo(); prova('menu: copiati come marker di bach', (await fa(() => dump())).includes(`"original ${nota}"`));
 await foto('7-copiati'); await p.mouse.click(x, y, { button: 'right' }); await p.getByRole('menuitem', { name: 'Delete' }).click(); await fermo(); prova('menu: tolto', (await M()).length === 1);
 for (let i = 0; i < 12 && (await M()).length; i++) { await p.keyboard.press('Control+z'); await fermo(); }
 prova('annullando tutto si torna al roll di partenza', (await M()).length === 0 && JSON.stringify(await fa(() => onset())) === JSON.stringify(on0), await M());
+
+// Etichetta: doppio clic, come nei marker di bach. Poi Add e Reset dal menu.
+const N = () => fa(() => warp.marker.map((m) => m[2]).join('|')), campo = p.getByLabel('Warp marker label');
+[x, y] = await dove(1500); await p.mouse.click(x, y, { button: 'right' }); await fermo(); await p.screenshot({ path: 'uscita/warp-immagini/9-menu-vuoto.png' });
+prova('menu nel vuoto: Reset e Delete spenti', await fa(() => ['Reset Marker', 'Delete Marker'].every((n) => [...document.querySelectorAll('[role=menuitem]')].find((r) => r.textContent === n)?.voce.spenta)));
+await p.getByRole('menuitem', { name: 'Add Warp Marker' }).click(); await fermo(); m = await M(); prova('menu: Add Warp Marker lo mette dove si è cliccato', m.length === 1 && Math.abs(m[0][1] - 1500) < 40 && await N() === 'warp 1', m);
+const qui = m[0][1]; [x, y] = await dove(qui); await p.mouse.dblclick(x + 25, y - 17); await fermo(); await foto('10-etichetta-aperta');
+prova('doppio clic sull’etichetta: si apre con il testo selezionato', await campo.count() === 1 && await campo.evaluate((c) => c === document.activeElement && c.value === 'warp 1' && c.selectionEnd === 6));
+await p.keyboard.type('Wz w'); await p.keyboard.press('Backspace'); await p.keyboard.type('x'); await p.keyboard.press('Enter'); await fermo();
+prova('Invio tiene il testo; le lettere non sono andate né a bach né a W', await N() === 'Wz x' && !await campo.count() && await fa(() => marker.visibili && document.activeElement === riquadri.roll.tela), await N());
+await p.keyboard.press('Control+z'); await fermo(); prova('Cmd Z riporta il testo di prima', await N() === 'warp 1', await N()); await p.keyboard.press('Control+Shift+z'); await fermo();
+await p.mouse.dblclick(x, y); await fermo(); prova('doppio clic sul marker: si apre anche da lì, e non ne aggiunge un altro', await campo.count() === 1 && (await M()).length === 1);
+await p.keyboard.type('Entrata'); await p.mouse.click(r.x + 600, r.y + 300); await fermo(); prova('un clic sul roll chiude e tiene il testo', await N() === 'Entrata' && !await campo.count(), await N());
+await p.mouse.move(x + 25, y - 17); await p.mouse.down(); await p.mouse.move(x + 60, y - 17, { steps: 5 }); await fermo(); await p.mouse.up(); await fermo(); prova('si trascina anche dall’etichetta, che resta', (await M())[0][1] > qui + 50 && await N() === 'Entrata', await M());
+await foto('11-etichetta'); [x, y] = await dove((await M())[0][1]); await p.mouse.click(x, y, { button: 'right' }); await fermo(); await p.screenshot({ path: 'uscita/warp-immagini/12-menu-marker.png' });
+await p.getByRole('menuitem', { name: 'Reset Marker' }).click(); await fermo(); prova('menu: Reset Marker lo riporta all’originale e non lo toglie', JSON.stringify(await M()) === JSON.stringify([[qui, qui]]) && JSON.stringify(await fa(() => onset())) === JSON.stringify(on0), await M());
+await p.keyboard.press('Control+z'); await fermo(); prova('… e Cmd Z lo rimette dov’era', (await M())[0][1] > qui + 50, await M());
+await fa(() => { warp.aggiungi(4500); warp.sposta(1, 7000); warp.sposta(0, 5000); }); await fermo(); [x, y] = await dove(5000);
+await fa(() => { warp.sposta(0, 4800); }); await fa(() => motore.invia(warp.oggetto, 0, 'domain 0 9000')); await p.waitForTimeout(150); [x, y] = await dove(7000); await p.mouse.click(x, y, { button: 'right' }); await fermo();
+prova('menu: Reset bloccato dice da chi', await p.getByRole('menuitem', { name: 'Reset Marker (blocked by Entrata)' }).count() === 1); await p.screenshot({ path: 'uscita/warp-immagini/13-bloccato.png' }); await p.keyboard.press('Escape');
+await fa(() => { warp.rinomina(0, 'Un nome molto lungo che non entra prima del marker seguente'); warp.togli(1); warp.aggiungi(6500); }); await p.waitForTimeout(150); await foto('14-lungo');
+await fa(() => { while (warp.marker.length) warp.togli(0); motore.invia(warp.oggetto, 0, 'domain 0 5000'); }); await p.waitForTimeout(150);
 
 // Scorrimento, e suono
 await fa(() => { warp.aggiungi(1500); warp.sposta(0, 1900); }); const a = await fa(() => X(1900)); await fa(() => motore.invia(warp.oggetto, 0, 'domain 800 5000')); await p.waitForTimeout(150);

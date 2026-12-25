@@ -4,19 +4,21 @@
 //   const marker = creaMarkerWarp(riquadro, livello, new Warp(motore, riquadro.oggetto));
 //   marker.mostra(true); marker.visibili; marker.su(f)     f(visibili) quando W li mostra o li nasconde
 //
-// W mostra e nasconde. Nella striscia: doppio clic aggiunge, si trascina, Backspace toglie il
-// marker scelto, Esc interrompe il trascinamento, clic destro apre il menu.
+// W mostra e nasconde. Nella striscia: doppio clic nel vuoto aggiunge, su un marker o sulla sua
+// etichetta cambia il testo come nei marker di bach; si trascina, Backspace toglie il marker
+// scelto, Esc interrompe il trascinamento, clic destro apre il menu.
+// Riga sopra: le etichette. Riga sotto: i tempi e di quanto si allunga ogni tratto.
 import { creaMenu } from './interazione.js';
 
-const ALTA = 24, VICINO = 7;       // punti
+const ALTA = 36, RIGA1 = 11, RIGA2 = 27, VICINO = 7;       // punti
 const COLORI = { fondo: '#f6edcb', marker: '#a88600', scelto: '#1a1a1a', testo: '#1a1a1a', rapporto: '#6b5500' };
-const FONT = '12px Arial, Helvetica, sans-serif', ms = (t) => String(Math.round(t));
+const FONT = '12px Arial, Helvetica, sans-serif', GRASSETTO = `bold ${FONT}`, ms = (t) => String(Math.round(t));
 
 export function creaMarkerWarp(riquadro, livello, warp) {
   const { motore, oggetto } = warp, { tela } = riquadro, casa = tela.parentElement, avvisati = new Set();
-  const striscia = document.createElement('canvas'), ctx = striscia.getContext('2d');
-  striscia.setAttribute('role', 'img'); striscia.setAttribute('aria-label', 'Warp markers');
-  let visibili = false, scelto = -1, presa = null, attesa = 0, menu = null;
+  const fascia = document.createElement('div'), striscia = document.createElement('canvas'), ctx = striscia.getContext('2d');
+  striscia.setAttribute('role', 'img'); striscia.setAttribute('aria-label', 'Warp markers'); striscia.style.cssText = 'display:block;width:100%;height:100%;touch-action:none'; fascia.append(striscia);
+  let visibili = false, scelto = -1, presa = null, attesa = 0, menu = null, campo = null, etichette = [];   // etichette: [da, a] per marker, dove sono scritte
 
   // Dove cade un tempo. In bach.roll, su una riga sola, è una retta: bastano due punti chiesti a bach.
   const chiedi = (m) => Number(motore.chiedi(oggetto, m)?.[0]?.[1].split(' ')[1]);
@@ -41,7 +43,8 @@ export function creaMarkerWarp(riquadro, livello, warp) {
     const d = window.devicePixelRatio || 1, W = Math.round(w * d), H = Math.round(ALTA * d);
     if (striscia.width !== W || striscia.height !== H) { striscia.width = W; striscia.height = H; }
     ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, ALTA); ctx.font = FONT; ctx.textBaseline = 'middle';
-    const scritta = (t, x, colore) => { ctx.fillStyle = colore; ctx.fillText(t, x, ALTA / 2 + 1); };
+    const scritta = (t, x, colore, y = ALTA / 2 + 1) => { ctx.fillStyle = colore; ctx.fillText(t, x, y); };
+    etichette = [];
     if (!inRiga()) { ctx.fillStyle = COLORI.fondo; ctx.fillRect(0, 0, w, ALTA); return scritta('Warp markers are shown in scroll view only', 8, COLORI.testo); }
     const g = misura(), M = warp.marker;
     ctx.fillStyle = COLORI.fondo; ctx.fillRect(g.inizio, 0, w - g.inizio, ALTA);
@@ -51,18 +54,28 @@ export function creaMarkerWarp(riquadro, livello, warp) {
       const x = g.x(t), dopo = i + 1 < M.length ? g.x(M[i + 1][1]) : Infinity, [po, pt] = M[i - 1] ?? [0, 0], prima = Math.max(g.inizio, g.x(pt));
       ctx.fillStyle = i === scelto ? COLORI.scelto : COLORI.marker;
       ctx.beginPath(); ctx.moveTo(x - 6, 5); ctx.lineTo(x + 6, 5); ctx.lineTo(x, 15); ctx.closePath(); ctx.fill(); ctx.fillRect(x - .75, 14, 1.5, ALTA - 14);
+      if (campo?.i === i) campo.posa(x);
+      else if (x > g.inizio - VICINO) {
+        ctx.font = GRASSETTO; const intero = M[i][2], entra = (n) => x + 15 + ctx.measureText(n).width < dopo; let nome = intero;
+        for (let n = intero.length - 1; nome && !entra(nome); n--) nome = n > 0 ? `${intero.slice(0, n)}…` : '';
+        if (nome) { scritta(nome, x + 9, i === scelto ? COLORI.scelto : COLORI.rapporto, RIGA1); etichette[i] = [x, x + 11 + ctx.measureText(nome).width]; }
+        ctx.font = FONT;
+      }
       // Il testo più completo che entra prima del marker seguente.
       const testo = (ms(o) === ms(t) ? [`${ms(t)} ms`, ms(t)] : [`${ms(o)} → ${ms(t)} ms`, `${ms(o)} → ${ms(t)}`]).find((s) => x + 18 + ctx.measureText(s).width < dopo);
-      if (testo && x > g.inizio - VICINO) scritta(testo, x + 9, COLORI.testo);
+      if (testo && x > g.inizio - VICINO) scritta(testo, x + 9, COLORI.testo, RIGA2);
       const r = `× ${((t - pt) / (o - po)).toFixed(2)}`, largo = ctx.measureText(r).width, scritto = i ? ctx.measureText(`${ms(po)} → ${ms(pt)} ms`).width + 18 : 6;
-      if (x - 12 - largo > prima + scritto) scritta(r, x - 12 - largo, COLORI.rapporto);
+      if (x - 12 - largo > prima + scritto) scritta(r, x - 12 - largo, COLORI.rapporto, RIGA2);
     });
     ctx.restore();
   }
 
   // ---- Mouse, nella striscia
   const punto = (e) => e.clientX - striscia.getBoundingClientRect().left;
-  function sotto(x) { const g = misura(); let i = -1, meno = VICINO + 1; warp.marker.forEach(([, t], j) => { const q = Math.abs(g.x(t) - x); if (q < meno) { meno = q; i = j; } }); return i; }
+  // Il marker sotto il mouse: la sua linea, o la sua etichetta nella riga di sopra.
+  function sotto(x, e) { const g = misura(); let i = -1, meno = VICINO + 1; warp.marker.forEach(([, t], j) => { const q = Math.abs(g.x(t) - x); if (q < meno) { meno = q; i = j; } });
+    return i < 0 && e.clientY - striscia.getBoundingClientRect().top < (RIGA1 + RIGA2) / 2 ? etichette.findIndex((r) => r && x >= r[0] && x <= r[1]) : i;
+  }
   function scegli(i) { if (i === scelto) return; scelto = i; livello.chiedi(); }
   function chiudiMenu() { menu?.via(); menu = null; }
   function muovi() { cancelAnimationFrame(attesa); attesa = 0; if (presa?.verso !== undefined) { presa.mosso = true; warp.muovi(Math.round(presa.verso)); presa.verso = undefined; } }
@@ -71,32 +84,53 @@ export function creaMarkerWarp(riquadro, livello, warp) {
   striscia.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || !inRiga()) return;
     e.preventDefault(); tela.focus({ preventScroll: true });
-    const x = punto(e), i = sotto(x); scegli(i); if (i < 0) return;
+    const x = punto(e), i = sotto(x, e); scegli(i); if (i < 0) return;
     // La misura resta quella dell'inizio: se la vista si sposta mentre si trascina, il marker non scappa.
     const g = misura(); striscia.setPointerCapture(e.pointerId); warp.inizia(i); presa = { x, k: g.k, da: warp.marker[i][1], mosso: false };
   });
   striscia.addEventListener('pointermove', (e) => {
-    if (!presa) { striscia.style.cursor = inRiga() && sotto(punto(e)) >= 0 ? 'ew-resize' : 'default'; return; }
+    if (!presa) { striscia.style.cursor = inRiga() && sotto(punto(e), e) >= 0 ? 'ew-resize' : 'default'; return; }
     const dx = punto(e) - presa.x; if (!presa.mosso && Math.abs(dx) < 3) return;
     presa.verso = presa.da + dx / presa.k; attesa ||= requestAnimationFrame(muovi);
   });
   striscia.addEventListener('pointerup', () => { if (presa) { muovi(); presa = null; warp.fine(); } });
   striscia.addEventListener('pointercancel', () => { if (presa) interrompi(); });
   striscia.addEventListener('dblclick', (e) => {
-    e.preventDefault(); const x = punto(e), g = misura(); if (!inRiga() || x < g.inizio || sotto(x) >= 0) return;
-    // Vicino a un attacco il marker va esattamente lì, altrimenti al millisecondo.
-    const nota = warp.attacchi().reduce((a, t) => Math.abs(g.x(t) - x) < Math.abs(g.x(a) - x) ? t : a, Infinity);
-    scegli(warp.aggiungi(Math.abs(g.x(nota) - x) < VICINO ? nota : Math.round(g.t(x))));
+    e.preventDefault(); const x = punto(e); if (!inRiga()) return;
+    const i = sotto(x, e); if (i >= 0) scriviEtichetta(i); else if (x >= misura().inizio) aggiungi(x);
   });
+  // Vicino a un attacco il marker va esattamente lì, altrimenti al millisecondo.
+  function aggiungi(x) {
+    const g = misura(), nota = warp.attacchi().reduce((a, t) => Math.abs(g.x(t) - x) < Math.abs(g.x(a) - x) ? t : a, Infinity);
+    scegli(warp.aggiungi(Math.abs(g.x(nota) - x) < VICINO ? nota : Math.round(g.t(x))));
+  }
+
+  // ---- Etichetta. Come il nome di un marker di bach: Invio, Esc o un clic altrove chiudono e tengono il testo.
+  function scriviEtichetta(i) {
+    const c = document.createElement('input'); c.value = warp.marker[i][2]; c.spellcheck = false; c.setAttribute('aria-label', 'Warp marker label');
+    c.style.cssText = `position:absolute;top:${RIGA1 - 8}px;height:17px;width:160px;box-sizing:border-box;margin:0;padding:0;border:0;outline:0;background:${COLORI.fondo};color:${COLORI.scelto};font:${GRASSETTO}`;
+    campo = { i, c, posa(x) { c.style.left = `${x + 9}px`; } };
+    c.addEventListener('keydown', (e) => { e.stopPropagation(); if (!e.isComposing && ['Enter', 'Escape'].includes(e.key)) { e.preventDefault(); chiudiEtichetta(true); tela.focus({ preventScroll: true }); } });
+    c.addEventListener('blur', () => chiudiEtichetta(true));
+    campo.posa(misura().x(warp.marker[i][1])); fascia.append(c); c.focus({ preventScroll: true }); c.select(); livello.chiedi();
+  }
+  function chiudiEtichetta(tieni) {
+    if (!campo) return;
+    const { i, c } = campo; campo = null; c.remove(); if (tieni) warp.rinomina(i, c.value.trim()); livello.chiedi();
+  }
   striscia.addEventListener('contextmenu', (e) => {
     e.preventDefault(); if (presa || !inRiga()) return;
-    tela.focus({ preventScroll: true }); chiudiMenu(); const i = sotto(punto(e)); scegli(i);
-    const slot = warp.slot(), voci = [{ testo: 'Delete Marker', id: 'togli', spenta: i < 0 }, { linea: true }];
+    tela.focus({ preventScroll: true }); chiudiMenu(); const x = punto(e), i = sotto(x, e); scegli(i);
+    // Un marker non può scavalcare i vicini: se uno occupa il suo posto originale, il menu dice quale.
+    const m = warp.marker[i], vicino = m ? warp.ostacolo(i) : -1;
+    const slot = warp.slot(), voci = [{ testo: 'Add Warp Marker', id: 'aggiungi', spenta: i >= 0 || x < misura().inizio }, { linea: true },
+      { testo: vicino < 0 ? 'Reset Marker' : `Reset Marker (blocked by ${warp.marker[vicino][2] || 'another marker'})`, id: 'ripristina', spenta: !m || vicino >= 0 || m[0] === m[1] },
+      { testo: 'Delete Marker', id: 'togli', spenta: !m }, { linea: true }];
     voci.push(slot.length ? { testo: 'Slots Following the Warp', voci: slot.map((s) => ({ testo: `${s.numero}  ${s.nome}`, id: s, segno: s.segue })) } : { testo: 'Slots Following the Warp', spenta: true });
     voci.push({ testo: 'Copy to bach Markers', id: 'copia', spenta: !warp.marker.length });
     menu = creaMenu(voci, e.clientX, e.clientY, (id) => {
       menu = null; tela.focus({ preventScroll: true }); if (!id) return;
-      if (id === 'togli') { scegli(-1); warp.togli(i); } else if (id === 'copia') warp.esportaMarker(); else warp.scegliSlot(id.numero, !id.segue);
+      if (id === 'aggiungi') aggiungi(x); else if (id === 'ripristina') warp.ripristina(i); else if (id === 'togli') { scegli(-1); warp.togli(i); } else if (id === 'copia') warp.esportaMarker(); else warp.scegliSlot(id.numero, !id.segue);
     });
   });
 
@@ -115,16 +149,16 @@ export function creaMarkerWarp(riquadro, livello, warp) {
       mostra(!visibili); return true;
     },
   });
-  const smetti = warp.su(() => { if (scelto >= warp.marker.length) scelto = -1; livello.chiedi(); });
+  const smetti = warp.su(() => { chiudiEtichetta(false); if (scelto >= warp.marker.length) scelto = -1; livello.chiedi(); });
 
   function mostra(si) {
     if (si === visibili) return;
-    visibili = si; scelto = -1; chiudiMenu(); if (presa) interrompi();
+    visibili = si; scelto = -1; chiudiMenu(); chiudiEtichetta(true); if (presa) interrompi();
     if (si) {
       // Attaccata al roll anche se la pagina mette spazio fra i suoi elementi.
       const vuoto = parseFloat(getComputedStyle(casa.parentElement).rowGap) || 0;
-      striscia.style.cssText = `display:block;flex:none;width:100%;height:${ALTA}px;margin-bottom:${-vuoto}px;touch-action:none`; casa.before(striscia);
-    } else striscia.remove();
+      fascia.style.cssText = `position:relative;overflow:hidden;flex:none;width:100%;height:${ALTA}px;margin-bottom:${-vuoto}px`; casa.before(fascia);
+    } else fascia.remove();
     livello.chiedi(); for (const f of avvisati) f(visibili);
   }
   return {
