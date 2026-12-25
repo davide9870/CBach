@@ -428,3 +428,5 @@ Fatto: su richiesta di Davide («allega solo i due codici, che posso richiamare 
 Provato: sui quattro roll del kit, con tempo cercato (soluzioni 0 e 1) e tempo dato, lo score in llll è identico a quello di `bach-notazione`; bach del port lo apre ed esporta senza avvisi. Pulsazioni: provato su due curve costruite apposta, lo score si apre; non confrontato con la skill vecchia. Non provato in Max né sui suoi dati veri.
 
 **Limite visto dal Filo 6L**: nel modo pulsazioni gli slot diversi dalla curva d'ampiezza (per esempio «legato») restano solo sulla prima nota di tutto il risultato (`j === 0` in `daPulsazioni`). È il comportamento di `bach-notazione`, lasciato così finché Davide non chiede di cambiarlo.
+
+**Decisione di Davide** (25 dicembre): «cerca il tempo» è la quantizzazione predefinita, tempo dato e pulsazioni si propongono come opzioni; le legature nel modo pulsazioni non si correggono. Scritto in `skill/SKILL.md`, pacchetto rifatto. Il comando non è cambiato.

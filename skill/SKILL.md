@@ -30,10 +30,15 @@ Alcuni messaggi qui si comportano diversamente che in bach dentro Max. Se la con
 
 ## Quantizzare (dal roll allo score)
 
-Solo quando la persona lo chiede. Ci sono due algoritmi, quelli di `bach-notazione`, non modificati, in `quantizza/`: `quantizza.js` (cerca il tempo, oppure usa il tempo dato) e `quantizza-pulsazioni.js` (ricava il ritmo dalle curve d'ampiezza che pulsano, per esempio parziali FM). Non sono `bach.quantize`.
+Solo quando la persona lo chiede. **Il predefinito è «cerca il tempo»**: se non dice altro, usa quello, senza chiedere quale metodo. Nella risposta offri gli altri due come opzioni, in una riga:
+
+- **tempo dato**, se ha già tempo e metro (`--tempo 60`);
+- **pulsazioni**, se le note hanno curve d'ampiezza che pulsano, per esempio parziali FM (`--modo pulsazioni`). In questo modo le legature e gli altri slot restano solo sulla prima nota.
+
+Sono i due algoritmi di `bach-notazione`, non modificati, in `quantizza/`: `quantizza.js` (cerca il tempo e tempo dato) e `quantizza-pulsazioni.js`. Non sono `bach.quantize`.
 
 ```
-quantizza.mjs soluzioni roll.txt [--modo cerca|dato|pulsazioni] [--tempo 60] [--ts 4] [--bpm 48-108] [--div 1,2,3,4] [--peso 1]
+quantizza.mjs soluzioni roll.txt [--modo dato|pulsazioni] [--tempo 60] [--ts 4] [--bpm 48-108] [--div 1,2,3,4] [--peso 1]
 quantizza.mjs score roll.txt --n 0 -o score.txt
 ```
 
