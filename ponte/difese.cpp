@@ -15,6 +15,7 @@ typedef std::vector<t_atom> Atomi;
 static const double NUMERO = 1e15;        // qualunque numero
 static const long MISURE = 1000;          // misure aggiunte in una volta
 static const long TEMPI = 256;            // numeratore di un'indicazione di tempo
+static const double LENTO = 1e-3;         // tempo più lento, in semiminime al minuto
 static const long CAMPIONI = 100000;      // "sample"
 static const long PARTI = 1000;           // "split"
 static const double INTERI = 1000;        // durata, in interi
@@ -140,6 +141,18 @@ static string controlla_figure(t_llll *l) {
     for (; p; p = p->l_next) { string e = controlla_figure(lista(p)); if (!e.empty()) return e; }
     return "";
 }
+// Un tempo lentissimo, o messo lontanissimo dall'inizio della misura: bach non finisce più di
+// calcolare gli spazi (24). "t" è [ figura valore posizione ... ], [ valore ] o un elenco di questi.
+static string controlla_tempi(t_llll *t) {
+    t_llllelem *p = primo(t); if (!p) return "";
+    if (lista(p)) { for (; p; p = p->l_next) { string e = controlla_tempi(lista(p)); if (!e.empty()) return e; } return ""; }
+    double figura = .25, v = 0; t_llllelem *q = p->l_next;
+    if (q) { if (is_hatom_number(&p->l_hatom)) figura = fabs(hatom_getdouble(&p->l_hatom)); if (figura == 0) figura = .25; }
+    if (is_hatom_number(&(q ? q : p)->l_hatom)) v = hatom_getdouble(&(q ? q : p)->l_hatom);
+    if (v > 0 && v * figura * 4 < LENTO) return "tempo too slow";
+    if (q && q->l_next && is_hatom_number(&q->l_next->l_hatom) && hatom_getdouble(&q->l_next->l_hatom) > TEMPI) return "the tempo is placed outside of the measure";
+    return "";
+}
 static string controlla_contenuto(t_notation_obj *r, t_llll *l, bool metri) {
     if (!l) return "";
     if (chiama(l->l_head, "slots")) return controlla_slot(r, l->l_head->l_next);
@@ -148,6 +161,7 @@ static string controlla_contenuto(t_notation_obj *r, t_llll *l, bool metri) {
     if (metri && chiama(l->l_head, "g")) return controlla_figure(l);   // un gruppo di acciaccature
     for (t_llllelem *e = l->l_head; e; e = e->l_next) if (t_llll *d = lista(e)) {
         if (metri && e == l->l_head && numeratore(d) > TEMPI) return "time signature out of range: at most " + std::to_string(TEMPI) + " beats";
+        if (metri && e == l->l_head && primo(d) && lista(primo(d)) && d->l_head->l_next) { string t = controlla_tempi(lista(d->l_head->l_next)); if (!t.empty()) return t; }
         string s = controlla_contenuto(r, d, metri); if (!s.empty()) return s;
     }
     return "";
@@ -411,7 +425,7 @@ static string troppo_grandi(t_object *x, const char *m, long ac, t_atom *av) {  
     else if (!strcmp(m, "split")) limite = PARTI;
     if (limite) {
         Llll l(leggi(x, ac, av));
-        for (t_llllelem *e = primo(l.l); e; e = e->l_next) if (is_hatom_number(&e->l_hatom) && hatom_getdouble(&e->l_hatom) > limite) return "at most " + std::to_string((long)limite) + " at a time";
+        for (t_llllelem *e = primo(l.l); e; e = e->l_next) if ((is_hatom_number(&e->l_hatom) || hatom_gettype(&e->l_hatom) == H_PITCH) && hatom_getdouble(&e->l_hatom) > limite) return "at most " + std::to_string((long)limite) + " at a time";
     }
     if (!strcmp(m, "symduration") && ac > 1 && num(av + 1) && fabs(valore(av + 1)) > INTERI) return "duration out of range";
     if (!strcmp(m, "respell")) for (const char *o : {"sharpest", "flattest"}) {
@@ -445,7 +459,7 @@ int difese_messaggio(t_object *x, int ingresso, long ac, t_atom *av) {
     // I messaggi con un contenuto si leggono una volta anche qui.
     bool parentesi = false; for (long i = 0; i < ac && !parentesi; i++) parentesi = strchr(testo(av + i), '[');
     bool elemento = uno_di(c, {"changeslotitem", "changeslotvalue", "appendslotitem", "prependslotitem", "insertslotitem"}), numero_slot = uno_di(c, {"slottoname", "reducefunction"});
-    if (parentesi || elemento || numero_slot || uno_di(c, {"inscreenpos", "subroll", "clefs", "noteheadinfo"})) {
+    if (parentesi || elemento || numero_slot || uno_di(c, {"inscreenpos", "subroll", "clefs", "noteheadinfo", "addtempo", "copy"})) {
         Llll l(leggi(x, ac, av));
         if (primo(l.l)) {
             t_llllelem *a = l.l->l_head->l_next;
@@ -457,6 +471,13 @@ int difese_messaggio(t_object *x, int ingresso, long ac, t_atom *av) {
             if (e.empty() && numero_slot && a && !nome_slot(r, a) && !(*c == 'r' && chiama(a, "durationline"))) e = "use a slot name or a slot number from 1 to " + std::to_string(CONST_MAX_SLOTS);   // (20)
             if (e.empty() && !strcmp(c, "inscreenpos")) for (t_llllelem *q = a; q; q = q->l_next) if (lista(q) && (q == a || !lista(q)->l_size)) e = "use a position from 0 to 1, then a time or a name";   // (14)
             if (e.empty() && !strcmp(c, "subroll") && chiama(a, "onset") && !a->l_next) e = "after \"onset\", write the voices and the time range";   // (19)
+            if (e.empty() && !strcmp(c, "copy") && (chiama(a, "slot") || chiama(a, "slots")) && intera(a->l_next)) {
+                long n = hatom_getlong(&a->l_next->l_hatom); if (n < 0 || n > CONST_MAX_SLOTS) e = "use a slot number from 1 to " + std::to_string(CONST_MAX_SLOTS);   // (20)
+            }
+            if (e.empty() && score && !strcmp(c, "addtempo")) {   // prima può esserci il numero della misura
+                Llll t(llll_clone(l.l)); llll_behead(t.l); if (intera(t.l->l_head)) llll_behead(t.l);
+                e = controlla_tempi(lista(primo(t.l)) ? lista(t.l->l_head) : t.l);
+            }
             if (e.empty() && score && !strcmp(c, "overtype")) e = controlla_overtype(r, l.l);
             if (e.empty() && score && !strcmp(c, "collapse") && primo(lista(a))) {   // la prima voce fa da riferimento: anche una tolta (10)
                 long v = hatom_getlong(&lista(a)->l_head->l_hatom); if (v > r->num_voices) e = "there is no voice " + std::to_string(v);

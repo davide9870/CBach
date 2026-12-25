@@ -89,3 +89,10 @@
 31 score ricco sel rests ; openslotwin 1 ; deletevoice 1
 10 score ricco numvoices 1 ; collapse [ 2 3 6 ]
 31 score ricco sel rests ; openslotwin 1 ; legato
+# Sfuggiti al filtro nel giro finale
+20 roll selezionato copy slot 99999
+20 score selezionato copy slot -5
+24 score una appendmeasures C4
+24 score una addtempo 1 1/99999 1
+24 score selezionato addtempo pippo 1 99999
+24 score una appendmeasure 1 [ [ [ 4 4 ] [ [ 1/4 1/99999 ] ] ] ]

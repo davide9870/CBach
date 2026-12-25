@@ -255,7 +255,8 @@ static void prova_difese(const char *tipo) {
     manda(o, "undo"); uguale("annulla deletevoice", prima); manda(o, "play"); ponte_avanza(100); manda(o, "deletevoice 1"); manda(o, "undo"); ponte_avanza(3000); uguale("deletevoice e undo suonando", prima);
     for (string m : {"score [ [ [ [ 99999 4 ] ] [ 1/4 [ 6000. 100 ] ] ] ]", "measureinfo [ 99999 4 ]", "insertvoice 1 [ [ [ [ 99999 4 ] ] ] ]"}) fermato(m, "time signature");
     for (string m : {"appendmeasures 99999", "ceilmeasures 99999", "split 99999"}) fermato(m, "at most");
-    manda(o, "sel all"); for (string m : {"symduration 99999", "symduration = 99999 * 2", "symduration = symduration * 99999 @adaptts 1"}) fermato(m, "out of range"); manda(o, "clearselection"); fermato("overtype [ [ 5 1 ] [ 5 1 1/4 ] ] [ [ [ 1/4 [ C4 100 0 ] ] ] ]", "no "); fermato("overtype [ [ 1 1 ] ] [ [ [ 99999 [ C4 100 0 ] ] ] ]", "out of range");
+    manda(o, "sel all"); for (string m : {"symduration 99999", "symduration = 99999 * 2", "symduration = symduration * 99999 @adaptts 1"}) fermato(m, "out of range"); manda(o, "clearselection"); fermato("overtype [ [ 5 1 ] [ 5 1 1/4 ] ] [ [ [ 1/4 [ C4 100 0 ] ] ] ]", "no "); fermato("overtype [ [ 1 1 ] ] [ [ [ 99999 [ C4 100 0 ] ] ] ]", "out of range"); fermato("addtempo 1 1/99999 1", "too slow"); fermato("addtempo 1 [ 1/4 60 99999 ]", "outside"); fermato("appendmeasure 1 [ [ [ 4 4 ] [ [ 1/4 1/99999 ] ] ] ]", "too slow"); fermato("appendmeasures C4", "at most"); fermato("copy slot 99999", "slot number");
+        manda(o, "addtempo 1 1/4 90"); prova(T + "addtempo normale passa", stato().find("1/4 90") != string::npos);
     prima = stato(); manda(o, "overtype [ [ 1 ] [ 1 1/4 ] ] [ [ [ 1/4 [ 7200. 100 0 ] ] ] ]"); prova(T + "overtype giusto funziona", stato().find("7200.") != string::npos, stato());
     manda(o, "numvoices 3"); fermato("interp timesig 0", "no measures"); fermato("exportxml /tmp/motore-difese.xml", "no measures"); 
     // Esportazioni
