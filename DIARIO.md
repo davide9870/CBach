@@ -125,7 +125,7 @@
 - Per ±3/8 di tono November e Bravura usano segni diversi (per esempio diesis con freccia in giù): la scelta è quella di bach per Bravura.
 - Le larghezze dei font stanno in una tabella (`finto-max/metriche.inc`): la disposizione non dipende dal browser. Arial e Times usano Liberation, che ha le stesse larghezze.
 
-**Prossimo passo**: unire a `main` i Fili 2B e 2D. Ramo unito a `main` con l'approvazione di Davide.
+**Prossimo passo**: unire a `main` il Filo 2D. Ramo unito a `main` con l'approvazione di Davide.
 
 ## 24 dicembre 2026 — Filo 2C, ascolto (ramo `filo-2c`)
 **Fatto**
@@ -187,17 +187,20 @@
 - A mano, da Davide: nell'app Claude su Mac arrivano 55 combinazioni su 63, compresi i sostituti Ctrl 2 … Ctrl 9; non arrivano solo Cmd 2 … Cmd 9.
 - 33 prove nella pagina con mouse e tastiera simulati, in Chromium su Linux: tutte riuscite.
 - Prove dei fili 1 e 2A rifatte su questo ramo: tutte riuscite, compresi gli 8 esempi di Max.
-
 - Roll e score dentro una copia locale del visore degli artifact di Claude: 218 combinazioni di tasti (109 per oggetto), tutte arrivate a bach. Trovato e corretto un difetto: Alt + non era riconosciuto, perché negli artifact il browser non dice quale tastiera è in uso.
+
+- Dopo l'unione con l'ascolto (Filo 2C) rifatte tutte le prove: motore, disegno, gesti, pagina, ascolto. Trovato un guasto: l'ascolto leggeva anche l'inspector di bach come se avesse un loop. Corretto in `ponte/ascolto.cpp` con la modifica già fatta dal Filo 2C sul suo ramo.
 
 **Non provato**
 - I conflitti di tasti in un browser vero su Mac: `prove/gesti/conflitti.html`.
 - Uso a mano, Safari, Firefox, trackpad; confronto dei gesti con Max.
-- La pagina insieme ai pannelli del filo 2D: i due `index.html` vanno uniti.
+- La pagina insieme ai pannelli del filo 2D.
 
 **Da sapere**: in cinque punti `doc/SHORTCUT.md` e il codice di bach non coincidono (elenco in fondo a `prove/gesti/esiti.md`). Vale il codice.
 
-**Prossimo passo**: Davide prova la Z nell'app Claude; poi si unisce il ramo a `main`, con la sua approvazione.
+**Provato a mano da Davide**: la Z nell'app Claude funziona; se un giorno si potrà spegnere il gesto dei commenti, preferisce Option.
+
+**Prossimo passo**: unire a `main` il Filo 2D. Ramo unito a `main` con l'approvazione di Davide.
 
 ## 24 dicembre 2026 — Filo 2D, pannelli (ramo `filo-2d`)
 **Fatto**
@@ -238,7 +241,7 @@
 - Con Selection davanti, l'inspector di bach si apre da sé alla prima nota selezionata e poi segue la selezione; la tastiera resta alla notazione (chiesto da Davide). Cmd I funziona come prima e porta avanti la scheda. In Max serve sempre Cmd I.
 - Aggiunto `ponte_altezza`: con altre chiavi o voci bach restringe la propria scatola, e sotto il roll restava del vuoto. `web/riquadro.js` ora ridà l'altezza della pagina.
 
-**Prossimo passo**: prova a mano di Davide, poi unione a `main` insieme al Filo 2B (il 2A c'è già).
+**Prossimo passo**: approvazione di Davide, poi unione a `main`, che contiene già 2A, 2B e 2C.
 
 ## 25 dicembre 2026 — Fili 2B, 2C e 2D insieme (ramo `claude/project-thread-kkxu9l`)
 **Fatto**
@@ -251,4 +254,4 @@
 
 **Non provato**: uso a mano, Mac, app Claude.
 
-**Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, i Fili 2B e 2D si uniscono a `main` da questo ramo.
+**Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, il Filo 2D si unisce a `main`. Il ramo `filo-2d` contiene ora tutto questo.
