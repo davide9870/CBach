@@ -34,6 +34,7 @@
     window.riquadri = {}; window.pannelli = {};
     for (const tipo of ['roll', 'score']) {
       const oggetto = motore.crea(tipo), elemento = document.getElementById(tipo), sezione = elemento.closest('section');
+      motore.cambia(oggetto, 'showfocus', 0);   // la tastiera segue il puntatore: niente cornice che cambia
       riquadri[tipo] = creaRiquadro(motore, oggetto, elemento);
       pannelli[tipo] = creaPannelli({ motore, oggetto, tipo, riferimento, lato: sezione.querySelector('.lato'), sotto: sezione.querySelector('.sotto') });
       const { selezione, apri } = pannelli[tipo];

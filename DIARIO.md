@@ -273,6 +273,19 @@ Chiesto da Davide: far scorrere roll e score quando il puntatore ci passa sopra,
 
 **Prossimo passo**: prova di Davide sul trackpad.
 
+## 25 dicembre 2026 — Tastiera senza cliccare (stesso ramo)
+
+Chiesto da Davide: usare mouse e tastiera su roll e score senza cliccarli prima, e togliere la cornice che cambiava.
+
+**Fatto**
+- La tastiera va al riquadro sotto il puntatore. Non la toglie a un testo in corso (quello di bach, o un campo della pagina non vuoto), a un menu aperto o a un trascinamento.
+- Cornice spessa di bach spenta con il suo attributo `showfocus 0`, anche in «Reset to defaults». Resta la cornice sottile fissa. Nessuna modifica a bach.
+- La rotella segue ora la stessa regola con o senza tastiera; con la finestra di uno slot aperta è sempre di bach.
+
+**Provato** in Chromium: `prove/gesti/pagina.mjs`, `prove/pannelli.mjs`, prove del suono.
+
+**Non provato**: app Claude, Mac, Safari, Firefox. Nell'app può servire un primo clic nella pagina prima che la tastiera arrivi.
+
 ## 24 dicembre 2026 — Crash test dei messaggi (ramo `claude/project-thread-zz4ii3`)
 Davide ha scelto: prova completa e report, le soluzioni le decide lui dopo. Nessun filtro nuovo, bach intatto.
 

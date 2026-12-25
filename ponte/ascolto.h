@@ -35,7 +35,8 @@ PONTE_API double ponte_cursore(ponte_oggetto *o, double ritardo);
 PONTE_API void ponte_ritardo_cursore(double millisecondi);
 
 /* 1 se la vista di un roll o di uno score può ancora scorrere in verticale: verso
- * il basso con verso > 0, verso l'alto con verso < 0. Serve a chi deve decidere se
+ * il basso con verso > 0, verso l'alto con verso < 0. 1 anche con la finestra di uno
+ * slot aperta, che usa la rotella per sé. Serve a chi deve decidere se
  * la rotella muove la notazione o la pagina che la contiene. */
 PONTE_API int ponte_scorre(ponte_oggetto *o, int verso);
 

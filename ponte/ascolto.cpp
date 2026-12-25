@@ -49,6 +49,7 @@ CursoreUdito::~CursoreUdito() { if (cambiato) { notazione(x)->play_head_ms = ms;
 bool vista_scorre(void *x, int verso) {
     if (!ha_un_tempo(x)) return false;
     t_notation_obj *r = notazione(x);
+    if (r->active_slot_num > -1) return true;   // con la finestra di uno slot aperta la rotella è sua
     if (!r->show_vscrollbar || !r->need_vscrollbar) return false;
     return verso > 0 ? r->vscrollbar_pos < 1 : r->vscrollbar_pos > 0;
 }

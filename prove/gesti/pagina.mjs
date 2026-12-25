@@ -96,10 +96,21 @@ await prova('rotella senza aver scelto il riquadro: scorre la notazione, e la pa
       vero(await scorre(t, -1), t + ': deve poter risalire');
       for (let i = 0; i < 60 && await scorre(t, 1); i++) await p.mouse.wheel(0, 300);
       vero(!await scorre(t, 1), t + ': non arriva in fondo'); vero(await alto() === y2, t + ': la pagina è partita durante il gesto');
-      vero(await p.evaluate(() => document.activeElement === document.body), t + ': la tastiera si è spostata');
+      vero(await p.evaluate((t) => document.activeElement === riquadri[t].tela, t), t + ': la tastiera non ha seguito il puntatore');
       await invia(t, `vzoom ${com}`); await invia(t, 'zoom 100');
     }
   } finally { await p.setViewportSize({ width: 1100, height: 1300 }); await p.evaluate(() => scrollTo(0, 0)); }
+});
+await prova('tastiera e mouse senza cliccare: basta il puntatore sopra', async () => {
+  await p.evaluate(() => document.activeElement.blur());
+  for (const [t, n] of [['roll', [1, 1, 1]], ['score', [1, 1, 1, 1]]]) {
+    const [x, y] = await testa(t, ...n); await p.mouse.move(5, 5); await p.mouse.move(x + 300, y + 40);
+    vero(await p.evaluate((t) => document.activeElement === riquadri[t].tela, t), t + ': niente tastiera');
+    const a = await testo(t); await invia(t, 'sel all'); await premi('ArrowUp'); vero(a !== await testo(t), t + ': la freccia non arriva');
+  }
+  const campo = p.getByPlaceholder('addmarker 2000 A').first(); await campo.fill('ciao'); const [x, y] = await testa('roll', 1, 1, 1); await p.mouse.move(5, 5); await p.mouse.move(x + 300, y + 40);
+  vero(await campo.evaluate((e) => e === document.activeElement), 'il campo con del testo ha perso la tastiera'); await campo.fill(''); await p.mouse.move(5, 5); await p.mouse.move(x + 300, y + 40);
+  vero(await p.evaluate(() => document.activeElement === riquadri.roll.tela), 'il campo vuoto tiene la tastiera');
 });
 await prova('Cmd T, Cmd Shift T e le sostituzioni con Ctrl (score)', async () => {
   for (const k of ['Meta+t', 'Control+t']) { await invia('score', '[ [ [[4 4]] [1/2 [6000 100]] [1/2 [6000 100]] ] ]'); await clicca('score', [1, 1, 1, 1]); await premi(k); await ha('score', '[ 1 [ 6000. 100 0'); }
