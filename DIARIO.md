@@ -334,4 +334,8 @@ Non provato: la pagina definitiva nell'app di Claude; la skill caricata nell'acc
 
 Scelte di Claude, da confermare: il nome `bach-roll-score`; una pagina con un roll e uno score.
 
+Pagina di prova: https://claude.ai/artifact/QZL4uDWKUcSX5UVcKJJarA
+
+Limite: due accordi sullo stesso istante possono scambiarsi di posto quando bach riapre un brano (caso raro, visto dal Filo 3).
+
 Prossimo passo: prova di Davide, poi il cambio dalla skill attuale, che resta in uso.
