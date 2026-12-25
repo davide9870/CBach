@@ -241,7 +241,9 @@
 - Con Selection davanti, l'inspector di bach si apre da sé alla prima nota selezionata e poi segue la selezione; la tastiera resta alla notazione (chiesto da Davide). Cmd I funziona come prima e porta avanti la scheda. In Max serve sempre Cmd I.
 - Aggiunto `ponte_altezza`: con altre chiavi o voci bach restringe la propria scatola, e sotto il roll restava del vuoto. `web/riquadro.js` ora ridà l'altezza della pagina.
 
-**Prossimo passo**: approvazione di Davide, poi unione a `main`, che contiene già 2A, 2B e 2C.
+- Ripresa dal Filo 6L la correzione della vista: preparare l'elenco delle note per l'ascolto non la riporta più all'inizio.
+
+**Prossimo passo**: Davide prova ancora i pannelli (25 dicembre: per ora non unire a `main`). Poi, con il suo sì, unione a `main`, che contiene già 2A, 2B e 2C.
 
 ## 25 dicembre 2026 — Fili 2B, 2C e 2D insieme (ramo `claude/project-thread-kkxu9l`)
 **Fatto**
