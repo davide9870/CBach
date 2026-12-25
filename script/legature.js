@@ -127,6 +127,8 @@ export function creaLegature(motore, oggetto, tipo, avvisa = console.warn) {
         x.e.lato = x.e.lato ?? y.e.lato; x.e.ruolo = "inizio"; y.e.ruolo = "fine"; guasti.add(x.a); guasti.add(y.a);
       }
       const inizio = capo(x.a, "da"), fine = capo(y.a, "a");
+      // Due archi sulle stesse note (da un file, o dopo che due note si sono unite): ne resta uno.
+      if (archi.some((o) => o.inizio === inizio && o.fine === fine)) { togli(x); togli(y); continue; }
       archi.push({ id, voce: x.a.voce, inizio, fine, lato: x.e.lato });
       completi.set(id, { inizio: x.a.id, fine: y.a.id, finisce: y.a.onset + y.a.durata });
     }
@@ -181,15 +183,15 @@ export function creaLegature(motore, oggetto, tipo, avvisa = console.warn) {
       if (fine.onset <= inizio.onset) continue;
       const suoi = archi.filter((x) => x.voce === voce), uguale = suoi.find((x) => x.inizio === inizio && x.fine === fine);
       if (uguale) { via.add(uguale); continue; }
-      for (const x of suoi) if (x.inizio.posto < fine.posto && x.fine.posto > inizio.posto) via.add(x);
       nuovi.push({ inizio, fine, lato: null });
     }
     if (!via.size && !nuovi.length) return false;
     return applica([...via], nuovi);
   }
 
-  // Spostare un estremo: stessa voce, senza scavalcare l'altro capo né incrociare un altro
-  // arco (un estremo in comune va bene), così il trascinamento non cancella mai nulla.
+  // Gli archi possono stare uno dentro l'altro, incrociarsi e toccarsi: l'unica cosa
+  // vietata è averne due sulle stesse note. Spostare un estremo resta quindi nella stessa
+  // voce, senza scavalcare l'altro capo e senza finire sopra un arco uguale.
   function estremi(x, quale, a) {
     const i = quale === "inizio" ? capo(a, "da") : x.inizio, f = quale === "fine" ? capo(a, "a") : x.fine;
     return a.voce === x.voce && f.posto > i.posto && f.onset > i.onset ? { inizio: i, fine: f } : null;
@@ -199,7 +201,7 @@ export function creaLegature(motore, oggetto, tipo, avvisa = console.warn) {
     return accordi.filter((a) => {
       const n = estremi(x, quale, a); if (!n) return false;
       if (n.inizio === x.inizio && n.fine === x.fine) return true;
-      return !archi.some((o) => o !== x && o.voce === x.voce && o.inizio.posto < n.fine.posto && o.fine.posto > n.inizio.posto);
+      return !archi.some((o) => o !== x && o.voce === x.voce && o.inizio === n.inizio && o.fine === n.fine);
     });
   }
   // Restituisce il numero dell'arco dopo lo spostamento.

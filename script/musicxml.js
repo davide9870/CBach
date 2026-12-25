@@ -10,7 +10,7 @@ export function conLegature(testo, legature) {
   legature.aggiorna();
   const { accordi, archi } = legature; if (!archi.length) return testo;
   const perVoce = [...Map.groupBy(accordi, (a) => a.voce)].sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-  const file = [];   // una voce: [{ note, segno }], dove segno è il posto in cui inserire, e la voce dentro la sua parte
+  const file = [];   // una voce: { note: [{ da, nota }] }, dove da è il posto della nota nel file
   for (const parte of testo.matchAll(/<part\s[^>]*>[\s\S]*?<\/part>/g)) {
     const voci = [];
     for (const misura of parte[0].matchAll(/<measure[\s>][\s\S]*?<\/measure>/g)) {
@@ -21,15 +21,24 @@ export function conLegature(testo, legature) {
         voci[v].push({ da: parte.index + misura.index + n.index, nota: n[0] });
       }
     }
-    voci.forEach((v, i) => file.push({ note: v, primo: 2 * i + 1 }));
+    voci.forEach((v) => file.push({ note: v, parte: parte.index }));
   }
   const piene = file.filter((v) => v.note.length);
   if (piene.length !== perVoce.length || piene.some((v, i) => v.note.length !== perVoce[i].length)) throw new Error('MusicXML: the notes in the file do not match the score, slurs were not added');
   const segni = new Map(), metti = (n, s) => segni.set(n, (segni.get(n) ?? '') + s);
+  const libero = new Map();   // i numeri già presi in ogni parte
   piene.forEach((v, i) => {
     const posto = new Map(perVoce[i].map((a, k) => [a.id, v.note[k]])), qui = archi.filter((x) => posto.has(x.inizio.id)).sort((a, b) => a.inizio.posto - b.inizio.posto);
-    // Due numeri per voce, alternati: dove un arco finisce e un altro comincia non si confondono.
-    const fatti = qui.map((x, k) => ({ x, n: v.primo + k % 2 }));
+    // Ogni voce ha i suoi numeri, almeno due: due archi che si toccano o stanno uno dentro
+    // l'altro non hanno lo stesso, e quelli in fila si alternano.
+    const base = libero.get(v.parte) ?? 1, fatti = []; let quanti = 2, ultimo = -1;
+    for (const x of qui) {
+      const occupati = new Set(fatti.filter((f) => f.x.fine.posto >= x.inizio.posto).map((f) => f.n));
+      let n = base; while (occupati.has(n) || (n === ultimo && !occupati.size)) n++;
+      if (n > base + 1 && !occupati.has(base)) n = base;
+      fatti.push({ x, n }); ultimo = n; quanti = Math.max(quanti, n - base + 1);
+    }
+    libero.set(v.parte, base + quanti);
     for (const { x, n } of fatti) metti(posto.get(x.fine.id), `<slur type="stop" number="${n}"/>`);
     for (const { x, n } of fatti) metti(posto.get(x.inizio.id), `<slur type="start" number="${n}"${x.lato ? ` placement="${x.lato}"` : ''}/>`);
   });

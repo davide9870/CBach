@@ -24,11 +24,13 @@ const righe = await b.p.evaluate(() => {
   x.manda("undo"); arco(4); uguale("S su una nota sola: fino alla seguente", x.archi(), "v1:1-3 v1:4-5");
   uguale("S sull'ultima nota non fa nulla", arco(5), false);
   arco(1, 2, 3); uguale("stessi estremi: l'arco si toglie", x.archi(), "v1:4-5"); x.manda("undo"); uguale("  e undo lo rimette", x.archi(), "v1:1-3 v1:4-5");
-  arco(2, 4); uguale("un arco che incrocia sostituisce", x.archi(), "v1:2-4 v1:4-5"); uguale("  e non lascia resti", x.slot(), "- , [ inizio 4 ] , - , [ fine 4 ] [ inizio 3 ] , [ fine 3 ]");
+  arco(2, 4); uguale("un arco che incrocia si aggiunge", x.archi(), "v1:1-3 v1:2-4 v1:4-5");
   x.manda("undo"); uguale("  un solo undo riporta quello di prima", x.archi(), "v1:1-3 v1:4-5");
-  x.manda("sel all"); x.S(); uguale("arco su tutto: sostituisce quelli dentro", x.archi(), "v1:1-5");
-  x.l.lato(x.l.archi[0].id, "below"); uguale("lato scelto a mano", x.l.archi[0].lato, "below"); x.manda("undo"); uguale("  con il suo undo", x.l.archi[0].lato, null);
-  x.l.togli(x.l.archi[0].id); uguale("arco tolto", x.archi(), ""); x.manda("undo"); uguale("  e rimesso", x.archi(), "v1:1-5");
+  x.manda("sel all"); x.S(); uguale("arco su tutto: gli altri restano", x.archi(), "v1:1-3 v1:1-5 v1:4-5");
+  const grande = () => x.l.archi.find((q) => q.fine.posto === 4 && q.inizio.posto === 0);
+  x.l.lato(grande().id, "below"); uguale("lato scelto a mano", grande().lato, "below"); x.manda("undo"); uguale("  con il suo undo", grande().lato, null);
+  x.l.togli(grande().id); uguale("arco tolto", x.archi(), "v1:1-3 v1:4-5"); x.manda("undo"); uguale("  e rimesso", x.archi(), "v1:1-3 v1:1-5 v1:4-5");
+  x = crea("roll", ROLL); arco(2, 4); arco(1, 5); uguale("uno dentro l'altro", x.archi(), "v1:1-5 v1:2-4"); arco(2, 4); uguale("  S sulle stesse note toglie solo quello", x.archi(), "v1:1-5");
 
   // ---- Modifiche alle note
   x = crea("roll", ROLL); arco(1, 3);

@@ -112,9 +112,10 @@ if (PARTE !== 'pixel') for (const t of ['roll', 'score']) {
   const q = await capoArco(0, true); await p.mouse.move(...q); await p.mouse.down(); await p.mouse.move(...await vicino(5), { steps: 6 }); await attimo();
   await p.locator(`#${t}`).screenshot({ path: join(foto, `legature-maniglia-${t}.png`) });
   await p.keyboard.press('Escape'); await p.mouse.up(); await attimo(); uguale(await stato(t), '2-3', e('maniglia: Esc annulla il trascinamento'));
-  // Un altro arco non viene mai cancellato: l'estremo si ferma prima di incrociarlo.
-  await pronto(1, 2); await scegli(t, 4, 5); await premi('s'); uguale(await stato(t), '1-2 4-5', e('due archi'));
-  await p.mouse.click(...await mezzo(t, 0)); await attimo(); await tira(await capoArco(0, true), await vicino(5)); uguale(await stato(t), '1-4 4-5', e('maniglia: si ferma sull’inizio dell’altro arco, senza cancellarlo'));
+  // Gli archi possono incrociarsi; due sulle stesse note no.
+  await pronto(1, 3); await scegli(t, 2, 4); await premi('s'); uguale(await stato(t), '1-3 2-4', e('S aggiunge un arco incrociato'));
+  await p.mouse.click(...await mezzo(t, 1)); await attimo(); await tira(await capoArco(1, false), await vicino(1)); uguale(await stato(t), '1-3 1-4', e('maniglia: un estremo in comune va bene'));
+  await p.mouse.click(...await mezzo(t, 1)); await attimo(); await tira(await capoArco(1, true), await vicino(3)); vero(!/1-3.*1-3/.test(await stato(t)), e('maniglia: mai due archi uguali'), await stato(t));
   // Fuori vista: scorrendo, l'arco resta dentro il riquadro e non copre la chiave.
   await pulito(); for (const n of [1, 6]) await invia(t, `sel chord ${nomi[t](n)}`); await p.locator(`#${t} canvas`).first().focus(); await premi('s'); uguale(await stato(t), '1-6', e('arco fino a una nota fuori vista')); await invia(t, 'zoom 200'); await invia(t, 'clearselection'); await attimo(); await invia(t, 'scroll horizontal 330'); await p.waitForTimeout(150); await attimo();
   const f = await p.evaluate((t) => { const c = livelli[t].foglio, l = legature[t], d = c.width / c.clientWidth, sx = motore.posizioni(riquadri[t].oggetto, l.archi[0].inizio.id, l.archi[0].fine.id).sinistra, D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let min = 1e9, max = 0; for (let i = 3; i < D.length; i += 4) if (D[i] > 60) { const x = ((i - 3) / 4) % c.width / d; min = Math.min(min, x); max = Math.max(max, x); } return { sx, min, max, largo: c.clientWidth }; }, t);

@@ -12,15 +12,16 @@ const rgba = (t, altro) => { const v = (t ?? '').split(' ').map(Number); return 
 
 // ---- Forma. verso: -1 sopra le note, 1 sotto. Dà le curve, di solito una; una per rigo se l'arco va a capo.
 // seguente: l'accordo dopo l'arco; molto rimpiccioliti, le sue alterazioni arrivano sopra l'ultima nota.
-export function forma(accordi, tipo, lato = null, seguente = null) {
+// dentro: le curve degli archi già disegnati che stanno sotto questo, da lasciare fuori.
+export function forma(accordi, tipo, lato = null, seguente = null, dentro = []) {
   if (accordi.length < 2) return [];
   const gambi = new Set(accordi.map((a) => a.gambo).filter(Boolean));
   const verso = lato ? (lato === 'above' ? -1 : 1) : tipo === 'score' && gambi.size === 1 && gambi.has(1) ? 1 : -1;
   const righi = Map.groupBy(accordi, (a) => a.sistema), curve = [];
-  for (const [n, qui] of [...righi].sort((a, b) => a[0] - b[0])) curve.push(curva(qui, verso, qui[0] === accordi[0], qui.at(-1) === accordi.at(-1), seguente?.sistema === n ? seguente.alterazioni : []));
+  for (const [n, qui] of [...righi].sort((a, b) => a[0] - b[0])) curve.push({ sistema: n, ...curva(qui, verso, qui[0] === accordi[0], qui.at(-1) === accordi.at(-1), seguente?.sistema === n ? seguente.alterazioni : [], dentro.filter((c) => c.sistema === n && c.verso === verso)) });
   return curve;
 }
-function curva(accordi, verso, comincia, finisce, vicine) {
+function curva(accordi, verso, comincia, finisce, vicine, dentro) {
   const testa = accordi[0].note[0][2] || 8, largo = Math.max(...accordi.flatMap((a) => a.note.map((n) => n[2])), testa * .5);
   // Un estremo sta al centro della testa, o sul gambo se è da quella parte.
   const punto = (a) => {
@@ -36,6 +37,7 @@ function curva(accordi, verso, comincia, finisce, vicine) {
   const ostacoli = [], metti = (x, y) => { if (x > x0 - .15 * largo && x < x1 + .15 * largo) ostacoli.push([Math.max(x0, Math.min(x1, x)), y]); };
   const segni = (l) => { for (const [s, su, d, giu] of l) for (const x of [s, (s + d) / 2, d]) metti(x, verso < 0 ? su : giu); };
   segni(vicine);
+  for (const c of dentro) for (let i = 0; i <= 16; i++) { const [x, y] = sulla(c.p, i / 16); metti(x, y + verso * c.spessore); }
   accordi.forEach((a, i) => {
     const primo = comincia && i === 0, ultimo = finisce && i === accordi.length - 1, y = verso < 0 ? a.alto : a.basso;
     if (!primo) segni(a.alterazioni);
@@ -74,10 +76,16 @@ export function creaArchi({ motore, riquadro, livello, legature }) {
     disegnati = []; if (!legature.archi.length) { tirata = null; return; }
     if (tirata && tirata.id !== scelto) tirata = null;
     const nero = rgba(motore.leggi(oggetto, 'notecolor'), '#000'), rosso = rgba(motore.leggi(oggetto, 'selectioncolor'), '#c00');
-    for (const x of legature.archi) {
+    // Prima i più corti: l'arco che ne contiene altri passa sopra di loro.
+    const forme = new Map(), lungo = (x) => x.fine.posto - x.inizio.posto;
+    for (const x of [...legature.archi].sort((a, b) => lungo(a) - lungo(b))) {
       const dopo = legature.accordi[x.fine.posto + 1], altro = dopo?.voce === x.voce ? dopo : null;
       const { sinistra, accordi } = motore.posizioni(oggetto, x.inizio.id, (altro ?? x.fine).id), seguente = altro && accordi.at(-1)?.id === altro.id ? accordi.pop() : null; if (accordi.length < 2) continue;
-      const curve = forma(accordi, legature.tipo, x.lato, seguente); disegnati.push({ x, curve });
+      const dentro = [...forme].filter(([q]) => q.voce === x.voce && q.inizio.posto >= x.inizio.posto && q.fine.posto <= x.fine.posto).flatMap(([, f]) => f.curve);
+      forme.set(x, { curve: forma(accordi, legature.tipo, x.lato, seguente, dentro), sinistra });
+    }
+    for (const x of legature.archi) {
+      if (!forme.has(x)) continue; const { curve, sinistra } = forme.get(x); disegnati.push({ x, curve });
       ctx.save(); ctx.beginPath(); ctx.rect(sinistra - 2, 0, w, h); ctx.clip();
       ctx.fillStyle = ctx.strokeStyle = x.id === scelto ? rosso : nero; ctx.lineJoin = 'round';
       for (const { p, spessore: s, verso } of curve) {
