@@ -114,11 +114,14 @@ for (const t of ['roll', 'score']) {
     vero(m.startsWith('x.txt not opened. This file '), m); uguale(originale, (await esporta(t, TXT)).byte, 'contenuto');
   });
   await prova(`${t}: testi con accenti, virgolette e simboli`, async () => {
-    const testo = 'perché \\"sì\\" — ♯ 日本 100% [a] ; , $1', nota = `[ slots [ 7 "${testo}" ] ]`;
-    await apriFile(t, { name: 'è.txt', buffer: Buffer.from(t === 'roll' ? `roll [ [ 0. [ 6000. 500. 100 ${nota} ] ] ]` : `score [ [ [ [ 4 4 ] ] [ 1 [ 6000. 100 0 ${nota} ] ] ] ]`) });
-    const prima = await contenuto(t); vero(prima.includes('perché') && prima.includes('日本'), prima.slice(-200));
-    const { nome, byte } = await esporta(t, TXT); vero(nome === 'è.txt', nome); await invia(t, 'clear'); await apriFile(t, { name: nome, buffer: byte });
-    const dopo = await contenuto(t); vero(prima === dopo, diverso(Buffer.from(prima), Buffer.from(dopo)));
+    for (const testo of ['a\\\\b c', 'perché \\"sì\\" — ♯ 日本 100% [a] ; , $1 a\\\\b']) {
+      const nota = `[ slots [ 7 "${testo}" ] ]`;
+      await apriFile(t, { name: 'è.txt', buffer: Buffer.from(t === 'roll' ? `roll [ [ 0. [ 6000. 500. 100 ${nota} ] ] ]` : `score [ [ [ [ 4 4 ] ] [ 1 [ 6000. 100 0 ${nota} ] ] ] ]`) });
+      const prima = await contenuto(t); vero(/perché.*日本.*a|a.*b c/.test(prima), prima.slice(-200));
+      const { nome, byte } = await esporta(t, TXT); vero(nome === 'è.txt', nome); await invia(t, 'clear'); await apriFile(t, { name: nome, buffer: byte });
+      const dopo = await contenuto(t); vero(prima === dopo, diverso(Buffer.from(prima), Buffer.from(dopo)));
+      await apriFile(t, { name: 'x.txt', buffer: Buffer.from(prima) }); vero(await contenuto(t) === prima, 'dal testo di Copy llll cambia');
+    }
   });
 }
 await prova('negli artifact: .txt così com\'è, .llll in uno zip leggibile, rifiuto e assenza spiegati', async () => {

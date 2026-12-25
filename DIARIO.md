@@ -263,7 +263,8 @@
 - bach spesso non dice che un file è sbagliato, e uno score senza la parola iniziale cancella ciò che c'era. Perciò ogni file si apre prima in un oggetto di prova: se bach non lo legge, la pagina lo spiega e il contenuto resta. L'apertura si annulla con «undo».
 - Negli artifact si può salvare solo con la capacità «downloads», che non accetta `.llll`: lì il file va in uno zip. Il `.txt` si salva così com'è.
 
-**Due perdite trovate e corrette da fuori**
+**Tre perdite trovate e corrette da fuori**
+- Una barra rovesciata in un testo (`a\b`): bach la scrive senza proteggerla nel `.txt` e in `dump`, e rileggendo la perde. La pagina la raddoppia.
 - `writetxt` di bach arrotonda a 6 decimali, anche in Max. Quando non bastano, la pagina ne chiede di più con `@maxdecimals`. Se bastano, il file resta identico a quello di Max.
 - `tonedivision` (semitoni, quarti, ottavi) non sta nel file: in Max lo tiene la patch. Un file con alterazioni di quarto di tono, aperto in un oggetto a semitoni, veniva poi salvato con note cambiate. Se bach avvisa, la pagina passa a quarti o a ottavi di tono, il primo che basta (scelta mia, si può cambiare).
 

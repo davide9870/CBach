@@ -57,8 +57,11 @@ export function scriviLlll(motore, oggetto, formato = 'txt') {
     const scritti = new Set(numeri(new TextDecoder().decode(byte)).map(Number));
     if (servono.every((n) => scritti.has(n))) break;
   }
-  return byte;
+  return byte.includes(92) ? new TextEncoder().encode(barre(new TextDecoder().decode(byte))) : byte;
 }
+// bach scrive la barra rovesciata senza proteggerla e rileggendola la perde: qui si raddoppia.
+// Nei testi che cominciano con ` protegge però spazi e segni, e quelle barre restano come sono.
+const barre = (testo) => testo.replace(/"(?:[^"\\]|\\[^])*"|`(?:[^\s\\]|\\[^])*|\\/g, (p) => p[0] === '`' ? p.replace(/\\(?=[\p{L}\p{N}])/gu, '\\\\') : p[0] === '"' ? p.replace(/\\(?!")/g, '\\\\') : '\\\\');
 function scrivi(motore, oggetto, messaggio, estensione, altro = '') {
   const nome = `${QUI}.${estensione}`, { esito, errore } = motore.invia(oggetto, 0, `${messaggio} ${nome}${altro}`);
   motore.avanza(0);
@@ -71,5 +74,5 @@ function scrivi(motore, oggetto, messaggio, estensione, altro = '') {
 export function testoLlll(motore, oggetto) {
   const r = motore.chiedi(oggetto, 'dump')?.find(([uscita]) => uscita === 0);
   if (!r) throw new Error(motore.errore() || 'bach gave no content.');
-  return r[1];
+  return barre(r[1]);
 }
