@@ -1,0 +1,250 @@
+; Mouse e inserimento lineare di bach.score. Il formato è spiegato in roll.txt; nota:voce.misura.accordo.nota
+macro P score | > [ [ [[4 4]] [1/4 [6000 100]] [1/4 [6400 100]] [1/2 [6700 100] [7000 100]] ] [ [[4 4]] [-1/2] [1/2 [6900 100]] ] ]
+macro T score | > [ [ [[4 4] [[1/4 90]]] [1/1 [6000 100]] ] [ [[4 4] [[1/4 60]]] [1/1 [6900 100]] ] ]
+macro D score @showdurations 1 | > [ [ [[4 4]] [1/4 [6000 100]] [1/4 [6400 100]] [1/2 [6700 100] [7000 100]] ] ]
+macro G score @showdurations 1 | > [ [ [[4 4]] [1/2 [6000 100 0 [breakpoints [0 0 0] [0.5 300 0.4] [1 600 0]]]] [1/2 [6400 100]] ] ]
+; una misura vuota e il cursore dentro; oppure il cursore sulla prima nota
+macro L score | mouse clic misura:1.1,-50,-10 ctrl
+macro LC P | mouse clic misura:1.1,-100,-10 ctrl
+
+; ---- 6. Mouse
+# 6 Cmd clic sul vuoto: aggiungi una misura
+P
+mouse clic 800 140 cmd
+= [ [ [ 4 4 ] [ ] ] [ -1 0 ] 0 ] 0 ]
+# 6 Cmd clic su una pausa: trasforma in nota
+P
+mouse clic testo:,5,8 cmd
+= [ 1/2 [ 6900. 100 0 0 ] 0 ] [ 1/2 [ 6900.
+# 6 Cmd clic su una nota: elimina
+P
+mouse clic nota:1.1.2.1 cmd
+= [ -1/4 0 ]
+# 6 Trascina la testa: altezza
+P
+mouse giu nota:1.1.2.1
+mouse trascina nota:1.1.2.1,0,-10
+mouse su nota:1.1.2.1
+= [ 1/4 [ 6600.
+# 6 Alt trascina la testa: copia nello stesso accordo
+P
+mouse giu 227 171 alt
+mouse trascina 227 166 alt
+mouse trascina 227 155 alt
+mouse su 227 155 alt
+= [ 1/4 [ 6400. 100 0 0 ] [ 6700.
+# 6 Trascina la coda: glissando
+D
+mouse giu 289 171
+mouse trascina 289 161
+mouse trascina 289 151
+mouse su 289 151
+= [ 6400. 100 0 [ breakpoints [ 0. 0. 0. ] [ 1. 400. 0. ] ]
+# 6 Ctrl trascina la testa: velocity
+P
+mouse giu nota:1.1.2.1 ctrl
+mouse trascina nota:1.1.2.1,0,10 ctrl
+mouse su nota:1.1.2.1 ctrl
+= [ 6400. 96 0 0 ]
+# 6 Alt clic sulla linea di durata: nuovo punto
+D
+mouse clic nota:1.1.3.1,60,0 alt
+= [ 6700. 100 0 [ breakpoints [ 0. 0. 0. ] [ 0.463
+# 6 Ctrl trascina la linea di durata: curva
+G
+mouse giu nota:1.1.1.1,25,-3 ctrl
+mouse trascina nota:1.1.1.1,25,15 ctrl
+mouse su nota:1.1.1.1,25,15 ctrl
+= [ 0.5 300. 0.5125
+# 6 Shift Alt clic: nuovo marker, fuori dai righi
+P
+mouse clic 700 60 shift+alt
+> dump markers
+esce [ marker 1 ]
+# 6 Alt trascina un marker: duplica
+P
+> addmarker [1 2] ciao
+> dump markers
+mouse giu testo:ciao alt
+mouse trascina testo:ciao,90,0 alt
+mouse trascina testo:ciao,90,0 alt
+mouse su testo:ciao,90,0 alt
+> dump markers
+esce ciao 1
+# 6 Ctrl trascina sul vuoto: loop
+P
+tasto cmd+l
+mouse giu 200 60 ctrl
+mouse trascina 500 60 ctrl
+esce loop
+mouse su 500 60 ctrl
+@ loop [ 1 1 1/4 ] [ 1 2 0 ]
+# 6 Cmd Alt clic sul rigo: nuovo tempo
+P
+mouse clic nota:1.1.1.1,10,-40 cmd+alt
+= [ [ 4 4 ] [ [ 1/4 60 ] ] ]
+# 6 Ctrl trascina un tempo: cambia il valore
+T
+mouse giu testo:_=_90,3,0 ctrl
+mouse trascina 159 41 ctrl
+mouse su 159 41 ctrl
+= [ 1/4 97 ]
+# 6 Shift trascina la stanghetta: larghezza della misura
+P
+mouse giu 437.4 130 shift
+mouse trascina 480 130 shift
+mouse su 480 130 shift
+= [ widthfactor 1.3099
+# 6 Cmd rotella: zoom
+P
+mouse rotella 300 60 cmd 0 1
+esce domain
+# 6 Cmd Alt trascina: zoom sulla zona
+P
+mouse giu 100 20 cmd+alt
+mouse trascina 300 20 cmd+alt
+mouse su 300 20 cmd+alt
+esce domain
+# 6 Ctrl Alt trascina: scorri
+P
+> [ [ [[4 4]] [1/4 [6000 100]] ] [ [[4 4]] ] [ [[4 4]] ] [ [[4 4]] ] [ [[4 4]] ] [ [[4 4]] ] ]
+mouse giu 400 250 ctrl+alt
+mouse trascina 300 250 ctrl+alt
+esce domain
+mouse su 300 250 ctrl+alt
+# 6 Clic destro: menu su nota, misura, vuoto, chiave
+P
+mouse destro nota:1.1.2.1
+chiede "testo":"Delete Selection"
+; bach mostra «Delete Selection» anche nello score, ma il suo codice non la gestisce: provata con un'altra voce
+scegli 1000
+chiede inspector
+P
+mouse destro misura:1.2,-100,-10
+chiede menu
+P
+mouse destro 800 40
+chiede menu
+P
+mouse destro 14 170
+chiede "testo":"Clef"
+scegli 2
+@ clefs F
+
+; ---- 4 e 5
+# 4 Shift Backspace su una stanghetta: larghezza iniziale
+P
+mouse giu 437.4 130 shift
+mouse trascina 480 130 shift
+mouse su 480 130 shift
+= [ width
+mouse clic misura:1.2,-161,-10
+tasto shift+backspace
+! [ width
+# 4 Cmd Alt Shift I su un tempo: accelerando o rallentando
+T
+mouse clic testo:_=_90,3,0
+tasto cmd+alt+shift+i
+= [ 1/4 90 0 1 ]
+# 5 1 … 8: valori da 1/64 a breve
+L
+tasto 1
+= [ 1/64 [
+L
+tasto 2
+= [ 1/32 [
+L
+tasto 3
+= [ 1/16 [
+L
+tasto 4
+= [ 1/8 [
+L
+tasto 5
+= [ 1/4 [
+L
+tasto 6
+= [ 1/2 [
+L
+tasto 7
+= [ 1 [
+score
+> [ [ [[8 4]] ] ]
+mouse clic misura:1.1,-50,-10 ctrl
+tasto 8
+; una breve, che bach scrive come due interi legati
+= [ 1 [ F5 100 1 0 ] 0 ] [ 1 [ F5 100 0 0 ] 0 ]
+# 5 .: punto
+L
+tasto 5 .
+= [ 3/8 [
+# 5 A … G: inserisci o cambia la nota
+L
+tasto c d
+= [ 1/8 [ C5 100 0 0 ] 0 ] [ 1/8 [ D5
+LC
+tasto a
+= [ 1/4 [ A5
+# 5 N: aggiungi una nota all'accordo
+LC
+tasto n
+= [ 6000. 100 0 0 ] [ F5
+# 5 + e -: altezza su o giù
+LC
+tasto + 
+= [ C#5
+LC
+tasto -
+= [ Cb5
+# 5 R: pausa
+LC
+tasto r
+= [ -1/4 0 ]
+# 5 T: legatura di valore
+LC
+tasto t
+= [ 6000. 100 1 0 ]
+# 5 X: acciaccatura
+LC
+tasto x
+= ] g [ 1/4 [ 6000.
+# 5 Alt 3, 5, 6, 7, 9: gruppo irregolare
+L
+tasto alt+3 4 4 4
+= [ 1/12 [ F5 100 0 0 ] 0 ] [ 1/12 [ F5 100 0 0 ] 0 ] [ 1/12
+L
+tasto alt+5 4
+= [ 1/10 [
+# 5 Sinistra, destra: accordo precedente, successivo
+LC
+tasto right t
+= [ 6400. 100 1 0 ]
+tasto left r
+= [ -1/4 0 ]
+# 5 Cmd sinistra, destra: fra le misure
+LC
+tasto cmd+right r
+= [ 1/2 [ 6500.
+tasto cmd+left r
+= [ -1/4 0 ]
+# 5 Su, giù; Shift: ottava
+L
+tasto 5 up 5 shift+down 5
+= [ F5 100 0 0 ] 0 ] ] [ [ leveltype 8 ] [ 1/4 [ G5 100 0 0 ] 0 ] ] [ [ leveltype 8 ] [ 1/4 [ G4
+# 5 Backspace: elimina l'accordo; Shift Backspace: la nota
+LC
+tasto backspace
+! 6000.
+# 5 Esc: esci
+LC
+tasto esc
+> unsel all
+tasto0 r
+# 5 Shift Backspace: elimina la nota all'altezza del cursore
+LC
+tasto right right up shift+backspace
+= [ 1/2 [ 7000. 100 0 0 ] 0 ]
+# Z: nell'inserimento lineare bach dice di usarla, come ogni tasto, ma non cambia nulla
+L
+tasto z
+= score [ [ [ [ 4 4 ] [ ] ] 0 ] 0 ]

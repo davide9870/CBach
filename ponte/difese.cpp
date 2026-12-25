@@ -174,7 +174,11 @@ static void prepara_attributo(t_notation_obj *r, t_symbol *n, long ac, t_atom *a
     if (n == gensym("clefs") && ac && ac != r->num_voices) { ferma_suono(r); if (ac < r->num_voices) lascia_note(r); }   // una chiave per voce
     if (n == gensym("numvoices") && ac && num(av) && valore(av) != r->num_voices) { ferma_suono(r); if (valore(av) < r->num_voices) lascia_note(r); }
 }
+// Dal ponte passa anche l'inspector di bach, che non è una notazione.
+static bool notazione(t_object *x) { t_symbol *n = object_classname(x); return n == gensym("bach.roll") || n == gensym("bach.score"); }
+
 bool difese_attributo(t_object *x, t_symbol *n, long ac, t_atom *av) {
+    if (!notazione(x)) return true;
     string e = controlla_testo(x, ac, av);
     if (e.empty()) e = controlla_attributo((t_notation_obj *)x, n, ac, av);
     if (!e.empty()) { object_error(x, "%s: %s", n->s_name, e.c_str()); return false; }
@@ -232,6 +236,7 @@ static bool esiste(t_notation_obj *r, void *cerca) {
     return false;
 }
 void difese_dopo(t_object *x) {
+    if (!notazione(x)) return;
     t_notation_obj *r = (t_notation_obj *)x;
     if (!r->active_slot_notationitem && !r->playing) return;
     if (r->obj_type == k_NOTATION_OBJECT_SCORE) rifai_conti(r);   // qui bach unisce le pause, e un accordo può sparire
@@ -241,6 +246,7 @@ void difese_dopo(t_object *x) {
 // "showtimesignatures 2" confronta le misure di tutte le voci, anche di quelle che
 // non ne hanno (30). Finché ne manca una si disegna come con 1.
 DifesaDisegno::DifesaDisegno(t_object *o) : x(nullptr) {
+    if (!notazione(o)) return;
     t_notation_obj *r = (t_notation_obj *)o; difese_dopo(o);
     if (r->obj_type != k_NOTATION_OBJECT_SCORE || r->show_time_signatures < 2) return;
     rifai_conti(r); bool manca = false;
@@ -398,6 +404,7 @@ static string troppo_grandi(t_object *x, const char *m, long ac, t_atom *av) {  
 }
 
 int difese_messaggio(t_object *x, int ingresso, long ac, t_atom *av) {
+    if (!notazione(x)) return FILTRO_PASSA;
     t_notation_obj *r = (t_notation_obj *)x; bool score = r->obj_type == k_NOTATION_OBJECT_SCORE;
     Atomi m(av, av + ac); string e = controlla_testo(x, ac, av); bool cambiato = false;
     const char *c = ingresso == 0 && ac ? testo(av) : "";
