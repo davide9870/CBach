@@ -629,3 +629,5 @@ Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-t
 **Shortcut e riferimento nella skill** (25 dicembre, chiesto da Davide). `compila/riferimento-skill.mjs`, chiamato da `compila/skill.sh`, mette in `riferimenti/` la copia di `doc/SHORTCUT.md` e il riferimento di messaggi e attributi di roll e score; `modifiche.md` riassume le differenze da bach in Max. Davide vuole installare la skill solo dopo l'unione delle ultime cose (`filo-3`): allora si unisce `main`, si rifà il pacchetto e si aggiungono i tasti nuovi.
 
 **Nome della skill** (25 dicembre, chiesto da Davide): `bach-roll-score` si chiama ora `b4c`, nella skill, nel pacchetto (`b4c.zip`) e nello script. Pagina e comandi invariati. Il repository non è stato toccato.
+
+**Correzione del nome** (25 dicembre): Davide vuole che la skill si chiami `cbach`, non `b4c`. Cambiato nella skill, nel pacchetto (`cbach.zip`) e nello script.
