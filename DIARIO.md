@@ -538,3 +538,5 @@ Richiesta di Davide: allineare marker e note; griglia e snap da BPM e figura; wa
 - Da bach: un marker normale trascinato con Maiusc va sugli attacchi e sulle code; con «snapmarkers» acceso la griglia vince, quindi per le note si spegne Snap.
 - La griglia parte da 0 e riguarda solo il roll.
 - Provato in Chromium su Linux con mouse simulato: griglia 15, warp 67+42+17, legature, giro 54, pannelli 83, gesti 37 righe, suono 58. Non provato: Mac, Ctrl clic vero, app Claude.
+
+- Warp marker con «Custom Spacing Mode» acceso: la striscia si spostava, perché si leggeva la domanda di bach invece della risposta (`web/warp.js`). Provato in Chromium, Absolute e Relative: `prove/prototipo/warp.mjs`, 11 prove.

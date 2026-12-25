@@ -28,6 +28,17 @@ await p.locator('#roll canvas').first().hover(); await p.keyboard.press(process.
 prova('undo riporta le note', await contenuto() === prima);
 await p.keyboard.press('w'); await p.waitForTimeout(100);
 prova('W nasconde la striscia', !await striscia.isVisible() && await pulsante.getAttribute('aria-pressed') === 'false');
+// «Custom Spacing Mode»: la striscia deve restare allineata alle note
+await pulsante.click(); await p.waitForTimeout(100);
+for (const [modo, nome] of [['1', 'Absolute'], ['2', 'Relative']]) {
+  await p.evaluate((m) => { motore.cambia(riquadri.roll.oggetto, 'customspacing', m); motore.avanza(0); riquadri.roll.chiedi(); warp.dimentica(); }, modo); await p.waitForTimeout(150);
+  const q = await striscia.boundingBox(), nota = await p.evaluate(() => { const o = riquadri.roll.oggetto, t = warp.attacchi()[1]; return [t, Number(motore.chiedi(o, `timetopixel ${t}`).find(([, r]) => r.startsWith('pixel '))[1].split(' ')[1])]; });
+  await p.mouse.dblclick(q.x + nota[1] + 3, q.y + q.height - 6); await p.waitForTimeout(100);
+  prova(`customspacing ${nome}: il marker si mette sulla nota`, await p.evaluate(() => warp.marker[0]?.[1]) === nota[0], await p.evaluate(() => JSON.stringify(warp.marker)));
+  const colori = await striscia.evaluate((c, x) => Array.from(c.getContext('2d').getImageData(Math.round(x * devicePixelRatio), c.height - 4, 1, 1).data), nota[1]);
+  prova(`customspacing ${nome}: la striscia è disegnata lì`, colori[3] === 255, JSON.stringify([colori, nota]));
+}
+await p.evaluate(() => { motore.cambia(riquadri.roll.oggetto, 'customspacing', '0'); motore.avanza(0); riquadri.roll.chiedi(); });
 await apriFile('roll-1-note-semplici.txt');
 prova('un file aperto parte senza marker', await p.evaluate(() => warp.marker.length) === 0, await p.evaluate(() => JSON.stringify(warp.marker)));
 prova('nessun errore nella pagina', !banco.console.some((c) => c.startsWith('ERRORE')), banco.console.join('\n'));

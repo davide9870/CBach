@@ -25,10 +25,12 @@ export function creaMarkerWarp(riquadro, livello, warp) {
   let visibili = false, scelto = -1, presa = null, attesa = 0, menu = null, campo = null, etichette = [];   // etichette: [da, a] per marker, dove sono scritte
 
   // Dove cade un tempo. In bach.roll, su una riga sola, è una retta: bastano due punti chiesti a bach.
-  const chiedi = (m) => Number(motore.chiedi(oggetto, m)?.[0]?.[1].split(' ')[1]);
+  // Con «customspacing» acceso, prima della risposta bach manda anche le sue domande («timetopixel …»,
+  // «pixeltotime …»): si prende la riga che comincia con la parola attesa.
+  const chiedi = (m, parola) => Number(motore.chiedi(oggetto, m)?.find(([, t]) => t.startsWith(`${parola} `))?.[1].split(' ')[1]);
   function misura() {
-    const x0 = chiedi('timetopixel 0'), k = (chiedi('timetopixel 1000') - x0) / 1000;
-    return { x: (t) => x0 + t * k, t: (x) => (x - x0) / k, k, inizio: chiedi('getdomainpixels') };
+    const x0 = chiedi('timetopixel 0', 'pixel'), k = (chiedi('timetopixel 1000', 'pixel') - x0) / 1000;
+    return { x: (t) => x0 + t * k, t: (x) => (x - x0) / k, k, inizio: chiedi('getdomainpixels', 'domainpixels') };
   }
   const inRiga = () => Number(motore.leggi(oggetto, 'view')) === 0;
 
