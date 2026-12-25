@@ -6,6 +6,7 @@
 // puntatori sono a 64 bit e JavaScript li riceverebbe come BigInt.
 #include "../ponte/ponte.h"
 #include "../ponte/ascolto.h"
+#include "../ponte/annulla.h"
 #include "../ponte/legature.h"
 #include <emscripten.h>
 #include <stdlib.h>
@@ -91,6 +92,9 @@ ESPORTA double web_chiedi(double o, double m) { double r = num(ponte_chiedi(O, T
 ESPORTA double web_note(double o) { double r = num(ponte_note(O)); consegna(); return r; }
 ESPORTA double web_cursore(double o, double ritardo) { return ponte_cursore(O, ritardo); }
 ESPORTA void web_ritardo_cursore(double ms) { ponte_ritardo_cursore(ms); }
+// ---- Passi di annulla (ponte/annulla.h)
+ESPORTA int web_segna_passo(double o, int segno) { return ponte_segna_passo(O, segno); }
+ESPORTA int web_segno(double o, int ripeti) { return ponte_segno(O, ripeti); }
 // ---- Legature (ponte/legature.h)
 ESPORTA double web_firma(double o, int slot) { return ponte_firma(O, slot); }
 ESPORTA int web_occupato(double o) { return ponte_occupato(O); }

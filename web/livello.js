@@ -8,6 +8,7 @@
 //     trascina(x, y, e) {}, su(x, y, e) {},  // solo dopo un "giu" suo; su con e.type "pointercancel" se si interrompe
 //     muove(x, y, e) {},     // a pulsante alzato; un testo è il cursore CSS da mostrare, e bach non vede il movimento
 //     doppio(x, y, e) {},    // vero: è suo
+//     prima(e) {},           // ogni tasto, prima di bach; vero: è suo. Per Backspace su un segno scelto qui
 //     tasto(e) {},           // solo i tasti che bach non ha usato; vero: è suo
 //   });
 //   livello.chiedi();        // ridipinge senza ridisegnare bach
@@ -55,6 +56,7 @@ export function creaLivello(riquadro) {
   const alza = (e) => { premuto = false; if (!preso) return false; const p = preso; preso = null; p.su?.(...punto(e)); return true; };
   guarda('pointerup', alza); guarda('pointercancel', alza);
   guarda('dblclick', (e) => !!primo('doppio', ...punto(e)));
+  guarda('keydown', (e) => !e.isComposing && !!primo('prima', e));
   // Non in anticipo: interazione.js ferma i tasti che bach ha usato, gli altri arrivano qui.
   casa.addEventListener('keydown', (e) => { if (e.target === tela && !e.defaultPrevented && !e.isComposing && primo('tasto', e)) { e.preventDefault(); e.stopPropagation(); } }, { signal: fine.signal });
 

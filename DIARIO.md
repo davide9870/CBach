@@ -358,8 +358,6 @@ Poi Davide ha riprovato il Ctrl clic in Firefox: arriva.
 
 **Prossimo passo**: con l'approvazione di Davide si unisce a `main`.
 
-**Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, i Fili 2B e 2D si uniscono a `main` da questo ramo.
-
 ## 24 dicembre 2026 — Filo 6L, legature di portamento (ramo `filo-6l`)
 Parte da `claude/project-thread-kkxu9l`. Nessuna modifica al codice di bach.
 
@@ -393,3 +391,59 @@ Parte da `claude/project-thread-kkxu9l`. Nessuna modifica al codice di bach.
 **25 dicembre, incroci e archi annidati** (regola di Davide, che sostituisce quella di `PROMPT.md` «niente archi annidati» e «S che incrocia sostituisce»; `PROMPT.md` non è toccato): «l'unico caso proibito è mettere due legature sulle stesse note». S aggiunge quindi anche un arco dentro, fuori o a cavallo di un altro; sugli stessi estremi lo toglie, come prima. Le maniglie si fermano solo davanti a un arco uguale. Due archi uguali arrivati da un file: ne resta uno. Il disegno fa passare l'arco più lungo sopra quelli che contiene; due archi incrociati si incrociano anche a video. MusicXML: numeri diversi per archi che si sovrappongono. Provato: `prove/legature.sh` passa; guardate le figure nel roll con annidati, incrociati, estremo comune e tre livelli. Non provato: figure nello score con archi annidati, suono a orecchio, lettura del MusicXML in altri programmi, Max.
 
 **25 dicembre, unione a `main`** (Davide: «unisci»). Unito `filo-6l` al `main` di quel momento (29ae263, con pannelli e tastiera al puntatore). Conflitti solo in `DIARIO.md` e `prove/README.md`. Passano `prove/legature.sh`, motore, disegno, gesti (nativo e pagina) e pannelli. In `prove/ascolto.sh` una prova sul cursore («linea disegnata», scarto 3,1 pixel) è fallita nella serie intera ed è passata due volte da sola. La pagina vera non mostra ancora le legature: il codice è in `main`, il collegamento alla pagina resta da fare.
+
+## 25 dicembre 2026 — Filo 6W, warp del roll (ramo `filo-6w`)
+Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-thread-kkxu9l`.
+
+**Fatto**
+- `script/warp.js`: la mappa (tempo originale → tempo mostrato) e i cambiamenti del roll. `script/llll.js` legge e riscrive un llll lasciando identico ciò che non si tocca.
+- `web/warp.js`: striscia dei marker sopra il roll e linee tratteggiate. `web/livello.js`: il livello di disegno sopra bach, comune con il Filo 6L.
+- `ponte/annulla.*` (aggiunta al ponte): un numero su un passo di annulla, così la mappa va avanti e indietro insieme alle note. Nessuna modifica a bach.
+- `web/interazione.js` esporta il suo menu; `web/riquadro.js` avvisa dopo ogni disegno; `compila/web.sh` copia `script/`.
+- Pagina di prova: `bash prove/warp/pagina.sh`, risultato in `uscita/warp`; già pronta in https://claude.ai/artifact/Uh1APKD745rd8ovprecoS8. `web/index.html` non è cambiato: lo unisce il Filo 3. Come si collega è in `prove/warp/pagina.js`.
+
+**Come si usa**: W mostra e nasconde. Nella striscia: doppio clic nel vuoto aggiunge, su un marker cambia l'etichetta, si trascina, clic e Backspace toglie, Esc interrompe, clic destro apre il menu (aggiungi, riporta all'originale, togli, slot che seguono, copia nei marker di bach).
+
+**Come funziona**: a ogni spostamento il roll si legge con `dump`, ogni tempo torna all'originale con la mappa vecchia, passa nella nuova, e il roll si rimanda a bach con un messaggio. Il primo movimento crea il passo di annulla, i seguenti lo aggiornano.
+
+**Provato** (`bash prove/warp.sh`, in Chromium su Linux)
+- 55 prove sui dati: onset, fine, glissandi, slot relativi (function e spat), slot in millisecondi, marker di bach, testi con segni speciali, annulla e ripeti, note cambiate a mano fra due spostamenti, 200 spostamenti e ritorno (errore sotto 0,001 ms), i 4 roll del kit, gruppi, alterazioni scelte a mano con due valori di `tonedivision`.
+- 28 prove nella pagina con mouse e tastiera simulati, compresi il suono e la vista che scorre.
+- Rifatte: 63 prove dei pannelli, 33 gesti nella pagina, 58 del suono, 33 del motore in nativo con gli 8 esempi, le 8 immagini di Max.
+
+**Non provato**: uso a mano, Mac, app Claude, trackpad; slot `3dfunction` e `dynfilter`; spostare un marker mentre il roll suona; `ponte/annulla` in nativo (solo compilato); la pagina insieme alle legature.
+
+**Scelte tecniche (si possono cambiare)**
+- L'inizio, 0, resta fermo. Dopo l'ultimo marker le durate restano quelle originali e tutto si sposta in blocco.
+- I marker di bach si spostano con la musica. La regione di loop e il cursore no.
+- Vicino a un attacco (7 punti) il doppio clic mette il marker esattamente lì, altrimenti al millisecondo.
+- Un tratto si può comprimere al massimo di 100 volte: oltre, note diverse finirebbero insieme.
+- La striscia sta fuori dal riquadro di bach, così non copre righello e nomi dei marker e non gli toglie nessun gesto. Quando compare, il roll si abbassa di 36 punti.
+- La mappa si salva come llll: `warp [ 1500. 2100. ] [ slots [ 1 fixed ] ]`. Salvataggio e riapertura insieme al roll: `warp.testo()` e `warp.apri(llll, testo)`.
+
+**Limiti**
+- A ogni cambiamento del warp la selezione e la finestra dello slot si chiudono: è il comportamento di bach quando riceve un roll intero.
+- I marker si vedono solo nella vista a scorrimento.
+- `droplastundo` di bach fonde due passi: se uno è del warp, dopo l'annulla la mappa può non corrispondere.
+- 1000 note con glissando: circa 30 ms a movimento.
+
+**Comportamenti di bach da conoscere**: scrive `a\b` senza raddoppiare la barra e rileggendolo la perde (lo evita `script/llll.js`); annullando un cambio di tutto il roll riscrive `width temporal` degli slot come `width duration`, anche senza il warp.
+
+**Dopo la prima prova di Davide** (stessa notte, app Claude per Mac)
+- Ogni marker ha un'etichetta: `warp 1`, `warp 2` … Doppio clic sul marker o sull'etichetta e il testo si modifica, come nei marker di bach; Invio, Esc o un clic altrove lo tengono. Si salva con la mappa: `warp [ 1500. 2100. "warp 1" ]`. Le mappe senza etichetta si aprono ancora.
+- La striscia ha due righe, 36 punti: sopra le etichette, sotto i tempi. Un'etichetta che non entra prima del marker seguente è accorciata con «…».
+- Menu: «Add Warp Marker» nel punto del clic; «Reset Marker» riporta il marker al suo tempo originale senza toglierlo. Se un vicino occupa quel posto la voce è spenta e dice quale marker lo blocca, perché i marker non si scavalcano.
+- «Copy to bach Markers»: due nomi, l'etichetta e `original 1500`. Nella copia la barra rovesciata diventa `/`, perché bach rileggerebbe male il nome.
+- La vista tornava all'inizio dopo lo scorrimento: corretto dal Filo 6L in `ponte/ascolto.cpp` (preso con cherry-pick).
+- La vista saltava anche con un clic nel vuoto sotto il roll: con altre chiavi bach restringe la propria scatola, e tutto ciò che sta sotto vale come barra di scorrimento. Corretto riprendendo dal Filo 3 le stesse righe che tengono pieno il riquadro (`ponte_altezza`, `web/riquadro.js`).
+- Provato: 67 prove sui dati, 41 nella pagina (comprese etichette, menu e rotella), 33 gesti nella pagina, 204 righe di gesti in nativo, 63 dei pannelli, 58 del suono, 18 del ponte dell'ascolto. Tutto con mouse e tastiera simulati in Chromium su Linux; trackpad, Mac e app Claude li prova Davide.
+- Console dei messaggi (Copy per ogni messaggio, Clear, 3 righe con Show all): ripresa dal Filo 2D con cherry-pick di dfacbe5. Rifatte 81 prove dei pannelli e 41 del warp nella pagina.
+- `prove/ascolto/banco.mjs` serve ora i `.css` con il tipo giusto: prima le prove vedevano la pagina senza lo stile dei pannelli.
+
+**Provata a mano da Davide** nell'app Claude: «testato va bene puoi unire».
+
+**Unione a `main`** (25 dicembre): da `main` sono arrivati il filtro degli errori e la tastiera che segue il puntatore. L'etichetta aperta ora la tiene anche se il puntatore passa sul roll. Rifatte sul risultato: 67 prove sui dati, 42 nella pagina, 37 gesti nella pagina, 204 righe di gesti in nativo, 33 del motore, 81 dei pannelli, 18 del ponte dell'ascolto, 58 del suono (una, la pausa, è fallita con 12,5 ms contro un limite di 12 e poi è passata tre volte su tre).
+
+**Warp e legature insieme** (`prove/warp/legature.mjs`, 17 prove nella pagina): trascinando un marker, annullando e ripetendo gli archi restano sulle stesse note; S, W e Backspace non si disturbano. Rifatte sul risultato, tutte riuscite: motore, gesti, disegno, pannelli, suono, legature e warp. Dopo ogni cambio del warp gli accordi hanno numeri nuovi e `script/legature.js` rinumera gli archi da sé. Conflitti dell'unione risolti in `DIARIO.md`, `web/adattatore.cpp`, `web/motore.js` (restano le righe di tutti e due) e `web/livello.js` (in più c'è `prima`, che le legature non usano).
+
+**Prossimo passo**: il Filo 3 mette pulsante e livello in `web/index.html`: in `main` il warp c'è, ma per ora si apre solo dalla sua pagina di prova.
