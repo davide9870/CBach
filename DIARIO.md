@@ -350,3 +350,9 @@ Nota: poiché la vista ora resta dov'è, aprendo un altro file il roll può most
 
 Non ripresa: la console dei messaggi nuova del Filo 2D (dfacbe5), finché Davide non la chiede per questa pagina.
 
+
+## 25 dicembre 2026 — Filo 5, console dei messaggi e file aperti dall'inizio (ramo `filo-5`)
+
+Fatto: ripresa la console dei messaggi nuova di `filo-2d` (dfacbe5: Copy per ogni messaggio, Clear, 3 righe con Show all), chiesta da Davide. In `web/documento.js` un file appena aperto si vede dall'inizio; dopo, la vista resta dove la lascia la persona. Pagina di prova e pacchetto aggiornati.
+
+Provato: `prove/pagina.mjs` 12, `pannelli.mjs` 81, `condividi.mjs` 13, `skill.mjs` 10 esempi, `prototipo/giro.mjs` 54: nessuna fallita. La prova dell'inizio vale per il roll: nello score lo scorrimento non si è riusciti a provocare. Non provato nell'app di Claude.
