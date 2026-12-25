@@ -66,5 +66,9 @@
 .bp-messaggi label { font-weight: 700; white-space: nowrap; }
 .bp-registro { flex: 1; min-height: 0; overflow-y: auto; line-height: 1.45; }
 .bp-registro p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.bp-risposta { padding: 4px 0; border-bottom: 1px solid #e2e2e2; }
-.bp-risposta strong { overflow-wrap: anywhere; }
+.bp-risposta { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; border-bottom: 1px solid #e2e2e2; }
+.bp-risposta .bp-tasto { flex: none; height: 24px; padding: 0 8px; }
+.bp-corpo { flex: 1; min-width: 0; max-height: 4.35em; overflow: hidden; }   /* 3 righe da 1.45 */
+.bp-corpo strong { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bp-corpo.bp-aperto { max-height: none; }
+.bp-corpo.bp-aperto strong { white-space: pre-wrap; overflow-wrap: anywhere; }
