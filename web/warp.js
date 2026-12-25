@@ -8,9 +8,9 @@
 // etichetta cambia il testo come nei marker di bach; trascinando si sposta solo il marker, con
 // Ctrl si applica il warp; Backspace toglie il marker scelto, Esc interrompe il trascinamento,
 // clic destro apre il menu.
-// Aggancio: il marker da solo va sull'attacco vicino (con Maiusc sul più vicino, anche lontano);
 // Aggancio: il marker da solo va sull'attacco vicino; con Maiusc va al più vicino, anche lontano, fra
-// attacchi, fine delle note e breakpoint;
+// attacchi, fine delle note e breakpoint. Se bach ha griglia fissa e «snapmarkers» accesi, va sulla
+// griglia, sia da solo sia nel warp.
 // Riga sopra: le etichette. Riga sotto: i tempi e di quanto si allunga ogni tratto.
 import { creaMenu } from './interazione.js';
 
