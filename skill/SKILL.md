@@ -1,9 +1,9 @@
 ---
-name: bach-roll-score
+name: b4c
 description: La skill per tutte le richieste di notazione musicale, al posto di bach-notazione (che si usa solo se la persona la nomina). Mostra, scrive, modifica, ascolta, quantizza ed esporta note, accordi, parziali, roll, score e llll con il codice originale di bach, comprese notazione microtonale, legature, slot, glissandi, marker, MusicXML, MIDI e immagine.
 ---
 
-# bach-roll-score
+# b4c
 
 `bach.roll` e `bach.score` originali (bach 0.8.3), fuori da Max. Lo stesso motore gira nella pagina e da riga di comando. Roll e score sono due oggetti separati: la sola strada dal roll allo score è la quantizzazione, su richiesta.
 
