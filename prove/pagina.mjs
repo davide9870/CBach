@@ -40,6 +40,16 @@ for (const [t, f] of [['roll', 'roll-3-slot-glissandi-curve'], ['score', 'score-
   await p.reload(); await pronta(p); assert.equal(await contenuto(p, t), prima);
   assert.match(await sezione(p, t).locator('.doc-titolo').textContent(), new RegExp(f));
 });
+await prova('un file appena aperto si vede dall\'inizio; dopo, la vista resta dove la si lascia', async () => {
+  for (const [t, f] of [['roll', 'roll-3-slot-glissandi-curve']]) {   // lo scorrimento dello score qui non si riesce a provocare
+    const vista = () => p.evaluate((t) => motore.chiedi(riquadri[t].oggetto, 'getdomain').map(([, s]) => s).join(' '), t);
+    await p.evaluate((t) => { const o = riquadri[t].oggetto; motore.invia(o, 0, 'roll [ [ 0. [ 6000. 500. 100 ] ] [ 30000. [ 6400. 500. 100 ] ] ]'); motore.avanza(0); motore.disegna(o); }, t);
+    await p.waitForTimeout(1000); await p.evaluate((t) => { motore.invia(riquadri[t].oggetto, 0, 'scroll horizontal 60'); motore.avanza(0); motore.disegna(riquadri[t].oggetto); }, t);
+    await p.waitForTimeout(600); const scorsa = await vista(); assert.doesNotMatch(scorsa, /^domain 0[. ]/);
+    await sezione(p, t).locator('input[type=file]').setInputFiles(join(qui, `kit-max/risultati/${f}.txt`));
+    await p.waitForTimeout(1500); assert.match(await vista(), /^domain 0[. ]/, t);
+  }
+});
 await prova('messaggi di Claude: eseguiti nella pagina aperta, e undo li annulla', async () => {
   const s = await documento('stato/roll'), prima = await contenuto(p, 'roll');
   await p.evaluate((su) => archivioFinto.doc('messaggi/roll').set({ n: 1, su, messaggi: ['addchord 1 [9000. [6150. 500. 90]]'] }), s.versione);

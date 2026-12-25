@@ -18,7 +18,8 @@ export function creaDocumento({ motore, oggetto, tipo, elemento: casa, riquadro,
   function apri(byte, nomeFile) {
     ascolto?.ferma(oggetto);
     const avvisi = apriLlll(motore, oggetto, tipo, byte);
-    motore.invia(oggetto, 0, 'setcursor 0'); motore.avanza(0);
+    // Un file appena aperto si vede dall'inizio; poi la vista resta dove la lascia la persona.
+    motore.invia(oggetto, 0, 'setcursor 0'); motore.invia(oggetto, 0, 'scroll horizontal 0'); motore.avanza(0);
     riquadro.chiedi();
     nome = nomeFile.replace(/\.[^.]*$/, '') || vuoto; titolo.textContent = nome;
     di(avvisi.length ? `Opened. bach says: ${avvisi.join(' ')}` : 'Opened.');
