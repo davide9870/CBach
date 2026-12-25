@@ -118,6 +118,31 @@ const VALORI = { dumpplaycmd: 'v', pitcheditrange: '6000 7200', defaultnoteslots
   await risposta('dump', (r) => r.righe.some((x) => x.startsWith('Outlet 1: ' + tipo)));
   await ultima().getByRole('button', { name: /Show all/ }).first().click();
   prova(`${tipo}: «Show all» mostra la risposta intera`, (await ultima().locator('p').allTextContents()).some((t) => t.length > 3000));
+  // console: 3 righe, Copy, Clear
+  const alte = () => ultima().locator('.bp-corpo').evaluate((e) => Math.round(e.clientHeight / parseFloat(getComputedStyle(e).lineHeight))), tasto = (n) => ultima().getByRole('button', { name: n, exact: true });
+  const aperta = await alte(); await tasto('Show less').click();
+  prova(`${tipo}: chiuso occupa 3 righe`, aperta > 3 && await alte() === 3, [aperta, await alte()]);
+  // Le due pagine hanno gli stessi appunti: si guarda che cosa ci va, non che cosa c'è.
+  const copiato = async (rifiuta) => {
+    await pagina.evaluate((rifiuta) => {
+      const vero = Clipboard.prototype.writeText; prova.copiato = null;
+      navigator.clipboard.writeText = (t) => { if (rifiuta) return Promise.reject(new Error('vietato')); prova.copiato = t; return vero.call(navigator.clipboard, t); };
+      document.addEventListener('copy', () => { prova.copiato = document.activeElement.value; }, { once: true, capture: true });
+    }, rifiuta);
+    await tasto('Copy').click(); await tasto('Copied').waitFor({ timeout: 3000 }); await tasto('Copy').waitFor({ timeout: 3000 });
+    return pagina.evaluate(() => prova.copiato);
+  };
+  const intero = await copiato(false);
+  prova(`${tipo}: «Copy» copia messaggio e risposta interi, anche da chiuso`, intero.startsWith('dump\nOutlet') && intero.length > 3000 && !intero.includes('…'), intero.slice(0, 200));
+  prova(`${tipo}: «Copy» funziona anche se il browser rifiuta gli appunti`, await copiato(true) === intero);
+  await foto(`${tipo}-console`);
+  await risposta('nonesiste ' + 'parola '.repeat(150).trim(), (r) => r.errore);
+  prova(`${tipo}: un messaggio lungo non nasconde l'errore`, await alte() <= 3 && await ultima().locator('p').evaluate((e) => { const a = e.getBoundingClientRect(), b = e.parentElement.getBoundingClientRect(); return a.bottom <= b.bottom + 1; }) && await tasto('Show all').isVisible());
+  await risposta('zoom 100', (r) => !r.errore);
+  prova(`${tipo}: un messaggio corto non ha «Show all»`, !await tasto('Show all').isVisible() && await tasto('Copy').isVisible());
+  await S.getByRole('button', { name: 'Clear', exact: true }).click();
+  prova(`${tipo}: «Clear» svuota la console`, await registro.locator('.bp-risposta').count() === 0 && (await registro.textContent()) === 'Replies appear here.' && await S.getByRole('button', { name: 'Clear', exact: true }).isDisabled());
+  await risposta('zoom 100', (r) => !r.errore);
   // un cambio fatto altrove arriva al pannello
   await S.getByRole('tab', { name: 'Reference' }).click();
   await S.getByRole('tab', { name: tipo === 'roll' ? 'Roll' : 'Score' }).click();
