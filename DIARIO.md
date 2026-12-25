@@ -510,3 +510,11 @@ Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-t
 **Warp e legature insieme** (`prove/warp/legature.mjs`, 17 prove nella pagina): trascinando un marker, annullando e ripetendo gli archi restano sulle stesse note; S, W e Backspace non si disturbano. Rifatte sul risultato, tutte riuscite: motore, gesti, disegno, pannelli, suono, legature e warp. Dopo ogni cambio del warp gli accordi hanno numeri nuovi e `script/legature.js` rinumera gli archi da sé. Conflitti dell'unione risolti in `DIARIO.md`, `web/adattatore.cpp`, `web/motore.js` (restano le righe di tutti e due) e `web/livello.js` (in più c'è `prima`, che le legature non usano).
 
 **Prossimo passo**: il Filo 3 mette pulsante e livello in `web/index.html`: in `main` il warp c'è, ma per ora si apre solo dalla sua pagina di prova.
+
+## 25 dicembre — Il prototipo entra in main
+
+- Davide: «testato va bene», e sì all'unione del prototipo, pannelli compresi.
+- Uniti in `filo-3` il main con pannelli, filtro degli errori, legature e warp; poi `filo-3` portato in `main`.
+- Sul risultato: 54 prove del giro, 83 dei pannelli, 37 righe di gesti nella pagina, warp, legature e disegno passano; in nativo, prima di legature e warp, anche motore, gesti e i casi noti del crash test.
+- Prove del suono: a volte una misura sfora (altezze dello score, o la pausa per pochi ms) e passa ripetendola. Il codice del suono è quello di main.
+- Warp e legature non hanno ancora un comando in `web/index.html`: le legature le collega il Filo 6L, su `filo-6l`.
