@@ -24,6 +24,10 @@ Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscript
 
 `prove/pannelli.mjs [cartella per le immagini]` prova i pannelli nella pagina vera, in Chromium, dopo `bash compila/web.sh`: cambia ogni attributo di roll e score dal suo controllo e lo richiede a bach, poi ripristino, messaggi giusti e sbagliati, riferimento. Serve Playwright.
 
+`node prove/prototipo/giro.mjs` prova il giro completo nella pagina: apri un file di Max, modificalo, ascoltalo, esportalo, riaprilo. `node prove/prototipo/patch.mjs` apre, esporta e riapre i circa 1170 roll e score contenuti nelle patch di bach. Prima serve `bash compila/web.sh`; se i nomi con gli accenti danno errore, si lancia con `LC_ALL=C.UTF-8`.
+
+`prove/prototipo/pagina.sh` prepara in `uscita/prototipo` la pagina da provare a mano, con un roll e uno score già aperti.
+
 `prove/warp.sh` prova il warp del roll: prima i dati (`prove/warp/dati.mjs`), poi marker, mouse e tasto W nella pagina (`prove/warp/gesti.mjs`). Alla fine warp e legature insieme (`prove/warp/legature.mjs`). Le immagini restano in `uscita/warp-immagini`. `prove/warp/pagina.sh` prepara in `uscita/warp` la pagina per provarlo a mano. Serve Playwright per Node.
 
 `prove/crash.sh [nativo|controllo|wasm] [parti]` è il crash test: manda a bach messaggi e attributi in condizioni estreme, ogni prova in un programma separato.

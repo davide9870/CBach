@@ -127,6 +127,10 @@
 
 **Prossimo passo**: unire a `main` il Filo 2D. Ramo unito a `main` con l'approvazione di Davide.
 
+**Prossimo passo**: unire a `main` i Fili 2B, 2C e 2D. Ramo unito a `main` con l'approvazione di Davide.
+
+**Prossimo passo**: unire a `main` i Fili 2B e 2D. Ramo unito a `main` con l'approvazione di Davide.
+
 ## 24 dicembre 2026 — Filo 2C, ascolto (ramo `filo-2c`)
 **Fatto**
 - `web/ascolto/`: `note.js` legge le note e le curve che escono da bach, `suoni.js` le fa suonare con SuperCollider nel browser (SuperSonic 0.106.3) o con il pianoforte, `ascolto.js` tiene insieme tempo, loop, cursore e modificatori, `barra.js` ha Play, Stop, Loop e scelta del suono.
@@ -202,6 +206,9 @@
 
 **Prossimo passo**: unire a `main` il Filo 2D. Ramo unito a `main` con l'approvazione di Davide.
 
+
+**Prossimo passo**: Davide prova la Z nell'app Claude; poi si unisce il ramo a `main`, con la sua approvazione.
+
 ## 24 dicembre 2026 — Filo 2D, pannelli (ramo `filo-2d`)
 **Fatto**
 - `web/pannelli/`: inspector dell'oggetto, riferimento, riga dei messaggi; come si usano è in `web/pannelli/LEGGIMI.md`. Nessuna modifica a bach.
@@ -256,6 +263,11 @@
 
 **Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, il Filo 2D si unisce a `main`. Il ramo `filo-2d` contiene ora tutto questo.
 
+
+**Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, i Fili 2B e 2D si uniscono a `main` da questo ramo.
+
+**Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, il Filo 2D si unisce a `main`. Il ramo `filo-2d` contiene ora tutto questo.
+
 ## 25 dicembre 2026 — Rotella e trackpad senza scegliere il riquadro (stesso ramo)
 
 Chiesto da Davide: far scorrere roll e score quando il puntatore ci passa sopra, senza sceglierli prima.
@@ -293,6 +305,7 @@ Davide ha provato la pagina e ha approvato l'unione: pannelli (Filo 2D), rotella
 **Provato prima di unire**: gesti nella pagina (37), pannelli (81), suono (58), ponte (18), motore in nativo (350), disegno.
 
 **Non provato**: le stesse cose insieme a warp e legature, che entrano in `main` dai loro fili.
+
 
 ## 24 dicembre 2026 — Crash test dei messaggi (ramo `claude/project-thread-zz4ii3`)
 Davide ha scelto: prova completa e report, le soluzioni le decide lui dopo. Nessun filtro nuovo, bach intatto.
@@ -357,6 +370,56 @@ Poi Davide ha riprovato il Ctrl clic in Firefox: arriva.
 **Non provato**: Chrome e Safari; la Z in Firefox.
 
 **Prossimo passo**: con l'approvazione di Davide si unisce a `main`.
+
+
+
+## 25 dicembre 2026 — Filo 3, prototipo (ramo `filo-3`)
+**Fatto**
+- Nella barra di roll e score ci sono **Open**, **Copy llll** ed **Export** (`.txt` e `.llll`). Un file si apre anche trascinandolo sulla notazione. Nessuna modifica a bach.
+- `web/llll.js` apre e riscrive i file con le funzioni di bach; non usa nulla del browser, così serve anche al Filo 5. `web/documento.js` ha i pulsanti; altre esportazioni si aggiungono con `aggiungiEsportazione`. `web/zip.js` crea uno zip.
+- Il ramo parte da `claude/project-thread-kkxu9l`, che contiene i Fili 2B, 2C e 2D.
+
+**Come funziona**
+- bach spesso non dice che un file è sbagliato, e uno score senza la parola iniziale cancella ciò che c'era. Perciò ogni file si apre prima in un oggetto di prova: se bach non lo legge, la pagina lo spiega e il contenuto resta. L'apertura si annulla con «undo».
+- Negli artifact si può salvare solo con la capacità «downloads», che non accetta `.llll`: lì il file va in uno zip. Il `.txt` si salva così com'è.
+
+**Tre perdite trovate e corrette da fuori**
+- Una barra rovesciata in un testo (`a\b`): bach la scrive senza proteggerla nel `.txt` e in `dump`, e rileggendo la perde. La pagina la raddoppia.
+- `writetxt` di bach arrotonda a 6 decimali, anche in Max. Quando non bastano, la pagina ne chiede di più con `@maxdecimals`. Se bastano, il file resta identico a quello di Max.
+- `tonedivision` (semitoni, quarti, ottavi) non sta nel file: in Max lo tiene la patch. Un file con alterazioni di quarto di tono, aperto in un oggetto a semitoni, veniva poi salvato con note cambiate. Se bach avvisa, la pagina passa a quarti o a ottavi di tono, il primo che basta (scelta mia, si può cambiare).
+
+**Provato**, in Chromium su Linux
+- `prove/prototipo/giro.mjs`, 54 prove: gli 8 esempi di Max, aperti da `.txt` e da `.llll` ed esportati, sono identici byte per byte ai file di Max, anche dopo averli ascoltati per intero. Nota spostata con la tastiera, ascoltata, esportata, riaperta. Copia e incolla, trascinamento, «undo», accenti e simboli, 17 file sbagliati, salvataggio negli artifact con una capacità simulata.
+- `prove/prototipo/patch.mjs`: 1168 roll e score veri, presi dalle patch di bach; 1162 tornano uguali, numero per numero, nei due formati.
+- Rifatte dopo l'unione con gli altri rami: 63 prove dei pannelli, 34 gesti nella pagina, le 8 immagini di Max, 58 prove del suono.
+
+**Differenze di bach, non corrette** (le altre 6): gli accordi con lo stesso onset si scambiano di posto a ogni apertura (4 roll); un valore iniziale di uno slot fuori dai limiti torna nei limiti (1 roll); alcune durate legate vengono divise in un altro modo alla prima apertura (1 score). Succede anche con il formato `.llll`.
+
+**Da sapere**: `clearall` non svuota l'oggetto, a differenza di `clear`: nel codice di bach azzera solo le uscite.
+
+**Non provato**: i file esportati riaperti dentro Max; Mac, app Claude, Safari, Firefox; il salvataggio vero in un artifact.
+
+**Non ancora nel prototipo**: warp (Filo 6W), legature (Filo 6L), salvataggio automatico ed esportazioni MusicXML, MIDI e immagine (Filo 5). Hanno i loro rami.
+
+**Prossimo passo**: Davide prova `prove/prototipo/pagina.sh`, cioè la pagina «Prototipo di roll e score», e riapre in Max un file esportato. Poi, con la sua approvazione, il ramo si unisce a `main`.
+
+### Aggiunte dopo la prima consegna (25 dicembre)
+
+- La vista non torna più all'inizio dopo lo scorrimento (correzione del Filo 6L in `ponte/ascolto.cpp`). Provato nella pagina con rotella e clic simulati: prima della correzione la vista tornava indietro, ora resta.
+- Console dei messaggi nuova del Filo 2D (Copy per messaggio, Clear, 3 righe con Show all).
+- Una prova di `giro.mjs` contava sul ritorno della vista all'inizio: ora riporta lei la vista prima di cliccare.
+- Rifatte: 54 prove del giro, 81 dei pannelli, 58 del suono, 18 del ponte. Non provato: Mac e app Claude.
+- Un file aperto con Open si mostra dall'inizio anche se la vista era stata scorsa (correzione del Filo 5 in `web/documento.js`). Provato nella pagina: il roll ripartiva da dove si era rimasti, ora da zero; 54 prove del giro.
+
+### Dopo la prova di Davide in Max (25 dicembre)
+
+- **Copy di `dump`**: la console copiava tutte le uscite con «Outlet n:», e incollate in Max davano un roll con molte voci vuote. Ora Copy dà solo l'llll intero (prima uscita), senza altro. In generale, di una risposta di bach si copia il contenuto senza «Outlet n:».
+- **Data e ora** accanto a ogni voce della console (ora del computer). Non entrano in ciò che si copia.
+- Ripresi dalla pagina dell'ascolto: rotella e tasti vanno al riquadro sotto il puntatore, senza cliccare; niente cornice spessa. Arriva con loro il Ctrl clic in Firefox su Mac.
+- Per llll molto lunghi: Export in `.txt` e in Max il messaggio `read`.
+- Provato in Chromium su Linux: 83 prove dei pannelli, 54 del giro, 58 del suono, 18 del ponte, 36 righe di gesti. Non provato: l'incolla in Max, Mac, app Claude.
+
+**Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, i Fili 2B e 2D si uniscono a `main` da questo ramo.
 
 ## 24 dicembre 2026 — Filo 6L, legature di portamento (ramo `filo-6l`)
 Parte da `claude/project-thread-kkxu9l`. Nessuna modifica al codice di bach.
@@ -449,3 +512,11 @@ Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-t
 **Prossimo passo**: il Filo 3 mette pulsante e livello in `web/index.html`: in `main` il warp c'è, ma per ora si apre solo dalla sua pagina di prova.
 
 **25 dicembre, legature nella pagina principale** (Davide: «si collega le legature»; ramo `filo-6l`). `web/legature-pagina.js` crea su roll e score archi, maniglie, suono legato e le due misure «Slur overlap» e «Fill gaps up to»; se la pagina ha il comando Export (`documento.js`, Filo 3, non ancora in `main`) vi aggiunge «MusicXML, with slurs» per lo score. Prova nuova: `prove/legature/pagina-vera.mjs`. Il livello di disegno è in `riquadro.livello`, perché il warp possa usare lo stesso. Non provato: il comando Export (manca in `main`), app Claude, Mac.
+
+## 25 dicembre — Il prototipo entra in main
+
+- Davide: «testato va bene», e sì all'unione del prototipo, pannelli compresi.
+- Uniti in `filo-3` il main con pannelli, filtro degli errori, legature e warp; poi `filo-3` portato in `main`.
+- Sul risultato: 54 prove del giro, 83 dei pannelli, 37 righe di gesti nella pagina, warp, legature e disegno passano; in nativo, prima di legature e warp, anche motore, gesti e i casi noti del crash test.
+- Prove del suono: a volte una misura sfora (altezze dello score, o la pausa per pochi ms) e passa ripetendola. Il codice del suono è quello di main.
+- Warp e legature non hanno ancora un comando in `web/index.html`: le legature le collega il Filo 6L, su `filo-6l`.

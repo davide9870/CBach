@@ -12,6 +12,11 @@
   .sotto { flex: 1; min-height: 0; }
   .lato { width: 400px; flex: none; }
   #status:empty { display: none; }
+  .barre, .doc-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .barre { justify-content: space-between; row-gap: 0; margin-bottom: -8px; }
+  .doc-stato { flex-basis: 100%; min-height: 1.4em; }   /* il posto c'è sempre: la notazione non salta */
+  .doc-titolo { overflow-wrap: anywhere; } .doc-errore { color: #a01010; }
+  .doc-sopra { outline: 3px solid #1a5fb4; outline-offset: -3px; }
 </style>
 <p id="status">Loading…</p>
 <section aria-label="Roll"><div class="sinistra"><div id="roll" class="bach"></div><div class="sotto"></div></div><div class="lato"></div></section>
@@ -24,6 +29,7 @@
   import { Ascolto } from './ascolto/ascolto.js';
   import { Suoni } from './ascolto/suoni.js';
   import { creaBarra } from './ascolto/barra.js';
+  import { creaDocumento } from './documento.js';
   import { creaLegaturePagina } from './legature-pagina.js';
   const stato = document.getElementById('status');
   try {
@@ -32,7 +38,7 @@
     motore.su('console', (o, livello, testo) => console[['log', 'warn', 'error'][livello]](testo));
     // Il tempo di bach va avanti con quello dell'ascolto.
     const ascolto = new Ascolto({ ponte: motore, suoni: new Suoni() });
-    window.riquadri = {}; window.pannelli = {};
+    window.riquadri = {}; window.pannelli = {}; window.documenti = {};
     for (const tipo of ['roll', 'score']) {
       const oggetto = motore.crea(tipo), elemento = document.getElementById(tipo), sezione = elemento.closest('section');
       motore.cambia(oggetto, 'showfocus', 0);   // la tastiera segue il puntatore: niente cornice che cambia
@@ -40,7 +46,10 @@
       pannelli[tipo] = creaPannelli({ motore, oggetto, tipo, riferimento, lato: sezione.querySelector('.lato'), sotto: sezione.querySelector('.sotto') });
       const { selezione, apri } = pannelli[tipo];
       creaInterazione(motore, riquadri[tipo], { tipo, selezione, apri: () => apri('selection') });
-      ascolto.aggiungi(oggetto, tipo); elemento.before(creaBarra(ascolto, oggetto));
+      ascolto.aggiungi(oggetto, tipo);
+      documenti[tipo] = creaDocumento({ motore, oggetto, tipo, elemento, riquadro: riquadri[tipo], ascolto });
+      const barre = document.createElement('div'); barre.className = 'barre';
+      barre.append(creaBarra(ascolto, oggetto), documenti[tipo].elemento, documenti[tipo].stato); elemento.before(barre);
     }
     window.legature = creaLegaturePagina({ motore, riquadri, ascolto, documenti: window.documenti, prima: document.querySelector('section') });
     ascolto.avvia(); window.ascolto = ascolto;
