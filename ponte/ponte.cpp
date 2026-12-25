@@ -8,9 +8,9 @@
 #include "filtro.h"
 #include "difese.h"
 #include "ponte.h"
+#include "ascolto.h"
 #include "notation/notation.h"
 #include "max_keydefs.h"
-#include "ascolto.h"
 #include <charconv>
 #include <cmath>
 #include <string>

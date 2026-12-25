@@ -125,6 +125,8 @@
 - Per ±3/8 di tono November e Bravura usano segni diversi (per esempio diesis con freccia in giù): la scelta è quella di bach per Bravura.
 - Le larghezze dei font stanno in una tabella (`finto-max/metriche.inc`): la disposizione non dipende dal browser. Arial e Times usano Liberation, che ha le stesse larghezze.
 
+**Prossimo passo**: unire a `main` il Filo 2D. Ramo unito a `main` con l'approvazione di Davide.
+
 **Prossimo passo**: unire a `main` i Fili 2B, 2C e 2D. Ramo unito a `main` con l'approvazione di Davide.
 
 **Prossimo passo**: unire a `main` i Fili 2B e 2D. Ramo unito a `main` con l'approvazione di Davide.
@@ -204,6 +206,7 @@
 
 **Prossimo passo**: unire a `main` il Filo 2D. Ramo unito a `main` con l'approvazione di Davide.
 
+
 **Prossimo passo**: Davide prova la Z nell'app Claude; poi si unisce il ramo a `main`, con la sua approvazione.
 
 ## 24 dicembre 2026 — Filo 2D, pannelli (ramo `filo-2d`)
@@ -245,7 +248,7 @@
 - Con Selection davanti, l'inspector di bach si apre da sé alla prima nota selezionata e poi segue la selezione; la tastiera resta alla notazione (chiesto da Davide). Cmd I funziona come prima e porta avanti la scheda. In Max serve sempre Cmd I.
 - Aggiunto `ponte_altezza`: con altre chiavi o voci bach restringe la propria scatola, e sotto il roll restava del vuoto. `web/riquadro.js` ora ridà l'altezza della pagina.
 
-**Prossimo passo**: prova a mano di Davide, poi unione a `main` insieme al Filo 2B (il 2A c'è già).
+**Prossimo passo**: approvazione di Davide, poi unione a `main`, che contiene già 2A, 2B e 2C.
 
 ## 25 dicembre 2026 — Fili 2B, 2C e 2D insieme (ramo `claude/project-thread-kkxu9l`)
 **Fatto**
@@ -257,6 +260,9 @@
 **Provato**, con mouse e tastiera simulati in Chromium su Linux: nota cambiata con le frecce, aggiunta con Cmd clic, trascinata, e cambiata mentre suona; ogni volta esce la versione nuova. La barra spaziatrice avvia e ferma. Rifatte su questo ramo, con la Z al posto di Option: 58 prove del suono, 16 del ponte, 63 dei pannelli, 204 righe di gesti in nativo, 34 gesti nella pagina, le 8 immagini di Max.
 
 **Non provato**: uso a mano, Mac, app Claude.
+
+**Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, il Filo 2D si unisce a `main`. Il ramo `filo-2d` contiene ora tutto questo.
+
 
 **Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, i Fili 2B e 2D si uniscono a `main` da questo ramo.
 
@@ -291,6 +297,15 @@ Chiesto da Davide: usare mouse e tastiera su roll e score senza cliccarli prima,
 **Provato** in Chromium: `prove/gesti/pagina.mjs`, `prove/pannelli.mjs`, prove del suono.
 
 **Non provato**: app Claude, Mac, Safari, Firefox. Nell'app può servire un primo clic nella pagina prima che la tastiera arrivi.
+
+## 25 dicembre 2026 — Unione a `main`
+
+Davide ha provato la pagina e ha approvato l'unione: pannelli (Filo 2D), rotella e tastiera senza cliccare.
+
+**Provato prima di unire**: gesti nella pagina (37), pannelli (81), suono (58), ponte (18), motore in nativo (350), disegno.
+
+**Non provato**: le stesse cose insieme a warp e legature, che entrano in `main` dai loro fili.
+
 
 ## 24 dicembre 2026 — Crash test dei messaggi (ramo `claude/project-thread-zz4ii3`)
 Davide ha scelto: prova completa e report, le soluzioni le decide lui dopo. Nessun filtro nuovo, bach intatto.
@@ -355,6 +370,7 @@ Poi Davide ha riprovato il Ctrl clic in Firefox: arriva.
 **Non provato**: Chrome e Safari; la Z in Firefox.
 
 **Prossimo passo**: con l'approvazione di Davide si unisce a `main`.
+
 
 ## 25 dicembre 2026 — Filo 3, prototipo (ramo `filo-3`)
 **Fatto**
