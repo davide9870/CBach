@@ -51,6 +51,14 @@ quantizza.mjs score roll.txt --n 0 -o score.txt
 
 Lo score ha solo metri in quarti e un tempo comune a tutte le voci. Non si aggiorna da solo quando il roll cambia.
 
+## Shortcut e riferimento
+
+In `riferimenti/`, da leggere solo quando serve (cerca, non leggere i file interi):
+
+- `shortcut.md`: tutti i tasti e i gesti di roll e score. La sezione 1 dice quali sono cambiati rispetto a bach e perché; la 7 i tasti delle funzioni aggiunte. Il resto è come in bach.
+- `modifiche.md`: che cosa è diverso da bach in Max.
+- `roll-messaggi.md`, `roll-attributi.md`, `score-messaggi.md`, `score-attributi.md`: il riferimento completo, con descrizione, argomenti e valori predefiniti. Per una sola voce basta `bach.mjs aiuto`.
+
 ## Legature di portamento
 
 Nella pagina: si scelgono le note e si preme S. bach non le conosce: stanno in uno slot di nome `legato`, tipo llll, con `[inizio 1]` sul primo accordo e `[fine 1]` sull'ultimo (il numero distingue gli archi). L'unico caso vietato è due archi sulle stesse note. Passano dal roll allo score con Find tempo e Given tempo. Nell'esportazione ci sono solo nel MusicXML fatto dalla pagina (Export score, «MusicXML, with slurs»): `bach.mjs -o file.musicxml` non le scrive, dillo.
