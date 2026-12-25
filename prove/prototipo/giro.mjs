@@ -42,7 +42,7 @@ const senzaTravature = (s) => s.replace(/\[ leveltype \d+ \] /g, '');
 
 async function testa(t) {   // posizione nella pagina della prima nota: [x [..] [y] ..] nel roll, [x fine [y] ..] nello score
   await p.locator(`#${t}`).scrollIntoViewIfNeeded();
-  const q = await p.locator(`#${t} canvas`).boundingBox(), r = await p.evaluate((t) => { const o = riquadri[t].oggetto; motore.disegna(o); return motore.chiedi(o, 'dumpnotepixelpos').map(([, s]) => s).find((s) => s.startsWith('notepixelpos')); }, t);
+  const q = await p.locator(`#${t} canvas[role=application]`).boundingBox(), r = await p.evaluate((t) => { const o = riquadri[t].oggetto; motore.disegna(o); return motore.chiedi(o, 'dumpnotepixelpos').map(([, s]) => s).find((s) => s.startsWith('notepixelpos')); }, t);
   const [, x, y] = (t === 'roll' ? /([\d.]+) \[[^\]]*\] \[ ([\d.]+)/ : /([\d.]+) [\d.]+ \[ ([\d.]+)/).exec(r); return [q.x + Number(x), q.y + Number(y)];
 }
 const esempi = readdirSync(KIT).filter((f) => f.endsWith('.txt') && /^(roll|score)-/.test(f)).map((f) => f.slice(0, -4));
@@ -104,7 +104,7 @@ for (const t of ['roll', 'score']) {
   });
   await prova(`${t}: file trascinato sulla notazione`, async () => {
     await invia(t, 'clear');
-    await p.locator(`#${t} canvas`).evaluate((e, [testo, nome]) => { const d = new DataTransfer(); d.items.add(new File([testo], nome)); for (const k of ['dragover', 'drop']) e.dispatchEvent(new DragEvent(k, { dataTransfer: d, bubbles: true, cancelable: true })); }, [originale.toString(), `${n}.txt`]);
+    await p.locator(`#${t} canvas[role=application]`).evaluate((e, [testo, nome]) => { const d = new DataTransfer(); d.items.add(new File([testo], nome)); for (const k of ['dragover', 'drop']) e.dispatchEvent(new DragEvent(k, { dataTransfer: d, bubbles: true, cancelable: true })); }, [originale.toString(), `${n}.txt`]);
     await p.waitForTimeout(300); uguale(originale, (await esporta(t, TXT)).byte, 'trascinato');
   });
   const s = originale.toString(), altro = t === 'roll' ? 'score' : 'roll';

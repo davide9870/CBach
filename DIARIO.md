@@ -520,3 +520,5 @@ Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-t
 - Sul risultato: 54 prove del giro, 83 dei pannelli, 37 righe di gesti nella pagina, warp, legature e disegno passano; in nativo, prima di legature e warp, anche motore, gesti e i casi noti del crash test.
 - Prove del suono: a volte una misura sfora (altezze dello score, o la pausa per pochi ms) e passa ripetendola. Il codice del suono è quello di main.
 - Warp e legature non hanno ancora un comando in `web/index.html`: le legature le collega il Filo 6L, su `filo-6l`.
+
+**25 dicembre, legature in `main`.** Unito il `main` con il prototipo (78e1f23) e ora il comando «MusicXML, with slurs» è nell'Export dello score, provato scaricando il file. Passano `prove/legature.sh`, ascolto, pannelli, gesti nella pagina e il giro del prototipo (quest'ultimo con `LC_ALL=C.UTF-8`). Nelle prove dei gesti e del giro il riquadro di bach si cerca ora con `canvas[role=application]`, perché sopra c'è il foglio delle legature. Non provato: app Claude, Mac.
