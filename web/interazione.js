@@ -70,20 +70,28 @@ export function creaInterazione(motore, riquadro, { tipo, selezione = null, apri
     const r = tela.getBoundingClientRect();
     motore.mouse(oggetto, evento, e.clientX - r.left, e.clientY - r.top, tasto, mod, dx, dy); motore.avanza(0);
   }
-  let premuto = 0;
+  let premuto = 0, puntatore = null;
   ascolta(tela, 'pointerenter', (e) => { if (!premuto) manda(ENTRA, e); });
   ascolta(tela, 'pointerleave', (e) => { if (!premuto) manda(ESCE, e); });
-  ascolta(tela, 'pointermove', (e) => manda(premuto ? TRASCINA : MUOVE, e, premuto));
+  ascolta(tela, 'pointermove', (e) => { puntatore = e.pointerId; manda(premuto ? TRASCINA : MUOVE, e, premuto); });
+  function giu(e, tasto, id) {
+    premuto = tasto; try { tela.setPointerCapture(id); } catch {}
+    motore.disegna(oggetto);       // bach calcola le posizioni mentre disegna: devono essere quelle di adesso
+    manda(GIU, e, premuto);
+  }
   ascolta(tela, 'pointerdown', (e) => {
     if (e.button !== 0 && e.button !== 2) return;
     e.preventDefault(); tela.focus({ preventScroll: true });
-    if (premuto) return;
-    premuto = e.button === 2 ? 2 : 1; tela.setPointerCapture(e.pointerId);
-    motore.disegna(oggetto);       // bach calcola le posizioni mentre disegna: devono essere quelle di adesso
-    manda(GIU, e, premuto);
+    if (!premuto) giu(e, e.button === 2 ? 2 : 1, e.pointerId);
+  });
+  // Firefox su Mac, con Ctrl clic, non manda pointerdown (errore 1504210 di Mozilla): resta mousedown.
+  // Negli altri casi il clic è già arrivato da pointerdown.
+  ascolta(tela, 'mousedown', (e) => {
+    if (!MAC || !e.ctrlKey || premuto) return;
+    e.preventDefault(); tela.focus({ preventScroll: true }); giu(e, 1, puntatore);
   });
   const rilascia = (e) => { if (!premuto) return; const t = premuto; premuto = 0; manda(SU, e, t); };
-  ascolta(tela, 'pointerup', rilascia); ascolta(tela, 'pointercancel', rilascia);
+  ascolta(tela, 'pointerup', rilascia); ascolta(tela, 'pointercancel', rilascia); ascolta(window, 'mouseup', rilascia);
   ascolta(tela, 'dblclick', (e) => manda(DOPPIO, e, 1));
   ascolta(tela, 'contextmenu', (e) => e.preventDefault());
   // La rotella muove bach solo se il riquadro ha la tastiera, altrimenti scorre la pagina.
