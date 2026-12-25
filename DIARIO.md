@@ -434,3 +434,5 @@ Provato: sui quattro roll del kit, con tempo cercato (soluzioni 0 e 1) e tempo d
 **Nomi in inglese** (25 dicembre, chiesto da Davide): i metodi di quantizzazione si chiamano Find tempo (predefinito), Given tempo e Pulses; `--modo find|given|pulses`; anche i tipi di soluzione escono in inglese. Algoritmi e nomi dei file invariati.
 
 **Find tempo fra i marker «new tempo»** (25 dicembre, chiesto da Davide). `skill/quantizza/intervalli.js`, usato da `quantizza.mjs` quando il roll ha marker con quel nome; `quantizza.js` non è cambiato. Provato: tre intervalli a 60, 90 e 72 con una nota che scavalca il marker, un intervallo vuoto, roll senza marker, score riletto da bach senza avvisi, `prove/skill.mjs`. Non provato: in Max, su materiale suonato, con il warp. Prossimo passo: prove di Davide.
+
+**Chiusura del filo** (25 dicembre). Davide ha provato la quantizzazione sul roll di prova nella pagina «Prova new tempo», spostando due marker, e ha chiuso. Il ramo `filo-5` non è unito a `main`; la skill attuale `bach-notazione` resta in uso finché Davide non approva il cambio.
