@@ -107,7 +107,8 @@ export function creaMarkerWarp(riquadro, livello, warp) {
 
   // ---- Etichetta. Come il nome di un marker di bach: Invio, Esc o un clic altrove chiudono e tengono il testo.
   function scriviEtichetta(i) {
-    const c = document.createElement('input'); c.value = warp.marker[i][2]; c.spellcheck = false; c.setAttribute('aria-label', 'Warp marker label'); 
+    const c = document.createElement('input'); c.value = warp.marker[i][2]; c.spellcheck = false; c.setAttribute('aria-label', 'Warp marker label');
+    c.dataset.bachTesto = '';   // così il puntatore sul roll non gli toglie la tastiera
     c.style.cssText = `position:absolute;top:${RIGA1 - 8}px;height:17px;width:160px;box-sizing:border-box;margin:0;padding:0;border:0;outline:0;background:${COLORI.fondo};color:${COLORI.scelto};font:${GRASSETTO}`;
     campo = { i, c, posa(x) { c.style.left = `${x + 9}px`; } };
     c.addEventListener('keydown', (e) => { e.stopPropagation(); if (!e.isComposing && ['Enter', 'Escape'].includes(e.key)) { e.preventDefault(); chiudiEtichetta(true); tela.focus({ preventScroll: true }); } });

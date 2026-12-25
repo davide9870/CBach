@@ -406,4 +406,8 @@ Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-t
 - Console dei messaggi (Copy per ogni messaggio, Clear, 3 righe con Show all): ripresa dal Filo 2D con cherry-pick di dfacbe5. Rifatte 81 prove dei pannelli e 41 del warp nella pagina.
 - `prove/ascolto/banco.mjs` serve ora i `.css` con il tipo giusto: prima le prove vedevano la pagina senza lo stile dei pannelli.
 
-**Prossimo passo**: Davide prova la pagina; il Filo 3 mette pulsante e livello in `web/index.html`; poi unione a `main` con la sua approvazione.
+**Provata a mano da Davide** nell'app Claude: «testato va bene puoi unire».
+
+**Unione a `main`** (25 dicembre): da `main` sono arrivati il filtro degli errori e la tastiera che segue il puntatore. L'etichetta aperta ora la tiene anche se il puntatore passa sul roll. Rifatte sul risultato: 67 prove sui dati, 42 nella pagina, 37 gesti nella pagina, 204 righe di gesti in nativo, 33 del motore, 81 dei pannelli, 18 del ponte dell'ascolto, 58 del suono (una, la pausa, è fallita con 12,5 ms contro un limite di 12 e poi è passata tre volte su tre).
+
+**Prossimo passo**: il Filo 3 mette pulsante e livello in `web/index.html`: in `main` il warp c'è, ma per ora si apre solo dalla sua pagina di prova.
