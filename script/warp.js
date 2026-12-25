@@ -190,6 +190,19 @@ export class Warp {
 
   // Gli attacchi mostrati, in ordine e senza ripetizioni.
   attacchi() { return [...new Set(voci(this.#dump()).flatMap((v) => v.filter(eAccordo).map((a) => numero(a[0]))))].sort((a, b) => a - b); }
+  // Come attacchi(), più la fine di ogni nota (onset + durata) e i suoi breakpoint (x va da 0 a 1 sulla durata).
+  punti() {
+    const r = [];
+    for (const v of voci(this.#dump())) for (const a of v.filter(eAccordo)) {
+      const t = numero(a[0]); r.push(t);
+      for (const n of a.filter(Array.isArray)) {
+        const durata = numero(n[1]); if (!Number.isFinite(durata)) continue;
+        r.push(t + durata);
+        for (const b of campo(n, 'breakpoints') ?? []) if (Array.isArray(b)) r.push(t + numero(b[0]) * durata);
+      }
+    }
+    return [...new Set(r.filter(Number.isFinite))].sort((a, b) => a - b);
+  }
 
   // ---- Salvare e riaprire
   testo() { return scriviStato(this.stato); }

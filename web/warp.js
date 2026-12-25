@@ -9,7 +9,8 @@
 // Ctrl si applica il warp; Backspace toglie il marker scelto, Esc interrompe il trascinamento,
 // clic destro apre il menu.
 // Aggancio: il marker da solo va sull'attacco vicino (con Maiusc sul più vicino, anche lontano);
-// se bach ha griglia fissa e «snapmarkers» accesi, va sulla griglia, sia da solo sia nel warp.
+// Aggancio: il marker da solo va sull'attacco vicino; con Maiusc va al più vicino, anche lontano, fra
+// attacchi, fine delle note e breakpoint;
 // Riga sopra: le etichette. Riga sotto: i tempi e di quanto si allunga ogni tratto.
 import { creaMenu } from './interazione.js';
 
@@ -96,7 +97,7 @@ export function creaMarkerWarp(riquadro, livello, warp) {
     if (Number.isFinite(nota) && (sempre || Math.abs(nota - t) * k < VICINO)) return nota;
     return sullaGriglia(t) ?? Math.round(t);
   }
-  function muovi() { cancelAnimationFrame(attesa); attesa = 0; if (presa?.verso !== undefined) { presa.mosso = true; warp.muovi(aggancia(presa.verso, presa.k, presa.attacchi, presa.sempre)); presa.verso = undefined; } }
+  function muovi() { cancelAnimationFrame(attesa); attesa = 0; if (presa?.verso !== undefined) { presa.mosso = true; warp.muovi(aggancia(presa.verso, presa.k, presa.sempre ? presa.punti : presa.attacchi, presa.sempre)); presa.verso = undefined; } }
   const interrompi = () => { cancelAnimationFrame(attesa); attesa = 0; presa = null; warp.interrompi(); };
 
   let puntatore = null;
@@ -107,7 +108,7 @@ export function creaMarkerWarp(riquadro, livello, warp) {
     const g = misura(), solo = !e.ctrlKey; try { striscia.setPointerCapture(id); } catch {}
     warp.inizia(i, solo);
     // Nel warp le note si muovono insieme al marker: non sono un punto fermo a cui agganciarsi.
-    presa = { x, k: g.k, da: warp.marker[i][1], attacchi: solo ? warp.attacchi() : [], sempre: false, mosso: false };
+    presa = { x, k: g.k, da: warp.marker[i][1], attacchi: solo ? warp.attacchi() : [], punti: solo ? warp.punti() : [], sempre: false, mosso: false };
   }
   striscia.addEventListener('pointerdown', (e) => { puntatore = e.pointerId; if (e.button === 0 && inRiga() && !presa) giu(e, e.pointerId); });
   // Firefox su Mac, con Ctrl clic, non manda pointerdown: resta mousedown (vedi interazione.js).

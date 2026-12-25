@@ -44,6 +44,18 @@ await trascina(2710, 2760);
 prova('vicino a un attacco il marker torna sulla nota, anche con la griglia', (await M())[0][1] === 2710, JSON.stringify(await M()));
 await trascina(2710, 3500); await trascina(3500, 2400, 'Shift');
 prova('Maiusc trascina: sull’attacco più vicino', (await M())[0][1] === 2710, JSON.stringify(await M()));
+// con Maiusc anche la fine di una nota e un suo breakpoint
+const bersagli = await p.evaluate(() => warp.punti().filter((t) => !warp.attacchi().includes(t)));
+for (const t of bersagli.slice(0, 2)) {
+  await trascina((await M())[0][1], t + 40, 'Shift');
+  prova(`Maiusc trascina: sulla fine di una nota o su un breakpoint (${Math.round(t)} ms)`, Math.abs((await M())[0][1] - t) < .01, JSON.stringify([await M(), bersagli]));
+}
+await p.evaluate(() => { motore.invia(riquadri.roll.oggetto, 0, 'sel note 1'); motore.invia(riquadri.roll.oggetto, 0, 'addbreakpoint 0.5 100 @slope 0'); motore.invia(riquadri.roll.oggetto, 0, 'clearselection'); motore.avanza(0); riquadri.roll.chiedi(); });
+await fermo();
+const spezzata = await p.evaluate(() => { const extra = warp.punti().filter((t) => !warp.attacchi().includes(t)); return { extra, dump: motore.chiedi(riquadri.roll.oggetto, 'dump roll').find(([, r]) => r.startsWith('roll'))[1].slice(-900) }; });
+const mezzo = spezzata.extra.find((t) => !bersagli.includes(t));
+await trascina((await M())[0][1], mezzo + 40, 'Shift');
+prova('Maiusc trascina: su un breakpoint interno aggiunto ora', mezzo !== undefined && Math.abs((await M())[0][1] - mezzo) < .01, JSON.stringify([await M(), bersagli, spezzata]));
 await trascina((await M())[0][1], 3700);
 prova('il passo è quello scelto: 3700 va a 3750', (await M())[0][1] === 3750, JSON.stringify(await M()));
 // marker di bach: con la griglia lo snap è suo; con Maiusc e senza snap va sulle note

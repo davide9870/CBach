@@ -540,3 +540,4 @@ Richiesta di Davide: allineare marker e note; griglia e snap da BPM e figura; wa
 - Provato in Chromium su Linux con mouse simulato: griglia 15, warp 67+42+17, legature, giro 54, pannelli 83, gesti 37 righe, suono 58. Non provato: Mac, Ctrl clic vero, app Claude.
 
 - Warp marker con «Custom Spacing Mode» acceso: la striscia si spostava, perché si leggeva la domanda di bach invece della risposta (`web/warp.js`). Provato in Chromium, Absolute e Relative: `prove/prototipo/warp.mjs`, 11 prove.
+- Warp marker: con Maiusc trascina ora va anche sulla fine delle note e sui breakpoint, oltre che sugli attacchi (`script/warp.js`: `punti()`; `web/warp.js`). Provato in Chromium, mouse simulato: `prove/prototipo/griglia.mjs`, 18 prove.
