@@ -2,7 +2,8 @@
 """Crash test dei messaggi: genera le prove, le esegue in parallelo e raggruppa gli errori.
 Si lancia con prove/crash.sh, che prima compila. Vedi prove/README.md.
 Uso: crash.py <parte> <programma> <cartella> [quante sequenze] [seme]
-Parti: noti, casi, singoli, attributi, contenuto, sequenze, ripulite (sequenze senza le cause già note)."""
+Parti: noti, casi, singoli, attributi, contenuto, sequenze, ripulite (sequenze senza le cause già note),
+uguali (i messaggi giusti danno le stesse risposte con e senza il filtro)."""
 import sys, os, re, json, time, random, subprocess, collections, shutil
 from concurrent.futures import ThreadPoolExecutor
 QUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -113,6 +114,12 @@ def gen_noti(prog):
     for k in ('roll', 'score'):
         ST = stati(k)
         yield k, 'selezionato', '', ST['selezionato'], [['m0:cut slot 1'], ['m0:cut slot all'], ['m0:exportmidi x.mid [ voices 9 ]'], ['m0:exportmidi x.mid [ voices [ [ 1 3 ] ] ]'], ['m0:dump'], ['m0:exportmidi x.mid [ voices 1 ]']]
+def gen_uguali(prog):
+    for k in ('roll', 'score'):
+        _, att = elenco(prog, k); es = esempi(k); ST = stati(k)
+        for s in ST:
+            casi = [[f'm0:{pulisci(m)}', 'm0:dump'] for m in es] + [[f'a:{a["nome"]}={pulisci(a["iniziale"])}', 'm0:dump'] for a in att if a.get('iniziale')]
+            yield k, s, '', ST[s], casi
 def sbilanciato(m):
     n = 0
     for x in pezzi(m):
@@ -144,6 +151,7 @@ def gen_sequenze(prog, quante, seme):
         for s in ('vuoto', 'ricco', 'suona', 'annullato'): yield k, s, '', ST[s], [[uno() for _ in range(r.randint(3, 25))] for _ in range(quante // 8)]
 
 # ---- Esecuzione
+IMPRONTE = {}   # numero della prova -> che cosa ha risposto bach
 AMB = dict(os.environ, ASAN_OPTIONS='detect_leaks=0:allocator_may_return_null=1:symbolize=0:detect_odr_violation=0')
 WASM = False
 INDIRIZZO = r'/motore/[\w-]+\(?\+(0x[0-9a-f]+)\)'
@@ -187,7 +195,7 @@ def esegui(prog, cartella, blocchi, secondi=5, lotti=None):
         if not os.path.exists(e): altri.append(('nessun esito', pezzi_[i][:2])); continue
         for r in open(e, errors='replace'):
             r = r.rstrip('\n')
-            if r.startswith('ok\t'): fatte += 1; ultimo = None
+            if r.startswith('ok\t'): fatte += 1; ultimo = None; q = r.split('\t'); IMPRONTE[int(q[1])] = q[2] if len(q) > 2 else ''
             elif r.startswith('NO\t'):
                 _, chi, come, dove = (r.split('\t') + ['', ''])[:4]
                 if chi.startswith('S:'): altri.append((chi, come, dove)); ultimo = {'reg': []}; altri.append(ultimo); continue
@@ -265,8 +273,14 @@ def gruppi(tutte, no):
 
 if __name__ == '__main__':
     parte, prog, cartella = sys.argv[1], os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3]); WASM = prog.endswith('.js'); CONTROLLO = '/controllo/' in prog
-    gen = {'noti': gen_noti, 'singoli': gen_singoli, 'attributi': gen_attributi, 'contenuto': gen_contenuto, 'casi': gen_casi}
+    gen = {'noti': gen_noti, 'singoli': gen_singoli, 'attributi': gen_attributi, 'contenuto': gen_contenuto, 'casi': gen_casi, 'uguali': gen_uguali}
     bl = list(gen[parte](prog)) if parte in gen else list((gen_ripulite if parte == 'ripulite' else gen_sequenze)(prog, int(sys.argv[4]), int(sys.argv[5])))
+    if parte == 'uguali':   # le prove che senza filtro danno errore non hanno risposte da confrontare
+        t, no, _, _ = esegui(prog, f'{cartella}/uguali', bl); con = dict(IMPRONTE); IMPRONTE.clear()
+        t, no2, _, _ = esegui(prog.replace('/crash', '/crash-senza-filtro'), f'{cartella}/uguali', bl); diverse = [i for i in IMPRONTE if con.get(i) != IMPRONTE[i]]
+        print(f'uguali: {len(t)} prove, {len(IMPRONTE)} confrontate, {len(diverse)} diverse; con errore {len(no)} con il filtro e {len(no2)} senza')
+        for i in diverse: print('  diversa:', t[i][0] + '-' + t[i][1], ' | '.join(t[i][4])[:160])
+        sys.exit()
     # In WebAssembly ogni blocco costa fino a due minuti: delle parti lunghe basta una prova ogni venti.
     if WASM and parte in ('singoli', 'attributi', 'contenuto'): bl = [(k, st, a, p, c[::20]) for k, st, a, p, c in bl]
     d = f'{cartella}/{parte}'; t0 = time.time(); tutte, no, fatte, altri = esegui(prog, d, bl); simboli(prog, no, tutte); g = gruppi(tutte, no)

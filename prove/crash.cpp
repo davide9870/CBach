@@ -53,8 +53,11 @@ static string controlla(ponte_oggetto *o, const char *tipo) {
     if (bloccata.size()) male += " SERRATURA";
     return male;
 }
-static void su_console(void *, ponte_oggetto *, int, const char *t) { if (strstr(t, "si bloccherebbe")) bloccata = t; }
-static void su_uscita(void *, ponte_oggetto *, int, const char *) { risposte++; }
+// Tutto ciò che bach ha risposto durante una prova, in un numero: serve a "uguali".
+static unsigned long impronta;
+static void ricorda(const char *t) { for (; *t; t++) impronta = (impronta ^ (unsigned char)*t) * 1099511628211ul; }
+static void su_console(void *, ponte_oggetto *, int, const char *t) { ricorda(t); if (strstr(t, "si bloccherebbe")) bloccata = t; }
+static void su_uscita(void *, ponte_oggetto *, int, const char *t) { risposte++; ricorda(t); }
 
 struct Stato { string nome, tipo, argomenti; vector<string> passi; };
 static ponte_oggetto *prepara(const Stato &s) {
@@ -111,17 +114,18 @@ static void prova(FILE *out, const Stato &s, ponte_oggetto *o, const vector<stri
     if (!p) {
         close(t[0]); int e = open(registro.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600); dup2(e, 2); difese();
         // La fase si scrive prima di ogni passo: se il processo muore, l'ultima resta.
-        static int tubo; tubo = t[1];
+        static int tubo; tubo = t[1]; impronta = 14695981039346656037ul;
         string male;
         for (size_t i = 2; i < c.size(); i++) { dprintf(tubo, "passo%zu ", i - 2); passo(o, c[i]); }
         dprintf(tubo, "controllo "); male = controlla(o, s.tipo.c_str());
-        dprintf(tubo, "fine %s", male.c_str()); _exit(male.empty() ? 0 : 9);
+        dprintf(tubo, "fine %s", male.empty() ? std::to_string(impronta).c_str() : male.c_str()); _exit(male.empty() ? 0 : 9);
     }
     close(t[1]); string detto; char b[512]; ssize_t n; while ((n = read(t[0], b, sizeof b)) > 0) detto.append(b, n);
     close(t[0]); int st; waitpid(p, &st, 0);
     bool bene = WIFEXITED(st) && !WEXITSTATUS(st);
     size_t i = detto.find("fine "); if (i == string::npos) { size_t k = detto.find_last_not_of(' '); size_t j = detto.rfind(' ', k); detto = detto.substr(j == string::npos ? 0 : j + 1, k + 1 - (j == string::npos ? 0 : j + 1)); }
     else detto = detto.substr(i + 5);
+    if (bene) { fprintf(out, "ok\t%s\t%s\n", c[1].c_str(), detto.c_str()); return; }
     annota(out, c[1], st, bene ? "" : detto.empty() ? "?" : detto);
 }
 #endif

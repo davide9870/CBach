@@ -196,6 +196,74 @@ static void prova_filtro(const char *tipo) {
     ponte_distruggi(o);
 }
 
+// Gli errori di bach trovati dal crash test (prove/crash-casi.txt): i messaggi giusti
+// devono funzionare, quelli sbagliati fermarsi con un errore senza cambiare nulla.
+static void prova_difese(const char *tipo) {
+    bool roll = !strcmp(tipo, "roll"); string T = string(tipo) + ", difese: ";
+    ponte_oggetto *o = nullptr; string prima;
+    string voce = roll ? "[ [ 0. [ 6000. 500. 100 ] [ 6400. 500. 100 ] ] [ 1000. [ 6200. 500. 100 ] ] ] " : "[ [ [ [ 4 4 ] ] [ 1/2 [ 6000. 100 ] ] [ 1/2 [ 6200. 100 ] ] ] ] ";
+    auto nuovo = [&] { if (o) ponte_distruggi(o); o = ponte_crea(tipo, nullptr); manda(o, string(tipo) + " " + voce + voce); };
+    auto stato = [&] { return senza_travature(chiedi(o, "dump body")); };
+    auto fermato = [&](const string &m, const char *perche) {
+        prima = stato(); int e = ponte_invia(o, 0, m.c_str()); string d = ponte_errore(); ponte_avanza(0); string breve = m.substr(0, 60);
+        prova(T + "«" + breve + "» si ferma con un errore", e == PONTE_RIFIUTATO && d.find(perche) != string::npos, std::to_string(e) + " " + d);
+        d = differenza(prima, stato()); prova(T + "«" + breve + "» non cambia nulla", d.empty(), d);
+    };
+    auto uguale = [&](const string &nome, const string &atteso) { string d = differenza(atteso, stato()); prova(T + nome, d.empty(), d); };
+    auto cambia = [&](const char *a, const char *v, const char *perche) { int e = ponte_cambia(o, a, v); prova(T + a + " = " + string(v).substr(0, 60) + " si ferma con un errore", e == PONTE_RIFIUTATO && string(ponte_errore()).find(perche) != string::npos, ponte_errore()); };
+    string lungo(5000, 'x');
+
+    nuovo(); manda(o, "sel all");
+    for (string m : {"dump [ 1", "getmarker [ 1", "play [ 1", "dump ]", "] ] 1 ["}) fermato(m, "unbalanced brackets");
+    for (string m : {"velocity = 1/0", "sel note if [ 1/0 % 1200 ] == 0", "velocity = 10*3/00"}) fermato(m, "division by zero");
+    for (string m : {"velocity 1e30", "velocity = 9223372036854775807", "interp 9223372036854775807/2"}) fermato(m, "out of range");
+    fermato("restore_preset 0 1", "presets"); fermato("writetxt /tmp/motore-difese.txt @maxdecimals [ ]", "must be a number"); fermato("exportpwgl /tmp/motore-difese.txt", "not available");
+    fermato("read " + lungo, "too long"); fermato("clefs " + lungo, "too long");
+    fermato("sample 10000000", "at most"); fermato("numvoices 100000", "from 0 to"); fermato("bgslots 31", "slot numbers"); fermato("respell @algorithm atonal @sharpest 99999", "note name");
+    for (string m : {"reducefunction 40", "slottoname 0", "slottoname pippo"}) fermato(m, "slot number");
+    fermato("changeslotitem 8 0 0", "empty"); fermato("changeslotitem 8 1 -1", "file number"); fermato("changeslotvalue 1 -1 1", "empty"); fermato("setslot [ 22 99999 ]", "no articulation"); fermato("exportmidi /tmp/motore-difese.mid @resolution 100000000", "resolution");
+    fermato(string(tipo) + " [ noteheadinfo nil ] " + voce, "fullname");
+    cambia("bgslots", "1 40", "slot numbers"); cambia("numvoices", "100000", "from 0 to"); cambia("numvoices", "pippo", "from 0 to"); cambia("numparts", "[", "unbalanced"); cambia("clefs", lungo.c_str(), "too long");
+    prova(T + "gli attributi fermati restano com'erano", ponte_leggi(o, "numvoices") == string("2") && !strlen(ponte_leggi(o, "bgslots")), ponte_leggi(o, "bgslots"));
+    if (!roll) prova(T + "onseteqthresh = 0 diventa il minimo", ponte_cambia(o, "onseteqthresh", "0") == PONTE_OK && atof(ponte_leggi(o, "onseteqthresh")) > 0, ponte_leggi(o, "onseteqthresh"));
+    for (string a : {"@bgslots 31", "@numparts [", "@numvoices 100000", "@zoom 1/0"}) prova(T + "non nasce con «" + a + "»", !ponte_crea(tipo, a.c_str()) && string(ponte_errore()).find("could not create") != string::npos, ponte_errore());
+    { ponte_oggetto *p = ponte_crea(tipo, "3 @bgslots 1 2 @numvoices 3 @clefs G F G"); prova(T + "nasce con argomenti giusti", p && ponte_leggi(p, "bgslots") == string("1 2"), ponte_errore()); if (p) ponte_distruggi(p); }
+    // Quelli giusti che somigliano a quelli fermati
+    for (string m : {"changeslotitem 3 0 13", "changeslotitem 3 -1 14", "changeslotitem 1 0 0.5 10 0", "changeslotitem 22 0 staccato", "slottoname 7", "bgslots 1 30", "sample 10", "subroll [ ] [ 0 1000 ]"}) if (roll || m.find("subroll")) manda(o, m);
+    prova(T + "gli slot si cambiano ancora", stato().find("[ 3 14 ]") != string::npos && stato().find("[ 22 staccato ]") != string::npos, stato());
+    remove("/tmp/motore-difese.txt"); manda(o, "writetxt /tmp/motore-difese.txt @maxdecimals 0"); ponte_avanza(600); prova(T + "writetxt con zero decimali non cambia i numeri", leggi_file("/tmp/motore-difese.txt").find("6200.") != string::npos);
+
+    if (roll) {
+        nuovo(); manda(o, "sel note 1"); manda(o, "tail = 800"); prova(T + "tail = numero su una sola nota di un accordo", stato().find("6000. 800.") != string::npos && stato().find("6400. 500.") != string::npos, stato());
+        fermato("tail = tail + 100", "whole chords"); manda(o, "clearselection"); manda(o, "sel chord 1"); manda(o, "tail = tail + 100"); prova(T + "tail = formula su un accordo", stato().find("6000. 900.") != string::npos && stato().find("6400. 600.") != string::npos, stato());
+        fermato("inscreenpos [ ]", "position"); fermato("subroll onset", "time range"); manda(o, "subroll onset [ ] [ 0 1000 ]"); manda(o, "inscreenpos 0.5 1000");
+        ponte_distruggi(o); return;
+    }
+    // La finestra dello slot resta aperta finché c'è la sua nota
+    nuovo(); manda(o, "sel chord 1"); manda(o, "openslotwin 1"); manda(o, "velocity = 33"); ponte_disegna(o, nullptr); manda(o, "changeslotitem active 0 0.5 10 0"); prova(T + "la finestra dello slot resta aperta", stato().find("[ slots [ 1 [ 0.5 10. 0. ] ] ]") != string::npos, stato());
+    // Una voce nuova si può usare subito, anche prima che lo score si ridisegni
+    nuovo(); manda(o, "numvoices 3 , play"); ponte_avanza(100); manda(o, "stop"); manda(o, "numvoices 4 , timepoint 1000"); manda(o, "collapse");
+    // Misure selezionate: cambiano i loro accordi, e le misure restano selezionate
+    nuovo(); manda(o, "sel measure 1 1"); manda(o, "symduration = 1/4"); prova(T + "symduration sulle misure selezionate", stato().find("[ 1/4 [ 6000. 100") != string::npos && stato().find("[ 1/4 [ 6200. 100") != string::npos, stato());
+    prima = stato(); manda(o, "measureinfo [ 3 4 ]"); prova(T + "le misure restano selezionate", stato() != prima, stato());
+    nuovo(); prima = stato(); manda(o, "sel chord 1"); manda(o, "symduration = symduration * 2 @adaptts 1"); prova(T + "@adaptts adatta la misura", stato().find("[ [ 6 4 ]") != string::npos && stato().find("[ [ 4 4 ]") != string::npos, stato());
+    manda(o, "undo"); uguale("annulla @adaptts", prima);
+    // Togliere una voce con le sue note selezionate, o suonando
+    nuovo(); manda(o, "sel chord 1"); manda(o, "deletevoice 1"); prova(T + "resta una voce", ponte_leggi(o, "numvoices") == string("1"), ponte_leggi(o, "numvoices"));
+    manda(o, "undo"); uguale("annulla deletevoice", prima); manda(o, "play"); ponte_avanza(100); manda(o, "deletevoice 1"); manda(o, "undo"); ponte_avanza(3000); uguale("deletevoice e undo suonando", prima);
+    for (string m : {"score [ [ [ [ 99999 4 ] ] [ 1/4 [ 6000. 100 ] ] ] ]", "measureinfo [ 99999 4 ]", "insertvoice 1 [ [ [ [ 99999 4 ] ] ] ]"}) fermato(m, "time signature");
+    for (string m : {"appendmeasures 99999", "ceilmeasures 99999", "split 99999"}) fermato(m, "at most");
+    manda(o, "sel all"); for (string m : {"symduration 99999", "symduration = 99999 * 2", "symduration = symduration * 99999 @adaptts 1"}) fermato(m, "out of range"); manda(o, "clearselection"); fermato("overtype [ [ 5 1 ] [ 5 1 1/4 ] ] [ [ [ 1/4 [ C4 100 0 ] ] ] ]", "no "); fermato("overtype [ [ 1 1 ] ] [ [ [ 99999 [ C4 100 0 ] ] ] ]", "out of range");
+    prima = stato(); manda(o, "overtype [ [ 1 ] [ 1 1/4 ] ] [ [ [ 1/4 [ 7200. 100 0 ] ] ] ]"); prova(T + "overtype giusto funziona", stato().find("7200.") != string::npos, stato());
+    manda(o, "numvoices 3"); fermato("interp timesig 0", "no measures"); fermato("exportxml /tmp/motore-difese.xml", "no measures"); 
+    // Esportazioni
+    ponte_distruggi(o); o = ponte_crea(tipo, nullptr); manda(o, "score [ ]"); fermato("exportmidi /tmp/motore-difese.mid", "no measures");
+    manda(o, "score [ [ [ [ 4 4 ] [ [ 1/4 80 ] [ 1/2 120 1/4 1 ] ] ] [ 1/4 [ 6000. 100 ] ] [ -3/4 ] ] ] " + voce); fermato("exportlilypond /tmp/motore-difese.ly", "leads nowhere");
+    remove("/tmp/motore-difese.ly"); manda(o, "exportlilypond /tmp/motore-difese.ly @voices 2"); ponte_avanza(100); prova(T + "exportlilypond delle altre voci funziona", leggi_file("/tmp/motore-difese.ly").find("score") != string::npos);
+    remove("/tmp/motore-difese.xml"); manda(o, "exportxml /tmp/motore-difese.xml"); ponte_avanza(100); prova(T + "exportxml funziona", leggi_file("/tmp/motore-difese.xml").find("score-partwise") != string::npos);
+    ponte_distruggi(o);
+}
+
 // ---- orologi: suonare fa uscire le note al momento giusto
 
 static void prova_tempo() {
@@ -244,6 +312,7 @@ int main(int argc, char **argv) {
         prova_annulla("score", {"score [ [ [ [ 4 4 ] ] [ 1/4 [ 6000. 100 ] ] [ 1/4 [ 6000. 100 ] ] [ 1/2 [ 6000. 100 ] ] ] ]", "appendmeasure [ [ [ 3 4 ] [ ] ] [ 3/4 [ 6200. 100 ] ] ]", "sel all, velocity = 33", "sel chord 1, split 3", "clear"});
         prova_attributi("roll", 150); prova_attributi("score", 200);
         prova_filtro("roll"); prova_filtro("score");
+        prova_difese("roll"); prova_difese("score");
         prova_tempo();
     }
     std::set<string> mancanti; for (auto &c : console) if (c.find("finto Max") != string::npos) mancanti.insert(c);

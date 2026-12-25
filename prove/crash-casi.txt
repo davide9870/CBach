@@ -52,6 +52,7 @@
 22 roll una clefs LUNGO
 23 roll una writetxt a.txt @maxdecimals 1/0
 # Numeri enormi: il programma si blocca o esaurisce la memoria
+23 roll una writetxt a.txt @maxdecimals [ ]
 24 roll una a:numvoices=100000000
 24 score una appendmeasures 99999
 24 score una ceilmeasures 99999
@@ -73,3 +74,17 @@
 26 roll una addmarker 500 Foo ; a:labelfamilies=2
 27 roll una roll [ [ 0. [ 6000. 500. 100 [ slots [ 22 99999 ] ] 0 ] 0 ] 0 ]
 28 score una overtype [ [ 5 1 ] [ 5 1 1/4 ] ] [ [ [ 1/8 [ C4 100 0 ] ] [ 1/8 [ E4 100 0 ] ] ] ]
+3 score selezionato symduration pippo symduration * 2 @adaptts 2 ; exportmidi a.mid
+11 roll suona insertvoice 1 ; t:700
+11 score annullato a:showloop=1 ; play selection ; numvoices 5
+# Trovato dopo aver scritto il filtro
+29 score una numvoices 2 ; exportxml a.xml ; t:10 ; read a.xml
+2 score suona a:clefs=5 ; goto next
+2 score annullato clearnotes ; play ; appendmeasure [ 2 5 ] [ [ [ [ 3 2 ] 8 ] [ ] ] [ 3/8 [ 6000 100 ] ] [ -1/4 ] ]
+3 score ricco insertvoice 1 ; addmarker [ 4 ] John ; exportmidi a.mid
+10 score ricco sel all ; merge 100 100 ; a:clefs=0 ; unsel 1 [ ]
+30 score ricco a:showtimesignatures=2 ; insertvoice 1
+31 score ricco clear ; appendmeasures [ [ [ [ 3 4 ] [ ] ] [ 1/4 [ C4 100 0 ] ] [ 2/4 [ E4 100 0 ] ] ] [ [ [ 2 4 ] [ ] ] [ 2/4 [ G4 100 0 ] ] ] ] [ [ [ [ 5 4 ] [ ] ] [ -1 ] [ 1/4 [ C4 100 0 ] ] ] ] ; insertmeasure 2 -2 [ [ [ 8 8 ] ] [ ] ] ; sel rests ; insertvoice 2 ; openslotwin 1 ; sel measure range 2 ; join
+31 score ricco sel rests ; openslotwin 1 ; deletevoice 1
+10 score ricco numvoices 1 ; collapse [ 2 3 6 ]
+31 score ricco sel rests ; openslotwin 1 ; legato
