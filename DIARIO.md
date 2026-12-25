@@ -260,6 +260,8 @@ Davide ha scelto: filtro esterno per tutti i gruppi (A, B, C), bach intatto.
 
 **Provato**: a mano da Davide in Firefox, 61 voci su 63 arrivavano (non Cmd T e Ctrl clic). Dopo la correzione, 34 prove nella pagina in Chromium, compresa una che imita gli eventi di Firefox e che senza correzione fallisce.
 
-**Non provato**: la correzione in un Firefox vero su Mac; Chrome e Safari.
+Poi Davide ha riprovato il Ctrl clic in Firefox: arriva.
 
-**Prossimo passo**: Davide riprova il Ctrl clic in Firefox; poi, con la sua approvazione, si unisce a `main`.
+**Non provato**: Chrome e Safari; la Z in Firefox.
+
+**Prossimo passo**: con l'approvazione di Davide si unisce a `main`.

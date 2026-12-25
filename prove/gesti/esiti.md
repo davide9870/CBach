@@ -17,7 +17,7 @@ La colonna «simulato» viene da Chromium su Linux, con eventi simulati: i tasti
 - Option con il mouse, nell'app Claude: seleziona un'area da commentare e non arriva a bach (prova di Davide). Sostituto unico, scelto da Davide: la Z tenuta premuta. Davide l'ha provata nell'app Claude: funziona. In Chromium dà lo stesso risultato di Option in dieci gesti (roll e score) e con 27 tasti per oggetto; Cmd Z e Cmd Shift Z restano annulla e ripeti. Senza sostituto: Alt Z e Alt Shift Z. Non provati uno per uno: scorrere, duplicare un marker, la chiave, il cursore di ascolto e gli slot, che passano dalla stessa traduzione.
 - Alt +: negli artifact il browser non dice quale tastiera è in uso. Corretto in `web/interazione.js`; da provare su una tastiera vera.
 
-**Firefox su Mac** (a mano, Davide, 25 dicembre 2026): arrivano 61 voci su 63; non arrivano Cmd T (vale Ctrl T) e Ctrl clic. Ctrl clic: Firefox non manda `pointerdown` (errore 1504210 di Mozilla); corretto in `web/interazione.js`, da riprovare. La colonna «Browser su Mac» resta per Chrome e Safari.
+**Firefox su Mac** (a mano, Davide, 25 dicembre 2026): arrivano 61 voci su 63; non arrivano Cmd T (vale Ctrl T) e Ctrl clic. Ctrl clic: Firefox non manda `pointerdown` (errore 1504210 di Mozilla); corretto in `web/interazione.js`; riprovato da Davide: arriva. La colonna «Browser su Mac» resta per Chrome e Safari.
 
 | Tasto | Pagina, simulato | Browser su Mac | App Claude |
 |---|---|---|---|
