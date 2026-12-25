@@ -208,7 +208,7 @@
 - Il ramo parte da `main` e contiene già `filo-2a` e `filo-2b`: i pannelli stanno nella loro pagina, e Cmd I apre l'inspector di bach nella scheda Selection. `web/index.html` ha ora la disposizione della bozza: notazione, messaggi sotto, pannello a destra, una volta per il roll e una per lo score.
 - Aggiunto, senza cambiare ciò che c'era: `ponte_disattivato` in `ponte.h` (dice se bach ha messo un attributo in grigio) e la stessa funzione in `web/motore.js`; `compila/web.sh` crea anche `riferimento.json`.
 
-**Provato, in Chromium con bach in WebAssembly** (`prove/pannelli.mjs`, 63 prove)
+**Provato, in Chromium con bach in WebAssembly** (`prove/pannelli.mjs`, 81 prove)
 - Tutti gli attributi, 199 del roll e 275 dello score: cambiati uno per uno dal loro controllo e riletti uguali da bach.
 - `Reset to defaults`; messaggi giusti, sbagliati, incompleti e con parentesi aperte; tutte le voci dei messaggi del riferimento; ricerca; «Use in message»; «Edit in inspector».
 - Le prove del motore (`prove/motore.sh`) passano ancora, in nativo e in WebAssembly.
@@ -242,6 +242,7 @@
 - Aggiunto `ponte_altezza`: con altre chiavi o voci bach restringe la propria scatola, e sotto il roll restava del vuoto. `web/riquadro.js` ora ridà l'altezza della pagina.
 
 - Ripresa dal Filo 6L la correzione della vista: preparare l'elenco delle note per l'ascolto non la riporta più all'inizio.
+- Console dei messaggi (chiesto da Davide): ogni messaggio ha `Copy`, che copia messaggio e risposte interi; `Clear` svuota tutto; chiuso occupa al massimo 3 righe, con `Show all` / `Show less`. Una riga resta al messaggio e due alle risposte, così un messaggio lungo non nasconde un errore. Provato in Chromium, anche quando il browser rifiuta gli appunti; non provato nell'app Claude.
 
 **Prossimo passo**: Davide prova ancora i pannelli (25 dicembre: per ora non unire a `main`). Poi, con il suo sì, unione a `main`, che contiene già 2A, 2B e 2C.
 
