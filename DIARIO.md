@@ -256,6 +256,44 @@
 
 **Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, il Filo 2D si unisce a `main`. Il ramo `filo-2d` contiene ora tutto questo.
 
+## 25 dicembre 2026 — Rotella e trackpad senza scegliere il riquadro (stesso ramo)
+
+Chiesto da Davide: far scorrere roll e score quando il puntatore ci passa sopra, senza sceglierli prima.
+
+**Fatto**
+- La rotella (o due dita sul trackpad) muove la notazione sotto il puntatore, in orizzontale e in verticale; Cmd e rotella fa lo zoom. La tastiera resta dov'era. `web/interazione.js`.
+- In verticale, se la notazione è già tutta visibile o è in fondo, scorre la pagina. Si decide all'inizio di ogni gesto, così arrivati in fondo la pagina non parte da sola. Se il riquadro è scelto resta come prima: tutto va a bach.
+- Il ponte ha una funzione in più, `ponte_scorre`, che dice se la vista può ancora muoversi in verticale. Nessuna modifica a bach.
+- L'inspector di bach scorre ancora solo se è scelto.
+- Preso da `main`: Ctrl clic in Firefox e filtro degli errori. La riga dei messaggi riconosce anche l'avviso del filtro per le parentesi non chiuse.
+
+**Provato** in Chromium con una rotella simulata: roll e score, nei due sensi (`prove/gesti/pagina.mjs`).
+
+**Non provato**: trackpad vero, Mac, app Claude, Safari, Firefox.
+
+**Prossimo passo**: prova di Davide sul trackpad.
+
+## 25 dicembre 2026 — Tastiera senza cliccare (stesso ramo)
+
+Chiesto da Davide: usare mouse e tastiera su roll e score senza cliccarli prima, e togliere la cornice che cambiava.
+
+**Fatto**
+- La tastiera va al riquadro sotto il puntatore. Non la toglie a un testo in corso (quello di bach, o un campo della pagina non vuoto), a un menu aperto o a un trascinamento.
+- Cornice spessa di bach spenta con il suo attributo `showfocus 0`, anche in «Reset to defaults». Resta la cornice sottile fissa. Nessuna modifica a bach.
+- La rotella segue ora la stessa regola con o senza tastiera; con la finestra di uno slot aperta è sempre di bach.
+
+**Provato** in Chromium: `prove/gesti/pagina.mjs`, `prove/pannelli.mjs`, prove del suono.
+
+**Non provato**: app Claude, Mac, Safari, Firefox. Nell'app può servire un primo clic nella pagina prima che la tastiera arrivi.
+
+## 25 dicembre 2026 — Unione a `main`
+
+Davide ha provato la pagina e ha approvato l'unione: pannelli (Filo 2D), rotella e tastiera senza cliccare.
+
+**Provato prima di unire**: gesti nella pagina (37), pannelli (81), suono (58), ponte (18), motore in nativo (350), disegno.
+
+**Non provato**: le stesse cose insieme a warp e legature, che entrano in `main` dai loro fili.
+
 ## 24 dicembre 2026 — Crash test dei messaggi (ramo `claude/project-thread-zz4ii3`)
 Davide ha scelto: prova completa e report, le soluzioni le decide lui dopo. Nessun filtro nuovo, bach intatto.
 

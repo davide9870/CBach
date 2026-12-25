@@ -71,9 +71,17 @@ export function creaInterazione(motore, riquadro, { tipo, selezione = null, apri
     motore.mouse(oggetto, evento, e.clientX - r.left, e.clientY - r.top, tasto, mod, dx, dy); motore.avanza(0);
   }
   let premuto = 0, puntatore = null;
-  ascolta(tela, 'pointerenter', (e) => { if (!premuto) manda(ENTRA, e); });
+  // La tastiera va al riquadro sotto il puntatore, senza cliccare. Non la toglie a un testo che si
+  // sta scrivendo (quello di bach, o un campo della pagina non vuoto), a un menu o a un trascinamento.
+  function prendiTastiera(e) {
+    const a = document.activeElement;
+    if (e.pointerType === 'touch' || e.buttons || a === tela || document.querySelector('[role=menu]')) return;
+    if (a?.dataset?.bachTesto !== undefined || (a?.matches?.('textarea, input:not([type=checkbox]):not([type=radio]):not([type=range])') && a.value) || a?.isContentEditable) return;
+    tela.focus({ preventScroll: true });
+  }
+  ascolta(tela, 'pointerenter', (e) => { if (!premuto) { prendiTastiera(e); manda(ENTRA, e); } });
   ascolta(tela, 'pointerleave', (e) => { if (!premuto) manda(ESCE, e); });
-  ascolta(tela, 'pointermove', (e) => { puntatore = e.pointerId; manda(premuto ? TRASCINA : MUOVE, e, premuto); });
+  ascolta(tela, 'pointermove', (e) => { puntatore = e.pointerId; if (!premuto) prendiTastiera(e); manda(premuto ? TRASCINA : MUOVE, e, premuto); });
   function giu(e, tasto, id) {
     premuto = tasto; try { tela.setPointerCapture(id); } catch {}
     motore.disegna(oggetto);       // bach calcola le posizioni mentre disegna: devono essere quelle di adesso
@@ -94,10 +102,23 @@ export function creaInterazione(motore, riquadro, { tipo, selezione = null, apri
   ascolta(tela, 'pointerup', rilascia); ascolta(tela, 'pointercancel', rilascia); ascolta(window, 'mouseup', rilascia);
   ascolta(tela, 'dblclick', (e) => manda(DOPPIO, e, 1));
   ascolta(tela, 'contextmenu', (e) => e.preventDefault());
-  // La rotella muove bach solo se il riquadro ha la tastiera, altrimenti scorre la pagina.
+  // La rotella muove la notazione sotto il puntatore, come in Max. Un gesto in verticale
+  // che la notazione non può seguire resta alla pagina. Si decide all'inizio del gesto:
+  // arrivati in fondo la pagina non parte da sola, e scorrendo la pagina la notazione non lo ruba.
+  let ultimo = -Infinity, suo = false;
+  function spettaABach(e) {
+    if (campo) return false;
+    if (tipo === 'inspector') return document.activeElement === tela;
+    return e.metaKey || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || motore.scorre(oggetto, Math.sign(e.deltaY));
+  }
+  ascolta(window, 'wheel', (e) => {
+    const qui = e.target === tela;
+    if (!qui) suo = false; else if (e.timeStamp - ultimo > 200) suo = spettaABach(e);
+    ultimo = e.timeStamp;
+  }, { capture: true, passive: true });
   // Le misure fanno seguire il contenuto alle dita; con Cmd, o pizzicando, cambia lo zoom.
   ascolta(tela, 'wheel', (e) => {
-    if (document.activeElement !== tela) return;
+    if (!suo) return;
     e.preventDefault();
     const u = e.deltaMode === 1 ? 16 : 1, zoom = e.metaKey || e.ctrlKey;
     manda(ROTELLA, e, 0, -e.deltaX * u / 375, -e.deltaY * u / (zoom ? 60 : 15), zoom ? CMD | (e.shiftKey ? SHIFT : 0) : modificatori(e));
@@ -141,6 +162,7 @@ export function creaInterazione(motore, riquadro, { tipo, selezione = null, apri
     c.addEventListener('input', () => motore.scrivi(oggetto, c.value));
     c.addEventListener('keydown', (e) => { e.stopPropagation(); if (!e.isComposing && tasto(e)) e.preventDefault(); });
     c.addEventListener('blur', () => { if (campo === c) { motore.fuoco(oggetto, false); motore.avanza(0); } });
+    c.dataset.bachTesto = '';
     casa.append(c); c.focus({ preventScroll: true }); c.select();
   }
   function chiudiTesto(torna = true) {
