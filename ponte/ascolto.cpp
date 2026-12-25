@@ -77,10 +77,11 @@ const char *ponte_note(ponte_oggetto *o) {
     if (!o) return ponte_chiedi(o, "play");   // dà l'errore giusto
     t_notation_obj *r = notazione(dentro(o));
     if (r->playing) { object_warn((t_object *)r, "The list of notes is not available while playing"); return nullptr; }
-    double ms = r->play_head_start_ms, ux = r->play_head_start_ux; char oltre = r->playhead_cant_trespass_loop_end;
+    double ms = r->play_head_start_ms, ux = r->play_head_start_ux; char oltre = r->playhead_cant_trespass_loop_end, segue = r->catch_playhead;
+    r->catch_playhead = 0;   // altrimenti bach scorre fino al punto di partenza, e la vista torna all'inizio
     // Parte prima dello zero: lì stanno le acciaccature della prima misura.
     const char *s = ponte_chiedi(o, "play offline -100000");
-    r->play_head_start_ms = ms; r->play_head_start_ux = ux; r->playhead_cant_trespass_loop_end = oltre;
+    r->play_head_start_ms = ms; r->play_head_start_ux = ux; r->playhead_cant_trespass_loop_end = oltre; r->catch_playhead = segue;
     return s;
 }
 
