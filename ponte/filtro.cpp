@@ -1,5 +1,6 @@
 // filtro.cpp — i messaggi e i tasti che fanno chiudere bach 0.8.3, evitati da fuori.
 #include "filtro.h"
+#include "difese.h"
 #include "notation/notation.h"
 #include <string.h>
 
@@ -55,6 +56,7 @@ static int esporta_midi(t_notation_obj *r, long ac, t_atom *av) {
 
 int filtro_messaggio(t_object *x, int ingresso, long ac, t_atom *av) {
     t_notation_obj *r = (t_notation_obj *)x;
+    if (int d = difese_messaggio(x, ingresso, ac, av)) return d;
     if (ac >= 2 && dice(av, "cut") && (dice(av + 1, "slot") || dice(av + 1, "slots"))) return taglia_slot(r, ingresso, ac, av);
     if (ac >= 1 && dice(av, "exportmidi")) return esporta_midi(r, ac, av);
     return FILTRO_PASSA;

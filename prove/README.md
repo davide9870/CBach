@@ -27,3 +27,13 @@ Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscript
 `node prove/prototipo/giro.mjs` prova il giro completo nella pagina: apri un file di Max, modificalo, ascoltalo, esportalo, riaprilo. `node prove/prototipo/patch.mjs` apre, esporta e riapre i circa 1170 roll e score contenuti nelle patch di bach. Prima serve `bash compila/web.sh`; se i nomi con gli accenti danno errore, si lancia con `LC_ALL=C.UTF-8`.
 
 `prove/prototipo/pagina.sh` prepara in `uscita/prototipo` la pagina da provare a mano, con un roll e uno score già aperti.
+
+`prove/crash.sh [nativo|controllo|wasm] [parti]` è il crash test: manda a bach messaggi e attributi in condizioni estreme, ogni prova in un programma separato.
+
+- `noti`: senza il filtro del ponte, deve ritrovare i due crash già noti.
+- `casi`: gli 88 casi minimi di `crash-casi.txt`, numerati per causa come nel report. Dura pochi secondi. Con il filtro (`ponte/difese.cpp`) restano solo i 3 della causa 4, innocui.
+- `uguali`: i messaggi della documentazione e i valori di partenza degli attributi, con e senza filtro: le risposte devono coincidere, salvo dove il filtro interviene apposta.
+- `singoli`, `attributi`, `contenuto`: ogni messaggio e attributo con argomenti mancanti, sbagliati, enormi; contenuti sbagliati.
+- `sequenze`, `ripulite`: messaggi a caso, ripetibili e ridotti al minimo; `ripulite` lascia fuori le cause già note. `SEQUENZE=3000 SEME=7` ne cambia numero e sorteggio.
+
+`controllo` è il nativo che si ferma al primo accesso sbagliato alla memoria (AddressSanitizer: su Ubuntu serve `libclang-rt-18-dev`). Senza parti le esegue tutte, circa mezz'ora in nativo. Il test elenca gli errori, non fallisce.

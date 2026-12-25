@@ -1,5 +1,5 @@
 // filtro.h — controlla i messaggi prima che arrivino a bach.
-// Serve solo per i messaggi e i tasti che fanno chiudere bach (vedi DIARIO.md, Filo 1).
+// Serve solo per i messaggi e i tasti che fanno chiudere bach (vedi DIARIO.md e difese.h).
 #pragma once
 #include "../finto-max/finto-max.h"
 

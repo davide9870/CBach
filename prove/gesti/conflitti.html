@@ -133,7 +133,9 @@ addEventListener('keydown', (e) => {
   if (!arrivato(mods(e) + ' ' + k, e)) $('say').textContent = `Arrivato ${mods(e)} ${k}, che non è in elenco.`;
 }, true);
 const campo = document.querySelector('.now');
-campo.addEventListener('pointerdown', (e) => { if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) arrivato('Ctrl clic', e); });
+// Firefox su Mac, con Ctrl clic, manda mousedown ma non pointerdown: si ascoltano tutti e due, una volta sola.
+let clic = 0;
+for (const n of ['pointerdown', 'mousedown']) campo.addEventListener(n, (e) => { if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.target.closest('button') && Date.now() - clic > 100) { clic = Date.now(); arrivato('Ctrl clic', e); } });
 campo.addEventListener('contextmenu', (e) => e.preventDefault());
 $('no').onclick = (e) => { if (!e.ctrlKey) segna(stato.i, 'no'); };
 $('skip').onclick = () => { stato.i = (stato.i + 1) % righe.length; mostra(); };
