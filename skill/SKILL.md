@@ -26,6 +26,8 @@ Prima di mostrare un llll scritto da te, fallo passare di qui: se bach stampa un
 
 Il formato, con esempi verificati, è in `riferimenti/formato.md`: leggilo prima di scrivere slot, glissandi, metri o gruppi irregolari.
 
+Alcuni messaggi qui si comportano diversamente che in bach dentro Max. Se la console mostra un avviso del filtro, se la persona chiede perché il risultato non è come in Max, o se sta per usare in Max un messaggio che qui passa solo grazie al filtro, leggi `riferimenti/differenze.md`. Non elencare le differenze di tua iniziativa.
+
 ## Creare la pagina
 
 La pagina ha un roll e uno score. Se la persona ne ha già una, chiedi se il brano nuovo può prendere il posto di quello che c'è; altrimenti creane un'altra.

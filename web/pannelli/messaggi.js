@@ -96,7 +96,8 @@ export function creaMessaggi({ motore, oggetto, tipo, dati, dopo }) {
     const r = motore.invia(oggetto, 0, testo); if (!r.esito) return null;
     const ignoto = /^unknown message(?:: (\S+))?|^doesn't understand/.exec(r.errore);
     if (ignoto) { togli(r.errore); return { testo: `bach.${tipo} doesn't understand “${ignoto[1] || testo}”.`, classe: 'bp-errore' }; }
-    if (r.errore === 'Bad input llll') { togli(r.errore); return { testo: 'bach could not read this message: check that every bracket is closed.', classe: 'bp-errore' }; }
+    // Parentesi sbagliate: le segnalano sia bach sia il filtro; se ne dice una sola.
+    if (/Bad input llll|unbalanced brackets/.test(r.errore)) { togli('Bad input llll'); togli(`${nome}: unbalanced brackets`); return { testo: 'bach could not read this message: check that every bracket is closed.', classe: 'bp-errore' }; }
     return { testo: r.errore, classe: 'bp-errore' };
   }
   const togli = (testo) => { raccolta = raccolta.filter((r) => r.testo !== testo); };
