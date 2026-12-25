@@ -420,3 +420,9 @@ Davide ha scelto: filtro esterno per tutti i gruppi (A, B, C), bach intatto.
 Fatto: unito `main` in `filo-5` (filtro `ponte/difese.cpp`, crash test, `skill/riferimenti/differenze.md`), come chiesto da Davide. `skill/SKILL.md` richiama il file e dice di non elencare le differenze di propria iniziativa. La console dei messaggi ora dice una sola volta che mancano parentesi (bach e il filtro lo segnalavano entrambi). Motore ricompilato, pagina di prova e pacchetto aggiornati.
 
 Provato: `crash.sh wasm casi` 88 su 88, con i 3 avvisi SERRATURA già noti; `pagina.mjs` 12, `pannelli.mjs` 81, `condividi.mjs` 13, `skill.mjs` 10, `prototipo/giro.mjs` 54, ascolto 58, gesti in WebAssembly e nella pagina: nessuna fallita. Una prova sulle altezze dell'ascolto è fallita una volta mentre altre prove erano in corso sulla stessa macchina e poi è passata. Non provato nell'app di Claude.
+
+## 25 dicembre 2026 — Filo 5, i due quantizzatori nella skill (ramo `filo-5`)
+
+Fatto: su richiesta di Davide («allega solo i due codici, che posso richiamare per fare la quantizzazione») i due algoritmi di `bach-notazione` sono in `skill/quantizza/`, non modificati (`quantizza.js`, `quantizza-pulsazioni.js`). Con loro, pure copiati, i tre file che servono a leggere il roll e scrivere lo score (`musica.js`, `incisione.js`, `esporta.js`), `da-pulsazioni.js` (tre funzioni copiate da `app.js`) e il comando `skill/strumenti/quantizza.mjs`. Nessun pulsante nella pagina. `PROMPT.md` mette la quantizzazione «fuori dal progetto per ora»: non l'ho cambiato.
+
+Provato: sui quattro roll del kit, con tempo cercato (soluzioni 0 e 1) e tempo dato, lo score in llll è identico a quello di `bach-notazione`; bach del port lo apre ed esporta senza avvisi. Pulsazioni: provato su due curve costruite apposta, lo score si apre; non confrontato con la skill vecchia. Non provato in Max né sui suoi dati veri.

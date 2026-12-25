@@ -1,11 +1,11 @@
 ---
 name: bach-roll-score
-description: Apre, legge, modifica ed esporta bach.roll e bach.score con il codice originale di bach. Usala quando si parla di llll di bach, roll, score, notazione microtonale, slot, glissandi, marker, o per portare un brano da e verso Max, MusicXML, MIDI, immagine.
+description: Apre, legge, modifica ed esporta bach.roll e bach.score con il codice originale di bach. Usala quando si parla di llll di bach, roll, score, quantizzazione, notazione microtonale, slot, glissandi, marker, o per portare un brano da e verso Max, MusicXML, MIDI, immagine.
 ---
 
 # bach-roll-score
 
-`bach.roll` e `bach.score` originali (bach 0.8.3), fuori da Max. Lo stesso motore gira nella pagina e da riga di comando. Roll e score sono due oggetti separati: non si convertono l'uno nell'altro.
+`bach.roll` e `bach.score` originali (bach 0.8.3), fuori da Max. Lo stesso motore gira nella pagina e da riga di comando. Roll e score sono due oggetti separati: la sola strada dal roll allo score è la quantizzazione, su richiesta.
 
 Rispondi nella lingua della persona. L'interfaccia della pagina è in inglese. 6000 cents è il Do centrale: chiamalo **C4** nelle risposte; negli llll di bach lo stesso Do si scrive `C5`.
 
@@ -27,6 +27,22 @@ Prima di mostrare un llll scritto da te, fallo passare di qui: se bach stampa un
 Il formato, con esempi verificati, è in `riferimenti/formato.md`: leggilo prima di scrivere slot, glissandi, metri o gruppi irregolari.
 
 Alcuni messaggi qui si comportano diversamente che in bach dentro Max. Se la console mostra un avviso del filtro, se la persona chiede perché il risultato non è come in Max, o se sta per usare in Max un messaggio che qui passa solo grazie al filtro, leggi `riferimenti/differenze.md`. Non elencare le differenze di tua iniziativa.
+
+## Quantizzare (dal roll allo score)
+
+Solo quando la persona lo chiede. Ci sono due algoritmi, quelli di `bach-notazione`, non modificati, in `quantizza/`: `quantizza.js` (cerca il tempo, oppure usa il tempo dato) e `quantizza-pulsazioni.js` (ricava il ritmo dalle curve d'ampiezza che pulsano, per esempio parziali FM). Non sono `bach.quantize`.
+
+```
+quantizza.mjs soluzioni roll.txt [--modo cerca|dato|pulsazioni] [--tempo 60] [--ts 4] [--bpm 48-108] [--div 1,2,3,4] [--peso 1]
+quantizza.mjs score roll.txt --n 0 -o score.txt
+```
+
+1. Il roll è quello che si vede adesso: con la pagina aperta, leggi `intestazione/roll` e `stato/roll` e scrivi in un file `intestazione` seguita da `corpo` senza la prima parola. Se la persona ha usato il warp, è già applicato.
+2. `soluzioni`: mostra tempo, scarto mediano e massimo in ms, numero di misure. Lascia scegliere.
+3. `score`, poi controlla il risultato con `bach.mjs score score.txt`.
+4. Mettilo nello score della pagina solo se la persona è d'accordo: sostituisce lo score che c'è. Si scrive l'llll intero in `messaggi/score`, con `"tonedivision 4"` o `8` prima se servono.
+
+Lo score ha solo metri in quarti e un tempo comune a tutte le voci. Non si aggiorna da solo quando il roll cambia.
 
 ## Creare la pagina
 
