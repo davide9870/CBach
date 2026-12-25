@@ -254,3 +254,11 @@ Davide ha scelto: filtro esterno per tutti i gruppi (A, B, C), bach intatto.
 - Su richiesta di Davide, `skill/riferimenti/differenze.md` elenca dove il comportamento è diverso da bach in Max, da dire solo quando serve. Le istruzioni della skill (`skill/SKILL.md`, ramo `filo-5`) devono ancora richiamarlo.
 
 **Prossimo passo**: il Filo 5 prende `main`, richiama il file dalle istruzioni e rifà il pacchetto. Ramo unito a `main` con l'approvazione di Davide.
+
+## 25 dicembre 2026 — Esempio a due voci da un'immagine (ramo `claude/project-thread-2gi26w`)
+
+Fatto: ricostruito con il motore del port lo score di un'immagine di Davide (voci «sinusoidi» e «ciao», chiavi GG, ottavi di tono, croma = 88, misure in 3/8 e poi 4/8, glissandi con velocity per punto, inviluppi dello slot 1 sullo sfondo). Ignorati i controlli dell'interfaccia che non sono di roll e score (ears, forma d'onda, gain). File in `prove/esempi/due-voci.txt` e `.llll`.
+
+Attributi usati: `tonedivision 8`, `showdurations 1`, `showvelocity 4`, `durationlinewidth 4.`, `breakpointshavenoteheads 1`, `breakpointshavevelocity 1`, `bgslots 1`, `zoom 143.`, `vzoom 140`. Nell'immagine lo zoom è 229: qui con 143 le stanghette cadono dove stanno lì.
+
+Provato: in Chromium su Linux la pagina esegue i messaggi, salva e si riapre uguale; la legenda del breakpoint selezionato coincide con quella dell'immagine (5.183s, 53%, 10750, +1950, velocity 100). Ricostruito a occhio il resto: velocity e inviluppi sono stimati. Non provato: in Max, nell'app Claude, l'ascolto.
