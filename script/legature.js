@@ -10,6 +10,8 @@
 //   legature.archi          [{ id, voce, inizio, fine, lato }], inizio e fine sono accordi
 //   legature.comanda()      ciò che fa il tasto S; vero se c'era qualcosa da fare
 //   legature.togli(id)      legature.lato(id, "above" | "below" | "auto")
+//   legature.mete(id, "inizio" | "fine")        gli accordi su cui quell'estremo si può portare
+//   legature.sposta(id, "inizio" | "fine", a)   lo porta sull'accordo a, uno di quelli
 import { leggiLlll } from "../ascolto/note.js";
 
 const NOME = "legato", ULTIMO = 30, PARI = 1;   // PARI: ms
@@ -186,7 +188,31 @@ export function creaLegature(motore, oggetto, tipo, avvisa = console.warn) {
     return applica([...via], nuovi);
   }
 
+  // Spostare un estremo: stessa voce, senza scavalcare l'altro capo né incrociare un altro
+  // arco (un estremo in comune va bene), così il trascinamento non cancella mai nulla.
+  function estremi(x, quale, a) {
+    const i = quale === "inizio" ? capo(a, "da") : x.inizio, f = quale === "fine" ? capo(a, "a") : x.fine;
+    return a.voce === x.voce && f.posto > i.posto && f.onset > i.onset ? { inizio: i, fine: f } : null;
+  }
+  function mete(id, quale) {
+    aggiorna(); const x = archi.find((q) => q.id === id); if (!x) return [];
+    return accordi.filter((a) => {
+      const n = estremi(x, quale, a); if (!n) return false;
+      if (n.inizio === x.inizio && n.fine === x.fine) return true;
+      return !archi.some((o) => o !== x && o.voce === x.voce && o.inizio.posto < n.fine.posto && o.fine.posto > n.inizio.posto);
+    });
+  }
+  // Restituisce il numero dell'arco dopo lo spostamento.
+  function sposta(id, quale, a) {
+    const meta = mete(id, quale).find((q) => q.id === a.id); if (!meta) return null;
+    const x = archi.find((q) => q.id === id), n = estremi(x, quale, meta);
+    if (n.inizio === x.inizio && n.fine === x.fine) return id;
+    if (!applica([x], [{ ...n, lato: x.lato }])) return null;
+    return archi.find((q) => q.voce === x.voce && q.inizio.id === n.inizio.id && q.fine.id === n.fine.id)?.id ?? null;
+  }
+
   return {
+    mete, sposta,
     aggiorna, completa, comanda, oggetto, tipo,
     get archi() { return archi; }, get accordi() { return accordi; }, get slot() { return slot; },
     togli(id) { aggiorna(); const x = archi.find((q) => q.id === id); return !!x && applica([x], []); },

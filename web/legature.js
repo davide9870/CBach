@@ -7,6 +7,7 @@
 import { creaMenu } from './interazione.js';
 
 const SPAZIO = .3, LARGO = 5;   // distanza da ciò che sta sotto, in larghezze di testa; mira del clic, in punti
+const MANIGLIA = 4.5, PRESA = 9;   // raggio disegnato e mira delle maniglie, in punti
 const rgba = (t, altro) => { const v = (t ?? '').split(' ').map(Number); return v.length >= 3 && v.every(Number.isFinite) ? `rgba(${v.slice(0, 3).map((c) => Math.round(c * 255))},${v[3] ?? 1})` : altro; };
 
 // ---- Forma. verso: -1 sopra le note, 1 sotto. Dà le curve, di solito una; una per rigo se l'arco va a capo.
@@ -66,11 +67,12 @@ const sulla = ([a, b, c, d, e, f, g, h], t) => { const u = 1 - t, q = [u * u * u
 // ---- Sopra il riquadro
 export function creaArchi({ motore, riquadro, livello, legature }) {
   const { oggetto, tela } = riquadro, casa = tela.parentElement, fine = new AbortController();
-  let disegnati = [], scelto = null, menu = null;
+  let disegnati = [], scelto = null, menu = null, tirata = null;   // tirata: l'estremo che si sta trascinando
   function disegna(ctx, w, h) {
     legature.aggiorna(); legature.completa();
     if (scelto !== null && !legature.archi.some((x) => x.id === scelto)) scelto = null;
-    disegnati = []; if (!legature.archi.length) return;
+    disegnati = []; if (!legature.archi.length) { tirata = null; return; }
+    if (tirata && tirata.id !== scelto) tirata = null;
     const nero = rgba(motore.leggi(oggetto, 'notecolor'), '#000'), rosso = rgba(motore.leggi(oggetto, 'selectioncolor'), '#c00');
     for (const x of legature.archi) {
       const dopo = legature.accordi[x.fine.posto + 1], altro = dopo?.voce === x.voce ? dopo : null;
@@ -85,7 +87,40 @@ export function creaArchi({ motore, riquadro, livello, legature }) {
       }
       ctx.restore();
     }
+    const q = disegnati.find((d) => d.x.id === scelto); if (!q) return;
+    ctx.save(); ctx.fillStyle = '#fff'; ctx.strokeStyle = rosso; ctx.lineWidth = 1.5;
+    const tondo = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); };
+    if (tirata) {   // l'arco che segue il mouse, e un cerchio sulla nota a cui si aggancerà
+      const [fx, fy] = tirata.fermo, v = tirata.verso, alza = Math.min(30, 8 + Math.hypot(tirata.x - fx, tirata.y - fy) / 8);
+      ctx.setLineDash([5, 3]); ctx.beginPath(); ctx.moveTo(fx, fy); ctx.quadraticCurveTo((fx + tirata.x) / 2, (fy + tirata.y) / 2 + v * alza * 2, tirata.x, tirata.y); ctx.stroke(); ctx.setLineDash([]);
+      if (tirata.meta) { tondo(...tirata.meta.testa, 2 * MANIGLIA); ctx.stroke(); }
+      tondo(tirata.x, tirata.y, MANIGLIA); ctx.fill(); ctx.stroke();
+    } else for (const m of maniglie()) { tondo(m.x, m.y, MANIGLIA); ctx.fill(); ctx.stroke(); }
+    ctx.restore();
   }
+  // Le due maniglie dell'arco scelto: l'inizio della prima curva e la fine dell'ultima.
+  function maniglie() {
+    const q = disegnati.find((d) => d.x.id === scelto); if (!q?.curve.length) return [];
+    const a = q.curve[0], b = q.curve.at(-1);
+    return [{ quale: 'inizio', x: a.p[0], y: a.p[1], verso: a.verso }, { quale: 'fine', x: b.p[6], y: b.p[7], verso: b.verso }];
+  }
+  const maniglia = (x, y) => maniglie().map((m) => ({ ...m, d: Math.hypot(m.x - x, m.y - y) })).filter((m) => m.d <= PRESA).sort((p, q) => p.d - q.d)[0] ?? null;
+  // La nota più vicina al mouse, fra quelle su cui l'estremo si può portare.
+  function vicina(x, y) {
+    let meglio = null, d = Infinity;
+    for (const m of tirata.mete) { const r = Math.hypot(m.testa[0] - x, (m.testa[1] - y) * (m.sistema === tirata.sistema(y) ? .25 : 1)); if (r < d) { d = r; meglio = m; } }
+    return meglio;
+  }
+  function prendi(m, x, y) {
+    const q = disegnati.find((d) => d.x.id === scelto), buone = new Map(legature.mete(scelto, m.quale).map((a) => [a.id, a]));
+    const voce = legature.accordi.filter((a) => a.voce === q.x.voce), qui = motore.posizioni(oggetto, voce[0].id, voce.at(-1).id).accordi;
+    const mete = qui.filter((p) => buone.has(p.id)).map((p) => ({ a: buone.get(p.id), sistema: p.sistema, testa: m.verso < 0 ? p.note.at(-1) : p.note[0] }));
+    const altra = maniglie().find((o) => o.quale !== m.quale);
+    const sistema = (y) => mete.reduce((s, c) => (Math.abs(c.testa[1] - y) < Math.abs(s.testa[1] - y) ? c : s), mete[0])?.sistema;
+    tirata = { id: scelto, quale: m.quale, verso: m.verso, fermo: [altra.x, altra.y], mete, sistema, x, y, meta: null, mossa: false, da: [x, y] };
+    livello.chiedi();
+  }
+  const lascia = () => { tirata = null; livello.chiedi(); };
   function sotto(x, y) {
     let meglio = null, d = LARGO;
     for (const q of disegnati) for (const { p } of q.curve) {
@@ -108,13 +143,25 @@ export function creaArchi({ motore, riquadro, livello, legature }) {
   const togli = livello.aggiungi({
     disegna,
     giu(x, y, e) {
+      const m = semplice(e) && e.button === 0 ? maniglia(x, y) : null;
+      if (m) { prendi(m, x, y); return true; }
       const q = semplice(e) || e.button === 2 ? sotto(x, y) : null; scegli(q?.id ?? null); if (!q) return false;
       motore.invia(oggetto, 0, 'clearselection'); motore.avanza(0);   // così Backspace riguarda solo l'arco
       if (e.button === 2) apriMenu(q, e);
       return true;
     },
-    doppio: (x, y) => !!sotto(x, y),
-    muove: (x, y) => (sotto(x, y) ? 'pointer' : null),
+    trascina(x, y) {
+      if (!tirata) return;
+      tirata.x = x; tirata.y = y; tirata.mossa ||= Math.hypot(x - tirata.da[0], y - tirata.da[1]) > 3;
+      tirata.meta = tirata.mossa ? vicina(x, y) : null; livello.chiedi();
+    },
+    su(x, y, e) {
+      const t = tirata; if (!t) return;
+      if (e.type !== 'pointercancel' && t.mossa && t.meta) { scelto = legature.sposta(t.id, t.quale, t.meta.a) ?? scelto; motore.avanza(0); }
+      lascia();
+    },
+    doppio: (x, y) => !!maniglia(x, y) || !!sotto(x, y),
+    muove: (x, y) => (maniglia(x, y) ? 'grab' : sotto(x, y) ? 'pointer' : null),
     // Arrivano solo i tasti che bach non ha usato: uno slot o un comando dell'utente con la S vince.
     tasto(e) {
       if (!semplice(e) || e.repeat || e.key.toLowerCase() !== 's') return false;
@@ -125,6 +172,7 @@ export function creaArchi({ motore, riquadro, livello, legature }) {
   casa.addEventListener('keydown', (e) => {
     if (e.target !== tela) return; const ferma = () => { e.preventDefault(); e.stopPropagation(); };
     if (menu) { menu.tasto(e); ferma(); }
+    else if (tirata) { ferma(); if (e.key === 'Escape') lascia(); }   // durante il trascinamento i tasti non fanno altro
     else if (scelto !== null && semplice(e) && (e.key === 'Backspace' || e.key === 'Delete')) { ferma(); legature.togli(scelto); scelto = null; motore.avanza(0); livello.chiedi(); }
     else if (scelto !== null && e.key === 'Escape') { ferma(); scegli(null); }
   }, { capture: true, signal: fine.signal });

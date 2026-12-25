@@ -99,6 +99,22 @@ if (PARTE !== 'pixel') for (const t of ['roll', 'score']) {
     await pronto(1, 2); const B = await testa(t, 2); await p.keyboard.down('z'); await p.mouse.move(...B); await p.mouse.down(); await p.mouse.move(B[0], B[1] - 20, { steps: 6 }); await p.mouse.up(); await p.keyboard.up('z'); await attimo();
     const n = await p.evaluate((t) => [legature[t].accordi.length, legature[t].archi.length, new Set(legature[t].archi.map((x) => x.id)).size].join(), t); uguale(n, '8,2,2', e('copia con Z e trascinamento: due archi distinti'));
   }
+  // Maniglie: trascinare un estremo e lasciarlo vicino a una nota.
+  const capoArco = async (i, fine) => { const [x, y] = await casa(t), c = await p.evaluate(([t, i]) => archi[t].disegnati[i].curve[0].p, [t, i]); return fine ? [x + c[6], y + c[7]] : [x + c[0], y + c[1]]; };
+  const tira = async (da, a) => { await p.mouse.move(...da); await p.mouse.down(); await p.mouse.move(a[0], a[1], { steps: 6 }); await p.mouse.up(); await attimo(); };
+  const vicino = async (n) => { const [x, y] = await testa(t, n); return [x + 7, y - 25]; };   // non proprio sulla nota
+  await pronto(1, 3); await p.mouse.click(...await mezzo(t)); await attimo();
+  await tira(await capoArco(0, true), await vicino(5)); uguale(await stato(t), '1-5', e('maniglia: la fine si aggancia alla nota più vicina'));
+  vero(await p.evaluate((t) => archi[t].scelto !== null, t), e('maniglia: l’arco resta scelto'));
+  await tira(await capoArco(0, false), await vicino(2)); uguale(await stato(t), '2-5', e('maniglia: si sposta anche l’inizio'));
+  await premi('Meta+z'); uguale(await stato(t), '1-5', e('maniglia: un Cmd Z per ogni spostamento')); await premi('Meta+z'); uguale(await stato(t), '1-3', e('maniglia: secondo Cmd Z'));
+  await p.mouse.click(...await mezzo(t)); await attimo(); await tira(await capoArco(0, false), await vicino(5)); uguale(await stato(t), '2-3', e('maniglia: l’inizio non scavalca la fine'));
+  const q = await capoArco(0, true); await p.mouse.move(...q); await p.mouse.down(); await p.mouse.move(...await vicino(5), { steps: 6 }); await attimo();
+  await p.locator(`#${t}`).screenshot({ path: join(foto, `legature-maniglia-${t}.png`) });
+  await p.keyboard.press('Escape'); await p.mouse.up(); await attimo(); uguale(await stato(t), '2-3', e('maniglia: Esc annulla il trascinamento'));
+  // Un altro arco non viene mai cancellato: l'estremo si ferma prima di incrociarlo.
+  await pronto(1, 2); await scegli(t, 4, 5); await premi('s'); uguale(await stato(t), '1-2 4-5', e('due archi'));
+  await p.mouse.click(...await mezzo(t, 0)); await attimo(); await tira(await capoArco(0, true), await vicino(5)); uguale(await stato(t), '1-4 4-5', e('maniglia: si ferma sull’inizio dell’altro arco, senza cancellarlo'));
   // Fuori vista: scorrendo, l'arco resta dentro il riquadro e non copre la chiave.
   await pulito(); for (const n of [1, 6]) await invia(t, `sel chord ${nomi[t](n)}`); await p.locator(`#${t} canvas`).first().focus(); await premi('s'); uguale(await stato(t), '1-6', e('arco fino a una nota fuori vista')); await invia(t, 'zoom 200'); await invia(t, 'clearselection'); await attimo(); await invia(t, 'scroll horizontal 330'); await p.waitForTimeout(150); await attimo();
   const f = await p.evaluate((t) => { const c = livelli[t].foglio, l = legature[t], d = c.width / c.clientWidth, sx = motore.posizioni(riquadri[t].oggetto, l.archi[0].inizio.id, l.archi[0].fine.id).sinistra, D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let min = 1e9, max = 0; for (let i = 3; i < D.length; i += 4) if (D[i] > 60) { const x = ((i - 3) / 4) % c.width / d; min = Math.min(min, x); max = Math.max(max, x); } return { sx, min, max, largo: c.clientWidth }; }, t);
