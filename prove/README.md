@@ -43,3 +43,5 @@ Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscript
 `controllo` è il nativo che si ferma al primo accesso sbagliato alla memoria (AddressSanitizer: su Ubuntu serve `libclang-rt-18-dev`). Senza parti le esegue tutte, circa mezz'ora in nativo. Il test elenca gli errori, non fallisce.
 
 `prove/legature.sh` prova le legature di portamento: ponte, suono, dati, MusicXML, disegno e gesti. `node prove/legature/pagina.mjs pixel` (oppure `gesti`) ne esegue una parte, dopo `prove/legature/pagina.sh`, che prepara in `uscita/legature` la pagina per provare a mano. Serve Playwright per Node.
+
+`node prove/collaudo.mjs [cartella] [roll|score]` è il collaudo: cambia ogni attributo e manda ogni messaggio (con gli esempi della documentazione) nella pagina vera, e scrive che cosa succede in `risultati.json`. Registra, non giudica; dura una ventina di minuti.
