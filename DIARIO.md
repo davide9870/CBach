@@ -339,3 +339,14 @@ Pagina di prova: https://claude.ai/artifact/QZL4uDWKUcSX5UVcKJJarA
 Limite: due accordi sullo stesso istante possono scambiarsi di posto quando bach riapre un brano (caso raro, visto dal Filo 3).
 
 Prossimo passo: prova di Davide, poi il cambio dalla skill attuale, che resta in uso.
+
+## 25 dicembre 2026 — Filo 5, correzione dello scorrimento (ramo `filo-5`)
+
+Fatto: ripresa la sola correzione a48b857 di `filo-6l` (la vista non torna più all'inizio dopo lo scorrimento), senza le legature. Pagina di prova aggiornata (cambia solo `motore-wasm.wasm`) e pacchetto rifatto. In `prove/prototipo/giro.mjs` una prova contava sul ritorno all'inizio: ora torna all'inizio da sola prima di cliccare.
+
+Provato: in Chromium, con roll e score lunghi, la pagina di prima tornava all'inizio e quella nuova resta dov'è. Prove del ponte dell'ascolto 18, ascolto nel browser 58, giro 54, pagina 11, condivisione 13, pannelli 63, skill 10 esempi: nessuna fallita. Non provato nell'app di Claude.
+
+Nota: poiché la vista ora resta dov'è, aprendo un altro file il roll può mostrarsi già scorso.
+
+Non ripresa: la console dei messaggi nuova del Filo 2D (dfacbe5), finché Davide non la chiede per questa pagina.
+

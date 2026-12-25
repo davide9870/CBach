@@ -78,6 +78,7 @@ for (const t of ['roll', 'score']) {
   const n = esempi.filter((e) => e.startsWith(t)).at(t === 'roll' ? 2 : 1), originale = readFileSync(join(KIT, `${n}.txt`));
   await prova(`${t}: nota spostata con la tastiera, ascoltata, esportata e riaperta`, async () => {
     await apriFile(t, join(KIT, `${n}.txt`)); const prima = await contenuto(t);
+    await invia(t, 'scroll horizontal 0'); await attendi();   // la vista resta dov'era: si torna all'inizio
     await p.mouse.click(...await testa(t)); await p.keyboard.press('ArrowUp'); await attendi();
     const mosso = await contenuto(t); vero(mosso !== prima, 'il tasto non cambia nulla');
     await sezione(t).getByRole('button', { name: 'Play', exact: true }).click(); await p.waitForTimeout(700); await sezione(t).getByRole('button', { name: 'Stop', exact: true }).click(); await attendi();
