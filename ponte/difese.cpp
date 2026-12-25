@@ -50,6 +50,16 @@ static long opzione(long ac, t_atom *av, const char *quale) {
     }
     return -1;
 }
+// Il numero di un'opzione. Nella forma "[ nome 10]" l'ultima parentesi può restare attaccata.
+static bool numero(t_atom *a, double *v) {
+    if (num(a)) { *v = valore(a); return true; }
+    const char *s = testo(a); char *fine; *v = strtod(s, &fine); if (fine == s) return false;
+    while (*fine == ']') fine++;
+    return !*fine;
+}
+static t_atom scambia(const t_atom *a, long n) {   // un altro numero, con le stesse parentesi in fondo
+    const char *p = strchr(testo(a), ']'); return p ? simbolo((std::to_string(n) + p).c_str()) : intero(n);
+}
 
 // ---- Controlli che valgono per qualunque testo
 
@@ -278,11 +288,22 @@ static int durata_misure(t_notation_obj *r, int ingresso, Atomi &m) {
     notationobj_invalidate_notation_static_layer_and_redraw(r);
     return FILTRO_FATTO;
 }
+// Mentre si calcola qui, gli avvisi di bach non escono: li darà lui quando riceve il messaggio.
+struct Silenzio {
+    decltype(fm_avvisi.console) prima = fm_avvisi.console;
+    Silenzio() { fm_avvisi.console = [](t_object *, int, const char *) {}; }
+    ~Silenzio() { fm_avvisi.console = prima; }
+};
 // "symduration = ..." con un risultato fuori misura: si calcola prima di mandarlo.
 static string controlla_formula(t_notation_obj *r, long ac, t_atom *av) {
     long n = 0; while (n < ac && *testo(av + n) != '@') n++;
     if (!n || !r->firstselecteditem) return "";
-    t_lexpr *f = notation_obj_lexpr_new(n, av); if (!f) return ""; string e;
+    Silenzio zitto;
+    Llll l(leggi((t_object *)r, n, av)); t_atom *f_av = nullptr;   // come bach: le parentesi vanno staccate dai nomi
+    long f_ac = l.l ? llll_deparse(l.l, &f_av, 0, LLLL_D_NONE) : 0;
+    t_lexpr *f = f_ac ? notation_obj_lexpr_new(f_ac, f_av) : nullptr; if (f_av) bach_freeptr(f_av);
+    if (!f) return "";
+    string e;
     auto prova = [&](t_chord *c) {
         t_hatom *h = lexpr_eval_for_notation_item(r, (t_notation_item *)c, f); if (!h) return;
         if (is_hatom_number(h) && !(fabs(hatom_getdouble(h)) <= INTERI)) e = "duration out of range";
@@ -341,7 +362,7 @@ static string controlla_esportazione(t_notation_obj *r, bool score, const char *
     }
     if (!strcmp(cosa, "exportmidi")) {
         long i = opzione(ac, av, "resolution");
-        if (i > 0 && i < ac && (!num(av + i) || valore(av + i) < 1 || valore(av + i) > 32767)) return "resolution must be from 1 to 32767";
+        double n; if (i > 0 && i < ac && (!numero(av + i, &n) || n < 1 || n > 32767)) return "resolution must be from 1 to 32767";
     }
     if (!score) return "";
     if (uno_di(cosa, {"exportlilypond", "exportlilypondpdf"})) return controlla_lilypond(r, ac, av);
@@ -394,7 +415,7 @@ static string troppo_grandi(t_object *x, const char *m, long ac, t_atom *av) {  
     }
     if (!strcmp(m, "symduration") && ac > 1 && num(av + 1) && fabs(valore(av + 1)) > INTERI) return "duration out of range";
     if (!strcmp(m, "respell")) for (const char *o : {"sharpest", "flattest"}) {
-        long i = opzione(ac, av, o); if (i > 0 && i < ac && num(av + i)) return string("@") + o + " must be a note name, like A#";
+        long i = opzione(ac, av, o); double n; if (i > 0 && i < ac && numero(av + i, &n)) return string("@") + o + " must be a note name, like A#";
     }
     if (uno_di(m, {"read", "readsinglesymbol"})) {
         long n = 0; char *b = nullptr; atom_gettext(ac - 1, av + 1, &n, &b, 0); if (b) sysmem_freeptr(b);
@@ -447,9 +468,9 @@ int difese_messaggio(t_object *x, int ingresso, long ac, t_atom *av) {
     if (score && ac > 1 && !strcmp(c, "interp") && !strcmp(testo(av + 1), "timesig") && voci_vuote(r)) return fermato("a voice has no measures");   // (3)
     if (uno_di(c, {"write", "writetxt"})) {   // a zero bach toglie gli zeri anche dagli interi: 100 diventa 1 (23)
         long i = opzione(ac, av, "maxdecimals");
-        if (i > 0 && i < ac && !num(av + i)) return fermato("maxdecimals must be a number");
-        if (i > 0 && i < ac && (valore(av + i) < 1 || valore(av + i) > 100)) {
-            m[i] = intero(valore(av + i) < 1 ? 1 : 100); cambiato = true; object_warn(x, "%s: maxdecimals must be from 1 to 100", c);
+        double n = 1; if (i > 0 && i < ac && !numero(av + i, &n)) return fermato("maxdecimals must be a number");
+        if (n < 1 || n > 100) {
+            m[i] = scambia(av + i, n < 1 ? 1 : 100); cambiato = true; object_warn(x, "%s: maxdecimals must be from 1 to 100", c);
         }
     }
     if (uno_di(c, {"deletevoice", "insertvoice"}) || (score && uno_di(c, {"undo", "redo"}))) ferma_suono(r);   // (11)
@@ -465,8 +486,9 @@ int difese_messaggio(t_object *x, int ingresso, long ac, t_atom *av) {
     if (score && !strcmp(c, "symduration") && ac > 1) {
         if (!strcmp(testo(av + 1), "=") && !(e = controlla_formula(r, ac - 2, av + 2)).empty()) return fermato(e);
         long i = opzione(ac, av, "adaptts"), j = opzione(ac, av, "adaptscope");   // (5)
-        if (i > 0 && i < ac && atom_getlong(av + i) && !(j > 0 && j < ac && !atom_getlong(av + j))) {
-            if (j > 0 && j < ac) m[j] = intero(0); else { m.push_back(simbolo("@adaptscope")); m.push_back(intero(0)); }
+        double si = 0, dove = 1; if (i > 0 && i < ac) numero(av + i, &si); if (j > 0 && j < ac) numero(av + j, &dove);
+        if ((long)si && (long)dove) {
+            if (j > 0 && j < ac) m[j] = scambia(av + j, 0); else { m.push_back(simbolo("@adaptscope")); m.push_back(intero(0)); }
             cambiato = true; if (r->firstselecteditem) object_warn(x, "symduration: only the measures of the selected chords are adapted");
         }
         for (t_notation_item *q = r->firstselecteditem; q; q = q->next_selected) if (q->type == k_MEASURE) return durata_misure(r, ingresso, m);

@@ -232,6 +232,8 @@ static void prova_difese(const char *tipo) {
     for (string m : {"changeslotitem 3 0 13", "changeslotitem 3 -1 14", "changeslotitem 1 0 0.5 10 0", "changeslotitem 22 0 staccato", "slottoname 7", "bgslots 1 30", "sample 10", "subroll [ ] [ 0 1000 ]"}) if (roll || m.find("subroll")) manda(o, m);
     prova(T + "gli slot si cambiano ancora", stato().find("[ 3 14 ]") != string::npos && stato().find("[ 22 staccato ]") != string::npos, stato());
     remove("/tmp/motore-difese.txt"); manda(o, "writetxt /tmp/motore-difese.txt @maxdecimals 0"); ponte_avanza(600); prova(T + "writetxt con zero decimali non cambia i numeri", leggi_file("/tmp/motore-difese.txt").find("6200.") != string::npos);
+    remove("/tmp/motore-difese.txt"); manda(o, "writetxt /tmp/motore-difese.txt [maxdecimals 0]"); ponte_avanza(600); prova(T + "[maxdecimals 0] non cambia i numeri", leggi_file("/tmp/motore-difese.txt").find("6200.") != string::npos);
+    remove("/tmp/motore-difese.mid"); manda(o, "exportmidi /tmp/motore-difese.mid [resolution 1920]"); ponte_avanza(600); prova(T + "[resolution 1920] scrive il file", !leggi_file("/tmp/motore-difese.mid").empty()); remove("/tmp/motore-difese.mid");
 
     if (roll) {
         nuovo(); manda(o, "sel note 1"); manda(o, "tail = 800"); prova(T + "tail = numero su una sola nota di un accordo", stato().find("6000. 800.") != string::npos && stato().find("6400. 500.") != string::npos, stato());

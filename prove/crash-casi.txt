@@ -18,6 +18,7 @@
 4 score una addmarker 700 Foo ; loop Foo end
 4 score una goto time Foo
 5 score selezionato symduration = symduration * 2 @adaptts 1
+5 score selezionato symduration = symduration * 2 [adaptts 1]
 6 score una score [ [ [ [ 4 4 ] [ [ 1/4 80 ] [ 1/2 120 1/4 1 ] ] ] [ 1/4 [ 6000. 100 ] ] [ -3/4 ] ] ] ; exportlilypond a.ly
 7 score selezionato a:onseteqthresh=0 ; symduration = 1/4
 8 roll una roll [ [ 0. [ 6000. 500. 100 0 ] [ 6400. 500. 100 0 ] 0 ] 0 ] ; sel note 1 ; tail = 1000
