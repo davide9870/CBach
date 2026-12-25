@@ -94,10 +94,23 @@ export function creaInterazione(motore, riquadro, { tipo, selezione = null, apri
   ascolta(tela, 'pointerup', rilascia); ascolta(tela, 'pointercancel', rilascia); ascolta(window, 'mouseup', rilascia);
   ascolta(tela, 'dblclick', (e) => manda(DOPPIO, e, 1));
   ascolta(tela, 'contextmenu', (e) => e.preventDefault());
-  // La rotella muove bach solo se il riquadro ha la tastiera, altrimenti scorre la pagina.
+  // La rotella muove la notazione sotto il puntatore anche se non ha la tastiera, come in Max. Senza tastiera,
+  // un gesto in verticale che la notazione non può seguire resta alla pagina. Si decide all'inizio del gesto:
+  // arrivati in fondo la pagina non parte da sola, e scorrendo la pagina la notazione non lo ruba.
+  let ultimo = -Infinity, suo = false;
+  function spettaABach(e) {
+    if (document.activeElement === tela) return true;
+    if (tipo === 'inspector' || campo) return false;
+    return e.metaKey || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || motore.scorre(oggetto, Math.sign(e.deltaY));
+  }
+  ascolta(window, 'wheel', (e) => {
+    const qui = e.target === tela;
+    if (!qui) suo = false; else if (e.timeStamp - ultimo > 200) suo = spettaABach(e);
+    ultimo = e.timeStamp;
+  }, { capture: true, passive: true });
   // Le misure fanno seguire il contenuto alle dita; con Cmd, o pizzicando, cambia lo zoom.
   ascolta(tela, 'wheel', (e) => {
-    if (document.activeElement !== tela) return;
+    if (!suo) return;
     e.preventDefault();
     const u = e.deltaMode === 1 ? 16 : 1, zoom = e.metaKey || e.ctrlKey;
     manda(ROTELLA, e, 0, -e.deltaX * u / 375, -e.deltaY * u / (zoom ? 60 : 15), zoom ? CMD | (e.shiftKey ? SHIFT : 0) : modificatori(e));

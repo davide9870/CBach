@@ -44,6 +44,15 @@ CursoreUdito::CursoreUdito(void *x) : x(x), cambiato(false) {
 }
 CursoreUdito::~CursoreUdito() { if (cambiato) { notazione(x)->play_head_ms = ms; notazione(x)->play_head_ux = ux; } }
 
+// ---- Vista
+
+bool vista_scorre(void *x, int verso) {
+    if (!ha_un_tempo(x)) return false;
+    t_notation_obj *r = notazione(x);
+    if (!r->show_vscrollbar || !r->need_vscrollbar) return false;
+    return verso > 0 ? r->vscrollbar_pos < 1 : r->vscrollbar_pos > 0;
+}
+
 // ---- Loop lungo zero
 
 void ascolto_controlla_loop(void *x) {

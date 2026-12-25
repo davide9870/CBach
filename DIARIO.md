@@ -256,6 +256,23 @@
 
 **Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, il Filo 2D si unisce a `main`. Il ramo `filo-2d` contiene ora tutto questo.
 
+## 25 dicembre 2026 — Rotella e trackpad senza scegliere il riquadro (stesso ramo)
+
+Chiesto da Davide: far scorrere roll e score quando il puntatore ci passa sopra, senza sceglierli prima.
+
+**Fatto**
+- La rotella (o due dita sul trackpad) muove la notazione sotto il puntatore, in orizzontale e in verticale; Cmd e rotella fa lo zoom. La tastiera resta dov'era. `web/interazione.js`.
+- In verticale, se la notazione è già tutta visibile o è in fondo, scorre la pagina. Si decide all'inizio di ogni gesto, così arrivati in fondo la pagina non parte da sola. Se il riquadro è scelto resta come prima: tutto va a bach.
+- Il ponte ha una funzione in più, `ponte_scorre`, che dice se la vista può ancora muoversi in verticale. Nessuna modifica a bach.
+- L'inspector di bach scorre ancora solo se è scelto.
+- Preso da `main`: Ctrl clic in Firefox e filtro degli errori. La riga dei messaggi riconosce anche l'avviso del filtro per le parentesi non chiuse.
+
+**Provato** in Chromium con una rotella simulata: roll e score, nei due sensi (`prove/gesti/pagina.mjs`).
+
+**Non provato**: trackpad vero, Mac, app Claude, Safari, Firefox.
+
+**Prossimo passo**: prova di Davide sul trackpad.
+
 ## 24 dicembre 2026 — Crash test dei messaggi (ramo `claude/project-thread-zz4ii3`)
 Davide ha scelto: prova completa e report, le soluzioni le decide lui dopo. Nessun filtro nuovo, bach intatto.
 
