@@ -631,3 +631,31 @@ Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-t
 **Nome della skill** (25 dicembre, chiesto da Davide): `bach-roll-score` si chiama ora `b4c`, nella skill, nel pacchetto (`b4c.zip`) e nello script. Pagina e comandi invariati. Il repository non è stato toccato.
 
 **Correzione del nome** (25 dicembre): Davide vuole che la skill si chiami `cbach`, non `b4c`. Cambiato nella skill, nel pacchetto (`cbach.zip`) e nello script.
+## 25 dicembre — Warp markers nel prototipo
+
+- Richiesta di Davide: il pulsante **Warp markers** nella pagina (`web/warp-pagina.js`), accanto ai comandi del roll; anche con W.
+- Un file aperto con Open azzera i marker. La mappa del warp non sta nell'llll e Export non la salva: si esportano le note già spostate.
+- Provato in Chromium con mouse simulato: `prove/prototipo/warp.mjs` 7 prove, giro 54, pannelli 83, suono 58, gesti 37 righe, legature nella pagina 5. Non provato a mano.
+
+## 25 dicembre — Griglia, snap e nuovo trascinamento dei warp marker
+
+Richiesta di Davide: allineare marker e note; griglia e snap da BPM e figura; warp marker: trascina sposta il marker, Ctrl trascina applica il warp; lo snap vale anche per le note.
+
+- `web/griglia-pagina.js`: Grid, ♩ = BPM, figura, Snap. Imposta attributi di bach (`rulermode` Fixed, `gridperiodms`, `numgridsubdivisions`, `grid`, `snapmarkers`, `snaponset`): lo snap di note e marker è quello di bach, non riscritto. Il codice di bach non è toccato.
+- Warp marker: trascinato da solo va sull'attacco vicino (Maiusc: sul più vicino) o sulla griglia, e non muove note; con Ctrl applica il warp e va sulla griglia. Annulla vale per entrambi.
+- Da bach: un marker normale trascinato con Maiusc va sugli attacchi e sulle code; con «snapmarkers» acceso la griglia vince, quindi per le note si spegne Snap.
+- La griglia parte da 0 e riguarda solo il roll.
+- Provato in Chromium su Linux con mouse simulato: griglia 15, warp 67+42+17, legature, giro 54, pannelli 83, gesti 37 righe, suono 58. Non provato: Mac, Ctrl clic vero, app Claude.
+
+- Warp marker con «Custom Spacing Mode» acceso: la striscia si spostava, perché si leggeva la domanda di bach invece della risposta (`web/warp.js`). Provato in Chromium, Absolute e Relative: `prove/prototipo/warp.mjs`, 11 prove.
+- Warp marker: con Maiusc trascina ora va anche sulla fine delle note e sui breakpoint, oltre che sugli attacchi (`script/warp.js`: `punti()`; `web/warp.js`). Provato in Chromium, mouse simulato: `prove/prototipo/griglia.mjs`, 18 prove.
+- Collaudo di inspector e funzioni (`prove/collaudo.mjs`, nuovo): 199 attributi del roll e 275 dello score, 127 e 144 messaggi (882 invii), nessuna caduta e nessun errore di pagina. Rifatte anche tutte le prove esistenti: passate (una del suono è fallita di 1 volta su misura di tempo e passa ripetendola). Da confrontare in Max: gli esempi con le parentesi quadre nelle espressioni (`cents = 6000 + [cents % 1200]`) danno errore, con le tonde funzionano. Non provati: Mac, tasti veri, ascolto a orecchio, incolla in Max.
+## 25 dicembre 2026 — Esempio a due voci da un'immagine (ramo `claude/project-thread-2gi26w`)
+
+Fatto: ricostruito con il motore del port lo score di un'immagine di Davide (voci «sinusoidi» e «ciao», chiavi GG, ottavi di tono, croma = 88, misure in 3/8 e poi 4/8, glissandi con velocity per punto, inviluppi dello slot 1 sullo sfondo). Ignorati i controlli dell'interfaccia che non sono di roll e score (ears, forma d'onda, gain). File in `prove/esempi/due-voci.txt` e `.llll`.
+
+Attributi usati: `tonedivision 8`, `showdurations 1`, `showvelocity 4`, `durationlinewidth 4.`, `breakpointshavenoteheads 1`, `breakpointshavevelocity 1`, `bgslots 1`, `zoom 143.`, `vzoom 140`. Nell'immagine lo zoom è 229: qui con 143 le stanghette cadono dove stanno lì.
+
+Provato: in Chromium su Linux la pagina esegue i messaggi, salva e si riapre uguale; la legenda del breakpoint selezionato coincide con quella dell'immagine (5.183s, 53%, 10750, +1950, velocity 100). Ricostruito a occhio il resto: velocity e inviluppi sono stimati. Non provato: in Max, nell'app Claude, l'ascolto.
+
+**Unione finale e skill `cbach`** (25 dicembre, Davide: «procedi a unire tutti e a creare la skill»). Preso `main` con griglia, snap e warp. Aggiunto: i marker del warp si salvano con il roll nella pagina della skill (`condividi.js`, campo `warp`; `Warp.riprendi` in `script/warp.js`), prima si perdevano alla riapertura. Skill aggiornata su warp e griglia. Poi `filo-5` unito a `main`. Provato: condividi, pagina, pannelli, giro, warp, griglia, legature, skill. Non provato: la pagina nell'app Claude, il caricamento del pacchetto. Prossimo passo: Davide carica `cbach.zip`.

@@ -12,7 +12,7 @@ await fa(() => { window.dump = () => motore.chiedi(warp.oggetto, 'dump roll')[0]
 // Un punto della striscia, dal tempo mostrato
 const dove = async (t) => { const r = await fa((t) => { const q = marker.striscia.getBoundingClientRect(); return [q.left + X(t), q.top + 28]; }, t); return r; };
 const doppio = async (t, dx = 0) => { const [x, y] = await dove(t); await p.mouse.dblclick(x + dx, y); await fermo(); };
-const trascina = async (da, a, prima = async () => {}) => { const [x, y] = await dove(da), [z] = await dove(a); await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 12; i++) { await p.mouse.move(x + (z - x) * i / 12, y); await p.waitForTimeout(15); } await fermo(); await prima(); await p.mouse.up(); await fermo(); };
+const trascina = async (da, a, prima = async () => {}) => { const [x, y] = await dove(da), [z] = await dove(a); await p.mouse.move(x, y); await p.keyboard.down('Control'); await p.mouse.down(); for (let i = 1; i <= 12; i++) { await p.mouse.move(x + (z - x) * i / 12, y); await p.waitForTimeout(15); } await fermo(); await prima(); await p.mouse.up(); await p.keyboard.up('Control'); await fermo(); };
 
 const inizio = await fa(() => dump()), on0 = await fa(() => onset());
 await foto('1-vuota');
@@ -71,7 +71,7 @@ await p.keyboard.press('Control+z'); await fermo(); prova('Cmd Z riporta il test
 await p.mouse.dblclick(x, y); await fermo(); prova('doppio clic sul marker: si apre anche da lì, e non ne aggiunge un altro', await campo.count() === 1 && (await M()).length === 1);
 await p.keyboard.press('Backspace'); await p.mouse.move(r.x + 500, r.y + 200, { steps: 3 }); await fermo(); prova('passare sul roll non chiude il testo, nemmeno vuoto', await campo.count() === 1 && await campo.evaluate((c) => c === document.activeElement));
 await p.keyboard.type('Entrata'); await p.mouse.click(r.x + 600, r.y + 230); await fermo(); prova('un clic sul roll chiude e tiene il testo', await N() === 'Entrata' && !await campo.count(), await N());
-await p.mouse.move(x + 25, y - 17); await p.mouse.down(); await p.mouse.move(x + 60, y - 17, { steps: 5 }); await fermo(); await p.mouse.up(); await fermo(); prova('si trascina anche dall’etichetta, che resta', (await M())[0][1] > qui + 50 && await N() === 'Entrata', await M());
+await p.mouse.move(x + 25, y - 17); await p.keyboard.down('Control'); await p.mouse.down(); await p.mouse.move(x + 60, y - 17, { steps: 5 }); await fermo(); await p.mouse.up(); await p.keyboard.up('Control'); await fermo(); prova('si trascina anche dall’etichetta, che resta', (await M())[0][1] > qui + 50 && await N() === 'Entrata', await M());
 await foto('11-etichetta'); [x, y] = await dove((await M())[0][1]); await p.mouse.click(x, y, { button: 'right' }); await fermo(); await p.screenshot({ path: 'uscita/warp-immagini/12-menu-marker.png' });
 await p.getByRole('menuitem', { name: 'Reset Marker' }).click(); await fermo(); prova('menu: Reset Marker lo riporta all’originale e non lo toglie', JSON.stringify(await M()) === JSON.stringify([[qui, qui]]) && JSON.stringify(await fa(() => onset())) === JSON.stringify(on0), await M());
 await p.keyboard.press('Control+z'); await fermo(); prova('… e Cmd Z lo rimette dov’era', (await M())[0][1] > qui + 50, await M());

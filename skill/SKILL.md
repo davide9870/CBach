@@ -51,6 +51,10 @@ quantizza.mjs score roll.txt --n 0 -o score.txt
 
 Lo score ha solo metri in quarti e un tempo comune a tutte le voci. Non si aggiorna da solo quando il roll cambia.
 
+## Warp e griglia
+
+Nella pagina il roll ha i marker del warp e la griglia in BPM e figura con lo snap: gesti in `riferimenti/modifiche.md`. Sono comandi della persona. Le note in `stato/roll` sono già quelle dopo il warp. I marker del warp non contano per la quantizzazione: per gli intervalli servono i marker normali «new tempo» (nel menu del warp «Copy to bach Markers» li copia fra i normali).
+
 ## Shortcut e riferimento
 
 In `riferimenti/`, da leggere solo quando serve (cerca, non leggere i file interi):
@@ -80,7 +84,7 @@ La pagina salva da sola, circa un secondo dopo ogni modifica, nell'archivio dell
 
 | Documento | Chi scrive | Contenuto |
 |---|---|---|
-| `stato/<tipo>` | la pagina | `versione`, `titolo`, `corpo` (la musica), `attributi` cambiati, `selezione`, `selezionati` (quante note), `parti` |
+| `stato/<tipo>` | la pagina | `versione`, `titolo`, `corpo` (la musica), `attributi` cambiati, `selezione`, `selezionati` (quante note), `parti`, per il roll anche `warp` (i marker del warp) |
 | `intestazione/<tipo>` | la pagina | `testo`: chiavi, voci, marker, definizione degli slot |
 | `messaggi/<tipo>` | Claude | `n`, `su`, `messaggi` |
 | `risposte/<tipo>` | la pagina | `n`, `rifiutato`, `esiti`, `versione` |

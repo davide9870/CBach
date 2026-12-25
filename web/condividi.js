@@ -65,8 +65,9 @@ export function creaAttributi(motore, tipo) {
 
 // db: quello di claude.use('db'). suonando: dice se l'oggetto sta suonando.
 // stato(testo): che cosa mostrare alla persona, in inglese; '' se va tutto bene.
+// accanto: dati che stanno fuori dall'llll, per il roll la mappa del warp: { leggi(), metti(testo), su(f) }.
 // titolo: { leggi(), metti(nome) }. aperta(): il contenuto è appena stato riaperto.
-export async function creaCondivisione({ motore, oggetto, tipo, db, suonando = () => false, stato = () => {}, titolo = { leggi: () => '', metti() {} }, aperta = () => {} }) {
+export async function creaCondivisione({ motore, oggetto, tipo, db, suonando = () => false, stato = () => {}, titolo = { leggi: () => '', metti() {} }, accanto = { leggi: () => '', metti() {}, su: () => () => {} }, aperta = () => {} }) {
   const prova = motore.crea(tipo), vuoto = leggiBrano(motore, prova).corpo;
   const iniziali = new Map(motore.attributi(prova).map((a) => [a.nome, motore.leggi(prova, a.nome)])); motore.distruggi(prova);
   const doc = (cosa) => db.doc(`${cosa}/${tipo}`);
@@ -76,9 +77,9 @@ export async function creaCondivisione({ motore, oggetto, tipo, db, suonando = (
 
   const adesso = () => {
     const { corpo, intestazione } = leggiBrano(motore, oggetto);
-    return { corpo, intestazione, selezione: JSON.stringify((motore.chiedi(oggetto, 'dumpselection') ?? []).map(([, t]) => t)), attributi: ordinati(attributiCambiati(oggetto)), titolo: titolo.leggi() };
+    return { corpo, intestazione, selezione: JSON.stringify((motore.chiedi(oggetto, 'dumpselection') ?? []).map(([, t]) => t)), attributi: ordinati(attributiCambiati(oggetto)), titolo: titolo.leggi(), accanto: accanto.leggi() };
   };
-  const brano = (a) => a && a.corpo + a.intestazione + a.attributi + a.titolo;
+  const brano = (a) => a && a.corpo + a.intestazione + a.attributi + a.titolo + a.accanto;
 
   async function salva() {
     const a = adesso(), nuovo = brano(a) !== brano(ultimo);
@@ -88,7 +89,7 @@ export async function creaCondivisione({ motore, oggetto, tipo, db, suonando = (
     if (pezzi.length > 1 && nuovo) for (const [i, testo] of pezzi.entries()) await db.doc(`parti/${tipo}-${v}-${i}`).set({ testo });
     // Una selezione enorme non serve a nessuno: si dice solo quante note sono.
     const corta = a.selezione.length < 40_000;
-    await doc('stato').set({ versione: v, pagina, titolo: a.titolo, parti: pezzi.length > 1 ? pezzi.length : 0, corpo: pezzi.length > 1 ? '' : a.corpo,
+    await doc('stato').set({ versione: v, pagina, titolo: a.titolo, warp: a.accanto, parti: pezzi.length > 1 ? pezzi.length : 0, corpo: pezzi.length > 1 ? '' : a.corpo,
       attributi: Object.fromEntries(JSON.parse(a.attributi)), selezione: corta ? selezione : [], selezionati: selezione.length });
     if (nuovo) { for (let i = 0; i < vecchi; i++) await db.doc(`parti/${tipo}-${versione}-${i}`).delete(); vecchi = pezzi.length > 1 ? pezzi.length : 0; }
     versione = v; ultimo = a; stato('');
@@ -145,8 +146,8 @@ export async function creaCondivisione({ motore, oggetto, tipo, db, suonando = (
     if (muto) motore.invia(oggetto, 0, 'inhibitundo 0');
     if (e.esito) throw new Error(`bach could not open the saved music: ${e.errore}`);
     motore.avanza(0);
-    titolo.metti(s.titolo ?? ''); versione = s.versione; vecchi = s.parti;
-    ultimo = { corpo, intestazione: i?.testo ?? '', attributi: ordinati(s.attributi), titolo: s.titolo ?? '', selezione: '' };
+    titolo.metti(s.titolo ?? ''); accanto.metti(s.warp ?? ''); versione = s.versione; vecchi = s.parti;
+    ultimo = { corpo, intestazione: i?.testo ?? '', attributi: ordinati(s.attributi), titolo: s.titolo ?? '', accanto: s.warp ?? '', selezione: '' };
     aperta();
   }
   const [s, r] = [await letto('stato'), await letto('risposte')];
@@ -162,6 +163,7 @@ export async function creaCondivisione({ motore, oggetto, tipo, db, suonando = (
 
   const via = [
     motore.su('cambio', (o) => { if (o === oggetto) programma(); }),
+    accanto.su(programma),
     doc('stato').onSnapshot((d) => { if (d.exists && !d.metadata.fromCache && !d.metadata.hasPendingWrites) metti(() => altrove(d.data())); }, problema),
     doc('messaggi').onSnapshot((d) => { if (d.exists && !d.metadata.fromCache) metti(() => ricevi(d.data())); }, problema),
   ];

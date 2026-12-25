@@ -6,6 +6,7 @@
 //   warp.rinomina(0, 'A');           la sua etichetta; all'inizio è "warp 1", "warp 2" …
 //   warp.ripristina(0);              lo riporta al suo tempo originale, senza toglierlo
 //   warp.inizia(0); warp.muovi(2400); warp.fine();     un trascinamento, un solo passo di annulla
+//   warp.inizia(0, true); …           sposta solo il marker: le note restano dove sono
 //   warp.testo();                    la mappa come llll, da salvare accanto al roll
 //   warp.apri(llll, testo);          li riapre insieme
 //
@@ -146,12 +147,19 @@ export class Warp {
   sposta(i, t) { this.inizia(i); this.muovi(t); this.fine(); }
 
   // Trascinamento: il primo movimento crea il passo di annulla, i seguenti lo aggiornano.
-  inizia(i) { if (!this.marker[i]) throw Error('no such warp marker'); this.#presa = { i, prima: this.stato, albero: this.#dump(), segno: 0, mosso: false }; }
+  // solo: si sposta il marker e non le note.
+  inizia(i, solo = false) { if (!this.marker[i]) throw Error('no such warp marker'); this.#presa = { i, solo, prima: this.stato, albero: this.#dump(), segno: 0, mosso: false }; }
   muovi(t) {
     const p = this.#presa; if (!p) return NaN;
-    const [min, max] = this.limiti(p.i); t = Math.min(max, Math.max(min, t));
+    const [min, max] = p.solo ? this.#fraVicini(p.i) : this.limiti(p.i); t = Math.min(max, Math.max(min, t));
     if (t === this.marker[p.i][1]) return t;
-    const dopo = { ...p.prima, mappa: p.prima.mappa.with(p.i, [p.prima.mappa[p.i][0], t, p.prima.mappa[p.i][2]]) };
+    const [o, , nome] = p.prima.mappa[p.i], dopo = { ...p.prima, mappa: p.prima.mappa.with(p.i, [p.solo ? originale(p.prima.mappa, t) : o, t, nome]) };
+    if (p.solo) {
+      // Il roll si riscrive com'era, una volta sola: serve un passo di bach perché annulla riporti il marker.
+      if (!p.mosso) { p.segno = this.#manda(p.albero, p.prima, dopo); p.mosso = true; }
+      else if (p.segno) this.#storia.set(p.segno, { prima: p.prima, dopo });
+      this.#cambia(dopo); return t;
+    }
     const albero = trasforma(structuredClone(p.albero), p.prima, dopo);
     if (!p.mosso) { p.segno = this.#manda(albero, p.prima, dopo); p.mosso = true; }
     else {
@@ -174,15 +182,32 @@ export class Warp {
     return [p[1] + passo(p[0], o), d ? d[1] - passo(o, d[0]) : Infinity];
   }
 
+  #fraVicini(i) { const p = this.marker[i - 1] ?? [0, 0], d = this.marker[i + 1]; return [p[1] + DISTANZA, d ? d[1] - DISTANZA : Infinity]; }
+
   // ---- Slot
   slot() { return Object.entries(slotNelTempo(this.#dump())).map(([n, s]) => ({ numero: n, nome: s.nome, segue: segue(this.stato, n, s) })); }
   scegliSlot(n, si) { this.#applica({ ...this.stato, scelte: { ...this.stato.scelte, [n]: si } }); }
 
   // Gli attacchi mostrati, in ordine e senza ripetizioni.
   attacchi() { return [...new Set(voci(this.#dump()).flatMap((v) => v.filter(eAccordo).map((a) => numero(a[0]))))].sort((a, b) => a - b); }
+  // Come attacchi(), più la fine di ogni nota (onset + durata) e i suoi breakpoint (x va da 0 a 1 sulla durata).
+  punti() {
+    const r = [];
+    for (const v of voci(this.#dump())) for (const a of v.filter(eAccordo)) {
+      const t = numero(a[0]); r.push(t);
+      for (const n of a.filter(Array.isArray)) {
+        const durata = numero(n[1]); if (!Number.isFinite(durata)) continue;
+        r.push(t + durata);
+        for (const b of campo(n, 'breakpoints') ?? []) if (Array.isArray(b)) r.push(t + numero(b[0]) * durata);
+      }
+    }
+    return [...new Set(r.filter(Number.isFinite))].sort((a, b) => a - b);
+  }
 
   // ---- Salvare e riaprire
   testo() { return scriviStato(this.stato); }
+  // La mappa salvata accanto a un roll che è già nell'oggetto. Non tocca le note e non crea un passo di annulla.
+  riprendi(testo) { this.#presa = null; this.#storia.clear(); this.#cambia(leggiStato(testo)); }
   // Mette nel roll un llll già passato per la mappa, insieme alla mappa. Un solo passo di annulla.
   apri(llll, testo = '') {
     const dopo = leggiStato(testo), prima = this.stato; this.#presa = null;

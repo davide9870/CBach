@@ -76,6 +76,16 @@ await prova('un brano enorme va a pezzi e torna uguale', async () => {
   const p = motore.crea('roll'); (await creaCondivisione({ motore, oggetto: p, tipo: 'roll', db })).chiudi(); assert.equal(tutto(p), tutto(o));
   assert.equal(aPezzi('è ♯ '.repeat(1000), 100).join(''), 'è ♯ '.repeat(1000));
 });
+await prova('i dati accanto all\'llll (mappa del warp) si salvano e tornano', async () => {
+  const db = archivio(), o = motore.crea('roll'); motore.invia(o, 0, 'roll [ [ 1000. [ 6000. 500. 100 ] ] ]'); motore.avanza(600);
+  const { Warp } = await import(pagina + '/script/warp.js'), w = new Warp(motore, o);
+  const accanto = (x) => ({ leggi: () => (x.marker.length ? x.testo() : ''), metti: (t) => x.riprendi(t), su: (f) => x.su(f) });
+  const a = await creaCondivisione({ motore, oggetto: o, tipo: 'roll', db, accanto: accanto(w) });
+  w.aggiungi(700); await quando(() => db.dati.get('stato/roll').warp); a.chiudi();
+  const p = motore.crea('roll'), z = new Warp(motore, p);
+  (await creaCondivisione({ motore, oggetto: p, tipo: 'roll', db, accanto: accanto(z) })).chiudi();
+  assert.equal(z.testo(), w.testo()); assert.equal(z.marker.length, 1);
+});
 await prova('barra rovesciata, titolo, undo dopo la riapertura', async () => {
   const db = archivio(), o = motore.crea('roll'); let nome = 'Il mio brano';
   motore.invia(o, 0, String.raw`roll [ [ 0. [ 6000. 900. 100 [ slots [ 7 "a\\b c\"d" ] ] ] ] ]`); motore.avanza(600);
