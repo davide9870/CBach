@@ -286,6 +286,14 @@ Chiesto da Davide: usare mouse e tastiera su roll e score senza cliccarli prima,
 
 **Non provato**: app Claude, Mac, Safari, Firefox. Nell'app può servire un primo clic nella pagina prima che la tastiera arrivi.
 
+## 25 dicembre 2026 — Unione a `main`
+
+Davide ha provato la pagina e ha approvato l'unione: pannelli (Filo 2D), rotella e tastiera senza cliccare.
+
+**Provato prima di unire**: gesti nella pagina (37), pannelli (81), suono (58), ponte (18), motore in nativo (350), disegno.
+
+**Non provato**: le stesse cose insieme a warp e legature, che entrano in `main` dai loro fili.
+
 ## 24 dicembre 2026 — Crash test dei messaggi (ramo `claude/project-thread-zz4ii3`)
 Davide ha scelto: prova completa e report, le soluzioni le decide lui dopo. Nessun filtro nuovo, bach intatto.
 
