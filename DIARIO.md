@@ -432,3 +432,5 @@ Provato: sui quattro roll del kit, con tempo cercato (soluzioni 0 e 1) e tempo d
 **Decisione di Davide** (25 dicembre): «cerca il tempo» è la quantizzazione predefinita, tempo dato e pulsazioni si propongono come opzioni; le legature nel modo pulsazioni non si correggono. Scritto in `skill/SKILL.md`, pacchetto rifatto. Il comando non è cambiato.
 
 **Nomi in inglese** (25 dicembre, chiesto da Davide): i metodi di quantizzazione si chiamano Find tempo (predefinito), Given tempo e Pulses; `--modo find|given|pulses`; anche i tipi di soluzione escono in inglese. Algoritmi e nomi dei file invariati.
+
+**Find tempo fra i marker «new tempo»** (25 dicembre, chiesto da Davide). `skill/quantizza/intervalli.js`, usato da `quantizza.mjs` quando il roll ha marker con quel nome; `quantizza.js` non è cambiato. Provato: tre intervalli a 60, 90 e 72 con una nota che scavalca il marker, un intervallo vuoto, roll senza marker, score riletto da bach senza avvisi, `prove/skill.mjs`. Non provato: in Max, su materiale suonato, con il warp. Prossimo passo: prove di Davide.

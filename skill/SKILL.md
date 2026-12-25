@@ -37,6 +37,8 @@ Solo quando la persona lo chiede. **Il predefinito è «Find tempo»**: se non d
 
 Sono i due algoritmi di `bach-notazione`, non modificati, in `quantizza/`: `quantizza.js` (Find tempo e Given tempo) e `quantizza-pulsazioni.js`. Non sono `bach.quantize`.
 
+**Marker «new tempo».** Se il roll ha marker il cui nome comincia con «new tempo» (new tempo 1, 2 …), Find tempo lavora da solo intervallo per intervallo; gli altri marker non contano. `soluzioni` dà un elenco per ogni intervallo: mostralo così e fai scegliere una soluzione per ciascuno, poi `score --n 0,2,1` (un numero per intervallo, 0 se manca). Ogni intervallo comincia una battuta. Il confine cade sul quarto più vicino al marker: `score` stampa lo scarto in ms per ciascuno, riferiscilo se non è zero. Una nota che passa oltre un marker resta legata e finisce sul quarto più vicino alla sua fine. Con Given tempo e Pulses i marker non contano.
+
 ```
 quantizza.mjs soluzioni roll.txt [--modo given|pulses] [--tempo 60] [--ts 4] [--bpm 48-108] [--div 1,2,3,4] [--peso 1]
 quantizza.mjs score roll.txt --n 0 -o score.txt
