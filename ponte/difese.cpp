@@ -18,6 +18,7 @@ static const long TEMPI = 256;            // numeratore di un'indicazione di tem
 static const double LENTO = 1e-3;         // tempo più lento, in semiminime al minuto
 static const long CAMPIONI = 100000;      // "sample"
 static const long PARTI = 1000;           // "split"
+static const long ONSET = 100;            // onset senza parentesi: bach fa una voce per ogni numero
 static const double INTERI = 1000;        // durata, in interi
 static const size_t NOME = 2000;          // bach copia i nomi in 2048 caratteri (22)
 
@@ -445,6 +446,7 @@ int difese_messaggio(t_object *x, int ingresso, long ac, t_atom *av) {
     const char *c = ingresso == 0 && ac ? testo(av) : "";
     auto fermato = [&](const string &perche) { if (*c && *c != '[') object_error(x, "%s: %s", c, perche.c_str()); else object_error(x, "%s", perche.c_str()); return FILTRO_FERMATO; };
     if (!e.empty()) return fermato(e);
+    if (!score && ingresso == 1 && ac > ONSET && num(av)) return fermato("without brackets, bach makes one voice for each onset: write [ 0 500 ... ] for one voice");   // (24)
     if (!strcmp(c, "restore_preset")) return fermato("this message is only for Max presets");   // (17)
     if (!(e = troppo_grandi(x, c, ac, av)).empty()) return fermato(e);
     if (score) rifai_conti(r);

@@ -214,6 +214,11 @@ static void prova_difese(const char *tipo) {
     string lungo(5000, 'x');
 
     nuovo(); manda(o, "sel all");
+    if (roll) {
+        string onset; for (int i = 0; i < 300; i++) onset += std::to_string(i * 10) + " ";
+        prova(T + "300 onset senza parentesi si fermano con un errore", ponte_invia(o, 1, onset.c_str()) == PONTE_RIFIUTATO && string(ponte_errore()).find("brackets") != string::npos, ponte_errore());
+        prova(T + "300 onset fra parentesi passano", ponte_invia(o, 1, ("[ " + onset + "]").c_str()) == PONTE_OK); manda(o, "bang"); prova(T + "300 onset in una voce", stato().find("[ 2990. ") != string::npos); nuovo(); manda(o, "sel all");
+    }
     for (string m : {"dump [ 1", "getmarker [ 1", "play [ 1", "dump ]", "] ] 1 ["}) fermato(m, "unbalanced brackets");
     for (string m : {"velocity = 1/0", "sel note if [ 1/0 % 1200 ] == 0", "velocity = 10*3/00"}) fermato(m, "division by zero");
     for (string m : {"velocity 1e30", "velocity = 9223372036854775807", "interp 9223372036854775807/2"}) fermato(m, "out of range");

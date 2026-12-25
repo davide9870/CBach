@@ -227,4 +227,28 @@ Davide ha scelto: prova completa e report, le soluzioni le decide lui dopo. Ness
 - `ponte_invia` con un ingresso che non esiste blocca il motore: è del ponte, non di bach.
 - Nella documentazione di bach `adapttsscope` è un nome sbagliato: il codice legge `adaptscope`.
 
-**Prossimo passo**: Davide sceglie quali errori evitare con il filtro e se correggere bach per `exportpwgl` ed `exportlilypond`.
+## 25 dicembre 2026 — Filtro per gli errori del crash test (stesso ramo)
+Davide ha scelto: filtro esterno per tutti i gruppi (A, B, C), bach intatto.
+
+**Fatto**
+- `ponte/difese.cpp`, chiamato da `filtro_messaggio` e dal ponte: controlla messaggi, attributi e argomenti di nascita prima che arrivino a bach, e rimette in ordine alcune cose dopo ogni messaggio e prima di ogni disegno.
+- I messaggi giusti che facevano cadere bach si eseguono in un altro modo (per esempio `@adaptts 1` con `@adaptscope 0`, `tail = 1000` come `tail 1000`). Quelli sbagliati si fermano con un errore in inglese che dice che cosa non va.
+- `exportpwgl` si ferma sempre; `exportlilypond` se l'ultimo tempo è un accelerando o un rallentando.
+- Tre cause nuove, prima nascoste dalle altre: 29 (`exportxml` con una voce senza misure scrive un file che fa cadere bach quando lo rilegge), 30 (`showtimesignatures 2` con una voce vuota), 31 (finestra dello slot aperta su una pausa che sparisce).
+- `prove/crash-casi.txt` ha 88 casi. Parte nuova `uguali`: controlla che il filtro non cambi le risposte ai messaggi giusti. Prove del filtro in `prove/motore.cpp`.
+- Unito `main` (Fili 2B e 2C). Nessuna modifica a bach, né a `finto-max/`.
+
+**Scelte tecniche (si possono cambiare)**: 1000 misure o 1000 parti alla volta, 256 tempi in una misura, 100.000 campioni, 100 onset senza parentesi nel secondo ingresso del roll (bach farebbe una voce per ciascuno), durate fino a 1000 interi, `onseteqthresh` non sotto 0.0001; durante `play` il suono si ferma prima di `undo` e `redo` (score), `insertvoice` e `deletevoice`; `exportxml` si ferma se una voce non ha misure.
+
+**Provato**
+- I casi minimi: in nativo e in WebAssembly restano solo i 3 della causa 4.
+- In nativo circa 540.000 prove, poi altre 400.000 dopo le ultime correzioni: nessuna chiusura. Prima del filtro, su 12.000 sequenze a caso ne fallivano circa 1.200; ora nessuna, a parte gli avvisi della causa 4.
+- Con il controllo della memoria circa 235.000 prove, in WebAssembly circa 3.700.
+- `uguali`: 9.590 risposte confrontate, 143 diverse, tutte dove il filtro interviene apposta.
+- Rifatte le prove di motore, gesti e disegno in nativo e in WebAssembly, e l'ascolto: tutte riuscite. Gesti, disegno e ascolto prima delle ultime correzioni al filtro.
+
+**Restano, innocui nel nostro motore**: causa 4 (`loop` e `goto` con nomi: bach chiude due volte la stessa serratura), 25 e 26 (memoria riletta subito dopo averla liberata: si vede solo con il controllo della memoria, in molti messaggi, per esempio `merge`, `setdurationline`, `velocities2dynamics`). Una lista di 2000 marker è solo lenta.
+
+**Non provato**: dentro Max; errori causati da mouse e tastiera o dal contenuto dei file aperti con `read`, che il filtro non controlla.
+
+**Prossimo passo**: Davide approva l'unione a `main` (PR 2).

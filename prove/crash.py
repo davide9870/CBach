@@ -109,7 +109,7 @@ def gen_casi(prog):
         if r.startswith('#') or not r.strip(): continue
         causa, k, s, c = r.strip().replace('LUNGO', LUNGO).split(' ', 3)
         # Uno per blocco: in WebAssembly ogni caso ha così il suo processo.
-        yield k, s, '', stati(k)[s], [[p if re.match(r'[atn]:', p) else 'm0:' + p for p in c.split(' ; ')]]
+        yield k, s, '', stati(k)[s], [[p if re.match(r'([atn]|m\d):', p) else 'm0:' + p for p in c.split(' ; ')]]
 def gen_noti(prog):
     for k in ('roll', 'score'):
         ST = stati(k)
