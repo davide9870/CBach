@@ -289,3 +289,4 @@
 - Console dei messaggi nuova del Filo 2D (Copy per messaggio, Clear, 3 righe con Show all).
 - Una prova di `giro.mjs` contava sul ritorno della vista all'inizio: ora riporta lei la vista prima di cliccare.
 - Rifatte: 54 prove del giro, 81 dei pannelli, 58 del suono, 18 del ponte. Non provato: Mac e app Claude.
+- Un file aperto con Open si mostra dall'inizio anche se la vista era stata scorsa (correzione del Filo 5 in `web/documento.js`). Provato nella pagina: il roll ripartiva da dove si era rimasti, ora da zero; 54 prove del giro.
