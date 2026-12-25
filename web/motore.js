@@ -56,6 +56,9 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     note: o => JSON.parse(testo(M._web_note(o)) ?? 'null'),
     cursore: (o, ritardo) => M._web_cursore(o, ritardo),
     ritardoCursore: ms => M._web_ritardo_cursore(ms),
+    // Passi di annulla, come in ponte/annulla.h: un numero sull'ultimo passo, per riconoscerlo dopo.
+    segnaPasso: (o, segno) => M._web_segna_passo(o, segno) === 0,
+    segno: (o, ripeti) => M._web_segno(o, ripeti ? 1 : 0),
     // Per le legature, come in ponte/legature.h.
     firma: (o, slot) => M._web_firma(o, slot),
     occupato: o => M._web_occupato(o) === 1,

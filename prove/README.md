@@ -28,6 +28,8 @@ Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscript
 
 `prove/prototipo/pagina.sh` prepara in `uscita/prototipo` la pagina da provare a mano, con un roll e uno score già aperti.
 
+`prove/warp.sh` prova il warp del roll: prima i dati (`prove/warp/dati.mjs`), poi marker, mouse e tasto W nella pagina (`prove/warp/gesti.mjs`). Alla fine warp e legature insieme (`prove/warp/legature.mjs`). Le immagini restano in `uscita/warp-immagini`. `prove/warp/pagina.sh` prepara in `uscita/warp` la pagina per provarlo a mano. Serve Playwright per Node.
+
 `prove/crash.sh [nativo|controllo|wasm] [parti]` è il crash test: manda a bach messaggi e attributi in condizioni estreme, ogni prova in un programma separato.
 
 - `noti`: senza il filtro del ponte, deve ritrovare i due crash già noti.
