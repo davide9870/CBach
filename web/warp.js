@@ -5,19 +5,23 @@
 //   marker.mostra(true); marker.visibili; marker.su(f)     f(visibili) quando W li mostra o li nasconde
 //
 // W mostra e nasconde. Nella striscia: doppio clic nel vuoto aggiunge, su un marker o sulla sua
-// etichetta cambia il testo come nei marker di bach; si trascina, Backspace toglie il marker
-// scelto, Esc interrompe il trascinamento, clic destro apre il menu.
+// etichetta cambia il testo come nei marker di bach; trascinando si sposta solo il marker, con
+// Ctrl si applica il warp; Backspace toglie il marker scelto, Esc interrompe il trascinamento,
+// clic destro apre il menu.
+// Aggancio: il marker da solo va sull'attacco vicino (con Maiusc sul più vicino, anche lontano);
+// se bach ha griglia fissa e «snapmarkers» accesi, va sulla griglia, sia da solo sia nel warp.
 // Riga sopra: le etichette. Riga sotto: i tempi e di quanto si allunga ogni tratto.
 import { creaMenu } from './interazione.js';
 
 const ALTA = 36, RIGA1 = 11, RIGA2 = 27, VICINO = 7;       // punti
+const MAC = /Mac/.test(navigator.platform);
 const COLORI = { fondo: '#f6edcb', marker: '#a88600', scelto: '#1a1a1a', testo: '#1a1a1a', rapporto: '#6b5500' };
 const FONT = '12px Arial, Helvetica, sans-serif', GRASSETTO = `bold ${FONT}`, ms = (t) => String(Math.round(t));
 
 export function creaMarkerWarp(riquadro, livello, warp) {
   const { motore, oggetto } = warp, { tela } = riquadro, casa = tela.parentElement, avvisati = new Set();
   const fascia = document.createElement('div'), striscia = document.createElement('canvas'), ctx = striscia.getContext('2d');
-  striscia.setAttribute('role', 'img'); striscia.setAttribute('aria-label', 'Warp markers'); striscia.style.cssText = 'display:block;width:100%;height:100%;touch-action:none'; fascia.append(striscia);
+  striscia.setAttribute('role', 'img'); striscia.setAttribute('aria-label', 'Warp markers'); striscia.title = 'Drag: move the marker. Ctrl-drag: warp the notes.'; striscia.style.cssText = 'display:block;width:100%;height:100%;touch-action:none'; fascia.append(striscia);
   let visibili = false, scelto = -1, presa = null, attesa = 0, menu = null, campo = null, etichette = [];   // etichette: [da, a] per marker, dove sono scritte
 
   // Dove cade un tempo. In bach.roll, su una riga sola, è una retta: bastano due punti chiesti a bach.
@@ -78,32 +82,50 @@ export function creaMarkerWarp(riquadro, livello, warp) {
   }
   function scegli(i) { if (i === scelto) return; scelto = i; livello.chiedi(); }
   function chiudiMenu() { menu?.via(); menu = null; }
-  function muovi() { cancelAnimationFrame(attesa); attesa = 0; if (presa?.verso !== undefined) { presa.mosso = true; warp.muovi(Math.round(presa.verso)); presa.verso = undefined; } }
+  // ---- Aggancio
+  // Il punto di griglia più vicino, se la griglia c'è e i marker vi si agganciano; altrimenti null.
+  function sullaGriglia(t) {
+    const n = (a) => Number(motore.leggi(oggetto, a)); if (!n('grid') || !n('snapmarkers') || n('rulermode')) return null;   // in «Smart» il passo lo sa solo bach
+    const passo = n('gridperiodms') / n('numgridsubdivisions'); return Math.round(t / passo) * passo;
+  }
+  // Dove va il marker portato in t: su un attacco (se gli attacchi contano), sulla griglia, o al millisecondo.
+  function aggancia(t, k, attacchi, sempre = false) {
+    const nota = attacchi.reduce((a, b) => Math.abs(b - t) < Math.abs(a - t) ? b : a, Infinity);
+    if (Number.isFinite(nota) && (sempre || Math.abs(nota - t) * k < VICINO)) return nota;
+    return sullaGriglia(t) ?? Math.round(t);
+  }
+  function muovi() { cancelAnimationFrame(attesa); attesa = 0; if (presa?.verso !== undefined) { presa.mosso = true; warp.muovi(aggancia(presa.verso, presa.k, presa.attacchi, presa.sempre)); presa.verso = undefined; } }
   const interrompi = () => { cancelAnimationFrame(attesa); attesa = 0; presa = null; warp.interrompi(); };
 
-  striscia.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || !inRiga()) return;
+  let puntatore = null;
+  function giu(e, id) {
     e.preventDefault(); tela.focus({ preventScroll: true });
     const x = punto(e), i = sotto(x, e); scegli(i); if (i < 0) return;
     // La misura resta quella dell'inizio: se la vista si sposta mentre si trascina, il marker non scappa.
-    const g = misura(); striscia.setPointerCapture(e.pointerId); warp.inizia(i); presa = { x, k: g.k, da: warp.marker[i][1], mosso: false };
-  });
+    const g = misura(), solo = !e.ctrlKey; try { striscia.setPointerCapture(id); } catch {}
+    warp.inizia(i, solo);
+    // Nel warp le note si muovono insieme al marker: non sono un punto fermo a cui agganciarsi.
+    presa = { x, k: g.k, da: warp.marker[i][1], attacchi: solo ? warp.attacchi() : [], sempre: false, mosso: false };
+  }
+  striscia.addEventListener('pointerdown', (e) => { puntatore = e.pointerId; if (e.button === 0 && inRiga() && !presa) giu(e, e.pointerId); });
+  // Firefox su Mac, con Ctrl clic, non manda pointerdown: resta mousedown (vedi interazione.js).
+  striscia.addEventListener('mousedown', (e) => { if (MAC && e.ctrlKey && e.button === 0 && inRiga() && !presa) giu(e, puntatore); });
+  const su = () => { if (presa) { muovi(); presa = null; warp.fine(); } };
+  window.addEventListener('mouseup', su);
   striscia.addEventListener('pointermove', (e) => {
     if (!presa) { striscia.style.cursor = inRiga() && sotto(punto(e), e) >= 0 ? 'ew-resize' : 'default'; return; }
+    puntatore = e.pointerId; presa.sempre = e.shiftKey && presa.attacchi.length > 0;
     const dx = punto(e) - presa.x; if (!presa.mosso && Math.abs(dx) < 3) return;
     presa.verso = presa.da + dx / presa.k; attesa ||= requestAnimationFrame(muovi);
   });
-  striscia.addEventListener('pointerup', () => { if (presa) { muovi(); presa = null; warp.fine(); } });
+  striscia.addEventListener('pointerup', su);
   striscia.addEventListener('pointercancel', () => { if (presa) interrompi(); });
   striscia.addEventListener('dblclick', (e) => {
     e.preventDefault(); const x = punto(e); if (!inRiga()) return;
     const i = sotto(x, e); if (i >= 0) scriviEtichetta(i); else if (x >= misura().inizio) aggiungi(x);
   });
-  // Vicino a un attacco il marker va esattamente lì, altrimenti al millisecondo.
-  function aggiungi(x) {
-    const g = misura(), nota = warp.attacchi().reduce((a, t) => Math.abs(g.x(t) - x) < Math.abs(g.x(a) - x) ? t : a, Infinity);
-    scegli(warp.aggiungi(Math.abs(g.x(nota) - x) < VICINO ? nota : Math.round(g.t(x))));
-  }
+  // Vicino a un attacco il marker va esattamente lì.
+  function aggiungi(x) { const g = misura(); scegli(warp.aggiungi(aggancia(g.t(x), g.k, warp.attacchi()))); }
 
   // ---- Etichetta. Come il nome di un marker di bach: Invio, Esc o un clic altrove chiudono e tengono il testo.
   function scriviEtichetta(i) {
@@ -120,7 +142,7 @@ export function creaMarkerWarp(riquadro, livello, warp) {
     const { i, c } = campo; campo = null; c.remove(); if (tieni) warp.rinomina(i, c.value.trim()); livello.chiedi();
   }
   striscia.addEventListener('contextmenu', (e) => {
-    e.preventDefault(); if (presa || !inRiga()) return;
+    e.preventDefault(); if (presa || e.ctrlKey || !inRiga()) return;   // su Mac Ctrl clic chiede anche il menu: è il warp
     tela.focus({ preventScroll: true }); chiudiMenu(); const x = punto(e), i = sotto(x, e); scegli(i);
     // Un marker non può scavalcare i vicini: se uno occupa il suo posto originale, il menu dice quale.
     const m = warp.marker[i], vicino = m ? warp.ostacolo(i) : -1;
@@ -165,6 +187,6 @@ export function creaMarkerWarp(riquadro, livello, warp) {
   return {
     mostra, striscia, get visibili() { return visibili; },
     su(f) { avvisati.add(f); return () => avvisati.delete(f); },
-    chiudi() { mostra(false); togli(); smetti(); },
+    chiudi() { mostra(false); togli(); smetti(); window.removeEventListener('mouseup', su); },
   };
 }

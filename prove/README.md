@@ -26,7 +26,7 @@ Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscript
 
 `node prove/prototipo/giro.mjs` prova il giro completo nella pagina: apri un file di Max, modificalo, ascoltalo, esportalo, riaprilo. `node prove/prototipo/patch.mjs` apre, esporta e riapre i circa 1170 roll e score contenuti nelle patch di bach. Prima serve `bash compila/web.sh`; se i nomi con gli accenti danno errore, si lancia con `LC_ALL=C.UTF-8`.
 
-`node prove/prototipo/warp.mjs` prova il pulsante Warp markers nella pagina vera.
+`node prove/prototipo/warp.mjs` prova il pulsante Warp markers nella pagina vera. `node prove/prototipo/griglia.mjs` prova griglia, snap e i due trascinamenti dei warp marker.
 
 `prove/prototipo/pagina.sh` prepara in `uscita/prototipo` la pagina da provare a mano, con un roll e uno score già aperti.
 

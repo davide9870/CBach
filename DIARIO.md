@@ -528,3 +528,13 @@ Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-t
 - Richiesta di Davide: il pulsante **Warp markers** nella pagina (`web/warp-pagina.js`), accanto ai comandi del roll; anche con W.
 - Un file aperto con Open azzera i marker. La mappa del warp non sta nell'llll e Export non la salva: si esportano le note già spostate.
 - Provato in Chromium con mouse simulato: `prove/prototipo/warp.mjs` 7 prove, giro 54, pannelli 83, suono 58, gesti 37 righe, legature nella pagina 5. Non provato a mano.
+
+## 25 dicembre — Griglia, snap e nuovo trascinamento dei warp marker
+
+Richiesta di Davide: allineare marker e note; griglia e snap da BPM e figura; warp marker: trascina sposta il marker, Ctrl trascina applica il warp; lo snap vale anche per le note.
+
+- `web/griglia-pagina.js`: Grid, ♩ = BPM, figura, Snap. Imposta attributi di bach (`rulermode` Fixed, `gridperiodms`, `numgridsubdivisions`, `grid`, `snapmarkers`, `snaponset`): lo snap di note e marker è quello di bach, non riscritto. Il codice di bach non è toccato.
+- Warp marker: trascinato da solo va sull'attacco vicino (Maiusc: sul più vicino) o sulla griglia, e non muove note; con Ctrl applica il warp e va sulla griglia. Annulla vale per entrambi.
+- Da bach: un marker normale trascinato con Maiusc va sugli attacchi e sulle code; con «snapmarkers» acceso la griglia vince, quindi per le note si spegne Snap.
+- La griglia parte da 0 e riguarda solo il roll.
+- Provato in Chromium su Linux con mouse simulato: griglia 15, warp 67+42+17, legature, giro 54, pannelli 83, gesti 37 righe, suono 58. Non provato: Mac, Ctrl clic vero, app Claude.

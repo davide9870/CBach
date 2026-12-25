@@ -20,7 +20,7 @@ const s = await striscia.boundingBox(), x = async (t) => s.x + await p.evaluate(
 for (const t of [1500, 4000]) { await p.mouse.dblclick(await x(t), s.y + s.height - 6); await p.waitForTimeout(100); }
 prova('due marker col doppio clic, senza spostare nulla', await p.evaluate(() => warp.marker.length) === 2 && await contenuto() === prima, await p.evaluate(() => JSON.stringify(warp.marker)));
 const da = await x(1500);
-await p.mouse.move(da, s.y + s.height - 6); await p.mouse.down(); await p.mouse.move(da + 60, s.y + s.height - 6, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(150);
+await p.mouse.move(da, s.y + s.height - 6); await p.keyboard.down('Control'); await p.mouse.down(); await p.mouse.move(da + 60, s.y + s.height - 6, { steps: 8 }); await p.mouse.up(); await p.keyboard.up('Control'); await p.waitForTimeout(150);
 const mosso = await contenuto();
 prova('trascinare un marker sposta le note', mosso !== prima);
 mkdirSync(join(qui, 'uscita/immagini'), { recursive: true }); await p.screenshot({ path: join(qui, 'uscita/immagini/prototipo-warp.png') });
