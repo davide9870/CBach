@@ -70,29 +70,45 @@ export function creaInterazione(motore, riquadro, { tipo, selezione = null, apri
     const r = tela.getBoundingClientRect();
     motore.mouse(oggetto, evento, e.clientX - r.left, e.clientY - r.top, tasto, mod, dx, dy); motore.avanza(0);
   }
-  let premuto = 0;
-  ascolta(tela, 'pointerenter', (e) => { if (!premuto) manda(ENTRA, e); });
+  let premuto = 0, puntatore = null;
+  // La tastiera va al riquadro sotto il puntatore, senza cliccare. Non la toglie a un testo che si
+  // sta scrivendo (quello di bach, o un campo della pagina non vuoto), a un menu o a un trascinamento.
+  function prendiTastiera(e) {
+    const a = document.activeElement;
+    if (e.pointerType === 'touch' || e.buttons || a === tela || document.querySelector('[role=menu]')) return;
+    if (a?.dataset?.bachTesto !== undefined || (a?.matches?.('textarea, input:not([type=checkbox]):not([type=radio]):not([type=range])') && a.value) || a?.isContentEditable) return;
+    tela.focus({ preventScroll: true });
+  }
+  ascolta(tela, 'pointerenter', (e) => { if (!premuto) { prendiTastiera(e); manda(ENTRA, e); } });
   ascolta(tela, 'pointerleave', (e) => { if (!premuto) manda(ESCE, e); });
-  ascolta(tela, 'pointermove', (e) => manda(premuto ? TRASCINA : MUOVE, e, premuto));
+  ascolta(tela, 'pointermove', (e) => { puntatore = e.pointerId; if (!premuto) prendiTastiera(e); manda(premuto ? TRASCINA : MUOVE, e, premuto); });
+  function giu(e, tasto, id) {
+    premuto = tasto; try { tela.setPointerCapture(id); } catch {}
+    motore.disegna(oggetto);       // bach calcola le posizioni mentre disegna: devono essere quelle di adesso
+    manda(GIU, e, premuto);
+  }
   ascolta(tela, 'pointerdown', (e) => {
     if (e.button !== 0 && e.button !== 2) return;
     e.preventDefault(); tela.focus({ preventScroll: true });
-    if (premuto) return;
-    premuto = e.button === 2 ? 2 : 1; tela.setPointerCapture(e.pointerId);
-    motore.disegna(oggetto);       // bach calcola le posizioni mentre disegna: devono essere quelle di adesso
-    manda(GIU, e, premuto);
+    if (!premuto) giu(e, e.button === 2 ? 2 : 1, e.pointerId);
+  });
+  // Firefox su Mac, con Ctrl clic, non manda pointerdown (errore 1504210 di Mozilla): resta mousedown.
+  // Negli altri casi il clic è già arrivato da pointerdown.
+  ascolta(tela, 'mousedown', (e) => {
+    if (!MAC || !e.ctrlKey || premuto) return;
+    e.preventDefault(); tela.focus({ preventScroll: true }); giu(e, 1, puntatore);
   });
   const rilascia = (e) => { if (!premuto) return; const t = premuto; premuto = 0; manda(SU, e, t); };
-  ascolta(tela, 'pointerup', rilascia); ascolta(tela, 'pointercancel', rilascia);
+  ascolta(tela, 'pointerup', rilascia); ascolta(tela, 'pointercancel', rilascia); ascolta(window, 'mouseup', rilascia);
   ascolta(tela, 'dblclick', (e) => manda(DOPPIO, e, 1));
   ascolta(tela, 'contextmenu', (e) => e.preventDefault());
-  // La rotella muove la notazione sotto il puntatore anche se non ha la tastiera, come in Max. Senza tastiera,
-  // un gesto in verticale che la notazione non può seguire resta alla pagina. Si decide all'inizio del gesto:
+  // La rotella muove la notazione sotto il puntatore, come in Max. Un gesto in verticale
+  // che la notazione non può seguire resta alla pagina. Si decide all'inizio del gesto:
   // arrivati in fondo la pagina non parte da sola, e scorrendo la pagina la notazione non lo ruba.
   let ultimo = -Infinity, suo = false;
   function spettaABach(e) {
-    if (document.activeElement === tela) return true;
-    if (tipo === 'inspector' || campo) return false;
+    if (campo) return false;
+    if (tipo === 'inspector') return document.activeElement === tela;
     return e.metaKey || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || motore.scorre(oggetto, Math.sign(e.deltaY));
   }
   ascolta(window, 'wheel', (e) => {
@@ -146,6 +162,7 @@ export function creaInterazione(motore, riquadro, { tipo, selezione = null, apri
     c.addEventListener('input', () => motore.scrivi(oggetto, c.value));
     c.addEventListener('keydown', (e) => { e.stopPropagation(); if (!e.isComposing && tasto(e)) e.preventDefault(); });
     c.addEventListener('blur', () => { if (campo === c) { motore.fuoco(oggetto, false); motore.avanza(0); } });
+    c.dataset.bachTesto = '';
     casa.append(c); c.focus({ preventScroll: true }); c.select();
   }
   function chiudiTesto(torna = true) {
