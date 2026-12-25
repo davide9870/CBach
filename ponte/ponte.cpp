@@ -6,6 +6,7 @@
 #include "../finto-max/disegno.h"
 #include "foundation/llllobj.h"
 #include "filtro.h"
+#include "difese.h"
 #include "ponte.h"
 #include "ascolto.h"
 #include "notation/notation.h"
@@ -116,6 +117,8 @@ ponte_oggetto *ponte_crea(const char *tipo, const char *argomenti) {
     std::string t = std::string("bach.") + tipo;
     for (const char *a : {"notationfont", "accidentalsfont", "articulationsfont"}) t += std::string(" @") + a + " \"" + FM_FONT_NOTE[0] + "\"";
     if (argomenti && *argomenti) t += std::string(" ") + argomenti;
+    std::string male = difese_argomenti(argomenti ? argomenti : "");
+    if (!male.empty()) { fallito(PONTE_RIFIUTATO, "could not create " + t + ": " + male); return nullptr; }
     t_object *x = fm_crea_scatola(t.c_str());
     if (!x) { fallito(PONTE_RIFIUTATO, "could not create " + t); return nullptr; }
     ponte_oggetto *o = new ponte_oggetto{x, jbox_get_patcher(x), false};
@@ -167,7 +170,7 @@ int ponte_invia(ponte_oggetto *o, int ingresso, const char *messaggio) {
     int visti = 0; bool ignoto = false;
     for (long i = 0; i <= ac;) {
         long j = i; while (j < ac && av[j].a_type != A_COMMA && av[j].a_type != A_SEMI) j++;
-        if (j > i) { visti++; if (filtro_messaggio(o->x, ingresso, j - i, av + i) == FILTRO_PASSA && !fm_invia(o->x, ingresso, nullptr, j - i, av + i)) ignoto = true; }
+        if (j > i) { visti++; if (filtro_messaggio(o->x, ingresso, j - i, av + i) == FILTRO_PASSA && !fm_invia(o->x, ingresso, nullptr, j - i, av + i)) ignoto = true; difese_dopo(o->x); }
         i = j + 1;
     }
     sysmem_freeptr(av);
@@ -250,7 +253,8 @@ int ponte_cambia(ponte_oggetto *o, const char *attributo, const char *valore) {
     int errori = errori_visti; long mancanti = fm_mancanti_chiamate();
     long ac; t_atom *av; fm_leggi_atomi(valore ? valore : "", &ac, &av);
     evnum_incr();
-    t_max_err e = object_attr_setvalueof(o->x, gensym(attributo), ac, av); sysmem_freeptr(av);
+    if (!difese_attributo(o->x, gensym(attributo), ac, av)) { sysmem_freeptr(av); return PONTE_RIFIUTATO; }
+    t_max_err e = object_attr_setvalueof(o->x, gensym(attributo), ac, av); sysmem_freeptr(av); difese_dopo(o->x);
     if (e && errori_visti == errori) return fallito(PONTE_RIFIUTATO, std::string("\"") + attributo + "\" did not accept the value");
     return esito(errori, mancanti);
 }
@@ -268,6 +272,7 @@ int ponte_misura(ponte_oggetto *o, double larghezza, double altezza, double dens
 int ponte_disegna(ponte_oggetto *o, void *superficie) {
     if (int e = controlla(o)) return e;
     int errori = errori_visti; long mancanti = fm_mancanti_chiamate();
+    DifesaDisegno difesa(o->x);
     CursoreUdito cursore(o->x);   // mostra il cursore dove si sente: vedi ascolto.h
     if (!fm_disegna(o->x, superficie, o->densita)) return fallito(PONTE_ARGOMENTO, "this object cannot be drawn");
     return esito(errori, mancanti);

@@ -125,7 +125,7 @@
 - Per ±3/8 di tono November e Bravura usano segni diversi (per esempio diesis con freccia in giù): la scelta è quella di bach per Bravura.
 - Le larghezze dei font stanno in una tabella (`finto-max/metriche.inc`): la disposizione non dipende dal browser. Arial e Times usano Liberation, che ha le stesse larghezze.
 
-**Prossimo passo**: unire a `main` i Fili 2B e 2D. Ramo unito a `main` con l'approvazione di Davide.
+**Prossimo passo**: unire a `main` il Filo 2D. Ramo unito a `main` con l'approvazione di Davide.
 
 ## 24 dicembre 2026 — Filo 2C, ascolto (ramo `filo-2c`)
 **Fatto**
@@ -187,17 +187,20 @@
 - A mano, da Davide: nell'app Claude su Mac arrivano 55 combinazioni su 63, compresi i sostituti Ctrl 2 … Ctrl 9; non arrivano solo Cmd 2 … Cmd 9.
 - 33 prove nella pagina con mouse e tastiera simulati, in Chromium su Linux: tutte riuscite.
 - Prove dei fili 1 e 2A rifatte su questo ramo: tutte riuscite, compresi gli 8 esempi di Max.
-
 - Roll e score dentro una copia locale del visore degli artifact di Claude: 218 combinazioni di tasti (109 per oggetto), tutte arrivate a bach. Trovato e corretto un difetto: Alt + non era riconosciuto, perché negli artifact il browser non dice quale tastiera è in uso.
+
+- Dopo l'unione con l'ascolto (Filo 2C) rifatte tutte le prove: motore, disegno, gesti, pagina, ascolto. Trovato un guasto: l'ascolto leggeva anche l'inspector di bach come se avesse un loop. Corretto in `ponte/ascolto.cpp` con la modifica già fatta dal Filo 2C sul suo ramo.
 
 **Non provato**
 - I conflitti di tasti in un browser vero su Mac: `prove/gesti/conflitti.html`.
 - Uso a mano, Safari, Firefox, trackpad; confronto dei gesti con Max.
-- La pagina insieme ai pannelli del filo 2D: i due `index.html` vanno uniti.
+- La pagina insieme ai pannelli del filo 2D.
 
 **Da sapere**: in cinque punti `doc/SHORTCUT.md` e il codice di bach non coincidono (elenco in fondo a `prove/gesti/esiti.md`). Vale il codice.
 
-**Prossimo passo**: Davide prova la Z nell'app Claude; poi si unisce il ramo a `main`, con la sua approvazione.
+**Provato a mano da Davide**: la Z nell'app Claude funziona; se un giorno si potrà spegnere il gesto dei commenti, preferisce Option.
+
+**Prossimo passo**: unire a `main` il Filo 2D. Ramo unito a `main` con l'approvazione di Davide.
 
 ## 24 dicembre 2026 — Filo 2D, pannelli (ramo `filo-2d`)
 **Fatto**
@@ -234,9 +237,11 @@
 
 - I font si scelgono dagli attributi `notationfont`, `accidentalsfont` e `articulationsfont`. L'inspector mostra un menu con November for bach e Bravura. Provato in Chromium nel roll e nello score: si parte da Bravura, si sceglie November nei tre attributi, bach lo ridà e il disegno cambia; «Reset to defaults» torna a Bravura.
 
-- Il pannello si apre sulla scheda Roll o Score; Selection, finché è vuota, dice di cliccare una nota e premere Cmd I. Prima si apriva su Selection, vuota, e poteva sembrare che gli inspector mancassero.
+- Il pannello si apre sulla scheda Roll o Score, non su Selection che all'inizio è vuota.
+- Con Selection davanti, l'inspector di bach si apre da sé alla prima nota selezionata e poi segue la selezione; la tastiera resta alla notazione (chiesto da Davide). Cmd I funziona come prima e porta avanti la scheda. In Max serve sempre Cmd I.
+- Aggiunto `ponte_altezza`: con altre chiavi o voci bach restringe la propria scatola, e sotto il roll restava del vuoto. `web/riquadro.js` ora ridà l'altezza della pagina.
 
-**Prossimo passo**: prova a mano di Davide, poi unione a `main` insieme al Filo 2B (il 2A c'è già).
+**Prossimo passo**: approvazione di Davide, poi unione a `main`, che contiene già 2A, 2B e 2C.
 
 ## 25 dicembre 2026 — Fili 2B, 2C e 2D insieme (ramo `claude/project-thread-kkxu9l`)
 **Fatto**
@@ -245,13 +250,75 @@
 - Unendo le prove è venuto fuori un difetto dell'ascolto: Ctrl e trascina spegneva il loop appena iniziato. Corretto, anche su `main`.
 - Altri due difetti corretti solo su questo ramo: il controllo del loop e del cursore guardava anche l'inspector di bach, che non è né roll né score, e leggeva memoria non sua; al primo Play la prima nota poteva arrivare tardi, ora l'attesa iniziale è più lunga di 0,2 secondi.
 
-**Provato**, con mouse e tastiera simulati in Chromium su Linux: nota cambiata con le frecce, aggiunta con Cmd clic, trascinata, e cambiata mentre suona; ogni volta esce la versione nuova. La barra spaziatrice avvia e ferma. Rifatte su questo ramo, con la Z al posto di Option: 58 prove del suono, 16 del ponte, 63 dei pannelli, 204 righe di gesti in nativo, 33 gesti nella pagina, le 8 immagini di Max.
-
-**Da correggere**: quando cambiano le chiavi bach restringe la propria scatola, come in Max, e nella pagina sotto resta del vuoto. I pulsanti degli esempi la riempiono di nuovo; `web/riquadro.js` ancora no.
+**Provato**, con mouse e tastiera simulati in Chromium su Linux: nota cambiata con le frecce, aggiunta con Cmd clic, trascinata, e cambiata mentre suona; ogni volta esce la versione nuova. La barra spaziatrice avvia e ferma. Rifatte su questo ramo, con la Z al posto di Option: 58 prove del suono, 16 del ponte, 63 dei pannelli, 204 righe di gesti in nativo, 34 gesti nella pagina, le 8 immagini di Max.
 
 **Non provato**: uso a mano, Mac, app Claude.
 
-**Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, i Fili 2B e 2D si uniscono a `main` da questo ramo.
+**Prossimo passo**: Davide prova la pagina; poi, con la sua approvazione, il Filo 2D si unisce a `main`. Il ramo `filo-2d` contiene ora tutto questo.
+
+## 24 dicembre 2026 — Crash test dei messaggi (ramo `claude/project-thread-zz4ii3`)
+Davide ha scelto: prova completa e report, le soluzioni le decide lui dopo. Nessun filtro nuovo, bach intatto.
+
+**Fatto**
+- `prove/crash.sh`: manda tutti i messaggi e gli attributi modificabili di roll e score con argomenti mancanti, sbagliati ed enormi, contenuti rovinati e sequenze a caso ripetibili. Ogni prova è in un programma separato; le sequenze che falliscono si riducono da sole ai pochi messaggi che bastano.
+- `prove/crash-casi.txt`: 66 casi minimi, numerati per causa come nel report. `bash prove/crash.sh nativo casi` li rilancia in 15 secondi.
+- Modo `controllo` in `compila/`: il motore nativo che si ferma al primo accesso sbagliato alla memoria.
+- Report con cause e soluzioni: https://claude.ai/artifact/D2bhUkw18zZTBEfMjnrrKK
+
+**Trovato**: 28 cause in bach. Dodici con messaggi scritti bene, per esempio `exportpwgl`, `symduration … @adaptts 1`, `tail = 1000` su una sola nota di un accordo, `deletevoice` con note selezionate. Le altre con argomenti sbagliati o enormi; la più diffusa è una parentesi in più o in meno.
+
+**Provato**
+- Senza il filtro del ponte il test ritrova da solo `cut slot` ed `exportmidi`; con il filtro no.
+- In nativo circa 500.000 prove senza disegno, più 37.500 sequenze con il disegno.
+- Con il controllo della memoria e con il disegno, circa 236.000 prove; quelle combinate sono un campione.
+- In WebAssembly i casi minimi, 15.000 sequenze e un campione delle altre parti (circa 25.000 prove).
+- `prove/motore.sh nativo|wasm kit-max`: tutto riuscito dopo le modifiche a `compila/`.
+
+**Non provato**: dentro Max; mouse e tastiera; messaggi dai file aperti con `read`; i modi di evitare gli errori come filtro vero e proprio (provati solo a mano, con il messaggio alternativo).
+
+**Da sapere**
+- In WebAssembly un puntatore vuoto non ferma il programma: quasi tutti gli errori passano in silenzio e si vedono solo in nativo.
+- `ponte_invia` con un ingresso che non esiste blocca il motore: è del ponte, non di bach.
+- Nella documentazione di bach `adapttsscope` è un nome sbagliato: il codice legge `adaptscope`.
+
+## 25 dicembre 2026 — Filtro per gli errori del crash test (stesso ramo)
+Davide ha scelto: filtro esterno per tutti i gruppi (A, B, C), bach intatto.
+
+**Fatto**
+- `ponte/difese.cpp`, chiamato da `filtro_messaggio` e dal ponte: controlla messaggi, attributi e argomenti di nascita prima che arrivino a bach, e rimette in ordine alcune cose dopo ogni messaggio e prima di ogni disegno.
+- I messaggi giusti che facevano cadere bach si eseguono in un altro modo (per esempio `@adaptts 1` con `@adaptscope 0`, `tail = 1000` come `tail 1000`). Quelli sbagliati si fermano con un errore in inglese che dice che cosa non va.
+- `exportpwgl` si ferma sempre; `exportlilypond` se l'ultimo tempo è un accelerando o un rallentando.
+- Tre cause nuove, prima nascoste dalle altre: 29 (`exportxml` con una voce senza misure scrive un file che fa cadere bach quando lo rilegge), 30 (`showtimesignatures 2` con una voce vuota), 31 (finestra dello slot aperta su una pausa che sparisce).
+- `prove/crash-casi.txt` ha 88 casi. Parte nuova `uguali`: controlla che il filtro non cambi le risposte ai messaggi giusti. Prove del filtro in `prove/motore.cpp`.
+- Unito `main` (Fili 2B e 2C). Nessuna modifica a bach, né a `finto-max/`.
+
+**Scelte tecniche (si possono cambiare)**: 1000 misure o 1000 parti alla volta, 256 tempi in una misura, 100.000 campioni, 100 onset senza parentesi nel secondo ingresso del roll (bach farebbe una voce per ciascuno), durate fino a 1000 interi, `onseteqthresh` non sotto 0.0001; durante `play` il suono si ferma prima di `undo` e `redo` (score), `insertvoice` e `deletevoice`; `exportxml` si ferma se una voce non ha misure.
+
+**Provato**
+- I casi minimi: in nativo e in WebAssembly restano solo i 3 della causa 4.
+- In nativo circa 540.000 prove, poi altre 400.000 dopo le ultime correzioni: nessuna chiusura. Prima del filtro, su 12.000 sequenze a caso ne fallivano circa 1.200; ora nessuna, a parte gli avvisi della causa 4.
+- Con il controllo della memoria circa 235.000 prove, in WebAssembly circa 3.700.
+- `uguali`: 9.590 risposte confrontate, 143 diverse, tutte dove il filtro interviene apposta.
+- Rifatte le prove di motore, gesti e disegno in nativo e in WebAssembly, e l'ascolto: tutte riuscite. Gesti, disegno e ascolto prima delle ultime correzioni al filtro.
+
+**Restano, innocui nel nostro motore**: causa 4 (`loop` e `goto` con nomi: bach chiude due volte la stessa serratura), 25 e 26 (memoria riletta subito dopo averla liberata: si vede solo con il controllo della memoria, in molti messaggi, per esempio `merge`, `setdurationline`, `velocities2dynamics`). Una lista di 2000 marker è solo lenta.
+
+**Non provato**: dentro Max; errori causati da mouse e tastiera o dal contenuto dei file aperti con `read`, che il filtro non controlla.
+
+- Su richiesta di Davide, `skill/riferimenti/differenze.md` elenca dove il comportamento è diverso da bach in Max, da dire solo quando serve. Le istruzioni della skill (`skill/SKILL.md`, ramo `filo-5`) devono ancora richiamarlo.
+
+**Prossimo passo**: il Filo 5 prende `main`, richiama il file dalle istruzioni e rifà il pacchetto. Ramo unito a `main` con l'approvazione di Davide.
+
+## 25 dicembre 2026 — Filo 2B, prova in Firefox (ramo `filo-2b`)
+**Fatto**: corretto il Ctrl clic in Firefox su Mac (`web/interazione.js` e la pagina `prove/gesti/conflitti.html`): Firefox non manda `pointerdown`. Nessuna modifica a bach.
+
+**Provato**: a mano da Davide in Firefox, 61 voci su 63 arrivavano (non Cmd T e Ctrl clic). Dopo la correzione, 34 prove nella pagina in Chromium, compresa una che imita gli eventi di Firefox e che senza correzione fallisce.
+
+Poi Davide ha riprovato il Ctrl clic in Firefox: arriva.
+
+**Non provato**: Chrome e Safari; la Z in Firefox.
+
+**Prossimo passo**: con l'approvazione di Davide si unisce a `main`.
 
 ## 25 dicembre 2026 — Filo 6W, warp del roll (ramo `filo-6w`)
 Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-thread-kkxu9l`.

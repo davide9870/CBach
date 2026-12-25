@@ -28,8 +28,6 @@ for (const tipo in ESEMPI) {
     for (const n of DA_RIMETTERE) motore.cambia(oggetto, n, attributi[n] ?? iniziale[n]);
     const { esito, errore } = motore.invia(oggetto, 0, llll); if (esito) console.error(errore);
     motore.invia(oggetto, 0, 'setcursor 0'); if (loop) motore.invia(oggetto, 0, `loop ${loop}`);
-    // Quando cambiano le chiavi bach restringe la propria scatola, come in Max: qui la riempie di nuovo.
-    const q = document.getElementById(tipo).getBoundingClientRect(); motore.avanza(0); motore.misura(oggetto, q.width, q.height, devicePixelRatio); riquadri[tipo].chiedi();
     nota.textContent = testo; for (const x of riga.querySelectorAll('button')) x.setAttribute('aria-pressed', x === b);
   };
   const bottoni = ESEMPI[tipo].map((e) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = e[0]; b.addEventListener('click', () => scegli(e, b)); return b; });

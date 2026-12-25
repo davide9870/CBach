@@ -25,3 +25,13 @@ Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscript
 `prove/pannelli.mjs [cartella per le immagini]` prova i pannelli nella pagina vera, in Chromium, dopo `bash compila/web.sh`: cambia ogni attributo di roll e score dal suo controllo e lo richiede a bach, poi ripristino, messaggi giusti e sbagliati, riferimento. Serve Playwright.
 
 `prove/warp.sh` prova il warp del roll: prima i dati (`prove/warp/dati.mjs`), poi marker, mouse e tasto W nella pagina (`prove/warp/gesti.mjs`). Le immagini restano in `uscita/warp-immagini`. `prove/warp/pagina.sh` prepara in `uscita/warp` la pagina per provarlo a mano. Serve Playwright per Node.
+
+`prove/crash.sh [nativo|controllo|wasm] [parti]` è il crash test: manda a bach messaggi e attributi in condizioni estreme, ogni prova in un programma separato.
+
+- `noti`: senza il filtro del ponte, deve ritrovare i due crash già noti.
+- `casi`: gli 88 casi minimi di `crash-casi.txt`, numerati per causa come nel report. Dura pochi secondi. Con il filtro (`ponte/difese.cpp`) restano solo i 3 della causa 4, innocui.
+- `uguali`: i messaggi della documentazione e i valori di partenza degli attributi, con e senza filtro: le risposte devono coincidere, salvo dove il filtro interviene apposta.
+- `singoli`, `attributi`, `contenuto`: ogni messaggio e attributo con argomenti mancanti, sbagliati, enormi; contenuti sbagliati.
+- `sequenze`, `ripulite`: messaggi a caso, ripetibili e ridotti al minimo; `ripulite` lascia fuori le cause già note. `SEQUENZE=3000 SEME=7` ne cambia numero e sorteggio.
+
+`controllo` è il nativo che si ferma al primo accesso sbagliato alla memoria (AddressSanitizer: su Ubuntu serve `libclang-rt-18-dev`). Senza parti le esegue tutte, circa mezz'ora in nativo. Il test elenca gli errori, non fallisce.

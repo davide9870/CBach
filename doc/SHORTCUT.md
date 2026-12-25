@@ -14,7 +14,7 @@ Fonte: documentazione ufficiale di bach (voci «mouse» e «keyboard») controll
 | Cmd T | Legatura di valore | S | Ctrl T | Chrome apre una scheda. Nell'app Claude Cmd T arriva | nell'app arrivano entrambi |
 | Cmd Shift T | Blocca l'albero ritmico della misura | S | Ctrl Shift T | Chrome riapre una scheda. Nell'app Claude arriva | nell'app arrivano entrambi |
 | Cmd 2 … Cmd 9 | Dividi gli accordi in 2 … 9 parti | S | Ctrl 2 … Ctrl 9 | nell'app Claude non arrivano | scelti da Davide, arrivano nell'app |
-| Option con il mouse | tutti i gesti qui sotto | R S | Z tenuta premuta | nell'app Claude Option e il mouse selezionano un'area da commentare | scelta da Davide, da provare nell'app |
+| Option con il mouse | tutti i gesti qui sotto | R S | Z tenuta premuta | nell'app Claude Option e il mouse selezionano un'area da commentare | scelta da Davide, funziona nell'app |
 
 Alt + (pizzicato mano sinistra) non cambia tasto, ma negli artifact non era riconosciuto: corretto nell'adattatore, da provare su una tastiera vera.
 
@@ -38,6 +38,7 @@ Con la Z tenuta premuta, bach riceve lo stesso gesto come se fosse Option:
 | Alt clic, o trascina, con il cursore visibile | Z clic, o trascina | Sposta il cursore di ascolto | R S |
 | Alt nelle finestre degli slot | Z | Come Alt | R S |
 
+- Davide preferirebbe Option: la Z resta finché nell'app Claude non c'è un modo per spegnere quel gesto. Dove Option arriva, vale ancora.
 - Si preme prima la Z, poi gli altri tasti, poi si usa il mouse.
 - Cmd Z e Cmd Shift Z restano annulla e ripeti: lì Cmd si preme per primo.
 - La Z vale anche con la tastiera: Z e S fanno lo staccato, come Alt S. Restano fuori **Alt Z** (accento e staccato) e **Alt Shift Z** (accento e portato), perché la Z non può fare due parti insieme: lì serve Option.
@@ -66,11 +67,30 @@ Prova a mano di Davide su Mac, 24 dicembre 2026: arrivano e restano come in bach
 
 Ctrl Alt F, G e D, tenuti di riserva per Cmd F, G e D, non servono nell'app.
 
+### Gli stessi tasti nell'app Claude e nel browser
+
+La pagina è la stessa nei due posti e accetta sia i tasti di bach sia i sostituti. Questi arrivano sia nell'app Claude sia in Firefox:
+
+| Al posto di | Si usa ovunque |
+|---|---|
+| Cmd T, Cmd Shift T | Ctrl T, Ctrl Shift T |
+| Cmd 2 … Cmd 9 | Ctrl 2 … Ctrl 9 |
+| Option con il mouse | Z tenuta premuta (in Firefox non ancora provata a mano) |
+
+Tutti gli altri restano quelli di bach. In Chrome e Safari non sono ancora provati.
+
+### Firefox su Mac
+
+Prova a mano di Davide, 25 dicembre 2026: arrivano 61 voci su 63.
+
+- Cmd T non arriva: vale Ctrl T. Cmd Shift T arriva.
+- Cmd 2 … Cmd 9 arrivano, e anche i sostituti Ctrl 2 … Ctrl 9.
+- Ctrl clic non arrivava: Firefox su Mac non manda il clic nel modo consueto (`pointerdown`). Corretto in `web/interazione.js`, il gesto resta quello di bach. Riprovato a mano: arriva.
+
 ### Non ancora provati
 
-- Gli stessi tasti in un browser su Mac. Che Chrome tenga per sé Cmd T e Cmd Shift T risulta dal suo codice, non da una prova.
+- Gli stessi tasti in Chrome e Safari su Mac. Che Chrome tenga per sé Cmd T e Cmd Shift T risulta dal suo codice, non da una prova.
 - Option e una lettera senza altri tasti (articolazioni, compresi Alt Z e Alt Shift Z), nell'app Claude.
-- La Z nell'app Claude.
 
 L'elenco completo delle prove è in `prove/gesti/esiti.md`; la pagina per rifarle è `prove/gesti/conflitti.html`.
 
