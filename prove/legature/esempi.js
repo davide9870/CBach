@@ -19,10 +19,6 @@ const ESEMPI = {
 };
 while (!window.ascolto) await new Promise((f) => setTimeout(f, 50));
 const { motore, ascolto, riquadri } = window; window.archi = {};
-// L'ascolto rifà l'elenco delle note a ogni ridisegno, e nel farlo bach scorre la vista all'inizio. Finché non
-// è corretto nel ponte (vedi DIARIO.md, Filo 6L) qui catchplay, che segue il cursore, è acceso solo mentre si suona.
-for (const { oggetto } of Object.values(riquadri)) motore.cambia(oggetto, 'catchplay', '0');
-motore.su('uscita', (o, n, testo) => { const p = testo.split(' ', 1)[0]; if (n !== (o === riquadri.roll.oggetto ? 6 : 7)) return; if (p === 'play') motore.cambia(o, 'catchplay', '1'); else if (['stop', 'pause', 'end'].includes(p)) motore.cambia(o, 'catchplay', '0'); });
 window.archi = {}; window.legature = {}; window.livelli = {};
 for (const tipo of ['roll', 'score']) {
   const riquadro = riquadri[tipo], o = riquadro.oggetto, l = legature[tipo] = creaLegature(motore, o, tipo), casa = document.getElementById(tipo);
