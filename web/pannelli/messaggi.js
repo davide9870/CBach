@@ -8,9 +8,13 @@ const TAGLIO = 1000, RIGHE = 200;   // risposte lunghe accorciate, messaggi rico
 export function creaMessaggi({ motore, oggetto, tipo, dati, dopo }) {
   const id = `bp-messaggio-${tipo}-${Math.random().toString(36).slice(2, 8)}`;
   const campo = h('input', { id, class: 'bp-campo', type: 'text', placeholder: 'addmarker 2000 A', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off' });
-  const registro = h('div', { class: 'bp-registro', role: 'log', 'aria-label': 'Replies' }, h('p', { class: 'bp-tenue' }, 'Replies appear here.'));
+  const attesa = h('p', { class: 'bp-tenue' }, 'Replies appear here.');
+  const registro = h('div', { class: 'bp-registro', role: 'log', 'aria-label': 'Replies' }, attesa);
+  const svuota = h('button', { type: 'button', class: 'bp-tasto', disabled: true, title: 'Delete all the messages below', onclick: () => {
+    registro.replaceChildren(attesa); vuoto = true; ultima = null; svuota.disabled = true; campo.focus();
+  } }, 'Clear');
   const elemento = h('form', { class: 'bp-messaggi', onsubmit: (ev) => { ev.preventDefault(); invia(); } },
-    h('div', { class: 'bp-fila' }, h('label', { for: id }, `Message to ${tipo}`), campo, h('button', { class: 'bp-scuro' }, 'Send')), registro);
+    h('div', { class: 'bp-fila' }, h('label', { for: id }, `Message to ${tipo}`), campo, h('button', { class: 'bp-scuro' }, 'Send'), svuota), registro);
   let raccolta = null, vuoto = true;
 
   // La console di bach si vede sempre, anche quando non si è inviato nulla:
@@ -25,24 +29,47 @@ export function creaMessaggi({ motore, oggetto, tipo, dati, dopo }) {
   ];
   const pulisci = (t) => t.replace(/^finto Max, non ancora disponibile: /, 'Not available yet in this version: ');
 
+  // Un messaggio con le sue risposte: chiuso occupa al massimo 3 righe, una per
+  // il messaggio inviato e il resto per le risposte, che così si vedono sempre.
   function aggiungi(messaggio, righe) {
-    if (vuoto) { registro.replaceChildren(); vuoto = false; }
-    registro.prepend(h('div', { class: 'bp-risposta' }, messaggio == null ? null : h('strong', {}, messaggio), ...righe.map((r) => {
-      const p = h('p', { class: r.classe || false }, r.testo.length > TAGLIO ? r.testo.slice(0, TAGLIO) + '…' : r.testo);
-      if (r.testo.length > TAGLIO) p.append(' ', h('button', { type: 'button', class: 'bp-tasto', onclick: () => { p.textContent = r.testo; } }, `Show all (${r.testo.length.toLocaleString('en')} characters)`));
-      return p;
-    })));
+    if (vuoto) { registro.replaceChildren(); vuoto = false; svuota.disabled = false; }
+    const paragrafi = righe.map((r) => { const testo = h('span'); return { r, testo, p: h('p', { class: r.classe || false }, testo) }; });
+    const corpo = h('div', { class: 'bp-corpo' }, messaggio == null ? null : h('strong', {}, messaggio), ...paragrafi.map((x) => x.p));
+    const mostra = (tutto) => {
+      for (const { r, testo } of paragrafi) testo.textContent = tutto || r.testo.length <= TAGLIO ? r.testo : r.testo.slice(0, TAGLIO) + '…';
+      corpo.classList.toggle('bp-aperto', tutto);
+      apri.textContent = tutto ? 'Show less' : 'Show all'; apri.setAttribute('aria-expanded', tutto);
+    };
+    const apri = h('button', { type: 'button', class: 'bp-tasto', hidden: true, onclick: () => mostra(!corpo.classList.contains('bp-aperto')) });
+    const copia = h('button', { type: 'button', class: 'bp-tasto', onclick: async () => {
+      const ok = await copiaTesto([messaggio, ...righe.map((r) => r.testo)].filter((t) => t != null).join('\n'));
+      copia.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { copia.textContent = 'Copy'; }, 1500);
+    } }, 'Copy');
+    mostra(false);
+    const voce = h('div', { class: 'bp-risposta' }, corpo, apri, copia);
+    tagliati.set(voce, { corpo, apri, lungo: righe.some((r) => r.testo.length > TAGLIO) });
+    registro.prepend(voce); misura(voce);
     while (registro.childElementCount > RIGHE) registro.lastElementChild.remove();
     registro.scrollTop = 0;
   }
 
+  // «Show all» c'è solo se qualcosa è nascosto, e dipende dalla larghezza.
+  const tagliati = new WeakMap();
+  function misura(voce) {
+    const v = tagliati.get(voce); if (!v || v.corpo.classList.contains('bp-aperto')) return;
+    const nascosto = (e) => e && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1);
+    v.apri.hidden = !v.lungo && !nascosto(v.corpo) && !nascosto(v.corpo.querySelector('strong'));
+  }
+  const larghezza = new ResizeObserver(() => { for (const voce of registro.children) misura(voce); });
+  larghezza.observe(registro);
+
   // Lo stesso avviso a ogni ridisegno occupa una riga sola, con il conto.
   let ultima = null;
   function daSola(riga) {
-    if (ultima && ultima.testo === riga.testo && ultima.elemento === registro.firstElementChild) { ultima.conto.textContent = ` (${++ultima.volte} times)`; return; }
+    if (ultima && ultima.testo === riga.testo && ultima.elemento === registro.firstElementChild) { ultima.conto.textContent = ` (${++ultima.volte} times)`; misura(ultima.elemento); return; }
     aggiungi(null, [riga]);
     ultima = { testo: riga.testo, volte: 1, elemento: registro.firstElementChild, conto: h('span') };
-    ultima.elemento.lastElementChild.append(ultima.conto);
+    ultima.elemento.querySelector('p').append(ultima.conto);
   }
 
   function invia() {
@@ -81,5 +108,16 @@ export function creaMessaggi({ motore, oggetto, tipo, dati, dopo }) {
     return { testo: `bach gave no reply. ${nome} expects: ${servono.map((a) => `${a.nome} (${a.tipo})`).join(', ')}.`, classe: 'bp-avviso' };
   }
 
-  return { elemento, usa(nome) { campo.value = nome + ' '; campo.focus(); }, distruggi() { smetti.forEach((f) => f()); } };
+  return { elemento, usa(nome) { campo.value = nome + ' '; campo.focus(); }, distruggi() { smetti.forEach((f) => f()); larghezza.disconnect(); } };
+}
+
+// In una pagina dentro un'altra, come negli artifact, il browser può rifiutare
+// navigator.clipboard: allora si copia da un campo di testo provvisorio.
+async function copiaTesto(testo) {
+  try { await navigator.clipboard.writeText(testo); return true; } catch { /* si prova nell'altro modo */ }
+  const prima = document.activeElement, campo = h('textarea', { readonly: true, 'aria-hidden': 'true', style: 'position:fixed;top:0;left:0;opacity:0' });
+  campo.value = testo; document.body.append(campo); campo.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch { /* resta false */ }
+  campo.remove(); prima?.focus?.({ preventScroll: true });
+  return ok;
 }
