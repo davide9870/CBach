@@ -298,5 +298,7 @@ Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-t
 - La vista tornava all'inizio dopo lo scorrimento: corretto dal Filo 6L in `ponte/ascolto.cpp` (preso con cherry-pick).
 - La vista saltava anche con un clic nel vuoto sotto il roll: con altre chiavi bach restringe la propria scatola, e tutto ciò che sta sotto vale come barra di scorrimento. Corretto riprendendo dal Filo 3 le stesse righe che tengono pieno il riquadro (`ponte_altezza`, `web/riquadro.js`).
 - Provato: 67 prove sui dati, 41 nella pagina (comprese etichette, menu e rotella), 33 gesti nella pagina, 204 righe di gesti in nativo, 63 dei pannelli, 58 del suono, 18 del ponte dell'ascolto. Tutto con mouse e tastiera simulati in Chromium su Linux; trackpad, Mac e app Claude li prova Davide.
+- Console dei messaggi (Copy per ogni messaggio, Clear, 3 righe con Show all): ripresa dal Filo 2D con cherry-pick di dfacbe5. Rifatte 81 prove dei pannelli e 41 del warp nella pagina.
+- `prove/ascolto/banco.mjs` serve ora i `.css` con il tipo giusto: prima le prove vedevano la pagina senza lo stile dei pannelli.
 
 **Prossimo passo**: Davide prova la pagina; il Filo 3 mette pulsante e livello in `web/index.html`; poi unione a `main` con la sua approvazione.
