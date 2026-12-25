@@ -61,7 +61,7 @@ export function scriviLlll(motore, oggetto, formato = 'txt') {
 }
 // bach scrive la barra rovesciata senza proteggerla e rileggendola la perde: qui si raddoppia.
 // Nei testi che cominciano con ` protegge però spazi e segni, e quelle barre restano come sono.
-const barre = (testo) => testo.replace(/"(?:[^"\\]|\\[^])*"|`(?:[^\s\\]|\\[^])*|\\/g, (p) => p[0] === '`' ? p.replace(/\\(?=[\p{L}\p{N}])/gu, '\\\\') : p[0] === '"' ? p.replace(/\\(?!")/g, '\\\\') : '\\\\');
+export const barre = (testo) => testo.replace(/"(?:[^"\\]|\\[^])*"|`(?:[^\s\\]|\\[^])*|\\/g, (p) => p[0] === '`' ? p.replace(/\\(?=[\p{L}\p{N}])/gu, '\\\\') : p[0] === '"' ? p.replace(/\\(?!")/g, '\\\\') : '\\\\');
 function scrivi(motore, oggetto, messaggio, estensione, altro = '') {
   const nome = `${QUI}.${estensione}`, { esito, errore } = motore.invia(oggetto, 0, `${messaggio} ${nome}${altro}`);
   motore.avanza(0);

@@ -325,3 +325,11 @@ Davide ha scelto: prova completa e report, le soluzioni le decide lui dopo. Ness
 - Una prova di `giro.mjs` contava sul ritorno della vista all'inizio: ora riporta lei la vista prima di cliccare.
 - Rifatte: 54 prove del giro, 81 dei pannelli, 58 del suono, 18 del ponte. Non provato: Mac e app Claude.
 - Un file aperto con Open si mostra dall'inizio anche se la vista era stata scorsa (correzione del Filo 5 in `web/documento.js`). Provato nella pagina: il roll ripartiva da dove si era rimasti, ora da zero; 54 prove del giro.
+
+### Dopo la prova di Davide in Max (25 dicembre)
+
+- **Copy di `dump`**: la console copiava tutte le uscite con «Outlet n:», e incollate in Max davano un roll con molte voci vuote. Ora Copy dà solo l'llll intero (prima uscita), senza altro. In generale, di una risposta di bach si copia il contenuto senza «Outlet n:».
+- **Data e ora** accanto a ogni voce della console (ora del computer). Non entrano in ciò che si copia.
+- Ripresi dalla pagina dell'ascolto: rotella e tasti vanno al riquadro sotto il puntatore, senza cliccare; niente cornice spessa. Arriva con loro il Ctrl clic in Firefox su Mac.
+- Per llll molto lunghi: Export in `.txt` e in Max il messaggio `read`.
+- Provato in Chromium su Linux: 83 prove dei pannelli, 54 del giro, 58 del suono, 18 del ponte, 36 righe di gesti. Non provato: l'incolla in Max, Mac, app Claude.

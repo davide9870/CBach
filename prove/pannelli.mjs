@@ -112,6 +112,7 @@ const VALORI = { dumpplaycmd: 'v', pitcheditrange: '6000 7200', defaultnoteslots
   await risposta('addmarker 2000 A', (r) => !r.errore && !r.avviso);
   prova(`${tipo}: il marker c'è`, /2000\. A/.test(await dump()));
   await risposta('getzoom', (r) => /^Outlet \d: zoom 130\./.test(r.righe[0]));
+  prova(`${tipo}: ogni voce ha data e ora`, /^\d\d\/\d\d\/\d{4}, \d\d:\d\d:\d\d$/.test(await ultima().locator('time').textContent()), await ultima().locator('time').textContent());
   await risposta('zoom 100, vzoom 90', (r) => !r.errore);
   prova(`${tipo}: due messaggi divisi da una virgola`, await leggi('zoom') === '100.' && await leggi('vzoom') === '90.', [await leggi('zoom'), await leggi('vzoom')]);
   await risposta('<b>x</b>', (r) => r.errore && r.righe[0].includes('<b>x</b>'));
@@ -133,7 +134,7 @@ const VALORI = { dumpplaycmd: 'v', pitcheditrange: '6000 7200', defaultnoteslots
     return pagina.evaluate(() => prova.copiato);
   };
   const intero = await copiato(false);
-  prova(`${tipo}: «Copy» copia messaggio e risposta interi, anche da chiuso`, intero.startsWith('dump\nOutlet') && intero.length > 3000 && !intero.includes('…'), intero.slice(0, 200));
+  prova(`${tipo}: «Copy» di dump dà solo l'llll che legge Max, intero anche da chiuso`, intero.startsWith(tipo + ' [') && !intero.includes('Outlet') && intero.length > 3000 && !intero.includes('…'), intero.slice(0, 200));
   prova(`${tipo}: «Copy» funziona anche se il browser rifiuta gli appunti`, await copiato(true) === intero);
   await foto(`${tipo}-console`);
   await risposta('nonesiste ' + 'parola '.repeat(150).trim(), (r) => r.errore);
