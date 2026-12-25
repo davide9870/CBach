@@ -31,6 +31,7 @@
   import { creaBarra } from './ascolto/barra.js';
   import { creaDocumento } from './documento.js';
   import { creaLegaturePagina } from './legature-pagina.js';
+  import { creaWarpPagina } from './warp-pagina.js';
   const stato = document.getElementById('status');
   try {
     const [motore, riferimento] = await Promise.all([avvia(), fetch('riferimento.json').then((r) => r.json())]);
@@ -52,6 +53,8 @@
       barre.append(creaBarra(ascolto, oggetto), documenti[tipo].elemento, documenti[tipo].stato); elemento.before(barre);
     }
     window.legature = creaLegaturePagina({ motore, riquadri, ascolto, documenti: window.documenti, prima: document.querySelector('section') });
+    const barraRoll = riquadri.roll.tela.closest('section').querySelector('.barre').firstElementChild;
+    Object.assign(window, creaWarpPagina({ motore, riquadro: riquadri.roll, barra: barraRoll, documento: documenti.roll }));
     ascolto.avvia(); window.ascolto = ascolto;
     stato.textContent = '';
   } catch (e) { stato.textContent = `Could not start: ${e.message}`; throw e; }

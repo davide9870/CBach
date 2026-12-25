@@ -522,3 +522,9 @@ Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-t
 - Warp e legature non hanno ancora un comando in `web/index.html`: le legature le collega il Filo 6L, su `filo-6l`.
 
 **25 dicembre, legature in `main`.** Unito il `main` con il prototipo (78e1f23) e ora il comando «MusicXML, with slurs» è nell'Export dello score, provato scaricando il file. Passano `prove/legature.sh`, ascolto, pannelli, gesti nella pagina e il giro del prototipo (quest'ultimo con `LC_ALL=C.UTF-8`). Nelle prove dei gesti e del giro il riquadro di bach si cerca ora con `canvas[role=application]`, perché sopra c'è il foglio delle legature. Non provato: app Claude, Mac.
+
+## 25 dicembre — Warp markers nel prototipo
+
+- Richiesta di Davide: il pulsante **Warp markers** nella pagina (`web/warp-pagina.js`), accanto ai comandi del roll; anche con W.
+- Un file aperto con Open azzera i marker. La mappa del warp non sta nell'llll e Export non la salva: si esportano le note già spostate.
+- Provato in Chromium con mouse simulato: `prove/prototipo/warp.mjs` 7 prove, giro 54, pannelli 83, suono 58, gesti 37 righe, legature nella pagina 5. Non provato a mano.

@@ -15,12 +15,14 @@ export function creaDocumento({ motore, oggetto, tipo, elemento: casa, riquadro,
   const di = (testo, errore = false) => { stato.textContent = testo; stato.classList.toggle('doc-errore', errore); };
 
   // ---- Apri
+  const aperture = [];   // chi tiene dati accanto all'llll, per esempio i marker del warp
   function apri(byte, nomeFile) {
     ascolto?.ferma(oggetto);
     const avvisi = apriLlll(motore, oggetto, tipo, byte);
     // Un file appena aperto si vede dall'inizio; poi la vista resta dove la lascia la persona.
     motore.invia(oggetto, 0, 'setcursor 0'); motore.invia(oggetto, 0, 'scroll horizontal 0'); motore.avanza(0);
     riquadro.chiedi();
+    aperture.forEach((f) => f());
     nome = nomeFile.replace(/\.[^.]*$/, '') || vuoto; titolo.textContent = nome;
     di(avvisi.length ? `Opened. bach says: ${avvisi.join(' ')}` : 'Opened.');
   }
@@ -48,7 +50,7 @@ export function creaDocumento({ motore, oggetto, tipo, elemento: casa, riquadro,
     try { di(`${await consegna(`${nome}.${estensione}`, await crea())} exported.`); }
     catch (e) { if (e.code === 'declined') di(''); else di(`Not exported: ${e.message}`, true); }
   }
-  return { elemento, stato, apri, apriFile, aggiungiEsportazione, chiudi() { fine.abort(); elemento.remove(); stato.remove(); } };
+  return { elemento, stato, apri, apriFile, alAprire: (f) => aperture.push(f), aggiungiEsportazione, chiudi() { fine.abort(); elemento.remove(); stato.remove(); } };
 }
 
 // Negli artifact un file si salva solo con la capacità «downloads», che accetta poche
