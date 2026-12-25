@@ -251,4 +251,6 @@ Davide ha scelto: filtro esterno per tutti i gruppi (A, B, C), bach intatto.
 
 **Non provato**: dentro Max; errori causati da mouse e tastiera o dal contenuto dei file aperti con `read`, che il filtro non controlla.
 
-**Prossimo passo**: Davide approva l'unione a `main` (PR 2).
+- Su richiesta di Davide, `skill/riferimenti/differenze.md` elenca dove il comportamento è diverso da bach in Max, da dire solo quando serve. Le istruzioni della skill (`skill/SKILL.md`, ramo `filo-5`) devono ancora richiamarlo.
+
+**Prossimo passo**: il Filo 5 prende `main`, richiama il file dalle istruzioni e rifà il pacchetto. Ramo unito a `main` con l'approvazione di Davide.
