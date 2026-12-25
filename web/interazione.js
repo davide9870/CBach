@@ -225,7 +225,7 @@ export function creaInterazione(motore, riquadro, { tipo, selezione = null, apri
 }
 
 // ---- Menu. scelto(id) una volta sola; 0 se si chiude senza scegliere.
-function creaMenu(voci, x, y, scelto) {
+export function creaMenu(voci, x, y, scelto) {
   const fine = new AbortController(), radice = pannello(voci); let aperti = [radice], corrente = -1;
   function via() { fine.abort(); for (const p of aperti) p.remove(); aperti = []; }
   const chiudi = (id) => { via(); scelto(id); };

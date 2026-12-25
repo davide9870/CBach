@@ -33,3 +33,5 @@ Servono clang e Node. La prima volta scarica bach, gli header di Max ed Emscript
 - `sequenze`, `ripulite`: messaggi a caso, ripetibili e ridotti al minimo; `ripulite` lascia fuori le cause già note. `SEQUENZE=3000 SEME=7` ne cambia numero e sorteggio.
 
 `controllo` è il nativo che si ferma al primo accesso sbagliato alla memoria (AddressSanitizer: su Ubuntu serve `libclang-rt-18-dev`). Senza parti le esegue tutte, circa mezz'ora in nativo. Il test elenca gli errori, non fallisce.
+
+`prove/legature.sh` prova le legature di portamento: ponte, suono, dati, MusicXML, disegno e gesti. `node prove/legature/pagina.mjs pixel` (oppure `gesti`) ne esegue una parte, dopo `prove/legature/pagina.sh`, che prepara in `uscita/legature` la pagina per provare a mano. Serve Playwright per Node.
