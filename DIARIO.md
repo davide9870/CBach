@@ -254,3 +254,12 @@ Davide ha scelto: filtro esterno per tutti i gruppi (A, B, C), bach intatto.
 - Su richiesta di Davide, `skill/riferimenti/differenze.md` elenca dove il comportamento è diverso da bach in Max, da dire solo quando serve. Le istruzioni della skill (`skill/SKILL.md`, ramo `filo-5`) devono ancora richiamarlo.
 
 **Prossimo passo**: il Filo 5 prende `main`, richiama il file dalle istruzioni e rifà il pacchetto. Ramo unito a `main` con l'approvazione di Davide.
+
+## 25 dicembre 2026 — Filo 2B, prova in Firefox (ramo `filo-2b`)
+**Fatto**: corretto il Ctrl clic in Firefox su Mac (`web/interazione.js` e la pagina `prove/gesti/conflitti.html`): Firefox non manda `pointerdown`. Nessuna modifica a bach.
+
+**Provato**: a mano da Davide in Firefox, 61 voci su 63 arrivavano (non Cmd T e Ctrl clic). Dopo la correzione, 34 prove nella pagina in Chromium, compresa una che imita gli eventi di Firefox e che senza correzione fallisce.
+
+**Non provato**: la correzione in un Firefox vero su Mac; Chrome e Safari.
+
+**Prossimo passo**: Davide riprova il Ctrl clic in Firefox; poi, con la sua approvazione, si unisce a `main`.

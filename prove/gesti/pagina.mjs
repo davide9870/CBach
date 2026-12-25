@@ -51,6 +51,13 @@ await prova('clic su una nota, frecce', async () => { await clicca('roll', [1, 1
 await prova('trascina una testa', async () => { const [x, y] = await testa('roll', 1, 1, 1); await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 15, y); await p.mouse.move(x + 30, y); await p.mouse.up(); vero(!(await testo('roll')).includes('[ 0. [ 6000.'), 'la nota è ferma'); });
 await prova('Cmd clic: aggiungi una nota', async () => { await p.keyboard.down('Meta'); const [x, y] = await testa('roll', 1, 1, 1); await p.mouse.click(x + 500, y - 10); await p.keyboard.up('Meta'); vero((await testo('roll')).split(' 0 ] 0 ]').length === 5, await testo('roll')); });
 await prova('Ctrl clic sul rigo: inserimento lineare, senza menu', async () => { const [x, y] = await testa('roll', 1, 1, 1); await p.keyboard.down('Control'); await p.mouse.click(x + 500, y - 22); await p.keyboard.up('Control'); await premi('a'); await ha('roll', '[ A'); vero(!await p.locator('[role=menu]').count(), 'menu aperto'); });
+await prova('Ctrl clic come in Firefox su Mac: solo mousedown, senza pointerdown', async () => {
+  const [x, y] = await testa('roll', 1, 1, 1);
+  await p.evaluate(([x, y]) => { const t = riquadri.roll.tela, d = { bubbles: true, cancelable: true, clientX: x, clientY: y, ctrlKey: true };
+    t.dispatchEvent(new PointerEvent('pointermove', { ...d, pointerId: 1, buttons: 1 })); t.dispatchEvent(new MouseEvent('mousedown', { ...d, button: 0, buttons: 1 }));
+    t.dispatchEvent(new PointerEvent('pointerup', { ...d, pointerId: 1, button: 0 })); t.dispatchEvent(new MouseEvent('mouseup', { ...d, button: 0 })); }, [x + 500, y - 22]);
+  await premi('a'); await ha('roll', '[ A'); vero(!await p.locator('[role=menu]').count(), 'menu aperto');
+});
 await prova('clic destro: menu, sottomenu, scelta', async () => {
   await clicca('roll', [1, 1, 1], { button: 'right' }); await p.getByRole('menuitem', { name: 'Copy', exact: false }).first().hover();
   vero(await p.locator('[role=menu]').count() === 2, 'manca il sottomenu'); await p.screenshot({ path: join(foto, 'menu.png') });
