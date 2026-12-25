@@ -45,7 +45,7 @@ await trascina(m[0][1], secondo + 800); let q = await M(); prova('non scavalca i
 let [x, y] = await dove(secondo); await p.mouse.click(x, y); await p.keyboard.press('Backspace'); await fermo(); prova('clic e Backspace: tolto il marker scelto', (await M()).length === 1, await M());
 await p.keyboard.press('Control+z'); await fermo(); prova('… e Cmd Z lo riporta', JSON.stringify(await M()) === JSON.stringify(m), await M());
 [x, y] = await dove(secondo); await p.mouse.click(x, y); const prima = await fa(() => dump());
-const r = await p.locator('#roll').boundingBox(); await p.mouse.click(r.x + 600, r.y + 300); await p.keyboard.press('Backspace'); await fermo();
+const r = await p.locator('#roll').boundingBox(); await p.mouse.click(r.x + 600, r.y + 230); await p.keyboard.press('Backspace'); await fermo();
 prova('dopo un clic sul roll Backspace è di nuovo di bach', (await M()).length === 2 && await fa(() => dump()) === prima, await M());
 
 // Menu
@@ -69,7 +69,7 @@ await p.keyboard.type('Wz w'); await p.keyboard.press('Backspace'); await p.keyb
 prova('Invio tiene il testo; le lettere non sono andate né a bach né a W', await N() === 'Wz x' && !await campo.count() && await fa(() => marker.visibili && document.activeElement === riquadri.roll.tela), await N());
 await p.keyboard.press('Control+z'); await fermo(); prova('Cmd Z riporta il testo di prima', await N() === 'warp 1', await N()); await p.keyboard.press('Control+Shift+z'); await fermo();
 await p.mouse.dblclick(x, y); await fermo(); prova('doppio clic sul marker: si apre anche da lì, e non ne aggiunge un altro', await campo.count() === 1 && (await M()).length === 1);
-await p.keyboard.type('Entrata'); await p.mouse.click(r.x + 600, r.y + 300); await fermo(); prova('un clic sul roll chiude e tiene il testo', await N() === 'Entrata' && !await campo.count(), await N());
+await p.keyboard.type('Entrata'); await p.mouse.click(r.x + 600, r.y + 230); await fermo(); prova('un clic sul roll chiude e tiene il testo', await N() === 'Entrata' && !await campo.count(), await N());
 await p.mouse.move(x + 25, y - 17); await p.mouse.down(); await p.mouse.move(x + 60, y - 17, { steps: 5 }); await fermo(); await p.mouse.up(); await fermo(); prova('si trascina anche dall’etichetta, che resta', (await M())[0][1] > qui + 50 && await N() === 'Entrata', await M());
 await foto('11-etichetta'); [x, y] = await dove((await M())[0][1]); await p.mouse.click(x, y, { button: 'right' }); await fermo(); await p.screenshot({ path: 'uscita/warp-immagini/12-menu-marker.png' });
 await p.getByRole('menuitem', { name: 'Reset Marker' }).click(); await fermo(); prova('menu: Reset Marker lo riporta all’originale e non lo toglie', JSON.stringify(await M()) === JSON.stringify([[qui, qui]]) && JSON.stringify(await fa(() => onset())) === JSON.stringify(on0), await M());
@@ -83,6 +83,13 @@ await fa(() => { while (warp.marker.length) warp.togli(0); motore.invia(warp.ogg
 // Scorrimento, e suono
 await fa(() => { warp.aggiungi(1500); warp.sposta(0, 1900); }); const a = await fa(() => X(1900)); await fa(() => motore.invia(warp.oggetto, 0, 'domain 800 5000')); await p.waitForTimeout(150);
 prova('scorrendo la vista il marker segue', Math.abs(a - await fa(() => X(1900))) > 20); await foto('8-scorsa');
+{ // Con la rotella: la vista resta dov'è, anche dopo l'attesa in cui l'ascolto prepara le note e dopo un clic
+  const vista = () => fa(() => X(0)); await fa(() => motore.invia(warp.oggetto, 0, 'domain 0 3000')); await p.waitForTimeout(150); await p.mouse.click(r.x + 600, r.y + 230); const v0 = await vista();
+  for (let i = 0; i < 10; i++) { await p.mouse.wheel(12, 0); await p.waitForTimeout(16); } const v1 = await vista(); await p.waitForTimeout(700); const v2 = await vista();
+  await p.mouse.wheel(4, 0); await p.waitForTimeout(700); const v3 = await vista(); await p.mouse.click(r.x + 600, r.y + 230); await p.waitForTimeout(700); const v4 = await vista();
+  prova('rotella: la vista non torna indietro da sola', v1 < v0 - 20 && Math.abs(v2 - v1) < 1 && v3 <= v2 && Math.abs(v4 - v3) < 1, [v0, v1, v2, v3, v4]);
+  { const h = await fa(() => [motore.altezza(warp.oggetto), document.querySelector('#roll canvas').getBoundingClientRect().height]); prova('il riquadro di bach resta alto quanto la pagina (a meno del bordo)', Math.abs(h[0] - h[1]) <= 2, h); }
+  await fa(() => motore.invia(warp.oggetto, 0, 'domain 800 5000')); await p.waitForTimeout(150); }
 [x, y] = await dove(1900); await p.mouse.click(x, y); await p.keyboard.press('Backspace'); await fermo(); prova('… e si prende nel posto nuovo', !(await M()).length); await p.keyboard.press('Control+z'); await fermo();
 const suona = await b.registra('roll', 2600, [[0, '(o, a) => a.suona(o)']]); const uscite = suona.uscite.filter(([, t]) => /^(note|chord) /.test(t)), atteso = (await fa(() => onset())).filter((t) => t < 2200);
 prova('il suono segue i tempi mostrati', uscite.length >= 2 && atteso.length >= 2 && Math.abs(uscite[1][0] - uscite[0][0] - (atteso[1] - atteso[0])) < 1, [uscite.map((u) => u[0]), atteso]);

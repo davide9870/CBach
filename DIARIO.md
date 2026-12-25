@@ -263,7 +263,7 @@ Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-t
 - `web/interazione.js` esporta il suo menu; `web/riquadro.js` avvisa dopo ogni disegno; `compila/web.sh` copia `script/`.
 - Pagina di prova: `bash prove/warp/pagina.sh`, risultato in `uscita/warp`; già pronta in https://claude.ai/artifact/Uh1APKD745rd8ovprecoS8. `web/index.html` non è cambiato: lo unisce il Filo 3. Come si collega è in `prove/warp/pagina.js`.
 
-**Come si usa**: W mostra e nasconde. Nella striscia: doppio clic aggiunge, si trascina, clic e Backspace toglie, Esc interrompe, clic destro apre il menu (togli, slot che seguono, copia nei marker di bach).
+**Come si usa**: W mostra e nasconde. Nella striscia: doppio clic nel vuoto aggiunge, su un marker cambia l'etichetta, si trascina, clic e Backspace toglie, Esc interrompe, clic destro apre il menu (aggiungi, riporta all'originale, togli, slot che seguono, copia nei marker di bach).
 
 **Come funziona**: a ogni spostamento il roll si legge con `dump`, ogni tempo torna all'originale con la mappa vecchia, passa nella nuova, e il roll si rimanda a bach con un messaggio. Il primo movimento crea il passo di annulla, i seguenti lo aggiornano.
 
@@ -279,7 +279,7 @@ Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-t
 - I marker di bach si spostano con la musica. La regione di loop e il cursore no.
 - Vicino a un attacco (7 punti) il doppio clic mette il marker esattamente lì, altrimenti al millisecondo.
 - Un tratto si può comprimere al massimo di 100 volte: oltre, note diverse finirebbero insieme.
-- La striscia sta fuori dal riquadro di bach, così non copre righello e nomi dei marker e non gli toglie nessun gesto. Quando compare, il roll si abbassa di 24 punti.
+- La striscia sta fuori dal riquadro di bach, così non copre righello e nomi dei marker e non gli toglie nessun gesto. Quando compare, il roll si abbassa di 36 punti.
 - La mappa si salva come llll: `warp [ 1500. 2100. ] [ slots [ 1 fixed ] ]`. Salvataggio e riapertura insieme al roll: `warp.testo()` e `warp.apri(llll, testo)`.
 
 **Limiti**
@@ -289,5 +289,14 @@ Anticipato rispetto al piano, su richiesta di Davide. Parte da `claude/project-t
 - 1000 note con glissando: circa 30 ms a movimento.
 
 **Comportamenti di bach da conoscere**: scrive `a\b` senza raddoppiare la barra e rileggendolo la perde (lo evita `script/llll.js`); annullando un cambio di tutto il roll riscrive `width temporal` degli slot come `width duration`, anche senza il warp.
+
+**Dopo la prima prova di Davide** (stessa notte, app Claude per Mac)
+- Ogni marker ha un'etichetta: `warp 1`, `warp 2` … Doppio clic sul marker o sull'etichetta e il testo si modifica, come nei marker di bach; Invio, Esc o un clic altrove lo tengono. Si salva con la mappa: `warp [ 1500. 2100. "warp 1" ]`. Le mappe senza etichetta si aprono ancora.
+- La striscia ha due righe, 36 punti: sopra le etichette, sotto i tempi. Un'etichetta che non entra prima del marker seguente è accorciata con «…».
+- Menu: «Add Warp Marker» nel punto del clic; «Reset Marker» riporta il marker al suo tempo originale senza toglierlo. Se un vicino occupa quel posto la voce è spenta e dice quale marker lo blocca, perché i marker non si scavalcano.
+- «Copy to bach Markers»: due nomi, l'etichetta e `original 1500`. Nella copia la barra rovesciata diventa `/`, perché bach rileggerebbe male il nome.
+- La vista tornava all'inizio dopo lo scorrimento: corretto dal Filo 6L in `ponte/ascolto.cpp` (preso con cherry-pick).
+- La vista saltava anche con un clic nel vuoto sotto il roll: con altre chiavi bach restringe la propria scatola, e tutto ciò che sta sotto vale come barra di scorrimento. Corretto riprendendo dal Filo 3 le stesse righe che tengono pieno il riquadro (`ponte_altezza`, `web/riquadro.js`).
+- Provato: 67 prove sui dati, 41 nella pagina (comprese etichette, menu e rotella), 33 gesti nella pagina, 204 righe di gesti in nativo, 63 dei pannelli, 58 del suono, 18 del ponte dell'ascolto. Tutto con mouse e tastiera simulati in Chromium su Linux; trackpad, Mac e app Claude li prova Davide.
 
 **Prossimo passo**: Davide prova la pagina; il Filo 3 mette pulsante e livello in `web/index.html`; poi unione a `main` con la sua approvazione.
