@@ -7,6 +7,7 @@
 #include "../ponte/ponte.h"
 #include "../ponte/ascolto.h"
 #include "../ponte/annulla.h"
+#include "../ponte/legature.h"
 #include <emscripten.h>
 #include <stdlib.h>
 #include <string.h>
@@ -94,3 +95,9 @@ ESPORTA void web_ritardo_cursore(double ms) { ponte_ritardo_cursore(ms); }
 // ---- Passi di annulla (ponte/annulla.h)
 ESPORTA int web_segna_passo(double o, int segno) { return ponte_segna_passo(O, segno); }
 ESPORTA int web_segno(double o, int ripeti) { return ponte_segno(O, ripeti); }
+// ---- Legature (ponte/legature.h)
+ESPORTA double web_firma(double o, int slot) { return ponte_firma(O, slot); }
+ESPORTA int web_occupato(double o) { return ponte_occupato(O); }
+ESPORTA double web_accordi(double o, int slot) { return num(ponte_accordi(O, slot)); }
+ESPORTA double web_posizioni(double o, int primo, int ultimo) { return num(ponte_posizioni(O, primo, ultimo)); }
+ESPORTA int web_scrivi_slot(double o, int slot, double info, double contenuti, int undo) { int e = ponte_scrivi_slot(O, slot, T(info), T(contenuti), undo); consegna(); return e; }

@@ -3,7 +3,8 @@
 //
 // Una nota: { testo, voce, onset, durata, cents, vel, breakpoints, slots, parziale }
 //   onset e durata in ms; breakpoints [[x 0-1, cents, pendenza, vel?], ...]; slots { "1": [...] }
-//   prolunga (facoltativo): ms in più dopo la fine, tenendo l'ultimo valore. Lo usano i modificatori.
+//   Facoltativi, in ms, per i modificatori: prolunga, quanto dura in più dopo la fine, tenendo l'ultimo valore;
+//   sale e scende, dissolvenza all'inizio e alla fine al posto di quelle brevi contro i click.
 
 // ---- llll scritti come testo
 
@@ -120,17 +121,22 @@ export function suono(n, slot, { max = false, da = 0 } = {}) {
     }
   }
   const taglia = (p) => [[0, valore(p, da / 1000)], ...p.filter((q) => q[0] > da / 1000 + 1e-6 && q[0] < fine - 1e-6).map((q) => [q[0] - da / 1000, q[1]]), [fine - da / 1000, valore(p, fine)]];
-  return { a: bordi(taglia(a), inviluppo), c: taglia(c), amp, durata: fine - da / 1000, da: da / 1000 };
+  return { a: bordi(taglia(a), inviluppo, da ? 0 : n.sale / 1000, n.scende / 1000), c: taglia(c), amp, durata: fine - da / 1000, da: da / 1000 };
 }
 // Salita e discesa brevi, dentro la durata della nota, perché non si sentano click.
-function bordi(a, inviluppo) {
-  const D = a.at(-1)[0], su = Math.min(.012, D / 4), giu = Math.min(inviluppo ? .012 : .04, D / 4);
-  return [[0, 0], [su, valore(a, su)], ...a.filter((p) => p[0] > su + 1e-4 && p[0] < D - giu - 1e-4), [D - giu, valore(a, D - giu)], [D, 0]];
+// Con sale o scende la dissolvenza incrocia un'altra nota: è a potenza costante, così insieme non calano.
+function bordi(a, inviluppo, sale, scende) {
+  const D = a.at(-1)[0], su = Math.min(sale || .012, D / (sale ? 2 : 4)), giu = Math.min(scende || (inviluppo ? .012 : .04), D / (scende ? 2 : 4));
+  const curva = (quanti, f) => Array.from({ length: quanti - 1 }, (_, i) => f((i + 1) / quanti)), sin = (q) => Math.sin(q * Math.PI / 2);
+  return [[0, 0], ...(sale ? curva(5, (q) => [su * q, valore(a, su * q) * sin(q)]) : []), [su, valore(a, su)],
+    ...a.filter((p) => p[0] > su + 1e-4 && p[0] < D - giu - 1e-4), [D - giu, valore(a, D - giu)],
+    ...(scende ? curva(5, (q) => [D - giu * (1 - q), valore(a, D - giu * (1 - q)) * sin(1 - q)]) : []), [D, 0]];
 }
 
-// Quante note suonano insieme al massimo: serve a scegliere il volume.
+// Quante note suonano insieme al massimo: serve a scegliere il volume. Due note che si incrociano
+// in dissolvenza valgono una, altrimenti una legatura abbasserebbe tutto il pezzo.
 export function insieme(lista) {
-  const p = lista.flatMap((n) => [[n.onset, 1], [n.onset + n.durata + (n.prolunga ?? 0), -1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); let q = 0, m = 0;
+  const p = lista.flatMap((n) => [[n.onset, 1], [n.onset + n.durata + (n.prolunga ?? 0) - (n.scende ?? 0), -1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); let q = 0, m = 0;
   for (const e of p) m = Math.max(m, q += e[1]);
   return m;
 }

@@ -5,3 +5,4 @@
 set -e
 cd "$(dirname "$0")/.."; export NODE_PATH=${NODE_PATH:-$(npm root -g)}
 bash prove/warp/pagina.sh; node prove/warp/dati.mjs; node prove/warp/gesti.mjs
+bash prove/legature/pagina.sh; node prove/warp/legature.mjs   # insieme alle legature
