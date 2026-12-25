@@ -430,3 +430,5 @@ Provato: sui quattro roll del kit, con tempo cercato (soluzioni 0 e 1) e tempo d
 **Limite visto dal Filo 6L**: nel modo pulsazioni gli slot diversi dalla curva d'ampiezza (per esempio «legato») restano solo sulla prima nota di tutto il risultato (`j === 0` in `daPulsazioni`). È il comportamento di `bach-notazione`, lasciato così finché Davide non chiede di cambiarlo.
 
 **Decisione di Davide** (25 dicembre): «cerca il tempo» è la quantizzazione predefinita, tempo dato e pulsazioni si propongono come opzioni; le legature nel modo pulsazioni non si correggono. Scritto in `skill/SKILL.md`, pacchetto rifatto. Il comando non è cambiato.
+
+**Nomi in inglese** (25 dicembre, chiesto da Davide): i metodi di quantizzazione si chiamano Find tempo (predefinito), Given tempo e Pulses; `--modo find|given|pulses`; anche i tipi di soluzione escono in inglese. Algoritmi e nomi dei file invariati.
