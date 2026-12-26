@@ -14,8 +14,10 @@ Prima versione numerata.
 - Apertura e salvataggio di llll; esportazione in MusicXML, MIDI e PNG; salvataggio automatico nella pagina.
 
 **Cambiato in questa versione**
+- La skill spiega come mettere più roll e score dentro un'interfaccia, in un artifact o in un'applicazione: una pagina e un motore, ogni modulo nel suo riquadro.
+- Senza interfaccia non si vedono i tasti «Inspector» e «Console» nemmeno nelle pagine di altri programmi.
 - Cmd I mostra o nasconde l'inspector, anche senza selezione; Cmd Shift M mostra o nasconde la console.
-- I numeri dell'inspector si cambiano trascinando su o giù (Shift: passo fine).
+- I numeri dell'inspector si cambiano trascinando su o giù; dalla parte dei decimali cambiano i decimali (Shift: passo ancora più fine).
 - «Added by cbach» è una categoria degli attributi; nascondere tasti e menu lascia aperto l'inspector.
 - Di partenza roll e score si vedono da soli, con la sola scelta del suono; il resto si mostra a richiesta (`cbach.interface 1`).
 - I moduli si possono eliminare (con conferma) e rinominare; regola dei nomi: minuscole, cifre e trattini.

@@ -12,5 +12,5 @@
 
 - Cmd I (Ctrl I fuori dal Mac) mostra o nasconde l'inspector, anche senza nulla di scelto. In bach apre l'inspector di ciò che è scelto.
 - Cmd Shift M mostra o nasconde la console.
-- I numeri dell'inspector si trascinano: su aumenta, giù diminuisce; con Shift il passo è più fine.
+- I numeri dell'inspector si trascinano: su aumenta, giù diminuisce; trascinando dalla parte dei decimali cambiano i decimali; con Shift il passo è più fine.
 

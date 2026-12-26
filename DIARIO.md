@@ -686,3 +686,9 @@ Provato in Chromium: moduli 13, pagina 13, pannelli 83, condivisione 15, legatur
 Chiesto da Davide: «Added by cbach» come categoria degli attributi; numeri trascinabili (`web/pannelli/trascina.js`); spegnere i comandi lascia l'inspector; Cmd I apre e chiude l'inspector anche vuoto; Cmd Shift M la console. Il tasto Cmd I non arriva più a bach: l'inspector di bach compare nella scheda Selection come prima. `doc/SHORTCUT.md` non è stato cambiato (serve l'ok di Davide): le novità sono in `skill/riferimenti/modifiche.md`.
 
 Provato in Chromium (con Ctrl al posto di Cmd): moduli 15, pagina 13, pannelli 83, condivisione 15, legature 5, griglia 18, warp 11, giro 52 su 54. Non provato: Cmd Shift M nell'app di Claude su Mac, che potrebbe tenerlo per sé.
+
+## 26 dicembre 2026 — Roll e score dentro un'interfaccia (stesso ramo)
+
+Chiesto da Davide: scritto nella skill che con più roll e score si usa una pagina e un motore solo, un riquadro per modulo, per artifact e per applicazioni. Controllando, in una pagina ospite senza `tasti` restavano visibili «Inspector» e «Console» anche senza interfaccia: corretto in `web/cbach.js`. Provato in Chromium con una pagina ospite (prove/moduli.mjs). Non provato: un'interfaccia così pubblicata come artifact, o un'applicazione vera.
+
+Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; dalla parte dei decimali cambiano i decimali (la cifra sotto il puntatore, centesimi oltre l'ultima). Corretta anche una prova che a volte falliva già prima (controllava lo stop dell'ascolto troppo presto). moduli 15 su 15, quattro volte; pannelli 83, pagina 13. Non provato su Mac.

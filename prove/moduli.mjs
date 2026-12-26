@@ -65,6 +65,7 @@ await prova('un altro programma mette i moduli dove vuole (cbach.js)', async () 
   await q.goto(new URL('ospite.html', indirizzo).href); await q.waitForFunction(() => window.c, null, { timeout: 60000 });
   await q.waitForTimeout(500);
   assert.ok(await q.evaluate(() => [...document.querySelectorAll('.bach canvas')].every((x) => x.clientWidth > 300)));
+  assert.equal(await q.getByRole('button').filter({ visible: true }).count(), 0);
   assert.match(await q.evaluate(() => { try { c.crea('roll', a, 'alto'); } catch (e) { return e.message; } }), /already/);
   assert.deepEqual(guai, []); await q.screenshot({ path: '/tmp/ospite.png' }); await q.close();
 });
@@ -74,7 +75,8 @@ await prova('un messaggio di Claude ferma l\'ascolto e si esegue', async () => {
   await scrivi('messaggi/roll', { n: 1, messaggi: ['velocity 60'] });
   await p.waitForFunction(() => localStorage.getItem('risposte/roll'), null, { timeout: 10000 });
   const r = await leggi('risposte/roll'); assert.deepEqual([r.fermato, r.rifiutato], [true, '']);
-  assert.equal(await p.evaluate(() => ascolto.staSuonando(riquadri.roll.oggetto)), false);
+  // L'uscita «stop» di bach può arrivare dopo la risposta, se i suoni si stanno ancora caricando.
+  await p.waitForFunction(() => !ascolto.staSuonando(riquadri.roll.oggetto), null, { timeout: 10000 });
 });
 await prova('parametri aggiunti: sezione segnata, messaggi cbach., nome che cambia, tasto di chiusura', async () => {
   await p.evaluate(() => fianco.mostra('roll', 'inspector'));
@@ -159,13 +161,20 @@ await prova('«Added by cbach» è una categoria, e i numeri si trascinano', asy
   const L = p.locator('.lato[data-tipo=roll]');
   await L.getByLabel('Category').selectOption({ label: 'Added by cbach' });
   assert.deepEqual([await L.locator('.cbach-aggiunte').isVisible(), await L.locator('.bp-riga:not(.cbach-riga):visible').count()], [true, 0]);
-  const trascina = async (campo, dy) => { await campo.scrollIntoViewIfNeeded(); const q = await campo.boundingBox(), x = q.x + 20, y = q.y + q.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + dy, { steps: 5 }); await p.mouse.up(); };
+  const trascina = async (campo, dy) => { await campo.scrollIntoViewIfNeeded(); const q = await campo.boundingBox(), x = q.x + 8, y = q.y + q.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + dy, { steps: 5 }); await p.mouse.up(); };
   const gap = L.getByLabel('Fill gaps'), prima = Number(await gap.inputValue());
   await trascina(gap, -40); assert.equal(Number(await gap.inputValue()), prima + 20);
   await trascina(gap, 40); assert.equal(await p.evaluate(() => cbach.regole().fillgaps), prima);
   await L.getByLabel('Category').selectOption('');
   const testa = L.locator('[data-attributo="playheadwidth"] input'); const v = Number(await testa.inputValue());
   await trascina(testa, -20); assert.equal(Number(await p.evaluate(() => motore.leggi(riquadri.roll.oggetto, 'playheadwidth'))), v + 10);
+  // Dalla parte dei decimali il passo è più fine; il puntatore resta quello del testo.
+  assert.equal(await testa.evaluate((e) => e.style.cursor), '');
+  const n = Number(await testa.inputValue()), testo = await testa.inputValue(); assert.ok(testo.includes('.'), testo);
+  const xPunto = await testa.evaluate((e) => { const s = getComputedStyle(e), c = document.createElement('canvas').getContext('2d'); c.font = `${s.fontSize} ${s.fontFamily}`; return parseFloat(s.paddingLeft) + parseFloat(s.borderLeftWidth) + c.measureText(e.value).width + 1; });
+  const q = await testa.boundingBox(), y = q.y + q.height / 2;
+  await p.mouse.move(q.x + xPunto, y); await p.mouse.down(); await p.mouse.move(q.x + xPunto, y - 20, { steps: 5 }); await p.mouse.up();
+  assert.equal(Number(await p.evaluate(() => motore.leggi(riquadri.roll.oggetto, 'playheadwidth'))), +(n + 0.1).toFixed(2));
   await trascina(testa, 0); assert.equal(await testa.evaluate((e) => document.activeElement === e), true);
   await p.screenshot({ path: '/tmp/categoria.png' });
 });

@@ -102,6 +102,7 @@ export async function creaCbach({ fianco: casa, tasti: barraTasti, db, interfacc
     if (si === undefined || !!si === completa) return completa;
     completa = !!si;
     for (const m of moduli.values()) m.elemento.classList.toggle('spoglio', !completa);
+    gruppo.style.display = completa ? '' : 'none';
     cambiato('interfaccia'); return completa;
   }
 
@@ -182,7 +183,7 @@ export async function creaCbach({ fianco: casa, tasti: barraTasti, db, interfacc
     if (si) m.riquadro.chiedi();
   }
 
-  if (!completa) fianco.chiudi();
+  if (!completa) { fianco.chiudi(); gruppo.style.display = 'none'; }
   trascinabili(casa);
   // Cmd I mostra o nasconde l'inspector (vuoto, se non c'è nulla di scelto); Cmd Shift M la console.
   // Prima di bach, che così non apre anche il suo.
