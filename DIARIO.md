@@ -659,3 +659,36 @@ Attributi usati: `tonedivision 8`, `showdurations 1`, `showvelocity 4`, `duratio
 Provato: in Chromium su Linux la pagina esegue i messaggi, salva e si riapre uguale; la legenda del breakpoint selezionato coincide con quella dell'immagine (5.183s, 53%, 10750, +1950, velocity 100). Ricostruito a occhio il resto: velocity e inviluppi sono stimati. Non provato: in Max, nell'app Claude, l'ascolto.
 
 **Unione finale e skill `cbach`** (25 dicembre, Davide: «procedi a unire tutti e a creare la skill»). Preso `main` con griglia, snap e warp. Aggiunto: i marker del warp si salvano con il roll nella pagina della skill (`condividi.js`, campo `warp`; `Warp.riprendi` in `script/warp.js`), prima si perdevano alla riapertura. Skill aggiornata su warp e griglia. Poi `filo-5` unito a `main`. Provato: condividi, pagina, pannelli, giro, warp, griglia, legature, skill. Non provato: la pagina nell'app Claude, il caricamento del pacchetto. Prossimo passo: Davide carica `cbach.zip`.
+
+## 26 dicembre 2026 — alpha v0.0.1: moduli, finestra unica, registro (ramo `claude/project-thread-qjqj0e`)
+
+Fatto, chiesto da Davide: un motore e n roll/score nella stessa pagina (`web/cbach.js`, `web/moduli.js`), con il comando `creaCbach` per altri programmi; una sola finestra per inspector e console come in Max, console comune (`web/fianco.js`); un messaggio di Claude ferma l'ascolto invece di essere rifiutato; regola «solo messaggi e attributi» e comportamento con più moduli in `skill/SKILL.md`; `CHANGELOG.md`, copiato nella skill come `REGISTRO.md`. bach e il ponte non sono cambiati.
+
+Scelte tecniche: nascondere non distrugge il modulo (niente cancellazione); l'elenco sta in `moduli/elenco`; il motore WASM è quello del pacchetto precedente, sono cambiati solo pagina e skill.
+
+Provato in Chromium: moduli, pagina, pannelli, condivisione, warp, griglia, legature, giro (52 su 54: i 2 nomi di file accentati fallivano anche prima). 16 moduli aggiunti in circa 0,6 s.
+
+Non provato: app di Claude, Mac, Safari, Firefox; ascolto di più moduli insieme; `compila/skill.sh` intero (mancano le fonti di bach in questa macchina, il pacchetto è stato composto da quello precedente).
+
+## 26 dicembre 2026 — alpha v0.0.1, seconda parte: parametri aggiunti e vista spoglia (stesso ramo)
+
+Chiesto da Davide: vista di partenza con sola notazione e scelta del suono; sezione «Added by cbach» nell'inspector (nome, altezza, legature, griglia); messaggi `cbach.…` (`web/aggiunte.js`); eliminare i moduli; altezza in base ai righi (`web/altezza.js`, chiesta a bach con un oggetto di prova); tasto di chiusura; regola dei nomi nella skill. bach e ponte invariati.
+
+Scelta tecnica: ogni modulo ha un id fisso (sotto cui si salva) e un nome che si cambia.
+
+Visto e non corretto (c'era già): se la pagina si ricarica entro 10 s da un messaggio di Claude, il messaggio seguente può saltare, perché il turno della copia chiusa non è ancora scaduto.
+
+Provato in Chromium: moduli 13, pagina 13, pannelli 83, condivisione 15, legature 5, griglia 18, warp 11, giro 52 su 54 (i 2 di prima). Non provato: app di Claude, Mac, Safari, Firefox; note molto fuori dal rigo con l'altezza automatica.
+
+
+## 26 dicembre 2026 — Inspector e scorciatoie (stesso ramo)
+
+Chiesto da Davide: «Added by cbach» come categoria degli attributi; numeri trascinabili (`web/pannelli/trascina.js`); spegnere i comandi lascia l'inspector; Cmd I apre e chiude l'inspector anche vuoto; Cmd Shift M la console. Il tasto Cmd I non arriva più a bach: l'inspector di bach compare nella scheda Selection come prima. `doc/SHORTCUT.md` non è stato cambiato (serve l'ok di Davide): le novità sono in `skill/riferimenti/modifiche.md`.
+
+Provato in Chromium (con Ctrl al posto di Cmd): moduli 15, pagina 13, pannelli 83, condivisione 15, legature 5, griglia 18, warp 11, giro 52 su 54. Non provato: Cmd Shift M nell'app di Claude su Mac, che potrebbe tenerlo per sé.
+
+## 26 dicembre 2026 — Roll e score dentro un'interfaccia (stesso ramo)
+
+Chiesto da Davide: scritto nella skill che con più roll e score si usa una pagina e un motore solo, un riquadro per modulo, per artifact e per applicazioni. Controllando, in una pagina ospite senza `tasti` restavano visibili «Inspector» e «Console» anche senza interfaccia: corretto in `web/cbach.js`. Provato in Chromium con una pagina ospite (prove/moduli.mjs). Non provato: un'interfaccia così pubblicata come artifact, o un'applicazione vera.
+
+Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; dalla parte dei decimali cambiano i decimali (la cifra sotto il puntatore, centesimi oltre l'ultima). Corretta anche una prova che a volte falliva già prima (controllava lo stop dell'ascolto troppo presto). moduli 15 su 15, quattro volte; pannelli 83, pagina 13. Non provato su Mac.

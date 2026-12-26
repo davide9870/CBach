@@ -4,11 +4,11 @@ import { apriLlll, scriviLlll, testoLlll } from './llll.js';
 import { zip } from './zip.js';
 import { h } from './pannelli/dom.js';
 
-export function creaDocumento({ motore, oggetto, tipo, elemento: casa, riquadro, ascolto }) {
-  const vuoto = `Untitled ${tipo}`; let nome = vuoto;
+export function creaDocumento({ motore, oggetto, tipo, nome: modulo = tipo, elemento: casa, riquadro, ascolto }) {
+  let vuoto = `Untitled ${modulo}`, nome = vuoto;
   const titolo = h('strong', { class: 'doc-titolo' }, nome), stato = h('div', { class: 'doc-stato', role: 'status' });
   const scelta = h('input', { type: 'file', hidden: true, onchange: () => { const f = scelta.files[0]; scelta.value = ''; if (f) apriFile(f); } });
-  const esporta = h('select', { 'aria-label': `Export ${tipo}`, onchange: () => { const e = formati[esporta.value]; esporta.value = ''; salva(e); } }, h('option', { value: '' }, 'Export'));
+  const esporta = h('select', { 'aria-label': `Export ${modulo}`, onchange: () => { const e = formati[esporta.value]; esporta.value = ''; salva(e); } }, h('option', { value: '' }, 'Export'));
   const elemento = h('div', { class: 'doc-barra' }, titolo,
     h('button', { type: 'button', onclick: () => scelta.click() }, 'Open'), scelta,
     h('button', { type: 'button', onclick: copia }, 'Copy llll'), esporta);
@@ -50,7 +50,7 @@ export function creaDocumento({ motore, oggetto, tipo, elemento: casa, riquadro,
     try { di(`${await consegna(`${nome}.${estensione}`, await crea())} exported.`); }
     catch (e) { if (e.code === 'declined') di(''); else di(`Not exported: ${e.message}`, true); }
   }
-  return { get nome() { return nome === vuoto ? '' : nome; }, chiama(n) { nome = n || vuoto; titolo.textContent = nome; },
+  return { rinomina(n) { const era = nome === vuoto; vuoto = `Untitled ${n}`; if (era) { nome = vuoto; titolo.textContent = nome; } }, get nome() { return nome === vuoto ? '' : nome; }, chiama(n) { nome = n || vuoto; titolo.textContent = nome; },
     elemento, stato, apri, apriFile, alAprire: (f) => aperture.push(f), aggiungiEsportazione, chiudi() { fine.abort(); elemento.remove(); stato.remove(); } };
 }
 

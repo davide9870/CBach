@@ -4,81 +4,40 @@
 <meta name="viewport" content="width=device-width">
 <title>bach</title>
 <meta name="claude:search" content="bach.roll and bach.score outside Max: a proportional roll and a measured score with microtones, slots and glissandi. The person edits notes with mouse and keyboard, plays them, and opens or exports llll, MusicXML, MIDI and images. Music notation editor.">
-<link rel="stylesheet" href="pannelli/pannelli.css">
 <style>
   body { margin: 0; padding: 12px; font: 13px/1.4 Arial, Helvetica, sans-serif; background: #dcdcdc; color: #1a1a1a; }
-  section { display: flex; gap: 12px; height: 696px; margin-bottom: 12px; }
-  .sinistra { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-  .bach { flex: 2; min-height: 0; background: #fff; overflow: hidden; border: 1px solid #999; }
-  .sotto { flex: 1; min-height: 0; }
-  .lato { width: 400px; flex: none; }
   #status:empty { display: none; }
-  .barre, .doc-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .barre { justify-content: space-between; row-gap: 0; margin-bottom: -8px; }
-  .doc-stato { flex-basis: 100%; min-height: 1.4em; }   /* il posto c'è sempre: la notazione non salta */
-  .doc-salvato { color: #555; margin-left: auto; }
-  .doc-titolo { overflow-wrap: anywhere; } .doc-errore { color: #a01010; }
-  .doc-sopra { outline: 3px solid #1a5fb4; outline-offset: -3px; }
+  body.spoglio .vista { display: none; }
+  .vista { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 4px; padding: 4px 0; position: sticky; top: 0; z-index: 5; background: #dcdcdc; }
+  .vista small { margin-right: auto; color: #555; }
+  .pagina { display: flex; gap: 12px; align-items: flex-start; }
+  .notazione { flex: 1; min-width: 0; }
+  .notazione section { margin-bottom: 12px; }
+  /* La riga dei tasti resta in cima: la finestra le sta sotto. */
+  .pagina .fianco { top: 44px; height: calc(100vh - 56px); }
 </style>
 <p id="status">Loading…</p>
-<section aria-label="Roll"><div class="sinistra"><div id="roll" class="bach"></div><div class="sotto"></div></div><div class="lato"></div></section>
-<section aria-label="Score"><div class="sinistra"><div id="score" class="bach"></div><div class="sotto"></div></div><div class="lato"></div></section>
+<div class="vista"><small>cbach alpha v0.0.1</small></div>
+<div class="pagina">
+  <div class="notazione"></div>
+  <aside class="fianco" aria-label="Inspector or console"></aside>
+</div>
 <script type="module">
-  import { avvia } from './motore.js';
-  import { creaRiquadro } from './riquadro.js';
-  import { creaInterazione } from './interazione.js';
-  import { creaPannelli } from './pannelli/pannelli.js';
-  import { Ascolto } from './ascolto/ascolto.js';
-  import { Suoni } from './ascolto/suoni.js';
-  import { creaBarra } from './ascolto/barra.js';
-  import { creaDocumento } from './documento.js';
-  import { esporta, esportazioniPer } from './esporta.js';
-  import { creaCondivisione } from './condividi.js';
-  import { creaLegaturePagina } from './legature-pagina.js';
-  import { creaWarpPagina } from './warp-pagina.js';
-  import { creaGrigliaPagina } from './griglia-pagina.js';
-  const stato = document.getElementById('status');
+  import { creaCbach } from './cbach.js';
+  import { creaElenco } from './moduli.js';
+  const stato = document.getElementById('status'), barra = document.querySelector('.vista'), notazione = document.querySelector('.notazione');
   try {
-    const [motore, riferimento] = await Promise.all([avvia(), fetch('riferimento.json').then((r) => r.json())]);
-    window.motore = motore;
-    motore.su('console', (o, livello, testo) => console[['log', 'warn', 'error'][livello]](testo));
-    // Il tempo di bach va avanti con quello dell'ascolto.
-    const ascolto = new Ascolto({ ponte: motore, suoni: new Suoni() });
-    window.riquadri = {}; window.pannelli = {}; window.documenti = {};
-    // Negli artifact il brano si salva da solo, e Claude può leggerlo e cambiarlo (condividi.js).
-    const archivio = Promise.resolve(window.claude?.use?.('db')).catch(() => null);
-    window.condivisioni = {};
-    async function condividi(tipo, oggetto, mostra) {
-      const db = await archivio, documento = documenti[tipo];
-      if (!db) { if (window.claude) mostra('Not saved: this view has no storage'); return; }
-      try {
-        condivisioni[tipo] = await creaCondivisione({ motore, oggetto, tipo, db, suonando: () => ascolto.staSuonando(oggetto),
-          stato: (t) => mostra(t || 'Saved'), titolo: { leggi: () => documento.nome, metti: (n) => documento.chiama(n) },
-          accanto: tipo === 'roll' ? { leggi: () => (window.warp?.marker.length ? window.warp.testo() : ''), metti: (t) => window.warp?.riprendi(t), su: (f) => window.warp?.su(f) ?? (() => {}) } : undefined,
-          aperta: () => { motore.invia(oggetto, 0, 'setcursor 0'); riquadri[tipo].chiedi(); } });
-      } catch (e) { mostra(`Not saved: ${e.message}`); throw e; }
-    }
-    for (const tipo of ['roll', 'score']) {
-      const oggetto = motore.crea(tipo), elemento = document.getElementById(tipo), sezione = elemento.closest('section');
-      motore.cambia(oggetto, 'showfocus', 0);   // la tastiera segue il puntatore: niente cornice che cambia
-      riquadri[tipo] = creaRiquadro(motore, oggetto, elemento);
-      pannelli[tipo] = creaPannelli({ motore, oggetto, tipo, riferimento, lato: sezione.querySelector('.lato'), sotto: sezione.querySelector('.sotto') });
-      const { selezione, apri } = pannelli[tipo];
-      creaInterazione(motore, riquadri[tipo], { tipo, selezione, apri: () => apri('selection') });
-      ascolto.aggiungi(oggetto, tipo);
-      documenti[tipo] = creaDocumento({ motore, oggetto, tipo, elemento, riquadro: riquadri[tipo], ascolto });
-      const barre = document.createElement('div'); barre.className = 'barre';
-      const salvato = document.createElement('span'); salvato.className = 'doc-salvato'; salvato.setAttribute('role', 'status');
-      barre.append(creaBarra(ascolto, oggetto), documenti[tipo].elemento, salvato, documenti[tipo].stato); elemento.before(barre);
-      // Il MusicXML lo mette legature-pagina.js, che ci aggiunge le legature: qui ce ne sarebbe un doppione.
-      for (const { nome, etichetta, estensione } of esportazioniPer(tipo).filter((e) => e.nome !== 'musicxml')) documenti[tipo].aggiungiEsportazione({ etichetta, estensione, crea: () => esporta(motore, oggetto, nome) });
-      condividi(tipo, oggetto, (t) => { salvato.textContent = t; });
-    }
-    window.legature = creaLegaturePagina({ motore, riquadri, ascolto, documenti: window.documenti, prima: document.querySelector('section') });
-    const barraRoll = riquadri.roll.tela.closest('section').querySelector('.barre').firstElementChild;
-    Object.assign(window, creaWarpPagina({ motore, riquadro: riquadri.roll, barra: barraRoll, documento: documenti.roll }));
-    creaGrigliaPagina({ motore, riquadro: riquadri.roll, barra: barraRoll });
-    ascolto.avvia(); window.ascolto = ascolto;
+    const db = await Promise.resolve(window.claude?.use?.('db')).catch(() => null);
+    // CBACH_INTERFACCIA: per le prove, che usano i comandi della pagina.
+    const cbach = await creaCbach({ fianco: document.querySelector('.fianco'), tasti: barra, db, interfaccia: !!window.CBACH_INTERFACCIA });
+    const vesti = () => document.body.classList.toggle('spoglio', !cbach.interfaccia());
+    cbach.su((che) => { if (che === 'interfaccia') vesti(); }); vesti();
+    // Per le prove e per la console del browser.
+    const { motore, ascolto, fianco, legature, riquadri, pannelli, documenti, condivisioni } = cbach;
+    await creaElenco({ cbach, contenitore: notazione, barra, db });
+    Object.assign(window, { cbach, motore, ascolto, fianco, legature, riquadri, pannelli, documenti, condivisioni });
+    const roll = [...cbach.moduli.values()].find((m) => m.tipo === 'roll');
+    if (roll) Object.assign(window, { warp: roll.warp, marker: roll.marker });
     stato.textContent = '';
   } catch (e) { stato.textContent = `Could not start: ${e.message}`; throw e; }
 </script>

@@ -94,7 +94,7 @@ for (const t of ['roll', 'score']) {
     await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await apriFile(t, join(KIT, `${n}.txt`)); await sezione(t).getByRole('button', { name: 'Copy llll' }).click(); await attendi();
     vero(await stato(t) === 'llll copied.', await stato(t));
-    await invia(t, 'clear'); await sezione(t).getByLabel(`Message to ${t}`).focus(); await p.keyboard.press('Control+v'); await p.keyboard.press('Enter'); await attendi();
+    await invia(t, 'clear'); await p.evaluate((t) => fianco.mostra(t, 'console'), t); await p.getByLabel(`Message to ${t}`).focus(); await p.keyboard.press('Control+v'); await p.keyboard.press('Enter'); await attendi();
     uguale(originale, (await esporta(t, TXT)).byte, 'incollato');
   });
   await prova(`${t}: l'apertura si annulla con undo`, async () => {

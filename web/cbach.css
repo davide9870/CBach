@@ -1,0 +1,42 @@
+/* Lo stile di cbach: lo carica cbach.js, anche dentro un altro programma. */
+.cbach { min-width: 0; font: 13px/1.4 Arial, Helvetica, sans-serif; color: #1a1a1a; }
+.cbach[hidden] { display: none; }
+.cbach .bach { height: 120px; background: #fff; overflow: hidden; border: 1px solid #999; }
+.cbach .barre, .cbach .doc-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cbach .barre { justify-content: space-between; row-gap: 0; margin-bottom: -8px; }
+.cbach .doc-stato { flex-basis: 100%; min-height: 1.4em; }   /* il posto c'è sempre: la notazione non salta */
+.cbach .doc-salvato { color: #555; margin-left: auto; }
+.cbach .nome { padding: 1px 6px; border: 1px solid #999; }
+.cbach .doc-titolo { overflow-wrap: anywhere; } .cbach .doc-errore { color: #a01010; }
+.cbach .doc-sopra { outline: 3px solid #1a5fb4; outline-offset: -3px; }
+
+/* Una sola finestra, come in Max: mostra l'inspector o la console. */
+.fianco { width: 400px; flex: none; position: sticky; top: 12px; display: flex; flex-direction: column; gap: 8px; height: calc(100vh - 24px); min-height: 480px; max-height: 960px; font: 13px/1.4 Arial, Helvetica, sans-serif; color: #1a1a1a; }
+.fianco[hidden], .fianco [hidden] { display: none !important; }
+.fianco .quale { display: flex; flex-wrap: wrap; flex: none; gap: 4px; max-height: 76px; overflow-y: auto; }
+.fianco .quale button { flex: 1; }
+.fianco button[aria-pressed=true], .cbach-tasti button[aria-pressed=true] { background: #1a1a1a; color: #fff; }
+.fianco .lato { flex: 1; min-height: 0; }
+.fianco .sotto { flex: none; }
+.fianco .sotto .bp-messaggi { height: auto; }
+.fianco .console { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; background: #fff; border: 1px solid #999; padding: 8px; }
+.fianco .console .bp-registro { flex: 1; min-height: 0; overflow-y: auto; }
+.fianco .console > .bp-tasto { align-self: flex-end; }
+/* La finestra è stretta: ora e tasti vanno sotto il messaggio, non accanto. */
+.fianco .console .bp-risposta { flex-wrap: wrap; justify-content: flex-end; }
+.fianco .console .bp-corpo { flex-basis: 100%; }
+.cbach-tasti { display: inline-flex; gap: 8px; }
+
+.fianco .quale button.chiudi { flex: none; width: 30px; }
+/* Ciò che cbach ha in più rispetto a bach, in giallo. */
+.cbach-aggiunte { background: #fff6c2; border-bottom: 2px solid #c9a400; }
+.bp-pannello .cbach-aggiunte h3 { background: #ffe566; }
+.cbach-aggiunte .bp-riga { grid-template-columns: 1fr 120px; }
+.cbach-nota { margin: 0; padding: 4px 12px 6px; font-size: 12px; color: #555; }
+.cbach-griglia { padding: 6px 12px; border-bottom: 1px solid #e2e2e2; }
+.cbach-griglia:empty { display: none; }
+
+/* Senza interfaccia: la notazione e la scelta del suono. */
+.cbach.spoglio .barre { margin-bottom: 4px; }
+.cbach.spoglio .barre > :not(:first-child), .cbach.spoglio .barre > :first-child > :not(select[aria-label="Sound"]) { display: none; }
+.cbach.spoglio.guasto .barre > .doc-salvato, .cbach.spoglio .barre > .doc-stato.doc-errore { display: block; }

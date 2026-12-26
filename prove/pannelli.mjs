@@ -27,6 +27,7 @@ const browser = await playwright.chromium.launch(), guai = [];
 await Promise.all(['roll', 'score'].map(async (tipo) => {
 const pagina = await browser.newPage({ viewport: { width: 1360, height: 720 } });
 pagina.on('pageerror', (e) => guai.push(String(e))); pagina.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('favicon')) guai.push(`${r.status()} ${r.url()}`); });
+await pagina.addInitScript(() => { window.CBACH_INTERFACCIA = true; });
 await pagina.goto(`http://127.0.0.1:${server.address().port}/index.html`);
 await pagina.waitForFunction(() => window.pannelli?.score || /Could not/.test(document.getElementById('status').textContent));
 await pagina.evaluate(() => { window.prova = { motore }; for (const t of ['roll', 'score']) { prova[t] = { oggetto: riquadri[t].oggetto, pannelli: pannelli[t] }; pannelli[t].apri('object'); } });
@@ -36,12 +37,14 @@ const foto = async (nome) => { if (immagini) { await mkdir(immagini, { recursive
 const VALORI = { dumpplaycmd: 'v', pitcheditrange: '6000 7200', defaultnoteslots: '[ 5 42 ]', maxundosteps: '20', clefs: 'F', keys: 'DM', enharmonictable: 'default',
   voicenames: '"Violin I"', stafflines: '4', vzoom: '80', slotwinalpha: '50', numparts: '1', preventedit: 'onset', automessage: 'dump',  spacingproportionality: '0.25', voicespacing: '3. 20.' };
 
-  const S = pagina.locator('section', { has: pagina.locator(`#${tipo}`) }), leggi = (n) => pagina.evaluate(([t, n]) => prova.motore.leggi(prova[t].oggetto, n), [tipo, n]);
+  // La pagina mostra inspector o console: qui si tengono aperti tutti e due, del riquadro in prova.
+  await pagina.addStyleTag({ content: `.fianco { height: 1300px !important; max-height: none !important } .fianco .lato[data-tipo=${tipo}][hidden], .fianco .console[hidden] { display: flex !important } .fianco .sotto[data-tipo=${tipo}][hidden] { display: block !important }` });
+  const C = pagina.locator('.console'), S = pagina.locator(`.fianco [data-tipo=${tipo}]`), leggi = (n) => pagina.evaluate(([t, n]) => prova.motore.leggi(prova[t].oggetto, n), [tipo, n]);
   const uguali = (a, b) => { const p = (s) => s.split(/\s+/).map((x) => (x !== '' && !isNaN(x) ? Number(x) : x)); const [x, y] = [p(a), p(b)]; return x.length === y.length && x.every((v, i) => typeof v === 'number' && typeof y[i] === 'number' ? Math.abs(v - y[i]) < 1e-5 : v === y[i]); };
-  await S.scrollIntoViewIfNeeded();
+  await S.first().scrollIntoViewIfNeeded();
   const attributi = (await pagina.evaluate((t) => prova.motore.attributi(prova[t].oggetto), tipo)).filter((a) => a.categoria && !a.alias_di);
   await S.getByLabel('Category').selectOption('');
-  prova(`${tipo}: ${attributi.length} attributi nel pannello`, await S.locator('.bp-riga').count() === attributi.length);
+  prova(`${tipo}: ${attributi.length} attributi nel pannello`, await S.locator('.bp-riga:not(.cbach-riga)').count() === attributi.length);
   await foto(`${tipo}-inspector`);
 
   // ---- ogni attributo, dal suo controllo
@@ -85,7 +88,7 @@ const VALORI = { dumpplaycmd: 'v', pitcheditrange: '6000 7200', defaultnoteslots
   // ---- il ripristino non tocca la musica
   const musica = tipo === 'roll' ? 'roll [ clefs G F ] [ keys DM DM ] [ voicenames Violin Cello ] [ [ 0. [ 6000. 500. 100 0 ] 0 ] 0 ] [ [ 0. [ 4800. 500. 100 0 ] 0 ] 0 ]'
     : 'score [ clefs G F ] [ keys DM DM ] [ voicenames Violin Cello ] [ [ [ [ 4 4 ] ] [ 1 [ 6000. 100 ] ] ] ] [ [ [ [ 4 4 ] ] [ 1 [ 4800. 100 ] ] ] ]';
-  const campo = S.getByLabel(`Message to ${tipo}`), registro = S.getByRole('log'), ultima = () => registro.locator('.bp-risposta').first();
+  const campo = S.getByLabel(`Message to ${tipo}`), registro = C.getByRole('log'), ultima = () => registro.locator('.bp-risposta').first();
   const manda = async (t) => { await campo.fill(t); await campo.press('Enter'); return ultima().evaluate((e) => ({ messaggio: e.querySelector('strong')?.textContent, righe: [...e.querySelectorAll('p')].map((p) => p.textContent), errore: !!e.querySelector('.bp-errore'), avviso: !!e.querySelector('.bp-avviso') })); };
   const dump = () => pagina.evaluate((t) => { let x = ''; const f = prova.motore.su('uscita', (o, n, s) => { if (!n) x = s; }); prova.motore.invia(prova[t].oggetto, 0, 'dump'); f(); return x; }, tipo);
   await manda(musica); await manda('zoom 150'); const prima = await dump();
@@ -141,8 +144,8 @@ const VALORI = { dumpplaycmd: 'v', pitcheditrange: '6000 7200', defaultnoteslots
   prova(`${tipo}: un messaggio lungo non nasconde l'errore`, await alte() <= 3 && await ultima().locator('p').evaluate((e) => { const a = e.getBoundingClientRect(), b = e.parentElement.getBoundingClientRect(); return a.bottom <= b.bottom + 1; }) && await tasto('Show all').isVisible());
   await risposta('zoom 100', (r) => !r.errore);
   prova(`${tipo}: un messaggio corto non ha «Show all»`, !await tasto('Show all').isVisible() && await tasto('Copy').isVisible());
-  await S.getByRole('button', { name: 'Clear', exact: true }).click();
-  prova(`${tipo}: «Clear» svuota la console`, await registro.locator('.bp-risposta').count() === 0 && (await registro.textContent()) === 'Replies appear here.' && await S.getByRole('button', { name: 'Clear', exact: true }).isDisabled());
+  await C.getByRole('button', { name: 'Clear', exact: true }).click();
+  prova(`${tipo}: «Clear» svuota la console`, await registro.locator('.bp-risposta').count() === 0 && (await registro.textContent()) === 'Replies appear here.' && await C.getByRole('button', { name: 'Clear', exact: true }).isDisabled());
   await risposta('zoom 100', (r) => !r.errore);
   // un cambio fatto altrove arriva al pannello
   await S.getByRole('tab', { name: 'Reference' }).click();
@@ -161,12 +164,12 @@ const VALORI = { dumpplaycmd: 'v', pitcheditrange: '6000 7200', defaultnoteslots
   prova(`${tipo}: «?» apre la voce giusta, con il valore attuale`, await voce.locator('h2').textContent() === 'tonedivision' && (await voce.locator('dl').textContent()).includes('Current value8'), await voce.textContent());
   await foto(`${tipo}-voce`);
   await voce.getByRole('button', { name: 'Edit in inspector' }).click();
-  prova(`${tipo}: «Edit in inspector» porta all'attributo`, await S.locator('.bp-riga:visible').count() >= 1 && await S.locator('[data-attributo="tonedivision"]').isVisible());
+  prova(`${tipo}: «Edit in inspector» porta all'attributo`, await S.locator('.bp-riga:not(.cbach-riga):visible').count() >= 1 && await S.locator('[data-attributo="tonedivision"]').isVisible());
   await S.getByRole('tab', { name: 'Reference' }).click(); await voce.getByRole('button', { name: '‹ List' }).click(); await voce.getByRole('button', { name: /^Messages/ }).click();
   await foto(`${tipo}-riferimento`);
   const voci = await voce.locator('.bp-voce strong').allTextContents(), vuote = [];
   for (const n of voci) {
-    const r = await pagina.evaluate(([t, n]) => { const L = document.getElementById(t).closest('section'); prova[t].pannelli.apri('reference', n); return { h: L.querySelector('h2').textContent, testo: L.querySelector('.bp-testo p')?.textContent || '', sunto: L.querySelector('.bp-titolo p').textContent }; }, [tipo, n]);
+    const r = await pagina.evaluate(([t, n]) => { const L = document.querySelector(`.fianco .lato[data-tipo=${t}]`); prova[t].pannelli.apri('reference', n); return { h: L.querySelector('h2').textContent, testo: L.querySelector('.bp-testo p')?.textContent || '', sunto: L.querySelector('.bp-titolo p').textContent }; }, [tipo, n]);
     if (r.h !== n || (!r.testo && !/^Not described/.test(r.sunto))) vuote.push(n);
   }
   prova(`${tipo}: si aprono tutte le ${voci.length} voci dei messaggi, comprese mouse e tastiera`, !vuote.length && voci.includes('(mouse)') && voci.includes('(keyboard)'), vuote);

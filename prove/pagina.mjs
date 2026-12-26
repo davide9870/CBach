@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { apri } from './ascolto/banco.mjs';
 const qui = new URL('..', import.meta.url).pathname, banco = await apri(join(qui, 'uscita/web')), indirizzo = banco.p.url();
 const contesto = await banco.p.context().browser().newContext({ viewport: { width: 1100, height: 700 }, acceptDownloads: true }), p = await contesto.newPage(), errori = banco.console;
+await contesto.addInitScript(() => { window.CBACH_INTERFACCIA = true; });
 let riuscite = 0, fallite = 0;
 async function prova(nome, f) {
   try { await f(); riuscite++; console.log(`ok      ${nome}`); } catch (e) { fallite++; console.log(`FALLITA ${nome}\n        ${e.message.slice(0, 900)}`); }
@@ -32,6 +33,23 @@ const sezione = (q, t) => q.locator('section', { has: q.locator(`#${t}`) });
 const salvato = (q, t, testo) => q.waitForFunction(([t, testo]) => (localStorage.getItem(`stato/${t}`) ?? '').includes(testo), [t, testo], { timeout: 8000 });
 p.on('console', (m) => { if (['error', 'warning'].includes(m.type())) errori.push(m.text()); }); p.on('pageerror', (e) => errori.push(e.message));
 await p.goto(indirizzo); await pronta(p);
+
+await prova('una sola finestra per inspector e console, con Cmd I e la console comune', async () => {
+  const visibile = (sel) => p.locator(sel).evaluateAll((e) => e.filter((x) => x.offsetParent).length), tasto = (n) => p.getByRole('button', { name: new RegExp(`^${n}`) });
+  assert.deepEqual([await visibile('.fianco .lato'), await visibile('.console')], [1, 0]);
+  await tasto('Console').click(); assert.deepEqual([await visibile('.fianco .lato'), await visibile('.console'), await visibile('.bp-messaggi')], [0, 1, 1]);
+  await p.getByLabel('Message to roll').fill('getnumvoices'); await p.keyboard.press('Enter');
+  await p.locator('#score').click({ position: { x: 300, y: 60 } }); await p.getByLabel('Message to score').fill('pippo'); await p.keyboard.press('Enter');
+  assert.deepEqual(await p.locator('.console .bp-risposta span.bp-ora').allTextContents(), ['score', 'roll']);
+  await tasto('Console').click(); assert.equal(await visibile('.fianco'), 0);
+  await p.evaluate(() => motore.invia(riquadri.roll.oggetto, 0, 'pippo')); assert.equal(await tasto('Console').textContent(), 'Console •');
+  await p.evaluate(() => { motore.invia(riquadri.roll.oggetto, 0, 'addchord 1 [1000. [6000. 500. 100]], sel all'); motore.avanza(0); });
+  await p.locator('#roll').hover({ position: { x: 300, y: 60 } }); await p.keyboard.press('Control+i'); await p.waitForTimeout(300);
+  assert.equal(await visibile('.fianco .lato'), 1); assert.equal(await p.evaluate(() => fianco.attivo), 'roll');
+  await p.screenshot({ path: '/tmp/inspector.png' }); await tasto('Console').click(); await p.screenshot({ path: '/tmp/console.png' }); await tasto('Inspector').click();
+  await p.evaluate(() => motore.invia(riquadri.roll.oggetto, 0, 'clear'));
+});
+errori.length = 0;   // i messaggi sbagliati della prova qui sopra sono voluti
 
 for (const [t, f] of [['roll', 'roll-3-slot-glissandi-curve'], ['score', 'score-4-legature-e-segni']]) await prova(`${f}: aperto, salvato da solo e ritrovato uguale, titolo compreso`, async () => {
   await sezione(p, t).locator('input[type=file]').setInputFiles(join(qui, `kit-max/risultati/${f}.txt`));

@@ -2,7 +2,8 @@
 // suddivisioni della griglia del roll. «Snap» accende quello di bach per i marker («snapmarkers»)
 // e per gli attacchi delle note spostate («snaponset»); i warp marker (warp.js) leggono gli stessi.
 //
-//   creaGrigliaPagina({ motore, riquadro, barra });
+//   creaGrigliaPagina({ motore, riquadro, barra, dove });
+// dove: l'elemento in cui mettere i controlli (l'inspector); senza, sotto la barra.
 const FIGURE = [['1/1', 1], ['1/2', 1 / 2], ['1/4', 1 / 4], ['1/8', 1 / 8], ['1/8 triplet', 1 / 12], ['1/16', 1 / 16], ['1/16 triplet', 1 / 24], ['1/32', 1 / 32]];
 
 // Il quarto dura 60000 / bpm ms. Fino al quarto la linea grande è il quarto e la figura lo divide.
@@ -11,7 +12,7 @@ export function griglia(bpm, figura) {
   return durata > quarto ? { periodo: durata, parti: 1 } : { periodo: quarto, parti: Math.round(quarto / durata) };
 }
 
-export function creaGrigliaPagina({ motore, riquadro, barra }) {
+export function creaGrigliaPagina({ motore, riquadro, barra, dove = null }) {
   const { oggetto } = riquadro, crea = (tipo, proprieta) => Object.assign(document.createElement(tipo), proprieta);
   const etichetta = () => { const l = crea('label'); l.style.cssText = 'display:inline-flex;gap:4px;align-items:center;white-space:nowrap'; return l; };
   const casella = (testo) => { const c = crea('input', { type: 'checkbox' }), l = etichetta(); l.append(c, testo); return [c, l]; };
@@ -33,7 +34,8 @@ export function creaGrigliaPagina({ motore, riquadro, barra }) {
   snap.addEventListener('change', () => { if (snap.checked) mostra.checked = true; applica(); });
   for (const e of [bpm, figura]) e.addEventListener('change', () => { mostra.checked = true; applica(); });
   // Le stesse opzioni si cambiano anche dall'inspector e dai messaggi.
-  motore.su('cambio', (o) => { if (o !== oggetto) return; mostra.checked = motore.leggi(oggetto, 'grid') === '1'; snap.checked = ['snapmarkers', 'snaponset'].every((a) => motore.leggi(oggetto, a) === '1'); });
-  const gruppo = crea('span'); gruppo.className = 'griglia'; gruppo.style.cssText = 'display:flex;flex-basis:100%;gap:12px;align-items:center';
-  gruppo.append(lMostra, lBpm, figura, lSnap); barra.after(gruppo);   // su una riga sua: accanto ai pulsanti non ci sta
+  const smetti = motore.su('cambio', (o) => { if (o !== oggetto) return; mostra.checked = motore.leggi(oggetto, 'grid') === '1'; snap.checked = ['snapmarkers', 'snaponset'].every((a) => motore.leggi(oggetto, a) === '1'); });
+  const gruppo = crea('span'); gruppo.className = 'griglia'; gruppo.style.cssText = 'display:flex;flex-wrap:wrap;flex-basis:100%;gap:12px;align-items:center';
+  gruppo.append(lMostra, lBpm, figura, lSnap); if (dove) dove.append(gruppo); else barra.after(gruppo);   // su una riga sua: accanto ai pulsanti non ci sta
+  return { mostra, snap, bpm, figura, chiudi() { smetti(); gruppo.remove(); } };
 }

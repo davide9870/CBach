@@ -61,6 +61,13 @@ await prova('messaggi di Claude, risposta e versione', async () => {
   const r2 = await quando(() => db.dati.get('risposte/roll').n === 2 && db.dati.get('risposte/roll'));
   assert.match(r2.rifiutato, /changed after version/); assert.match(leggiBrano(motore, o).corpo, /6000.*6200/); c.chiudi();
 });
+await prova('i messaggi durante l\'ascolto lo fermano e si eseguono', async () => {
+  const db = archivio(), o = motore.crea('roll'); let suona = true, fermate = 0;
+  const c = await creaCondivisione({ motore, oggetto: o, tipo: 'roll', db, suonando: () => suona, ferma: () => { suona = false; fermate++; } });
+  db.scrivi('messaggi/roll', { n: 1, su: db.dati.get('stato/roll').versione, messaggi: ['addchord 1 [0. [6000. 500. 100]]'] });
+  const r = await quando(() => db.dati.get('risposte/roll'));
+  assert.deepEqual([r.rifiutato, r.fermato, fermate, r.esiti[0].riuscito], ['', true, 1, true]); assert.match(leggiBrano(motore, o).corpo, /6000/); c.chiudi();
+});
 await prova('selezione, e nessuna scrittura se non cambia nulla', async () => {
   const [tipo, o] = apri('roll-1-note-semplici'), db = archivio(); motore.misura(o, 900, 300); motore.disegna(o);
   const c = await creaCondivisione({ motore, oggetto: o, tipo, db }), prima = c.versione;
