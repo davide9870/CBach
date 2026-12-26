@@ -2,13 +2,16 @@
 import { h } from './dom.js';
 import { cambiaAttributo, scriviAttributo, creaIniziali, uguali, daSimbolo, aSimbolo } from './dati.js';
 
-export function creaInspector({ motore, oggetto, tipo, dati, apriVoce }) {
+const AGGIUNTE = 'cbach';
+
+// aggiunte: facoltativo, il gruppo dei parametri che non sono di bach (una categoria in più).
+export function creaInspector({ motore, oggetto, tipo, dati, apriVoce, aggiunte = null }) {
   const nomi = [...dati.attributi.keys()], iniziali = creaIniziali(motore, tipo, nomi);
   const righe = new Map();
   const cerca = h('input', { class: 'bp-campo', type: 'search', 'aria-label': 'Search attributes', placeholder: `Search ${nomi.length} attributes`, oninput: filtra });
   const categorie = [...new Set([...dati.attributi.values()].map((a) => a.categoria))].sort();
   const scelta = h('select', { class: 'bp-campo bp-categoria', 'aria-label': 'Category', onchange: () => { cerca.value = ''; filtra(); } },
-    h('option', { value: '' }, 'All'), ...categorie.map((c) => h('option', { value: c }, c)));
+    h('option', { value: '' }, 'All'), aggiunte ? h('option', { value: AGGIUNTE }, 'Added by cbach') : null, ...categorie.map((c) => h('option', { value: c }, c)));
   const elenco = h('div', { class: 'bp-scorre' }), vuoto = h('p', { class: 'bp-vuoto', hidden: true }, 'No attribute matches your search.');
   const conta = h('span', { role: 'status' });
   const ripristina = h('button', { type: 'button', class: 'bp-tasto', onclick: riportaTutto }, 'Reset to defaults');
@@ -17,6 +20,7 @@ export function creaInspector({ motore, oggetto, tipo, dati, apriVoce }) {
     for (const a of dati.attributi.values()) if (a.categoria === c) { const r = riga(a); righe.set(a.nome, r); g.append(r.elemento); }
     elenco.append(g); return g;
   });
+  if (aggiunte) elenco.prepend(aggiunte);
   elenco.append(vuoto);
   const elemento = h('div', { class: 'bp-colonna' }, h('div', { class: 'bp-testata bp-fila' }, cerca, scelta), elenco,
     h('div', { class: 'bp-piede' }, conta, ripristina));
@@ -40,6 +44,12 @@ export function creaInspector({ motore, oggetto, tipo, dati, apriVoce }) {
     for (const { a, elemento } of righe.values()) {
       const si = f ? [a.nome, a.titolo, ...a.altriNomi].join(' ').toLowerCase().includes(f) : !scelta.value || a.categoria === scelta.value;
       elemento.hidden = !si; viste += si;
+    }
+    if (aggiunte) {
+      let mie = 0;
+      for (const r of aggiunte.querySelectorAll('.bp-riga')) { const si = f ? r.textContent.toLowerCase().includes(f) : !scelta.value || scelta.value === AGGIUNTE; r.hidden = !si; mie += si; }
+      for (const e of aggiunte.querySelectorAll('.cbach-griglia, .cbach-nota')) e.hidden = f ? true : !!scelta.value && scelta.value !== AGGIUNTE;
+      aggiunte.hidden = !mie; viste += mie;
     }
     for (const g of gruppi) g.hidden = !g.querySelector('.bp-riga:not([hidden])');
     vuoto.hidden = viste > 0; elenco.scrollTop = 0;

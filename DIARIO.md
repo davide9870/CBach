@@ -680,3 +680,9 @@ Visto e non corretto (c'era già): se la pagina si ricarica entro 10 s da un mes
 
 Provato in Chromium: moduli 13, pagina 13, pannelli 83, condivisione 15, legature 5, griglia 18, warp 11, giro 52 su 54 (i 2 di prima). Non provato: app di Claude, Mac, Safari, Firefox; note molto fuori dal rigo con l'altezza automatica.
 
+
+## 26 dicembre 2026 — Inspector e scorciatoie (stesso ramo)
+
+Chiesto da Davide: «Added by cbach» come categoria degli attributi; numeri trascinabili (`web/pannelli/trascina.js`); spegnere i comandi lascia l'inspector; Cmd I apre e chiude l'inspector anche vuoto; Cmd Shift M la console. Il tasto Cmd I non arriva più a bach: l'inspector di bach compare nella scheda Selection come prima. `doc/SHORTCUT.md` non è stato cambiato (serve l'ok di Davide): le novità sono in `skill/riferimenti/modifiche.md`.
+
+Provato in Chromium (con Ctrl al posto di Cmd): moduli 15, pagina 13, pannelli 83, condivisione 15, legature 5, griglia 18, warp 11, giro 52 su 54. Non provato: Cmd Shift M nell'app di Claude su Mac, che potrebbe tenerlo per sé.

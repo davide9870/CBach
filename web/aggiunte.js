@@ -120,12 +120,15 @@ export function creaSezione({ modulo, esegui }) {
     riga('Slur overlap, ms (all modules)', 'sluroverlap', { type: 'number', min: 0, max: 1000, step: 5 }, 'How long a slurred note goes on after the next one starts.'),
     riga('Fill gaps up to, ms (all modules)', 'fillgaps', { type: 'number', min: 0, max: 1000, step: 5 }, 'Longer silences between slurred notes are kept.')];
   const griglia = modulo.tipo === 'roll' ? h('div', { class: 'cbach-griglia' }) : null;
-  const elemento = h('div', { class: 'cbach-aggiunte' }, h('h3', {}, 'Added by cbach · not in bach'), ...righe.map((r) => r.riga), h('label', { class: 'bp-riga cbach-riga', title: 'Message: cbach.interface' }, h('span', {}, 'Show buttons and menus'), tutto), griglia, errore,
+  const elemento = h('div', { class: 'bp-gruppo cbach-aggiunte' }, h('h3', {}, 'Added by cbach · not in bach'), ...righe.map((r) => r.riga), h('label', { class: 'bp-riga cbach-riga', title: 'Message: cbach.interface' }, h('span', {}, 'Show buttons and menus'), tutto), griglia, errore,
     h('p', { class: 'cbach-nota' }, `Also added: sound, slurs (S)${modulo.tipo === 'roll' ? ', warp markers' : ''}. All have messages: send cbach.help.`));
   function aggiorna() {
     const v = { name: modulo.nome, height: modulo.altezza ?? 'auto', ...regole() };
     tutto.checked = esegui('cbach.interface')?.testo.endsWith('1') ?? false;
     for (const { nome, campo } of righe) if (document.activeElement !== campo) campo.value = v[nome];
+    // «auto» si trascina partendo dall'altezza che si vede.
+    const alta = righe.find((r) => r.nome === 'height').campo, visti = modulo.pixel?.();
+    if (visti) alta.dataset.attuale = String(visti);
   }
   aggiorna();
   return { elemento, griglia, aggiorna };

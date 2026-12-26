@@ -34,6 +34,7 @@ import { creaWarpPagina } from './warp-pagina.js';
 import { creaGrigliaPagina } from './griglia-pagina.js';
 import { creaFianco } from './fianco.js';
 import { creaAltezze } from './altezza.js';
+import { trascinabili } from './pannelli/trascina.js';
 import { creaComandi, creaSezione, mettiRegola, regole } from './aggiunte.js';
 
 const qui = (file) => new URL(file, import.meta.url).href;
@@ -101,7 +102,6 @@ export async function creaCbach({ fianco: casa, tasti: barraTasti, db, interfacc
     if (si === undefined || !!si === completa) return completa;
     completa = !!si;
     for (const m of moduli.values()) m.elemento.classList.toggle('spoglio', !completa);
-    if (completa) fianco.apri(); else fianco.chiudi();
     cambiato('interfaccia'); return completa;
   }
 
@@ -126,10 +126,6 @@ export async function creaCbach({ fianco: casa, tasti: barraTasti, db, interfacc
     const pannello = pannelli[nome] = creaPannelli({ motore, oggetto, tipo, nome, riferimento, comandi: comandi_, aggiunte: sezione.elemento, ...fianco.aggiungi(nome, elemento) });
     const interazione = creaInterazione(motore, riquadro, { tipo, selezione: pannello.selezione, apri: () => { fianco.mostra(nome, 'inspector'); pannello.apri('selection'); } });
     ascolto.aggiungi(oggetto, tipo);
-    // Cmd I apre la finestra anche quando non c'è nulla di scelto, sugli attributi dell'oggetto.
-    riquadro.tela.addEventListener('keydown', (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'i' && casa.hidden) { fianco.mostra(nome, 'inspector'); pannello.apri('object'); }
-    });
     const documento = documenti[nome] = creaDocumento({ motore, oggetto, tipo, nome, elemento: tela, riquadro, ascolto });
     const barre = h('div', { className: 'barre' }), salvato = h('span', { className: 'doc-salvato' }); salvato.setAttribute('role', 'status');
     const comandi = creaBarra(ascolto, oggetto);
@@ -148,6 +144,7 @@ export async function creaCbach({ fianco: casa, tasti: barraTasti, db, interfacc
     const adatta = () => { attesa = 0; tela.style.height = `${modulo.altezza ?? altezzaPerRighi(oggetto, tipo)}px`; };
     const smettiAltezza = motore.su('cambio', (o) => { if (o === oggetto) attesa ||= requestAnimationFrame(adatta); });
     modulo.altezza = null; adatta();
+    modulo.pixel = () => Math.round(parseFloat(tela.style.height));
     modulo.alta = (v) => {
       if (v !== undefined) { modulo.altezza = v; adatta(); cambiato(); }
       return modulo.altezza ?? 'auto';
@@ -186,6 +183,18 @@ export async function creaCbach({ fianco: casa, tasti: barraTasti, db, interfacc
   }
 
   if (!completa) fianco.chiudi();
+  trascinabili(casa);
+  // Cmd I mostra o nasconde l'inspector (vuoto, se non c'è nulla di scelto); Cmd Shift M la console.
+  // Prima di bach, che così non apre anche il suo.
+  const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+  document.addEventListener('keydown', (e) => {
+    const tasto = e.key.toLowerCase(), vista = tasto === 'i' && !e.shiftKey ? 'inspector' : tasto === 'm' && e.shiftKey ? 'console' : null;
+    if (!vista || !(MAC ? e.metaKey : e.ctrlKey) || e.altKey) return;
+    e.preventDefault(); e.stopPropagation(); if (e.repeat) return;
+    const qui = [...moduli.values()].find((m) => m.elemento.contains(e.target));
+    if (qui) fianco.mostra(qui.id);
+    if (fianco.commuta(vista) && vista === 'inspector') pannelli[fianco.attivo]?.apri('selection');
+  }, true);
   ascolto.avvia();
   return { motore, ascolto, fianco, legature, moduli, riquadri, pannelli, documenti, condivisioni, crea, mostra, nomeLibero, trova, rinomina, elimina, invia, interfaccia: mettiInterfaccia,
     regole, mettiRegola: (n, v) => { if (mettiRegola(n, v)) cambiato(); }, su: (f) => { ascoltatori.add(f); return () => ascoltatori.delete(f); } };

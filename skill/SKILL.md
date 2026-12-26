@@ -86,7 +86,7 @@ Se un documento supera 256 KiB, la persona apre il file con Open nella pagina.
 
 ## Che cosa si vede
 
-**Di partenza roll e score si mostrano da soli**: la notazione e la scelta del suono (Sine o Piano). Niente Play e Stop, menu, tasti, inspector né console. **Il resto si mostra solo se la persona lo chiede**: manda `cbach.interface 1` a un modulo qualsiasi (vale per tutta la pagina), `cbach.interface 0` per toglierlo. Anche senza interfaccia valgono mouse e tastiera di bach, e Cmd I apre la finestra dell'inspector, dove «Show buttons and menus» riaccende tutto.
+**Di partenza roll e score si mostrano da soli**: la notazione e la scelta del suono (Sine o Piano). Niente Play e Stop, menu, tasti, inspector né console. **Il resto si mostra solo se la persona lo chiede**: manda `cbach.interface 1` a un modulo qualsiasi (vale per tutta la pagina), `cbach.interface 0` per toglierlo. Anche senza interfaccia valgono mouse e tastiera di bach. **Cmd I** apre e chiude l'inspector (vuoto se non c'è nulla di scelto) e **Cmd Shift M** la console; nell'inspector «Show buttons and menus» riaccende il resto. Spegnendolo, l'inspector aperto resta.
 
 ## Nomi dei moduli
 
@@ -121,7 +121,7 @@ L'altezza di un riquadro segue i righi (voci e chiavi); `cbach.height 300` la fi
 
 ## Parametri aggiunti da cbach
 
-Non sono di bach: nell'inspector stanno nella sezione gialla «Added by cbach», e si comandano con messaggi che cominciano per `cbach.`. Uno per messaggio (senza virgole). Senza valore rispondono quello attuale; la risposta è in `esiti[].risposta`.
+Non sono di bach: nell'inspector stanno nella categoria gialla «Added by cbach», fra quelle degli attributi, e si comandano con messaggi che cominciano per `cbach.`. Uno per messaggio (senza virgole). Senza valore rispondono quello attuale; la risposta è in `esiti[].risposta`.
 
 | Messaggio | Che cosa fa |
 |---|---|

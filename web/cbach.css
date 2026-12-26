@@ -29,7 +29,7 @@
 
 .fianco .quale button.chiudi { flex: none; width: 30px; }
 /* Ciò che cbach ha in più rispetto a bach, in giallo. */
-.cbach-aggiunte { flex: none; background: #fff6c2; border-bottom: 2px solid #c9a400; }
+.cbach-aggiunte { background: #fff6c2; border-bottom: 2px solid #c9a400; }
 .bp-pannello .cbach-aggiunte h3 { background: #ffe566; }
 .cbach-aggiunte .bp-riga { grid-template-columns: 1fr 120px; }
 .cbach-nota { margin: 0; padding: 4px 12px 6px; font-size: 12px; color: #555; }

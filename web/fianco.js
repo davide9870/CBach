@@ -66,7 +66,8 @@ export function creaFianco({ motore, elemento, tasti }) {
     rinomina(tipo, nuovo) { voci.get(tipo).tasto.textContent = maiuscola(nuovo); },
     // Senza interfaccia la finestra parte chiusa (la riapre Cmd I), senza cambiare la scelta ricordata.
     chiudi() { vista = ''; disegna(); },
-    apri() { vista = 'inspector'; disegna(); },
+    // Cmd I e Cmd Shift M: apre la vista, o chiude la finestra se è quella che si vede.
+    commuta(cosa) { const chiude = vista === cosa; apri(chiude ? '' : cosa); return !chiude; },
     // Sceglie un riquadro e apre la vista chiesta (Cmd I: 'inspector').
     mostra(tipo, cosa) { attivo = tipo; if (cosa === undefined) disegna(); else apri(cosa); },
     get attivo() { return attivo; },

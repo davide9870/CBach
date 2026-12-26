@@ -131,7 +131,7 @@ await prova('l\'altezza segue i righi, e si può fissare', async () => {
 });
 await prova('di partenza solo la notazione e il suono; il resto si chiede', async () => {
   const visti = () => p.evaluate(() => [...document.querySelectorAll('button, select, input')].filter((e) => e.offsetParent && e.type !== 'file').map((e) => e.getAttribute('aria-label') ?? e.textContent));
-  await p.evaluate(() => cbach.invia('score', 'cbach.interface 0'));
+  await p.evaluate(() => { cbach.invia('score', 'cbach.interface 0'); fianco.chiudi(); });
   assert.deepEqual([...new Set(await visti())], ['Sound']);
   await p.screenshot({ path: '/tmp/spoglio.png' });
   await p.locator('#roll').click({ position: { x: 300, y: 60 } }); await p.keyboard.press('Control+i'); await p.waitForTimeout(300);
@@ -139,6 +139,35 @@ await prova('di partenza solo la notazione e il suono; il resto si chiede', asyn
   assert.ok((await visti()).includes('Play'));
   await p.evaluate(() => cbach.invia('score', 'cbach.interface 0'));
   await p.waitForFunction(() => localStorage.getItem('moduli/elenco').includes('"interfaccia":false'));
+});
+await prova('Cmd I e Cmd Shift M aprono e chiudono; nascondere i comandi lascia l\'inspector', async () => {
+  const aperto = (s) => p.locator(s).isVisible();
+  await p.evaluate(() => { fianco.chiudi(); motore.invia(riquadri.roll.oggetto, 0, 'clearselection'); });
+  await p.locator('#roll').click({ position: { x: 600, y: 20 } });
+  await p.keyboard.press('Control+i'); assert.equal(await aperto('.fianco .lato[data-tipo=roll]'), true);
+  assert.equal(await p.locator('.lato[data-tipo=roll]').getByRole('tab', { name: 'Selection' }).getAttribute('aria-selected'), 'true');
+  await p.keyboard.press('Control+i'); assert.equal(await aperto('.fianco'), false);
+  await p.keyboard.press('Control+Shift+M'); assert.equal(await aperto('.fianco .console'), true);
+  await p.keyboard.press('Control+Shift+M'); assert.equal(await aperto('.fianco'), false);
+  await p.keyboard.press('Control+i');
+  await p.evaluate(() => cbach.invia('roll', 'cbach.interface 1'));
+  await p.locator('.lato[data-tipo=roll]').getByRole('tab', { name: 'Roll', exact: true }).click();
+  await p.locator('.lato[data-tipo=roll]').getByLabel('Show buttons and menus').uncheck();
+  assert.deepEqual([await aperto('.fianco .lato[data-tipo=roll]'), await aperto('.vista')], [true, false]);
+});
+await prova('«Added by cbach» è una categoria, e i numeri si trascinano', async () => {
+  const L = p.locator('.lato[data-tipo=roll]');
+  await L.getByLabel('Category').selectOption({ label: 'Added by cbach' });
+  assert.deepEqual([await L.locator('.cbach-aggiunte').isVisible(), await L.locator('.bp-riga:not(.cbach-riga):visible').count()], [true, 0]);
+  const trascina = async (campo, dy) => { await campo.scrollIntoViewIfNeeded(); const q = await campo.boundingBox(), x = q.x + 20, y = q.y + q.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + dy, { steps: 5 }); await p.mouse.up(); };
+  const gap = L.getByLabel('Fill gaps'), prima = Number(await gap.inputValue());
+  await trascina(gap, -40); assert.equal(Number(await gap.inputValue()), prima + 20);
+  await trascina(gap, 40); assert.equal(await p.evaluate(() => cbach.regole().fillgaps), prima);
+  await L.getByLabel('Category').selectOption('');
+  const testa = L.locator('[data-attributo="playheadwidth"] input'); const v = Number(await testa.inputValue());
+  await trascina(testa, -20); assert.equal(Number(await p.evaluate(() => motore.leggi(riquadri.roll.oggetto, 'playheadwidth'))), v + 10);
+  await trascina(testa, 0); assert.equal(await testa.evaluate((e) => document.activeElement === e), true);
+  await p.screenshot({ path: '/tmp/categoria.png' });
 });
 await prova('quanto costa: 8 roll e 8 score', async () => {
   const ms = await p.evaluate(async () => {

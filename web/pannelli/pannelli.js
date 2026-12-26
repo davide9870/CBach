@@ -11,7 +11,7 @@ const CAMBIA_DATI = 1, CAMBIA_ATTRIBUTO = 2;   // ponte_cambiamento, in ponte.h
 export function creaPannelli({ motore, oggetto, tipo, nome = tipo, riferimento, lato, sotto, registro = null, comandi = null, aggiunte = null }) {
   const dati = leggiDati(motore, oggetto, tipo, riferimento);
   const selezione = h('div', { class: 'bp-scorre bp-selezione' }, h('p', { class: 'bp-vuoto' }, `Click a note in the ${nome} to inspect it.`));
-  const inspector = creaInspector({ motore, oggetto, tipo, dati, apriVoce: (nome) => apri('reference', nome, 'attribute') });
+  const inspector = creaInspector({ motore, oggetto, tipo, dati, aggiunte, apriVoce: (nome) => apri('reference', nome, 'attribute') });
   const voci = creaRiferimento({ motore, oggetto, tipo, dati, usaMessaggio: (nome) => messaggi.usa(nome), apriAttributo: (nome) => apri('object', nome) });
   const messaggi = creaMessaggi({ motore, oggetto, tipo, dati, dopo: aggiorna, registro, nome, comandi });
 
@@ -19,7 +19,7 @@ export function creaPannelli({ motore, oggetto, tipo, nome = tipo, riferimento, 
   const schede = [['selection', 'Selection', selezione], ['object', tipo === 'roll' ? 'Roll' : 'Score', inspector.elemento], ['reference', 'Reference', voci.elemento]]
     .map(([nome, titolo, contenuto]) => ({ nome,
       tasto: h('button', { type: 'button', role: 'tab', id: `${id}-t-${nome}`, 'aria-controls': `${id}-${nome}`, onclick: () => apri(nome) }, titolo),
-      corpo: h('div', { role: 'tabpanel', id: `${id}-${nome}`, 'aria-labelledby': `${id}-t-${nome}`, class: 'bp-colonna' }, nome === 'object' ? aggiunte : null, contenuto) }));
+      corpo: h('div', { role: 'tabpanel', id: `${id}-${nome}`, 'aria-labelledby': `${id}-t-${nome}`, class: 'bp-colonna' }, contenuto) }));
   const linguette = h('div', { role: 'tablist', class: 'bp-schede', onkeydown: (ev) => {
     const verso = { ArrowRight: 1, ArrowLeft: -1 }[ev.key]; if (!verso) return;
     const i = schede.findIndex((s) => s.nome === attiva), s = schede[(i + verso + schede.length) % schede.length];

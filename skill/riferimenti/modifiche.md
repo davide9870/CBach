@@ -7,3 +7,10 @@
 - **Messaggi**: alcuni si comportano diversamente per non chiudere il programma: `differenze.md`.
 - **Funzioni aggiunte**: legature di portamento; quantizzazione Find tempo (anche fra marker «new tempo»), Given tempo e Pulses, che non è `bach.quantize`.
 - **Codice di bach**: una sola modifica, `../modifiche-bach/01-atomiche.patch`, serve alla compilazione e non cambia il comportamento.
+
+## Finestra di inspector e console (alpha v0.0.1)
+
+- Cmd I (Ctrl I fuori dal Mac) mostra o nasconde l'inspector, anche senza nulla di scelto. In bach apre l'inspector di ciò che è scelto.
+- Cmd Shift M mostra o nasconde la console.
+- I numeri dell'inspector si trascinano: su aumenta, giù diminuisce; con Shift il passo è più fine.
+

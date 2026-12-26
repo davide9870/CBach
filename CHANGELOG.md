@@ -14,6 +14,9 @@ Prima versione numerata.
 - Apertura e salvataggio di llll; esportazione in MusicXML, MIDI e PNG; salvataggio automatico nella pagina.
 
 **Cambiato in questa versione**
+- Cmd I mostra o nasconde l'inspector, anche senza selezione; Cmd Shift M mostra o nasconde la console.
+- I numeri dell'inspector si cambiano trascinando su o giù (Shift: passo fine).
+- «Added by cbach» è una categoria degli attributi; nascondere tasti e menu lascia aperto l'inspector.
 - Di partenza roll e score si vedono da soli, con la sola scelta del suono; il resto si mostra a richiesta (`cbach.interface 1`).
 - I moduli si possono eliminare (con conferma) e rinominare; regola dei nomi: minuscole, cifre e trattini.
 - L'altezza di ogni riquadro segue i righi; si può fissare.
