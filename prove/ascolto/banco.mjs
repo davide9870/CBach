@@ -15,6 +15,7 @@ export async function apri(radice, { senza } = {}) {
   const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
   const p = await browser.newPage({ viewport: { width: 1100, height: 700 } }), console_ = [];
   p.on("console", (m) => { if (m.type() !== "log") console_.push(m.text()); }); p.on("pageerror", (e) => console_.push("ERRORE " + e.message));
+  await p.addInitScript(() => { window.CBACH_INTERFACCIA = true; });
   if (senza) await p.route(senza, (r) => r.abort());   // per provare che cosa succede quando un file manca
   await p.goto(`http://127.0.0.1:${server.address().port}/`);
   await p.waitForFunction(() => window.ascolto, null, { timeout: 30000 });

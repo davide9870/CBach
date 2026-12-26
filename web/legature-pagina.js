@@ -21,7 +21,8 @@ export function creaLegaturePagina({ motore, ascolto, prima }) {
     archi[nome] = creaArchi({ motore, riquadro, livello: riquadro.livello ??= creaLivello(riquadro), legature: l });
     if (tipo === 'score') documento?.aggiungiEsportazione({ etichetta: 'MusicXML, with slurs (.musicxml)', estensione: 'musicxml', crea: () => musicxml(motore, l) });
   }
-  return { legature, archi, aggiungi };
+  function togli(nome) { archi[nome]?.chiudi(); delete archi[nome]; delete legature[nome]; }
+  return { legature, archi, aggiungi, togli };
 }
 
 // bach scrive il file come sempre, poi si aggiungono i segni delle legature.

@@ -7,11 +7,14 @@
 <style>
   body { margin: 0; padding: 12px; font: 13px/1.4 Arial, Helvetica, sans-serif; background: #dcdcdc; color: #1a1a1a; }
   #status:empty { display: none; }
-  .vista { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 8px; }
+  body.spoglio .vista { display: none; }
+  .vista { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 4px; padding: 4px 0; position: sticky; top: 0; z-index: 5; background: #dcdcdc; }
   .vista small { margin-right: auto; color: #555; }
   .pagina { display: flex; gap: 12px; align-items: flex-start; }
   .notazione { flex: 1; min-width: 0; }
   .notazione section { margin-bottom: 12px; }
+  /* La riga dei tasti resta in cima: la finestra le sta sotto. */
+  .pagina .fianco { top: 44px; height: calc(100vh - 56px); }
 </style>
 <p id="status">Loading…</p>
 <div class="vista"><small>cbach alpha v0.0.1</small></div>
@@ -25,7 +28,10 @@
   const stato = document.getElementById('status'), barra = document.querySelector('.vista'), notazione = document.querySelector('.notazione');
   try {
     const db = await Promise.resolve(window.claude?.use?.('db')).catch(() => null);
-    const cbach = await creaCbach({ fianco: document.querySelector('.fianco'), tasti: barra, db, prima: document.querySelector('.pagina') });
+    // CBACH_INTERFACCIA: per le prove, che usano i comandi della pagina.
+    const cbach = await creaCbach({ fianco: document.querySelector('.fianco'), tasti: barra, db, interfaccia: !!window.CBACH_INTERFACCIA });
+    const vesti = () => document.body.classList.toggle('spoglio', !cbach.interfaccia());
+    cbach.su((che) => { if (che === 'interfaccia') vesti(); }); vesti();
     // Per le prove e per la console del browser.
     const { motore, ascolto, fianco, legature, riquadri, pannelli, documenti, condivisioni } = cbach;
     await creaElenco({ cbach, contenitore: notazione, barra, db });

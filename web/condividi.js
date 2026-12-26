@@ -68,7 +68,7 @@ export function creaAttributi(motore, tipo) {
 // stato(testo): che cosa mostrare alla persona, in inglese; '' se va tutto bene.
 // accanto: dati che stanno fuori dall'llll, per il roll la mappa del warp: { leggi(), metti(testo), su(f) }.
 // titolo: { leggi(), metti(nome) }. aperta(): il contenuto è appena stato riaperto.
-export async function creaCondivisione({ motore, oggetto, tipo, nome = tipo, db, suonando = () => false, ferma = () => {}, stato = () => {}, titolo = { leggi: () => '', metti() {} }, accanto = { leggi: () => '', metti() {}, su: () => () => {} }, aperta = () => {} }) {
+export async function creaCondivisione({ motore, oggetto, tipo, nome = tipo, db, suonando = () => false, ferma = () => {}, stato = () => {}, titolo = { leggi: () => '', metti() {} }, accanto = { leggi: () => '', metti() {}, su: () => () => {} }, aperta = () => {}, comandi = () => null }) {
   const prova = motore.crea(tipo), vuoto = leggiBrano(motore, prova).corpo;
   const iniziali = new Map(motore.attributi(prova).map((a) => [a.nome, motore.leggi(prova, a.nome)])); motore.distruggi(prova);
   const doc = (cosa) => db.doc(`${cosa}/${nome}`);
@@ -103,6 +103,8 @@ export async function creaCondivisione({ motore, oggetto, tipo, nome = tipo, db,
   }
 
   function esegui(testo) {
+    const mio = comandi(testo);   // i messaggi «cbach.…» non sono di bach
+    if (mio) return { messaggio: testo.slice(0, 200), riuscito: mio.ok, errore: mio.ok ? '' : mio.testo, avvisi: [], uscite: [], risposta: mio.testo };
     const righe = [], uscite = [];
     const via = [motore.su('console', (o, livello, t) => { if (livello) righe.push(t); }),
       motore.su('uscita', (o, uscita, t) => { if (o === oggetto) uscite.push([uscita, t.length > RISPOSTA ? t.slice(0, RISPOSTA) + ' …' : t]); })];
@@ -175,5 +177,14 @@ export async function creaCondivisione({ motore, oggetto, tipo, nome = tipo, db,
     salva: () => metti(salva),
     get versione() { return versione; },
     chiudi() { chiuso = true; globalThis.document?.removeEventListener?.('visibilitychange', subito); clearTimeout(attesa); via.forEach((f) => f()); },
+    // Il modulo si elimina: via anche ciò che aveva salvato. Resta «risposte», che
+    // Claude può dover leggere, e che tiene il conto dei messaggi già eseguiti.
+    elimina() {
+      this.chiudi();
+      return metti(async () => {
+        for (let i = 0; i < vecchi; i++) await db.doc(`parti/${nome}-${versione}-${i}`).delete();
+        for (const cosa of ['stato', 'intestazione', 'messaggi', 'turno']) await db.doc(`${cosa}/${nome}`).delete();
+      });
+    },
   };
 }

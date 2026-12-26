@@ -7,7 +7,7 @@ const qui = new URL('../..', import.meta.url).pathname;
 const banco = await apri(join(qui, 'uscita/web')), { p } = banco;
 let ok = 0, ko = 0;
 const prova = (nome, si, x = '') => { si ? ok++ : ko++; console.log(`${si ? 'ok     ' : 'FALLITA'} ${nome}${si ? (x === '' ? '' : ': ' + x) : ': ' + x}`); };
-const sezione = p.locator('section', { has: p.locator('#roll') }), leggi = (a) => p.evaluate((a) => motore.leggi(riquadri.roll.oggetto, a), a);
+const barra = p.locator('section', { has: p.locator('#roll') }), sezione = p.locator('.lato[data-tipo=roll]'), leggi = (a) => p.evaluate((a) => motore.leggi(riquadri.roll.oggetto, a), a);
 const fermo = () => p.waitForTimeout(100);
 const onset = () => p.evaluate(() => warp.attacchi()), M = () => p.evaluate(() => warp.marker.map((m) => m.slice(0, 2)));
 const marcatori = () => p.evaluate(() => JSON.stringify(motore.chiedi(riquadri.roll.oggetto, 'dump markers') ?? ''));
@@ -25,8 +25,8 @@ await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 47, y, { 
 const primo = (await onset())[0];
 prova('la nota trascinata va sulla griglia (multiplo di 250 ms)', primo !== 1030 && Math.abs(primo / 250 - Math.round(primo / 250)) < 1e-6, primo);
 // warp marker
-await sezione.getByRole('button', { name: 'Warp markers' }).click(); await fermo();
-const striscia = sezione.getByRole('img', { name: 'Warp markers' });
+await barra.getByRole('button', { name: 'Warp markers' }).click(); await fermo();
+const striscia = barra.getByRole('img', { name: 'Warp markers' });
 const dove = async (t) => { const s = await striscia.boundingBox(); return [s.x + await p.evaluate((t) => Number(motore.chiedi(riquadri.roll.oggetto, `timetopixel ${t}`)[0][1].split(' ')[1]), t), s.y + s.height - 6]; };
 const trascina = async (da, a, tasto) => { const [x, y] = await dove(da), [z] = await dove(a); await p.mouse.move(x, y); if (tasto) await p.keyboard.down(tasto); await p.mouse.down(); await p.mouse.move(z, y, { steps: 10 }); await fermo(); await p.mouse.up(); if (tasto) await p.keyboard.up(tasto); await fermo(); };
 await p.mouse.dblclick(...await dove(2710)); await fermo();

@@ -13,6 +13,8 @@ export function creaFianco({ motore, elemento, tasti }) {
   const console_ = h('div', { className: 'console bp-pannello' });
   console_.append(registro.svuota, registro.elemento);
   scelta.setAttribute('role', 'group'); scelta.setAttribute('aria-label', 'Shown for'); elemento.append(scelta, console_);
+  const chiudi = h('button', { type: 'button', className: 'chiudi', textContent: '✕', title: 'Close inspector and console' });
+  chiudi.setAttribute('aria-label', 'Close inspector and console'); chiudi.addEventListener('click', () => apri('')); scelta.append(chiudi);
   let vista = 'inspector', attivo = null, avviso = false;
   try { vista = localStorage.getItem(CHIAVE) ?? vista; } catch { /* senza archivio del browser si riparte dall'inspector */ }
 
@@ -47,7 +49,7 @@ export function creaFianco({ motore, elemento, tasti }) {
       const scegli = () => { if (attivo !== tipo) { attivo = tipo; disegna(); } };
       tasto.addEventListener('click', scegli);
       sezione.addEventListener('pointerdown', scegli, true);
-      scelta.append(tasto); elemento.insertBefore(lato, console_); elemento.append(sotto); disegna();
+      scelta.insertBefore(tasto, chiudi); elemento.insertBefore(lato, console_); elemento.append(sotto); disegna();
       return { lato, sotto, registro };
     },
     // Un riquadro nascosto esce dalla scelta; se era quello scelto si passa a un altro.
@@ -57,6 +59,14 @@ export function creaFianco({ motore, elemento, tasti }) {
       else if (!si) attivo ??= tipo;
       disegna();
     },
+    togli(tipo) {
+      const v = voci.get(tipo); if (!v) return;
+      this.nascondi(tipo, true); v.tasto.remove(); v.lato.remove(); v.sotto.remove(); voci.delete(tipo); disegna();
+    },
+    rinomina(tipo, nuovo) { voci.get(tipo).tasto.textContent = maiuscola(nuovo); },
+    // Senza interfaccia la finestra parte chiusa (la riapre Cmd I), senza cambiare la scelta ricordata.
+    chiudi() { vista = ''; disegna(); },
+    apri() { vista = 'inspector'; disegna(); },
     // Sceglie un riquadro e apre la vista chiesta (Cmd I: 'inspector').
     mostra(tipo, cosa) { attivo = tipo; if (cosa === undefined) disegna(); else apri(cosa); },
     get attivo() { return attivo; },

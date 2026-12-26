@@ -14,7 +14,13 @@ Prima versione numerata.
 - Apertura e salvataggio di llll; esportazione in MusicXML, MIDI e PNG; salvataggio automatico nella pagina.
 
 **Cambiato in questa versione**
-- Più roll e score nella stessa pagina, con un motore solo: «+ Roll», «+ Score», «Hide», e l'elenco dei nascosti. Ognuno si salva col suo nome.
+- Di partenza roll e score si vedono da soli, con la sola scelta del suono; il resto si mostra a richiesta (`cbach.interface 1`).
+- I moduli si possono eliminare (con conferma) e rinominare; regola dei nomi: minuscole, cifre e trattini.
+- L'altezza di ogni riquadro segue i righi; si può fissare.
+- Nome, altezza, legature, griglia e snap stanno nell'inspector, in una sezione segnata come aggiunta di cbach.
+- Messaggi `cbach.…` per tutti i parametri aggiunti, da console, da Claude e da altri programmi (`cbach.invia`).
+- Tasto ✕ per chiudere la finestra di inspector e console.
+- Più roll e score nella stessa pagina, con un motore solo: «+ Roll», «+ Score», «Hide», «Delete», e l'elenco dei nascosti. Ognuno si salva col suo nome.
 - Comando per gli altri programmi (`cbach.js`): `creaCbach`, poi `crea(tipo, elemento, nome)` e `mostra(nome, sì/no)`.
 - Le pagine create prima di questa versione non sono compatibili per chi le integra: la struttura della pagina è cambiata.
 - Una sola finestra a destra, come in Max, per inspector e console: si passa dall'uno all'altra con i tasti «Inspector» e «Console», che premuti di nuovo la chiudono. Cmd I apre l'inspector.

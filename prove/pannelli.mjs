@@ -27,6 +27,7 @@ const browser = await playwright.chromium.launch(), guai = [];
 await Promise.all(['roll', 'score'].map(async (tipo) => {
 const pagina = await browser.newPage({ viewport: { width: 1360, height: 720 } });
 pagina.on('pageerror', (e) => guai.push(String(e))); pagina.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('favicon')) guai.push(`${r.status()} ${r.url()}`); });
+await pagina.addInitScript(() => { window.CBACH_INTERFACCIA = true; });
 await pagina.goto(`http://127.0.0.1:${server.address().port}/index.html`);
 await pagina.waitForFunction(() => window.pannelli?.score || /Could not/.test(document.getElementById('status').textContent));
 await pagina.evaluate(() => { window.prova = { motore }; for (const t of ['roll', 'score']) { prova[t] = { oggetto: riquadri[t].oggetto, pannelli: pannelli[t] }; pannelli[t].apri('object'); } });
@@ -43,7 +44,7 @@ const VALORI = { dumpplaycmd: 'v', pitcheditrange: '6000 7200', defaultnoteslots
   await S.first().scrollIntoViewIfNeeded();
   const attributi = (await pagina.evaluate((t) => prova.motore.attributi(prova[t].oggetto), tipo)).filter((a) => a.categoria && !a.alias_di);
   await S.getByLabel('Category').selectOption('');
-  prova(`${tipo}: ${attributi.length} attributi nel pannello`, await S.locator('.bp-riga').count() === attributi.length);
+  prova(`${tipo}: ${attributi.length} attributi nel pannello`, await S.locator('.bp-riga:not(.cbach-riga)').count() === attributi.length);
   await foto(`${tipo}-inspector`);
 
   // ---- ogni attributo, dal suo controllo
@@ -163,7 +164,7 @@ const VALORI = { dumpplaycmd: 'v', pitcheditrange: '6000 7200', defaultnoteslots
   prova(`${tipo}: «?» apre la voce giusta, con il valore attuale`, await voce.locator('h2').textContent() === 'tonedivision' && (await voce.locator('dl').textContent()).includes('Current value8'), await voce.textContent());
   await foto(`${tipo}-voce`);
   await voce.getByRole('button', { name: 'Edit in inspector' }).click();
-  prova(`${tipo}: «Edit in inspector» porta all'attributo`, await S.locator('.bp-riga:visible').count() >= 1 && await S.locator('[data-attributo="tonedivision"]').isVisible());
+  prova(`${tipo}: «Edit in inspector» porta all'attributo`, await S.locator('.bp-riga:not(.cbach-riga):visible').count() >= 1 && await S.locator('[data-attributo="tonedivision"]').isVisible());
   await S.getByRole('tab', { name: 'Reference' }).click(); await voce.getByRole('button', { name: '‹ List' }).click(); await voce.getByRole('button', { name: /^Messages/ }).click();
   await foto(`${tipo}-riferimento`);
   const voci = await voce.locator('.bp-voce strong').allTextContents(), vuote = [];

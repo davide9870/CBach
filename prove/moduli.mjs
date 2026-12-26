@@ -8,12 +8,13 @@ import assert from 'node:assert/strict';
 import { apri } from './ascolto/banco.mjs';
 const qui = new URL('..', import.meta.url).pathname, banco = await apri(join(qui, 'uscita/web')), indirizzo = banco.p.url();
 const contesto = await banco.p.context().browser().newContext({ viewport: { width: 1360, height: 800 } }), p = await contesto.newPage(), errori = [];
+await contesto.addInitScript(() => { window.CBACH_INTERFACCIA = true; });
 let riuscite = 0, fallite = 0;
 async function prova(nome, f) {
   try { await f(); riuscite++; console.log(`ok      ${nome}`); } catch (e) { fallite++; console.log(`FALLITA ${nome}\n        ${e.message.slice(0, 900)}`); }
 }
 // L'archivio finto è quello di pagina.mjs.
-const sorgente = readFileSync(join(qui, 'prove/pagina.mjs'), 'utf8'), a = sorgente.indexOf('await contesto.addInitScript('), b = sorgente.indexOf('const pronta =');
+const sorgente = readFileSync(join(qui, 'prove/pagina.mjs'), 'utf8'), a = sorgente.indexOf('await contesto.addInitScript(() => {\n'), b = sorgente.indexOf('const pronta =');
 await new Function('contesto', `return (async () => { ${sorgente.slice(a, b)} })()`)(contesto);
 p.on('pageerror', (e) => errori.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('initializing bell')) errori.push(m.text()); });
 const pronta = () => p.waitForFunction(() => window.cbach && document.getElementById('status').textContent === '', null, { timeout: 60000 });
@@ -39,7 +40,7 @@ await prova('ogni modulo ha la sua musica, salvata col suo nome, e la ritrova', 
   assert.deepEqual(await Promise.all(Object.keys(note).map(corpo)), prima);
 });
 await prova('tutti disegnati; la finestra segue il modulo cliccato', async () => {
-  await p.locator('#roll-3').click({ position: { x: 300, y: 250 } });
+  await p.locator('#roll-3').click({ position: { x: 300, y: 60 } });
   assert.equal(await p.evaluate(() => fianco.attivo), 'roll-3');
   assert.equal(await p.getByRole('tab', { name: 'Roll', exact: true }).count(), 1);
   await p.screenshot({ path: '/tmp/moduli.png' });
@@ -74,6 +75,70 @@ await prova('un messaggio di Claude ferma l\'ascolto e si esegue', async () => {
   await p.waitForFunction(() => localStorage.getItem('risposte/roll'), null, { timeout: 10000 });
   const r = await leggi('risposte/roll'); assert.deepEqual([r.fermato, r.rifiutato], [true, '']);
   assert.equal(await p.evaluate(() => ascolto.staSuonando(riquadri.roll.oggetto)), false);
+});
+await prova('parametri aggiunti: sezione segnata, messaggi cbach., nome che cambia, tasto di chiusura', async () => {
+  await p.evaluate(() => fianco.mostra('roll', 'inspector'));
+  await p.locator('#roll').click({ position: { x: 300, y: 60 } });
+  const sez = p.locator('.lato[data-tipo=roll] .cbach-aggiunte');
+  assert.match(await sez.locator('h3').textContent(), /Added by cbach/);
+  await sez.getByLabel('Name').fill('archi'); await sez.getByLabel('Name').press('Enter');
+  assert.equal(await p.evaluate(() => cbach.trova('archi').id), 'roll');
+  assert.equal(await p.locator('section[aria-label="roll"] .nome').textContent(), 'archi');
+  await sez.getByLabel('Slur overlap').fill('40'); await sez.getByLabel('Slur overlap').press('Enter');
+  const prove = ['cbach.sound piano', 'cbach.grid 1', 'cbach.tempo 90', 'cbach.figure 1/8 triplet', 'cbach.snap 1', 'cbach.warpmarkers 1', 'cbach.warp add 1000', 'cbach.warp label 1 qui', 'cbach.warp move 1 1500', 'cbach.warp list', 'cbach.fillgaps 200', 'cbach.sluroverlap', 'cbach.help'];
+  const esiti = await p.evaluate((l) => l.map((t) => cbach.invia('archi', t)), prove);
+  assert.deepEqual(esiti.filter((e) => !e.ok), []);
+  assert.match(esiti[9].testo, /1: qui at 1500 ms \(original 1000 ms\)/); assert.equal(esiti[11].testo, 'cbach.sluroverlap 40');
+  assert.equal(await p.evaluate(() => cbach.invia('score', 'cbach.grid 1').ok), false);
+  assert.equal(await p.evaluate(() => cbach.invia('archi', 'cbach.name score').ok), false);
+  await scrivi('messaggi/roll', { n: 2, messaggi: ['cbach.name bassi', 'cbach.sound sine'] });
+  await p.waitForFunction(() => JSON.parse(localStorage.getItem('risposte/roll')).n === 2, null, { timeout: 10000 });
+  assert.deepEqual((await leggi('risposte/roll')).esiti.map((e) => e.risposta), ['cbach.name bassi', 'cbach.sound sine']);
+  await p.screenshot({ path: '/tmp/aggiunte.png' });
+  await p.waitForFunction(() => localStorage.getItem('moduli/elenco').includes('bassi'));
+  await p.reload(); await pronta();
+  assert.deepEqual(await p.evaluate(() => [cbach.trova('bassi')?.id, cbach.regole()]), ['roll', { sluroverlap: 40, fillgaps: 200 }]);
+  await p.evaluate(() => window.scrollTo(0, 2000));
+  await p.getByRole('button', { name: 'Close inspector and console' }).click();
+  assert.equal(await p.locator('.fianco').isVisible(), false);
+  assert.equal(await p.getByRole('button', { name: /^Inspector/ }).isVisible(), true);
+  await p.getByRole('button', { name: /^Inspector/ }).click(); assert.equal(await p.locator('.fianco').isVisible(), true);
+});
+await prova('eliminare: serve un secondo clic, il salvato sparisce e il nome si può riusare', async () => {
+  const tasto = p.locator('section[aria-label="roll-2"]').getByRole('button', { name: /Delete/ });
+  await tasto.click(); assert.ok((await nomi()).includes('roll-2'));
+  await tasto.click();
+  await p.waitForFunction(() => !localStorage.getItem('stato/roll-2') && localStorage.getItem('moduli/elenco').includes('"eliminati":["roll-2"]'), null, { timeout: 10000 }).catch(async (e) => { throw new Error(e.message + JSON.stringify(await p.evaluate(() => [localStorage.getItem('moduli/elenco'), !!localStorage.getItem('stato/roll-2'), [...cbach.moduli.keys()]]))); });
+  assert.ok(!(await nomi()).includes('roll-2')); assert.equal(await p.locator('#roll-2').count(), 0);
+  await p.evaluate(() => localStorage.removeItem('_turno/violini'));   // il turno di una copia chiusa scade in 10 s
+  await scrivi('messaggi/violini', { n: 2, messaggi: ['cbach.delete'] });
+  await p.waitForFunction(() => !cbach.moduli.has('violini') && !localStorage.getItem('stato/violini'), null, { timeout: 10000 }).catch(async (e) => { throw new Error(JSON.stringify(await p.evaluate(() => [localStorage.getItem('risposte/violini'), localStorage.getItem('messaggi/violini'), localStorage.getItem('turno/violini'), [...cbach.moduli.keys()], cbach.trova('violini')?.id, !!condivisioni.violini]))); });
+  assert.equal((await leggi('risposte/violini')).esiti[0].riuscito, true);
+  await p.reload(); await pronta(); assert.ok(!(await nomi()).some((n) => n === 'roll-2' || n === 'violini'));
+  await p.getByRole('button', { name: '+ Roll' }).click(); assert.ok((await nomi()).includes('roll-2'));
+  assert.doesNotMatch(await corpo('roll-2'), /6200/);
+  await p.locator('#roll').click({ position: { x: 300, y: 60 } }); await p.evaluate(() => { motore.invia(riquadri.roll.oggetto, 0, 'addchord 1 [3000. [6000. 500. 100]]'); motore.avanza(600); });
+});
+await prova('l\'altezza segue i righi, e si può fissare', async () => {
+  const alto = () => p.locator('#score').evaluate((e) => parseFloat(e.style.height));
+  const uno = await alto(); assert.ok(uno > 100 && uno < 180, `una voce: ${uno}`);
+  await p.evaluate(() => { motore.invia(riquadri.score.oggetto, 0, 'numvoices 3'); }); await p.waitForTimeout(200);
+  const tre = await alto(); assert.ok(tre > uno + 100, `tre voci: ${tre}`);
+  await p.screenshot({ path: '/tmp/alte.png' });
+  assert.equal(await p.evaluate(() => cbach.invia('score', 'cbach.height 400').ok), true); assert.equal(await alto(), 400);
+  await p.evaluate(() => cbach.invia('score', 'cbach.height auto')); assert.equal(await alto(), tre);
+  await p.evaluate(() => { motore.invia(riquadri.score.oggetto, 0, 'numvoices 1'); }); await p.waitForTimeout(200); assert.equal(await alto(), uno);
+});
+await prova('di partenza solo la notazione e il suono; il resto si chiede', async () => {
+  const visti = () => p.evaluate(() => [...document.querySelectorAll('button, select, input')].filter((e) => e.offsetParent && e.type !== 'file').map((e) => e.getAttribute('aria-label') ?? e.textContent));
+  await p.evaluate(() => cbach.invia('score', 'cbach.interface 0'));
+  assert.deepEqual([...new Set(await visti())], ['Sound']);
+  await p.screenshot({ path: '/tmp/spoglio.png' });
+  await p.locator('#roll').click({ position: { x: 300, y: 60 } }); await p.keyboard.press('Control+i'); await p.waitForTimeout(300);
+  await p.getByRole('tab', { name: 'Roll', exact: true }).click(); await p.locator('.lato[data-tipo=roll]').getByLabel('Show buttons and menus').check();
+  assert.ok((await visti()).includes('Play'));
+  await p.evaluate(() => cbach.invia('score', 'cbach.interface 0'));
+  await p.waitForFunction(() => localStorage.getItem('moduli/elenco').includes('"interfaccia":false'));
 });
 await prova('quanto costa: 8 roll e 8 score', async () => {
   const ms = await p.evaluate(async () => {

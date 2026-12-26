@@ -670,3 +670,13 @@ Provato in Chromium: moduli, pagina, pannelli, condivisione, warp, griglia, lega
 
 Non provato: app di Claude, Mac, Safari, Firefox; ascolto di più moduli insieme; `compila/skill.sh` intero (mancano le fonti di bach in questa macchina, il pacchetto è stato composto da quello precedente).
 
+## 26 dicembre 2026 — alpha v0.0.1, seconda parte: parametri aggiunti e vista spoglia (stesso ramo)
+
+Chiesto da Davide: vista di partenza con sola notazione e scelta del suono; sezione «Added by cbach» nell'inspector (nome, altezza, legature, griglia); messaggi `cbach.…` (`web/aggiunte.js`); eliminare i moduli; altezza in base ai righi (`web/altezza.js`, chiesta a bach con un oggetto di prova); tasto di chiusura; regola dei nomi nella skill. bach e ponte invariati.
+
+Scelta tecnica: ogni modulo ha un id fisso (sotto cui si salva) e un nome che si cambia.
+
+Visto e non corretto (c'era già): se la pagina si ricarica entro 10 s da un messaggio di Claude, il messaggio seguente può saltare, perché il turno della copia chiusa non è ancora scaduto.
+
+Provato in Chromium: moduli 13, pagina 13, pannelli 83, condivisione 15, legature 5, griglia 18, warp 11, giro 52 su 54 (i 2 di prima). Non provato: app di Claude, Mac, Safari, Firefox; note molto fuori dal rigo con l'altezza automatica.
+

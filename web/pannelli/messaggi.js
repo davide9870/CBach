@@ -79,12 +79,14 @@ export function creaRegistro({ motore = null } = {}) {
   return { elemento: registro, svuota, aggiungi, daSola, distruggi() { smetti?.(); larghezza.disconnect(); } };
 }
 
-export function creaMessaggi({ motore, oggetto, tipo, nome = tipo, dati, dopo, registro = null }) {
-  const comune = !!registro, lista = registro ?? creaRegistro(), da = comune ? nome : '';
+export function creaMessaggi({ motore, oggetto, tipo, nome = tipo, dati, dopo, registro = null, comandi = null }) {
+  const comune = !!registro, lista = registro ?? creaRegistro();
   const id = `bp-messaggio-${tipo}-${Math.random().toString(36).slice(2, 8)}`;
+  const etichetta = h('label', { for: id }, `Message to ${nome}`);
+  let da = comune ? nome : '';
   const campo = h('input', { id, class: 'bp-campo', type: 'text', placeholder: 'addmarker 2000 A', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off' });
   const elemento = h('form', { class: 'bp-messaggi', onsubmit: (ev) => { ev.preventDefault(); invia(); } },
-    h('div', { class: 'bp-fila' }, h('label', { for: id }, `Message to ${nome}`), campo, h('button', { class: 'bp-scuro' }, 'Send'), comune ? null : lista.svuota), comune ? null : lista.elemento);
+    h('div', { class: 'bp-fila' }, etichetta, campo, h('button', { class: 'bp-scuro' }, 'Send'), comune ? null : lista.svuota), comune ? null : lista.elemento);
   let raccolta = null;
 
   // La console di bach si vede sempre, anche quando non si è inviato nulla:
@@ -103,7 +105,10 @@ export function creaMessaggi({ motore, oggetto, tipo, nome = tipo, dati, dopo, r
     campo.value = '';
     raccolta = [];
     let esito;
-    try { esito = esegui(testo); motore.avanza?.(0); }   // «play» e altri aspettano il primo passo del tempo
+    try {
+      const mio = comandi?.(testo);   // i messaggi «cbach.…» non sono di bach
+      esito = mio ? { testo: mio.testo, classe: mio.ok ? '' : 'bp-errore' } : esegui(testo); motore.avanza?.(0);
+    }   // «play» e altri aspettano il primo passo del tempo
     catch (e) { esito = { testo: `The engine stopped while running this message: ${e.message}`, classe: 'bp-errore' }; }
     const righe = raccolta; raccolta = null;
     if (esito && !righe.some((r) => r.testo === esito.testo)) righe.unshift(esito);
@@ -134,7 +139,7 @@ export function creaMessaggi({ motore, oggetto, tipo, nome = tipo, dati, dopo, r
     return { testo: `bach gave no reply. ${nome} expects: ${servono.map((a) => `${a.nome} (${a.tipo})`).join(', ')}.`, classe: 'bp-avviso' };
   }
 
-  return { elemento, usa(nome) { campo.value = nome + ' '; campo.focus(); }, distruggi() { smetti.forEach((f) => f()); if (!comune) lista.distruggi(); } };
+  return { elemento, rinomina(n) { etichetta.textContent = `Message to ${n}`; if (comune) da = n; }, usa(nome) { campo.value = nome + ' '; campo.focus(); }, distruggi() { smetti.forEach((f) => f()); if (!comune) lista.distruggi(); } };
 }
 
 // In una pagina dentro un'altra, come negli artifact, il browser può rifiutare

@@ -59,7 +59,7 @@ Lo score ha solo metri in quarti e un tempo comune a tutte le voci. Non si aggio
 
 ## Warp e griglia
 
-Nella pagina il roll ha i marker del warp e la griglia in BPM e figura con lo snap: gesti in `riferimenti/modifiche.md`. Sono comandi della persona. Le note in `stato/roll` sono già quelle dopo il warp. I marker del warp non contano per la quantizzazione: per gli intervalli servono i marker normali «new tempo» (nel menu del warp «Copy to bach Markers» li copia fra i normali).
+Il roll ha i marker del warp e, nell'inspector, la griglia in BPM e figura con lo snap: gesti in `riferimenti/modifiche.md`. Sono comandi della persona. Le note in `stato/roll` sono già quelle dopo il warp. I marker del warp non contano per la quantizzazione: per gli intervalli servono i marker normali «new tempo» (nel menu del warp «Copy to bach Markers» li copia fra i normali).
 
 ## Shortcut e riferimento
 
@@ -84,33 +84,65 @@ La pagina parte con un roll e uno score, che si chiamano `roll` e `score`; altri
 
 Se un documento supera 256 KiB, la persona apre il file con Open nella pagina.
 
+## Che cosa si vede
+
+**Di partenza roll e score si mostrano da soli**: la notazione e la scelta del suono (Sine o Piano). Niente Play e Stop, menu, tasti, inspector né console. **Il resto si mostra solo se la persona lo chiede**: manda `cbach.interface 1` a un modulo qualsiasi (vale per tutta la pagina), `cbach.interface 0` per toglierlo. Anche senza interfaccia valgono mouse e tastiera di bach, e Cmd I apre la finestra dell'inspector, dove «Show buttons and menus» riaccende tutto.
+
+## Nomi dei moduli
+
+**Regola: solo lettere minuscole `a-z`, cifre e trattini, da 1 a 31 caratteri, e il primo non è un trattino.** Niente spazi, maiuscole, accenti o altri segni. Due moduli non possono avere lo stesso nome. Se la persona ne chiede uno che non rispetta la regola (per esempio «Violini II»), proponi la forma valida (`violini-2`) e dillo.
+
+Ogni modulo ha un **id**, il nome con cui è nato, sotto cui si salvano i suoi documenti: non cambia mai. Ha poi un **nome**, quello che si vede, che si cambia con `cbach.name` o dall'inspector. Per trovare l'id di un nome leggi `moduli/elenco`.
+
 ## Più roll e score
 
-Ogni modulo ha un nome, la sua musica, i suoi attributi e i suoi documenti nell'archivio. L'elenco sta in `moduli/elenco`:
+Ogni modulo ha la sua musica, i suoi attributi e i suoi documenti nell'archivio. L'elenco sta in `moduli/elenco`:
 
 ```json
-{ "moduli": [ { "nome": "roll", "tipo": "roll", "aperto": true }, { "nome": "violini", "tipo": "roll", "aperto": true } ] }
+{ "moduli": [ { "id": "roll", "nome": "roll", "tipo": "roll", "aperto": true, "altezza": null },
+              { "id": "violini", "nome": "violini", "tipo": "roll", "aperto": true, "altezza": null } ],
+  "regole": { "sluroverlap": 20, "fillgaps": 100 }, "interfaccia": false, "eliminati": [] }
 ```
 
-Se il documento non c'è, i moduli sono `roll` e `score`. Lo scrivono la pagina (tasti «+ Roll», «+ Score», «Hide») e tu.
+Se il documento non c'è, i moduli sono `roll` e `score`. Lo scrivono la pagina e tu: quando lo cambi, riparti da ciò che hai letto e non togliere il resto.
 
 Come ti comporti:
 
-1. **Prima di leggere o cambiare**, `db_get` su `moduli/elenco`: la persona può aver aggiunto o nascosto moduli.
-2. **Quale modulo.** Quello che la persona nomina. Se dice «il roll» o «queste note» e c'è un solo roll aperto, è quello. Se ce n'è più d'uno, guarda `selezione` in `stato/<nome>`: se le note sono selezionate in uno solo, è quello; altrimenti chiedi quale, con i nomi. Non scegliere a caso.
-3. **Nelle risposte** di' sempre il nome del modulo che hai letto o cambiato.
-4. **Modulo nuovo:** aggiungi una voce a `moduli/elenco` senza togliere le altre. Nome di minuscole, cifre e trattini (massimo 31), non già usato. Poi scrivi `messaggi/<nome>`.
-5. **Nascondere o richiamare:** cambia `aperto`. Un modulo nascosto resta salvato e si può leggere, ma ai messaggi risponde solo a pagina aperta, come gli altri. Non si cancellano: non togliere voci dall'elenco.
-6. **Più moduli insieme:** un documento `messaggi/<nome>` per ciascuno, ognuno con il suo `n` e il suo `su`; controlla ogni `risposte/<nome>`.
-7. **Quantizzare:** prendi il roll giusto e scrivi nello score che la persona indica; se non lo indica e quelli che ci sono hanno già musica, proponi uno score nuovo.
+1. **Prima di leggere o cambiare**, `db_get` su `moduli/elenco`: la persona può aver aggiunto, rinominato o eliminato moduli.
+2. **Dove va un messaggio** lo dice il documento in cui lo scrivi: `messaggi/<id>`. Non c'è un destinatario dentro il testo. Nella console della pagina va al modulo scritto in «Message to …», quello cliccato per ultimo.
+3. **Quale modulo.** Quello che la persona nomina. Se dice «il roll» e c'è un solo roll, è quello. Se ce n'è più d'uno, guarda `selezione` in `stato/<id>`: se le note sono selezionate in uno solo, è quello; altrimenti chiedi quale, con i nomi. Non scegliere a caso.
+4. **Nelle risposte** di' sempre il nome del modulo che hai letto o cambiato.
+5. **Modulo nuovo:** aggiungi una voce a `moduli` con un id valido e non usato (e toglilo da `eliminati`, se c'era), poi scrivi `messaggi/<id>`.
+6. **Nascondere o richiamare:** `aperto`. **Eliminare:** `cbach.delete` in `messaggi/<id>`. Cancella il modulo e la sua musica salvata e **non si annulla**: fallo solo se la persona lo chiede per quel modulo.
+7. **Più moduli insieme:** un documento `messaggi/<id>` per ciascuno, con il suo `n` e il suo `su`; controlla ogni `risposte/<id>`.
+8. **Quantizzare:** prendi il roll giusto e scrivi nello score che la persona indica; se non lo indica e quelli che ci sono hanno già musica, proponi uno score nuovo.
 
-I moduli sono indipendenti: scorrimento, zoom e ascolto non vanno in sincrono.
+L'altezza di un riquadro segue i righi (voci e chiavi); `cbach.height 300` la fissa, `cbach.height auto` la libera. I moduli sono indipendenti: scorrimento, zoom e ascolto non vanno in sincrono.
+
+## Parametri aggiunti da cbach
+
+Non sono di bach: nell'inspector stanno nella sezione gialla «Added by cbach», e si comandano con messaggi che cominciano per `cbach.`. Uno per messaggio (senza virgole). Senza valore rispondono quello attuale; la risposta è in `esiti[].risposta`.
+
+| Messaggio | Che cosa fa |
+|---|---|
+| `cbach.help` | l'elenco |
+| `cbach.name [nome]` | il nome del modulo |
+| `cbach.delete` | elimina il modulo |
+| `cbach.interface [0\|1]` | tasti, menu, inspector e console |
+| `cbach.height [pixel\|auto]` | altezza del riquadro |
+| `cbach.sound [sine\|piano]` | suono |
+| `cbach.sluroverlap [ms]`, `cbach.fillgaps [ms]` | le due misure delle legature, per tutti i moduli |
+| `cbach.slur` | mette o toglie una legatura sulle note selezionate |
+| `cbach.grid [0\|1]`, `cbach.snap [0\|1]` | griglia e aggancio (solo roll) |
+| `cbach.tempo [bpm]`, `cbach.figure [1/8]` | passo della griglia (solo roll) |
+| `cbach.warpmarkers [0\|1]` | mostra i marker del warp |
+| `cbach.warp list \| add <ms> \| move <n> <ms> \| set <n> <ms> \| label <n> <testo> \| reset <n> \| delete <n>` | marker del warp; `move` porta le note, `set` sposta solo il marker |
 
 ## Lavorare con la pagina aperta
 
-La pagina ha una sola finestra a destra, come in Max: con «Inspector» o «Console» mostra l'uno o l'altra, e premendo di nuovo si chiude. Cmd I apre l'inspector. La console è una per roll e score; inspector e campo dei messaggi sono quelli del riquadro cliccato per ultimo.
+Con l'interfaccia accesa c'è una sola finestra a destra, come in Max: con «Inspector» o «Console» mostra l'uno o l'altra, e si chiude con ✕. La console è una per tutti i moduli.
 
-La pagina salva da sola, circa un secondo dopo ogni modifica, nell'archivio dell'artifact. `<nome>` è il nome del modulo: `roll`, `score`, `roll-2`, `violini`…
+La pagina salva da sola, circa un secondo dopo ogni modifica, nell'archivio dell'artifact. `<nome>` qui sotto è l'**id** del modulo: `roll`, `score`, `roll-2`, `violini`…
 
 | Documento | Chi scrive | Contenuto |
 |---|---|---|
@@ -144,9 +176,11 @@ Solo se la persona lo chiede (scrivere il suo programma è codice suo, non di cb
 
 ```js
 import { creaCbach } from './cbach.js';
-const cbach = await creaCbach({ fianco, tasti });   // dove vanno inspector/console e i loro tasti
+const cbach = await creaCbach({ fianco, tasti });   // senza { interfaccia: true } solo notazione e suono
 cbach.crea('roll', elemento, 'violini');            // un motore solo per tutti i moduli
 cbach.mostra('violini', false);
+cbach.invia('violini', 'cbach.sound piano');        // messaggi di bach e cbach.
+await cbach.elimina('violini');
 ```
 
 Ogni programma ha una **copia** di cbach: quando cbach si aggiorna va sostituita la cartella (e ripubblicato l'artifact). I brani salvati nell'archivio restano. Guarda in `REGISTRO.md` che cosa è cambiato. `moduli/elenco` è della pagina di cbach: un altro programma decide da sé quali moduli creare.
