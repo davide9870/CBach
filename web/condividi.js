@@ -3,11 +3,12 @@
 // legge da lì e risponde con messaggi di bach, che la pagina esegue da aperta.
 //
 // Ogni documento ha un solo autore, così nessuno cancella il lavoro dell'altro:
+// <tipo> è il nome del modulo: roll, score, roll-2…
 //   stato/<tipo>         la pagina: versione, titolo, corpo, selezione, attributi cambiati
 //   intestazione/<tipo>  la pagina: chiavi, voci, slotinfo, marker...
 //   parti/<tipo>-<v>-<i> la pagina: il corpo a pezzi, quando è troppo grande
 //   messaggi/<tipo>      Claude: { n, su, messaggi: ["...", ...] }
-//   risposte/<tipo>      la pagina: { n, esiti: [...], versione }
+//   risposte/<tipo>      la pagina: { n, rifiutato, fermato, esiti: [...], versione }
 // «su» è la versione letta da Claude: se nel frattempo il brano è cambiato a mano
 // la pagina non esegue nulla e lo dice.
 //
@@ -67,10 +68,10 @@ export function creaAttributi(motore, tipo) {
 // stato(testo): che cosa mostrare alla persona, in inglese; '' se va tutto bene.
 // accanto: dati che stanno fuori dall'llll, per il roll la mappa del warp: { leggi(), metti(testo), su(f) }.
 // titolo: { leggi(), metti(nome) }. aperta(): il contenuto è appena stato riaperto.
-export async function creaCondivisione({ motore, oggetto, tipo, db, suonando = () => false, stato = () => {}, titolo = { leggi: () => '', metti() {} }, accanto = { leggi: () => '', metti() {}, su: () => () => {} }, aperta = () => {} }) {
+export async function creaCondivisione({ motore, oggetto, tipo, nome = tipo, db, suonando = () => false, ferma = () => {}, stato = () => {}, titolo = { leggi: () => '', metti() {} }, accanto = { leggi: () => '', metti() {}, su: () => () => {} }, aperta = () => {} }) {
   const prova = motore.crea(tipo), vuoto = leggiBrano(motore, prova).corpo;
   const iniziali = new Map(motore.attributi(prova).map((a) => [a.nome, motore.leggi(prova, a.nome)])); motore.distruggi(prova);
-  const doc = (cosa) => db.doc(`${cosa}/${tipo}`);
+  const doc = (cosa) => db.doc(`${cosa}/${nome}`);
   const attributiCambiati = creaAttributi(motore, tipo), pagina = Math.random().toString(36).slice(2);
   let versione = 0, ultimo = null, fatto = 0, attesa = 0, coda = Promise.resolve(), chiuso = false, vecchi = 0;
   const problema = (e) => { stato(`Not saved: ${e?.message || e?.code || e}`); };
@@ -86,12 +87,12 @@ export async function creaCondivisione({ motore, oggetto, tipo, db, suonando = (
     if (!nuovo && a.selezione === ultimo?.selezione) return;
     const v = versione + (nuovo ? 1 : 0), pezzi = aPezzi(a.corpo), selezione = JSON.parse(a.selezione);
     if (a.intestazione !== ultimo?.intestazione) await doc('intestazione').set({ testo: a.intestazione });
-    if (pezzi.length > 1 && nuovo) for (const [i, testo] of pezzi.entries()) await db.doc(`parti/${tipo}-${v}-${i}`).set({ testo });
+    if (pezzi.length > 1 && nuovo) for (const [i, testo] of pezzi.entries()) await db.doc(`parti/${nome}-${v}-${i}`).set({ testo });
     // Una selezione enorme non serve a nessuno: si dice solo quante note sono.
     const corta = a.selezione.length < 40_000;
     await doc('stato').set({ versione: v, pagina, titolo: a.titolo, warp: a.accanto, parti: pezzi.length > 1 ? pezzi.length : 0, corpo: pezzi.length > 1 ? '' : a.corpo,
       attributi: Object.fromEntries(JSON.parse(a.attributi)), selezione: corta ? selezione : [], selezionati: selezione.length });
-    if (nuovo) { for (let i = 0; i < vecchi; i++) await db.doc(`parti/${tipo}-${versione}-${i}`).delete(); vecchi = pezzi.length > 1 ? pezzi.length : 0; }
+    if (nuovo) { for (let i = 0; i < vecchi; i++) await db.doc(`parti/${nome}-${versione}-${i}`).delete(); vecchi = pezzi.length > 1 ? pezzi.length : 0; }
     versione = v; ultimo = a; stato('');
   }
   // Un lavoro alla volta: un salvataggio non si incrocia con un messaggio di Claude.
@@ -112,16 +113,19 @@ export async function creaCondivisione({ motore, oggetto, tipo, db, suonando = (
   }
   async function ricevi(d) {
     if (!d || !Array.isArray(d.messaggi) || !(d.n > fatto)) return;
-    const turno = await db.doc(`turno/${tipo}`).acquire({ holder: pagina, ttlMs: 10_000 });
+    const turno = await db.doc(`turno/${nome}`).acquire({ holder: pagina, ttlMs: 10_000 });
     if (!turno.acquired) { fatto = d.n; return; }   // li esegue l'altra copia della pagina
     // Ciò che è stato fatto a mano fino a un istante fa va salvato prima.
     await salva();
-    let esiti = [], rifiutato = '';
-    if (suonando()) rifiutato = 'The page is playing: stop it, or send the messages again later';
-    else if (d.su != null && d.su !== versione) rifiutato = `The music changed after version ${d.su}: read stato/${tipo} again (now version ${versione})`;
-    else esiti = d.messaggi.map((m) => esegui(String(m)));
+    let esiti = [], rifiutato = '', fermato = false;
+    if (d.su != null && d.su !== versione) rifiutato = `The music changed after version ${d.su}: read stato/${nome} again (now version ${versione})`;
+    else {
+      // Un ascolto in corso non blocca Claude: si ferma, poi si eseguono i messaggi.
+      if (suonando()) { ferma(); fermato = true; }
+      esiti = d.messaggi.map((m) => esegui(String(m)));
+    }
     fatto = d.n; await salva();
-    await doc('risposte').set({ n: d.n, rifiutato, esiti, versione });
+    await doc('risposte').set({ n: d.n, rifiutato, fermato, esiti, versione });
   }
 
   // Prima si riapre ciò che era salvato, poi si ascolta. Solo una risposta
@@ -133,7 +137,7 @@ export async function creaCondivisione({ motore, oggetto, tipo, db, suonando = (
   async function riapri(s) {
     let corpo = s.corpo;
     if (s.parti) {
-      const pezzi = await Promise.all(Array.from({ length: s.parti }, (_, k) => db.doc(`parti/${tipo}-${s.versione}-${k}`).get()));
+      const pezzi = await Promise.all(Array.from({ length: s.parti }, (_, k) => db.doc(`parti/${nome}-${s.versione}-${k}`).get()));
       if (pezzi.some((p) => !p.exists)) throw new Error('part of the saved music is missing');
       corpo = pezzi.map((p) => p.data().testo).join('');
     }

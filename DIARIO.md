@@ -659,3 +659,14 @@ Attributi usati: `tonedivision 8`, `showdurations 1`, `showvelocity 4`, `duratio
 Provato: in Chromium su Linux la pagina esegue i messaggi, salva e si riapre uguale; la legenda del breakpoint selezionato coincide con quella dell'immagine (5.183s, 53%, 10750, +1950, velocity 100). Ricostruito a occhio il resto: velocity e inviluppi sono stimati. Non provato: in Max, nell'app Claude, l'ascolto.
 
 **Unione finale e skill `cbach`** (25 dicembre, Davide: «procedi a unire tutti e a creare la skill»). Preso `main` con griglia, snap e warp. Aggiunto: i marker del warp si salvano con il roll nella pagina della skill (`condividi.js`, campo `warp`; `Warp.riprendi` in `script/warp.js`), prima si perdevano alla riapertura. Skill aggiornata su warp e griglia. Poi `filo-5` unito a `main`. Provato: condividi, pagina, pannelli, giro, warp, griglia, legature, skill. Non provato: la pagina nell'app Claude, il caricamento del pacchetto. Prossimo passo: Davide carica `cbach.zip`.
+
+## 26 dicembre 2026 — alpha v0.0.1: moduli, finestra unica, registro (ramo `claude/project-thread-qjqj0e`)
+
+Fatto, chiesto da Davide: un motore e n roll/score nella stessa pagina (`web/cbach.js`, `web/moduli.js`), con il comando `creaCbach` per altri programmi; una sola finestra per inspector e console come in Max, console comune (`web/fianco.js`); un messaggio di Claude ferma l'ascolto invece di essere rifiutato; regola «solo messaggi e attributi» e comportamento con più moduli in `skill/SKILL.md`; `CHANGELOG.md`, copiato nella skill come `REGISTRO.md`. bach e il ponte non sono cambiati.
+
+Scelte tecniche: nascondere non distrugge il modulo (niente cancellazione); l'elenco sta in `moduli/elenco`; il motore WASM è quello del pacchetto precedente, sono cambiati solo pagina e skill.
+
+Provato in Chromium: moduli, pagina, pannelli, condivisione, warp, griglia, legature, giro (52 su 54: i 2 nomi di file accentati fallivano anche prima). 16 moduli aggiunti in circa 0,6 s.
+
+Non provato: app di Claude, Mac, Safari, Firefox; ascolto di più moduli insieme; `compila/skill.sh` intero (mancano le fonti di bach in questa macchina, il pacchetto è stato composto da quello precedente).
+

@@ -4,11 +4,11 @@ import { apriLlll, scriviLlll, testoLlll } from './llll.js';
 import { zip } from './zip.js';
 import { h } from './pannelli/dom.js';
 
-export function creaDocumento({ motore, oggetto, tipo, elemento: casa, riquadro, ascolto }) {
-  const vuoto = `Untitled ${tipo}`; let nome = vuoto;
+export function creaDocumento({ motore, oggetto, tipo, nome: modulo = tipo, elemento: casa, riquadro, ascolto }) {
+  const vuoto = `Untitled ${modulo}`; let nome = vuoto;
   const titolo = h('strong', { class: 'doc-titolo' }, nome), stato = h('div', { class: 'doc-stato', role: 'status' });
   const scelta = h('input', { type: 'file', hidden: true, onchange: () => { const f = scelta.files[0]; scelta.value = ''; if (f) apriFile(f); } });
-  const esporta = h('select', { 'aria-label': `Export ${tipo}`, onchange: () => { const e = formati[esporta.value]; esporta.value = ''; salva(e); } }, h('option', { value: '' }, 'Export'));
+  const esporta = h('select', { 'aria-label': `Export ${modulo}`, onchange: () => { const e = formati[esporta.value]; esporta.value = ''; salva(e); } }, h('option', { value: '' }, 'Export'));
   const elemento = h('div', { class: 'doc-barra' }, titolo,
     h('button', { type: 'button', onclick: () => scelta.click() }, 'Open'), scelta,
     h('button', { type: 'button', onclick: copia }, 'Copy llll'), esporta);

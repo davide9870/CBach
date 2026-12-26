@@ -8,12 +8,12 @@ import { creaMessaggi } from './messaggi.js';
 
 const CAMBIA_DATI = 1, CAMBIA_ATTRIBUTO = 2;   // ponte_cambiamento, in ponte.h
 
-export function creaPannelli({ motore, oggetto, tipo, riferimento, lato, sotto }) {
+export function creaPannelli({ motore, oggetto, tipo, nome = tipo, riferimento, lato, sotto, registro = null }) {
   const dati = leggiDati(motore, oggetto, tipo, riferimento);
-  const selezione = h('div', { class: 'bp-scorre bp-selezione' }, h('p', { class: 'bp-vuoto' }, `Click a note in the ${tipo} to inspect it.`));
+  const selezione = h('div', { class: 'bp-scorre bp-selezione' }, h('p', { class: 'bp-vuoto' }, `Click a note in the ${nome} to inspect it.`));
   const inspector = creaInspector({ motore, oggetto, tipo, dati, apriVoce: (nome) => apri('reference', nome, 'attribute') });
   const voci = creaRiferimento({ motore, oggetto, tipo, dati, usaMessaggio: (nome) => messaggi.usa(nome), apriAttributo: (nome) => apri('object', nome) });
-  const messaggi = creaMessaggi({ motore, oggetto, tipo, dati, dopo: aggiorna });
+  const messaggi = creaMessaggi({ motore, oggetto, tipo, dati, dopo: aggiorna, registro, nome });
 
   const id = `bp-${tipo}-${Math.random().toString(36).slice(2, 8)}`;
   const schede = [['selection', 'Selection', selezione], ['object', tipo === 'roll' ? 'Roll' : 'Score', inspector.elemento], ['reference', 'Reference', voci.elemento]]
