@@ -5,7 +5,7 @@ import { pagina } from './pagina.mjs';
 const N = (l, d = '1/8') => l.split(' ').map((n) => (n === 'r' ? `[-${d}]` : `[${d} [${n} 100]]`)).join(' '), M = (l, d, ts = '4 4') => `[ [[${ts}] [[1/4 240]]] ${N(l, d)} ]`;
 // Sopra lo score ci sono le barre delle parti: il punto si misura dalla tela, dovunque stia.
 const sopra = async () => { const b = await p.locator('canvas').first().boundingBox(); await p.mouse.move(700, b.y + 50); };
-const solo = process.argv[2], { p, errori, chiudi } = await pagina('', { opzioni: { deviceScaleFactor: 1 } });
+const solo = process.argv[2], { p, errori, chiudi } = await pagina('', { opzioni: { deviceScaleFactor: 1, viewport: { width: 1100, height: 1000 } } });
 let riuscite = 0, fallite = 0;
 const prova = async (nome, f) => { if (solo && !nome.includes(solo)) return; try { const r = await f(); riuscite++; console.log(`ok      ${nome}${r ? ` · ${r}` : ''}`); } catch (e) { fallite++; console.log(`FALLITA ${nome}\n        ${String(e.message).slice(0, 700)}`); } };
 const fai = (f, a) => p.evaluate(f, a), quiete = () => p.waitForTimeout(150);
