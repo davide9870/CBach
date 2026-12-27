@@ -659,3 +659,14 @@ Attributi usati: `tonedivision 8`, `showdurations 1`, `showvelocity 4`, `duratio
 Provato: in Chromium su Linux la pagina esegue i messaggi, salva e si riapre uguale; la legenda del breakpoint selezionato coincide con quella dell'immagine (5.183s, 53%, 10750, +1950, velocity 100). Ricostruito a occhio il resto: velocity e inviluppi sono stimati. Non provato: in Max, nell'app Claude, l'ascolto.
 
 **Unione finale e skill `cbach`** (25 dicembre, Davide: «procedi a unire tutti e a creare la skill»). Preso `main` con griglia, snap e warp. Aggiunto: i marker del warp si salvano con il roll nella pagina della skill (`condividi.js`, campo `warp`; `Warp.riprendi` in `script/warp.js`), prima si perdevano alla riapertura. Skill aggiornata su warp e griglia. Poi `filo-5` unito a `main`. Provato: condividi, pagina, pannelli, giro, warp, griglia, legature, skill. Non provato: la pagina nell'app Claude, il caricamento del pacchetto. Prossimo passo: Davide carica `cbach.zip`.
+
+## 27 dicembre 2026 — prove in Dorico (ramo `claude/project-thread-a6g4hg`)
+**Fatto.** 30 prove in Dorico 6 sul Mac di Davide, in un progetto vuoto, e confronto con la versione unita dell'editor (filo G, e5fcf19). Report con immagini in `editor-dorico/prove-dorico/report.html` fra i file del progetto. Codice non modificato.
+
+**Differenze che conviene riprendere (proposte, da approvare).** Il resto di una nota lunga rimane nota; un gruppo irregolare si riempie con le note seguenti; più note scelte danno più gruppi; un'alterazione scritta vale fino a fine misura; Shift e lettera solo per i campi di testo; su note legate accento sulla prima e staccato sull'ultima. Da scegliere: chiave ferma in modo inserimento, bequadri nel cambio di armatura, arrivo di `p<f`, acciaccature, allungare la nota scelta, incollare a metà misura.
+
+**Provato.** In Dorico le 30 prove. Nel nostro editor, in Chromium con tastiera simulata, le prove 1, 4, 6, 7, 11, 15, 16, 17, 20, 21, 23, 26, 27, 28 e 29; le altre lette nel codice e nel diario.
+
+**Non provato.** In Dorico l'ascolto, i glissandi con note puntate, il doppio punto, più acciaccature insieme, accorciare una nota, le altre estensioni del modo inserimento. Il nostro editor con tastiera e Mac veri.
+
+**Prossimo passo.** Davide sceglie che cosa cambiare; le modifiche vanno ai fili delle singole parti.
