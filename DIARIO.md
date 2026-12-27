@@ -673,6 +673,7 @@ Solo prove, in `prove/editor-dorico/`. Nessuna modifica a cbach, al ponte o a ba
 - `goto timepoint` sceglie in tutte le voci: per una sola serve `sel chord if voice == …`.
 - `timetopixel [v m 0]` dà la stanghetta, non la prima nota: serve una posizione appena dopo lo zero.
 - bach accetta in silenzio chiavi, dinamiche, articolazioni e stanghette inventate; `[2 4]` da solo in un punto vuol dire misura 2 dopo 4 interi, non voce 2 misura 4.
+- L'inspector di bach, su nota e accordo, non mostra il contenuto degli slot: articolazioni, dinamiche e tecniche si vedono sullo score e nella finestra dello slot.
 - MusicXML: mancano marker, accelerando e ritornelli; il glissando esce solo con `@glissandi 1`; «mart» diventa `spiccato`.
 
 **Non provato:** tasti su un Mac vero e tastiera italiana, apertura del MusicXML in Dorico, bach dentro Max.
