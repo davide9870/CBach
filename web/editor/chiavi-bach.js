@@ -51,7 +51,7 @@ export function attaccaBach({ base, attivo, musicaVera, consegnata, manda, indir
     const x = musicaVera.nascosto(), t = testoDi(x), l = indirizzi(x);
     if (t !== visto) {
       const r = base.azione([proteggi(t)]);
-      if (r.ok) { scegliIn(o, l); consegnata(); visto = t; } else { musicaVera.scorda(); segui(); }
+      if (r.ok) { scegliIn(o, l); consegnata(t); visto = t; if (!musicaVera.inPari()) segui(); } else { musicaVera.scorda(); segui(); }
     } else if (l.length && chiave(l) !== chiave(indirizzi(o))) scegliIn(o, l);
     ridisegna(x);
   }

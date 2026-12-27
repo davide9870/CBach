@@ -56,7 +56,13 @@ export function attacca(base) {
     if (testo !== contenuto) { copiaAttributi(nascosto); contenuto = ''; manda(nascosto, proteggi(testo)); motore.avanza(0); contenuto = testo; } else copiaAttributi(nascosto);
     return nascosto;
   }
-  Object.assign(musicaVera, { nascosto: () => nascosto, scorda: () => { contenuto = ''; } });
+  // Dopo aver consegnato la musica della copia nascosta: se lo score ha tenuto le stesse altezze e gli stessi nomi
+  // la copia è già in pari e non si ricarica. Con un'armatura un nome può cambiare: allora si ricarica.
+  function consegnata(dato) {
+    const t = base.testo(), nomi = (x) => [...accordi(leggi(conNomi(x)))].map((a) => a.note.map((n) => n[0]).join('+')).join(' ');
+    contenuto = nomi(dato) === nomi(t) ? t : '';
+  }
+  Object.assign(musicaVera, { nascosto: () => nascosto, scorda: () => { contenuto = ''; }, inPari: () => contenuto !== '' });
   // Lo stesso testo come bach lo scrive, con un nome per ogni nota. Un altro oggetto: qui passano testi di ogni tipo.
   function conNomi(testo) {
     nomi ||= copia(); copiaAttributi(nomi); motore.cambia(nomi, 'outputpitchesgathered', '2');
@@ -281,9 +287,9 @@ export function attacca(base) {
     const scelti = base.scelta(), x = musicaVera(), sel = (a) => (a.note.length ? a.note.map((n) => `sel note ${a.voce} ${a.misura} ${a.indice} ${n}`) : [`sel chord ${a.voce} ${a.misura} ${a.indice}`]);
     manda(x, 'unsel all'); for (const m of scelti.flatMap(sel)) manda(x, m);
     contenuto = ''; fai(x); motore.avanza(0);
-    const r = base.azione([proteggi(unisci(leggiBrano(motore, x)))]);
+    const dato = unisci(leggiBrano(motore, x)), r = base.azione([proteggi(dato)]);
     const dopo = new Map(); for (const [voce, misura, indice, n] of indirizzi(x)) { const k = `${voce} ${misura} ${indice}`; if (!dopo.has(k)) dopo.set(k, { voce, misura, indice, note: [] }); if (n) dopo.get(k).note.push(n); }
-    if (r.ok) { base.scegli([...dopo.values()]); contenuto = base.testo(); }   // la copia nascosta ha già questa musica
+    if (r.ok) { base.scegli([...dopo.values()]); consegnata(dato); }
     return r;
   }
   // Le misure scelte, o nulla. bach non le dice: si restringe la selezione e si guarda che cosa resta.
@@ -356,7 +362,7 @@ export function attacca(base) {
   function altroNome(n, nome) { manda(o, 'unsel all'); manda(o, `sel note ${n.v} ${n.m} ${n.a} ${n.k}`); manda(o, `pitch = ${daMostrare(nome, n)}`); motore.avanza(0); }
   let parti = null;
   if (riquadro) {
-    parti = attaccaBach({ base, attivo, musicaVera, consegnata: () => { contenuto = base.testo(); }, manda, indirizzi, sullaVera, sotto, nomeVero, scriviNome: altroNome }); via.push(parti.smetti);
+    parti = attaccaBach({ base, attivo, musicaVera, consegnata, manda, indirizzi, sullaVera, sotto, nomeVero, scriviNome: altroNome }); via.push(parti.smetti);
     const occhio = new ResizeObserver(() => parti.segui()); if (base.pannello?.selezione) { occhio.observe(base.pannello.selezione); via.push(() => occhio.disconnect()); }
   }
   via.push(attaccaImmagine(base));
