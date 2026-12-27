@@ -1,7 +1,7 @@
 // gesti.mjs — inserimento e griglia nella pagina vera: mouse e tasti simulati in Chromium.
 //   APP=/percorso/app USCITA=/tmp node prove/editor-inserimento/gesti.mjs     (immagini in USCITA)
 import { pagina } from '../editor/pagina.mjs';
-// Con un numero (0-9) fa solo quella parte: le parti non dipendono l'una dall'altra.
+// Con un numero (0-10) fa solo quella parte: le parti non dipendono l'una dall'altra.
 const PARTE = process.argv[2], USCITA = process.env.USCITA ?? '/tmp';
 let fatte = 0, guaste = 0; const vero = (v, nome, x = '') => { fatte++; if (!v) guaste++; console.log(v ? 'ok    ' : 'ERRORE', nome, v ? '' : `\n         ${x}`); };
 const N = 'C C# D Eb E F F# G Ab A Bb B'.split(' ');
@@ -51,11 +51,11 @@ if (PARTE === undefined || PARTE === '1') { console.log('— Clic agganciato');
   await fine(s); }
 
 if (PARTE === undefined || PARTE === '2') { console.log('— Accordi, legature, forbici');
-  const s = await apri('score [ [ [[4 4] [[1/4 60]]] [1/1 [6700 100 0 [slots [22 stacc]]]] ] ]'); await s.tasti('Shift+N');
-  await s.tasti('ArrowRight', 'ArrowRight', 'u'); await uguale(s, '1/4:G5!22 3/4:G5!22', 'U taglia al cursore');
-  await s.tasti('ArrowLeft', 'ArrowLeft', 'q', 'b'); await uguale(s, '1/4:G5!22+B5 3/4:G5!22', 'Q e una lettera: accordo'); vero(await s.punto() === '1 1 0/1', 'in un accordo il cursore resta', await s.punto());
-  await s.tasti('q', 'ArrowRight', 'ArrowRight', '6', 'c', 't'); await uguale(s, '1/4:G5!22+B5 1/2:C6 -1/4', 'C e T: il Do si allunga di un quarto');
-  await s.p.locator('button[aria-label^=Scissors]').click(); await s.clic(1, 1, '3/8', 4); await uguale(s, '1/4:G5!22+B5 1/8:C6 1/8:C6~ 1/4:C6 -1/4', 'forbici con il mouse'); await s.clic(1, 1, '7/8', 4); vero(/No note/.test(await s.avviso()), 'forbici su una pausa: avviso', await s.avviso()); await s.foto('ins-3'); await fine(s); }
+  const s = await apri('score [ [ [[4 4] [[1/4 60]]] [1/1 [6700 100 0 [slots [22 stacc]]]] ] [ [[4 4]] [-1/1] ] ]'); await s.tasti('Shift+N');
+  await s.tasti('ArrowRight', 'ArrowRight', 'u'); await uguale(s, '1/4:G5!22 3/4:G5!22 | -1', 'U taglia al cursore');
+  await s.tasti('ArrowLeft', 'ArrowLeft', 'q', 'b'); await uguale(s, '1/4:G5!22+B5 3/4:G5!22 | -1', 'Q e una lettera: accordo'); vero(await s.punto() === '1 1 0/1', 'in un accordo il cursore resta', await s.punto());
+  await s.tasti('q', 'ArrowRight', 'ArrowRight', '6', 'c', 't'); await uguale(s, '1/4:G5!22+B5 1/2:C6 1/4:G5!22 | -1', 'C e T: il Do si allunga di un quarto');
+  await s.p.locator('button[aria-label^=Scissors]').click(); await s.clic(1, 1, '3/8', 4); await uguale(s, '1/4:G5!22+B5 1/8:C6 1/8:C6~ 1/4:C6 1/4:G5!22 | -1', 'forbici con il mouse'); await s.clic(1, 2, '7/8', 4); vero(/No note/.test(await s.avviso()), 'forbici su una pausa: avviso', await s.avviso()); await s.foto('ins-3'); await fine(s); }
 
 if (PARTE === undefined || PARTE === '3') { console.log('— Alt e frecce');
   const T = 'score [ [ [[4 4] [[1/4 60]]] [1/4 [6000 100]] [1/4 [Eb5 100 0 [slots [22 stacc] [7 dolce]]]] [-1/2] ] [ [[5 8]] [-1/8] [1/2 [6700 100]] ] ] [ [ [[4 4]] [1/1 [6400 100]] ] [ [[5 8]] [5/8 [6200 100]] ] ]';
@@ -82,7 +82,7 @@ if (PARTE === undefined || PARTE === '4') { console.log('— Gruppi irregolari')
 
 if (PARTE === undefined || PARTE === '5') { console.log('— Due voci sullo stesso rigo, spento, brano lungo');
   const s = await apri('score [numparts 2] [clefs G G] [ [ [[4 4] [[1/4 60]]] [1/1 [7600 100]] ] ] [ [ [[4 4]] [1/1 [6400 100]] ] ]', 140);
-  await s.tasti('Shift+N', 'ArrowDown'); await s.clic(2, 1, '1/2', 0); await uguale(s, '1:E6 // 1/2:E5 1/4:E5 -1/4', 'il clic scrive nella voce del cursore'); await s.foto('ins-8');
+  await s.tasti('Shift+N', 'ArrowDown'); await s.clic(2, 1, '1/2', 0); await uguale(s, '1:E6 // 1/2:E5 1/4:E5 1/4:E5', 'il clic scrive nella voce del cursore'); await s.foto('ins-8');
   const prima = await s.dice(); await s.p.evaluate(() => cbach.invia('score', 'cbach.editor 0')); await s.tasti('Shift+N', '6', 'c'); vero(await s.dice() === prima && await s.p.locator('.editor-inserimento').isHidden(), 'editor spento: niente tasti e niente pulsanti'); await fine(s);
   const L = `score ${[8, 1].map((n) => `[ ${Array.from({ length: 60 }, () => `[ [[4 4]] ${`[1/${n} [6700 100]] `.repeat(n)} ]`).join(' ')} ]`).join(' ')}`, q = await apri(L);
   console.log('        60 misure, 2 voci:', await q.p.evaluate(() => { const i = base.inserimento; i.stato.unita = [1, 32]; let t = performance.now(); const n = i.calcola().linee.length; const a = performance.now() - t; t = performance.now(); i.calcola(); const b = performance.now() - t; i.attiva(true); t = performance.now(); i.lettera('c', 0); return `${n} linee a 1/32 in ${a.toFixed(0)} ms, rilette in ${b.toFixed(1)} ms, una nota in ${(performance.now() - t).toFixed(0)} ms`; }));
@@ -132,7 +132,25 @@ if (PARTE === undefined || PARTE === '8') { console.log('— Con le armature a m
   await fine(s); }
 
 if (PARTE === undefined || PARTE === '9') { console.log('— Una voce senza misure');
-  const s = await apri('score [ [ [[4 4] [[1/4 60]]] [1/1 [C5 100]] ] ] [ ]'); await s.tasti('Shift+N', '6', 'c', 'ArrowDown', 'd'); await uguale(s, '1/4:C6 1/4:D6 -1/2 // ', 'freccia in giù: la voce senza misure si salta');
-  await s.tasti('ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'e'); const d = await s.dice(); vero(d.startsWith('1/4:C6 1/4:D6 -1/2 | 1/4:E6'), 'oltre la fine si aggiunge una misura', d); await fine(s); }
+  const s = await apri('score [ [ [[4 4] [[1/4 60]]] [1/1 [C5 100]] ] ] [ ]'); await s.tasti('Shift+N', '6', 'c', 'ArrowDown', 'd'); await uguale(s, '1/4:C6 1/4:D6 1/2:C5 // ', 'freccia in giù: la voce senza misure si salta');
+  await s.tasti('ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'e'); const d = await s.dice(); vero(d.startsWith('1/4:C6 1/4:D6 1/2:C5 | 1/4:E5'), 'oltre la fine si aggiunge una misura', d); await fine(s); }
+
+if (PARTE === undefined || PARTE === '10') { console.log('— Come nelle prove in Dorico: alterazioni, ottava, acciaccature, più gruppi');
+  const s = await apri(VUOTO), segni = () => s.p.evaluate(() => { const { motore } = cbach, o = modulo.oggetto; motore.disegna(o); const id = motore.accordi(o, 0); return motore.posizioni(o, id[0].id, id.at(-1).id).accordi.map((a) => a.alterazioni.length).join(' '); });
+  await s.tasti('Shift+N', '5', '=', 'f', 'f', ',', 'f', 'g', 'f', '0', 'f', 'f'); await uguale(s, '1/8:F#5 1/8:F#5 -1/8 1/8:F#5 1/8:G5 1/8:F#5 1/8:F5 1/8:F5 | -5/8 // -1 | -5/8', 'dopo un Fa♯ la lettera F scrive Fa♯; il bequadro lo toglie, e vale anche lui');
+  vero(await segni() === '1 0 1 0 1 1 0', 'segno nascosto sul Fa♯ ripetuto, mostrato dopo una pausa e dopo un’altra nota', await segni()); await s.foto('ins-13');
+  await s.tasti('f'); vero((await s.dice()).includes('| 1/8:F5 -'), 'nella misura dopo l’alterazione non vale più', await s.dice());
+  const prima = await s.dice(); await s.tasti('Shift+E'); await s.tasti('Escape'); vero(await s.dice() === prima, 'Shift e una lettera non scrive note'); if (!await s.p.evaluate(() => base.inserimento.attivo)) await s.tasti('Shift+N');
+  await s.p.evaluate(() => { base.mettiPunto({ voce: 1, misura: 2, posizione: [1, 8] }); base.inserimento.stato.grado = null; }); await s.tasti('Shift+Alt+KeyE'); vero((await s.dice()).includes('| 1/8:F5 1/8:E6 -'), 'Shift Alt e la lettera: il Mi sopra, non quello più vicino', await s.dice());
+  await s.p.evaluate(() => { base.mettiPunto({ voce: 2, misura: 1, posizione: [0, 1] }); base.inserimento.stato.grado = null; });
+  const grazie = async (atteso, nome) => { const d = (await s.dice()).split(' // ')[1].split(' | ')[0]; vero(d === atteso, nome, `esce   ${d}\n         atteso ${atteso}\n         avviso ${await s.avviso()}`); };
+  await s.tasti('/', 'c', '4', 'd'); await grazie('g1/8:C4 g1/16:D4 -1', '/ e due lettere: due acciaccature davanti alla pausa'); vero(await s.punto() === '2 1 0/1', 'il cursore resta', await s.punto());
+  await s.tasti('q', 'e', 'g', 'q'); await grazie('g1/8:C4 g1/16:D4 g1/16:E4+G4 -1', 'con Q un accordo di acciaccature'); const ora = await s.dice(); await s.tasti(','); vero(await s.dice() === ora && /cannot be a rest/.test(await s.avviso()), 'una pausa: avviso', await s.avviso()); await s.foto('ins-14');
+  await s.tasti('/', '7', 'a'); await grazie('g1/8:C4 g1/16:D4 g1/16:E4+G4 1/2:A4 -1/2', 'spento /, la nota nuova tiene le acciaccature'); await s.tasti('Control+z', 'Control+z'); await grazie('g1/8:C4 g1/16:D4 g1/16:E4 -1', 'ogni Cmd Z ne toglie una');
+  await s.p.locator('button[aria-label^="Grace notes"]').click(); await s.clic(2, 1, '1/2', 4, 2); await grazie('g1/8:C4 g1/16:D4 g1/16:E4 -1/2 g1/2:D4 -1/2', 'dal pulsante e con il clic, alla linea più vicina'); await s.foto('ins-15'); await s.tasti('Escape');
+  await s.p.evaluate(() => cbach.invia('score', 'cbach.editor 0')); await s.p.waitForTimeout(60); vero(await s.p.evaluate(() => cbach.motore.leggi(modulo.oggetto, 'showaccidentalspreferences')) === '0', 'editor spento: le alterazioni si vedono come prima'); await fine(s);
+  const O = 'score [ [ [[4 4] [[1/4 60]]] ' + ['C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6'].map((a) => `[1/8 [${a} 100]]`).join(' ') + ' ] ]', q = await apri(O); await q.scegli(...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => [1, 1, i]));
+  await q.p.locator('button[aria-label^=Tuplet]').click(); await q.p.locator('.elenco button', { hasText: '3:2' }).click(); await q.p.waitForTimeout(80); await uguale(q, '1/12:C5 1/12:D5 1/12:E5 1/12:F5 1/12:G5 1/12:A5 -1/4 1/8:B5 1/8:C6', 'otto crome e 3:2: due terzine'); await q.foto('ins-16');
+  await q.tasti('Control+z'); await uguale(q, '1/8:C5 1/8:D5 1/8:E5 1/8:F5 1/8:G5 1/8:A5 1/8:B5 1/8:C6', 'un solo Cmd Z'); await fine(q); }
 
 console.log(`\n${fatte} prove, ${guaste} errori`); process.exit(guaste ? 1 : 0);
