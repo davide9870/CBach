@@ -741,8 +741,7 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 - Con un'armatura di partenza diversa da Do serve la parte del filo H, altrimenti le alterazioni dopo il cambio sono sbagliate.
 - A metà misura può comparire un bequadro in più, di bach.
 - Agiscono sulle altezze mostrate, non su quelle vere: i messaggi di altezza mandati direttamente a bach, l'inserimento di note proprio di bach, Alt e trascinamento.
-- Glissandi dopo un cambio: nella musica salvata le code delle note nascoste possono finire un semitono fuori, perché il filo C le calcola sulle note mostrate. Linea e ascolto nella pagina sono giusti; in Max si sentirebbe. Segnalato al filo C.
 - Dopo un annulla l'inspector torna dalla nota all'accordo.
 - Con note fuori dalla griglia di `tonedivision` la console riceve molti avvisi innocui.
 
-**Prossimo passo.** Il filo C corregge le code; il filo G unisce; Davide prova prima di `main`.
+**Prossimo passo.** Il filo G unisce; Davide prova prima di `main`.

@@ -5,7 +5,8 @@ import { readFile } from 'node:fs/promises';
 import { pagina } from './pagina.mjs';
 const T = 'score [ [ [[4 4] [[1/4 120]]] [1/4 [E5 100]] [1/4 [Bb4 100]] [1/8 [C4 100]] [1/8 [F#4 100]] [1/4 [G3 100 0 [slots [21 la] [22 stacc]]]] ] [ [[4 4]] [1/4 [A3 100]] [1/4 [A4 100] [C5 100]] [1/2 [D5 100]] ] [ [[4 4]] [1/4 [Bb5 100]] [3/4 [C6 100]] ] ]';
 let riuscite = 0, fallite = 0;
-const { p, errori, chiudi } = await pagina(T, { opzioni: { acceptDownloads: true } }), ev = (f, a) => p.evaluate(f, a), w = (ms = 200) => p.waitForTimeout(ms);
+// Finestra alta: con l'inspector aperto la pagina non deve scorrere, o i clic cadono fuori dallo score.
+const { p, errori, chiudi } = await pagina(T, { opzioni: { acceptDownloads: true, viewport: { width: 1100, height: 1300 } } }), ev = (f, a) => p.evaluate(f, a), w = (ms = 200) => p.waitForTimeout(ms);
 const prova = async (nome, f) => { try { const r = await f(); riuscite++; console.log(`ok      ${nome}${r ? ` · ${r}` : ''}`); } catch (e) { fallite++; console.log(`FALLITA ${nome}\n        ${e.message.slice(0, 700)}`); } };
 await ev(() => {
   window.B = base; const o = B.oggetto, m = B.motore;
