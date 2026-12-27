@@ -917,3 +917,21 @@ Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri 
 **Non provato:** tastiera e Mac veri.
 
 **Prossimo passo:** il filo G riprende questo ramo.
+
+## 27 dicembre 2026 — Editor, filo F: durata forzata («force duration»)
+
+Chiesta da Davide provando la pagina. Fatto: `web/editor/forza-calcolo.js`, `web/editor/forza.js`. bach, ponte e finto Max non sono cambiati. File dell'editor già esistenti toccati: `base.js` (la funzione `rifinisci`), `editor.js` (il nome del file nell'elenco), `scorrimento-calcolo.js`.
+
+- **Tasto provvisorio O**, come in Dorico. Su note o pause scelte: le scrive con una figura sola, o le lascia di nuovo a bach. In inserimento: accende il modo, e ogni nota o pausa resta con la figura battuta; due ottavi legati restano due.
+- **Dov'è il dato:** uno slot «force duration» (llll) sulla nota, con la figura, e il blocco dell'albero ritmico di bach (flag 8, lo stesso di Cmd Shift T) sulla misura. Il flag da solo non basta: tiene fermo tutto, e le note nuove restano senza travature.
+- **Come funziona:** dopo ogni azione le misure con una figura forzata si rimpaginano. Uno score nascosto dice come bach disporrebbe le altre note, poi le forzate tornano intere. Tutto nello stesso passo di annulla.
+- Una figura che non esiste (5/8) si scrive con più note legate, la più lunga prima. Dentro un gruppo irregolare non si può: avviso, e nulla cambia. Se una forzata passa la stanghetta, ogni pezzo resta forzato.
+- Il segno rosso con cui bach mostra le misure bloccate si spegne (`showrhythmictreelocks 0`) la prima volta che si forza una durata; vale anche per le misure bloccate a mano.
+
+Scoperte: bach divide le figure con due punti (7/16) anche in una misura bloccata; «overtype» unisce le note legate che riscrive. L'avvertenza che una misura bloccata guasta gli «overtype» seguenti qui non si è ripresentata.
+
+Provato in Node (`prove/editor/forza.mjs`): casi a mano e 750 casi a caso, musica confrontata prima e dopo, un annulla per azione, brano riaperto uguale. In Chromium (`prove/editor/forza-pagina.mjs`): tasti simulati, travature guardate nelle immagini, insieme a inserimento, legature, chiavi a metà nota, terzine, glissando. Con 120 misure un'azione passa da circa 165 a 173 ms.
+
+Non provato: Mac, app Claude, ascolto, MusicXML di una misura forzata, copia e incolla di misure forzate. Le modifiche fatte da bach senza l'editor non rimpaginano la misura.
+
+Prossimo passo: prova di Davide; un pulsante nella barra dell'inserimento (filo B).

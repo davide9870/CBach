@@ -30,13 +30,15 @@
 //   base.traduci({ vera, mostrata })     due funzioni da testo «score …» intero a testo: lo score mostrato
 //       non è la musica vera (chiavi e armature a metà brano). azione, musica e controllo lavorano su quella vera.
 //       Più coppie: mostrata nell'ordine in cui sono state aggiunte, vera al contrario; con { prima: true } va in testa.
+//   base.rifinisci(f)             f({ prima, dopo, scelti, messaggi, prova }) dopo i messaggi di ogni azione e prima della
+//       consegna, nello stesso passo di annulla: { testo, scelti } al posto di dopo, o null. prova(testo): riletto da bach.
 //   base.testo()                  tutto il brano vero, «score …»; base.testo({ mostrato: true }) quello mostrato
 //   base.avvisa(testo)            un avviso sullo score, in inglese
 //   base.su('punto' | 'acceso' | 'azione', f)
 //   base.motore  base.oggetto  base.riquadro  base.ascolto  base.documento  base.pannello  base.legature
 //       quelli di cbach.js per questo score (null in Node)
 //   base.accendi(si)  base.acceso  base.chiudi()
-// traduci, offri, aggiungiTasto, aggiungiDisegno e su restituiscono la funzione per smettere.
+// traduci, rifinisci, offri, aggiungiTasto, aggiungiDisegno e su restituiscono la funzione per smettere.
 // Posizioni e durate sono frazioni [numeratore, denominatore]: vedi raz, testoRaz, piu, meno, per, confronta.
 import { leggiBrano, unisci, proteggi, creaAttributi } from '../condividi.js';
 import { creaLivello } from '../livello.js';
@@ -94,7 +96,7 @@ const VIETATI = /^(undo|redo|droplastundo|inhibitundo|play|stop|pause|read|write
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
 
 export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, documento = null, pannello = null, legature = null }) {
-  const coppie = [], ascoltatori = new Map(), offerte = new Map(), tasti = [], via = [];
+  const coppie = [], ascoltatori = new Map(), offerte = new Map(), tasti = [], via = [], rifiniture = [];
   const chiama = (cosa, ...a) => { for (const f of [...ascoltatori.get(cosa) ?? []]) f(...a); };
   const su = (cosa, f) => { if (!ascoltatori.has(cosa)) ascoltatori.set(cosa, new Set()); ascoltatori.get(cosa).add(f); return () => ascoltatori.get(cosa).delete(f); };
   let copia = 0, acceso = false, cursore = null;
@@ -211,7 +213,9 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
       rimetti(copia, scelti);
       const inizio = crudo(copia);
       for (const m of elenco) { const r = manda(copia, m); avvisi.push(...r.avvisi); if (r.errore) return esito(r.errore, avvisi); }
-      const dopo = crudo(copia), nuovi = indirizzi(copia), cambiato = dopo !== inizio;
+      let dopo = crudo(copia), nuovi = indirizzi(copia);
+      for (const f of rifiniture) { const r = f({ prima, dopo, scelti: nuovi, messaggi: elenco, prova: (t) => { const x = manda(copia, t); if (x.errore) throw new Error(x.errore); return crudo(copia); } }); if (r) { dopo = r.testo; nuovi = r.scelti; } }
+      const cambiato = dopo !== inizio;
       if (cambiato) {
         const consegna = proteggi(mostra(dopo)), torna = vista();
         ascolto?.ferma(oggetto);
@@ -237,6 +241,7 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
     cursore = p ? { ...p, voce: Number(p.voce), misura: Number(p.misura), posizione: raz(p.posizione) } : null;
     chiama('punto', cursore); ridisegna(); return cursore;
   }
+  function rifinisci(f) { rifiniture.push(f); return () => { const i = rifiniture.indexOf(f); if (i >= 0) rifiniture.splice(i, 1); }; }
   function offri(nome, f) { offerte.set(nome, f); return () => { if (offerte.get(nome) === f) offerte.delete(nome); }; }
   const offerta = (nome) => (...a) => {
     const f = offerte.get(nome); if (f) return f(...a);
@@ -287,7 +292,7 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
     motore, oggetto, riquadro, ascolto, documento, pannello, legature,
     azione, annulla, controlla, musica, testo, scelta, scegli, punto: () => cursore, mettiPunto, posto,
     offri, offerto: (nome) => offerte.has(nome), gruppo: offerta('gruppo'), cambiaMetro: offerta('cambiaMetro'), cambiaChiave: offerta('cambiaChiave'), cambiaArmatura: offerta('cambiaArmatura'),
-    aggiungiTasto, aggiungiDisegno, ridisegna, avvisa, su, accendi,
+    aggiungiTasto, aggiungiDisegno, rifinisci, ridisegna, avvisa, su, accendi,
     traduci(c, { prima = false } = {}) { if (prima) coppie.unshift(c); else coppie.push(c); return () => { const i = coppie.indexOf(c); if (i >= 0) coppie.splice(i, 1); }; },
     get acceso() { return acceso; },
     chiudi() { accendi(false); via.forEach((f) => f()); clearTimeout(scade); cartello?.remove(); if (copia) motore.distruggi(copia); copia = 0; },
