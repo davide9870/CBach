@@ -726,4 +726,8 @@ Davide ha poi scelto «fai tutto subito»: una fase sola, con i fili da A a F in
 
 Davide ha tolto i limiti di token dei fili; resta la stima di circa 230 milioni.
 
-**Prossimo passo:** il via di Davide.
+Davide ha dato il via ai fili nella chat del progetto.
+
+**Bozza dell'interfaccia (richiesta di Davide):** vuole scegliere fra i comandi tradizionali dello score e quelli in stile Dorico. Bozza cliccabile in https://claude.ai/artifact/1W5Uco7tHYZcn4zRA35oBS (privata). Un selettore «bach | Dorico style»: con «bach» restano lo score, il selettore e il suono; con «Dorico style» compaiono i pannelli e i campi di testo. Lo score è fatto di immagini disegnate da bach; la bozza non è collegata all'editor e non mostra gli shortcut, che si verificano alla fine. Nessuna modifica a cbach.
+
+**Prossimo passo:** Davide approva o corregge la bozza; poi il coordinatore apre il filo che la costruisce.
