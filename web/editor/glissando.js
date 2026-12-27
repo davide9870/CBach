@@ -46,7 +46,7 @@ const dispari = (n) => { while (n && n % 2 === 0) n /= 2; return n; }, mcd = (a,
 export function punti(misura) {
   const out = [];
   const giu = (l, q) => {
-    const figli = l.filter(Array.isArray).filter((e) => e[0] !== 'leveltype'), eAccordo = (e) => typeof e[0] === 'string' && /^-?\d/.test(e[0]);
+    const figli = l.filter(Array.isArray).filter((e) => typeof e[0] !== 'string' || /^(-?\d|g$)/.test(e[0])), eAccordo = (e) => typeof e[0] === 'string' && e[0] !== 'g';
     const mio = figli.filter(eAccordo).map((e) => dispari(Number(e[0].split('/')[1] ?? 1))).reduce((a, b) => (a * b) / mcd(a, b), q);
     for (const e of figli) {
       if (!eAccordo(e)) { giu(e, mio); continue; }
@@ -276,26 +276,47 @@ export function creaGlissando(base) {
     c.restore();
   }
   const fuori = (g, y) => { const r = g.righi; if (y < r[0][0] - 1.5 * g.passo) return -1; if (y > r.at(-1)[1] + 1.5 * g.passo) return 1; return 0; };
+  // Il taglio del Do centrale, fra i due righi del pianoforte: la sua altezza, se la nota è lì.
+  const centrale = (g, y) => { for (let i = 1; i < g.righi.length; i++) { const q = g.righi[i - 1][1] + 2 * g.passo; if (Math.abs(y - q) < .5 * g.passo) return q; } return null; };
+  const tagli = (g, y) => fuori(g, y) !== 0 || centrale(g, y) !== null;
+  // Toglie una riga sottile allungandoci sopra ciò che bach ha disegnato appena da una parte e dall'altra:
+  // così un gambo, una codetta, il rigo o un'altra voce che la incrociano restano. x, y: l'inizio della riga.
+  function cancella(c, x, y, lungo, verticale = false) {
+    const tela = base.riquadro.tela, d = c.getTransform().a, mezzo = Math.ceil(1.5 * d), [m, t] = verticale ? [x, y] : [y, x];   // m: di traverso; t: lungo la riga
+    const q = Math.round((m + .5) * d), s = Math.round(t * d), l = Math.round(lungo * d); if (l < 1) return;
+    c.save(); c.imageSmoothingEnabled = false;
+    for (const da of [q - mezzo - 1, q + mezzo]) {
+      if (da < 0 || da >= (verticale ? tela.width : tela.height)) continue; const a = da < q ? q - mezzo : q;
+      if (verticale) c.drawImage(tela, da, s, 1, l, a / d, s / d, mezzo / d, l / d); else c.drawImage(tela, s, da, l, 1, s / d, a / d, l / d, mezzo / d);
+    }
+    c.restore();
+  }
   function copri(c, g, a, p, sfondo, nero, colore, segni) {
-    const sp = 2 * g.passo, X = p.note[0][0], xg = p.gambo ? p.x : X, y = g.linee.map((f) => f(xg)), alto = Math.min(...y), basso = Math.max(...y); let coperto = false;
+    const sp = 2 * g.passo, X = p.note[0][0], xg = p.gambo ? p.x : X, y = g.linee.map((f) => f(xg)), alto = Math.min(...y), basso = Math.max(...y);
     c.fillStyle = sfondo;
     for (const [nx, ny] of p.note) {
       // Tagli addizionali: stanno a uno spazio l'uno dall'altro, fuori dal rigo.
-      const lato = fuori(g, ny), riga = lato < 0 ? g.righi[0][0] : g.righi.at(-1)[1];
-      if (lato) for (let q = riga + lato * sp; lato * (ny - q) > -.3 * g.passo; q += lato * sp) { c.fillRect(nx - 1.2 * sp, q - 1.1, 2.5 * sp, 2.2); coperto = true; }
+      const lato = fuori(g, ny), riga = lato < 0 ? g.righi[0][0] : g.righi.at(-1)[1], taglio = (q) => cancella(c, nx - 1.25 * sp, q, 2.6 * sp);
+      if (lato) for (let q = riga + lato * sp; lato * (ny - q) > -.3 * g.passo; q += lato * sp) taglio(q);
+      const q = centrale(g, ny); if (q !== null) taglio(q);
       if (a.punti) {
         const [, y1] = g.righi.reduce((m, r) => (Math.abs((r[0] + r[1]) / 2 - ny) < Math.abs((m[0] + m[1]) / 2 - ny) ? r : m)), su = Math.round((y1 - ny) / g.passo) % 2 === 0 ? g.passo : 0;
-        c.fillRect(nx + .34 * sp, ny - su - .26 * sp, (.62 + .55 * (a.punti - 1)) * sp, .64 * sp);
+        // Fuori dal rigo si toglie anche ciò che del punto è rimasto dove c'erano i tagli, senza toccare il rigo.
+        let da = ny - su - (tagli(g, ny) ? .7 : .26) * sp, fino = ny - su + (tagli(g, ny) ? .7 : .38) * sp;
+        for (const [r0, r1] of g.righi) { if (ny < r0) fino = Math.min(fino, r0 - .8); if (ny > r1) da = Math.max(da, r1 + 1.6); }
+        c.fillRect(nx + .34 * sp, da, (.62 + .55 * (a.punti - 1)) * sp, fino - da);
       }
     }
+    // Un gambo che passa la linea si accorcia: succede dove, abbassando la nota, il gambo cambierebbe verso.
+    if (p.gambo) { const fine = p.gambo > 0 ? p.note[0][1] : p.note.at(-1)[1], fino = p.gambo > 0 ? basso : alto; if (p.gambo * (fine - fino) > .5) cancella(c, p.x, Math.min(fine, fino) - (p.gambo < 0 ? .5 : 0), Math.abs(fine - fino) + .5, true); }
     for (const [x0, y0, x1, y1] of p.alterazioni) {   // solo se nessuna altezza le evitava
       c.fillStyle = sfondo; c.fillRect(x0 - .5, y0 - .5, x1 - x0 + 1, y1 - y0 + 1); c.fillStyle = nero;
       for (const r of g.righi) for (let q = r[0]; q <= r[1] + .1; q += sp) if (q > y0 - 1 && q < y1 + 1) c.fillRect(x0 - .5, q - .5, x1 - x0 + 1, 1);
     }
     segni.push(() => {
       if (p.gambo) {   // il gambo arriva alla linea più lontana dalla punta
-        const fino = p.gambo > 0 ? basso : alto, da = coperto ? p.punta : p.gambo > 0 ? p.note[0][1] : p.note.at(-1)[1];
-        if (coperto || p.gambo * (fino - da) > 0) { c.strokeStyle = colore; c.lineWidth = 1; c.beginPath(); c.moveTo(p.x, da); c.lineTo(p.x, fino); c.stroke(); }
+        const fino = p.gambo > 0 ? basso : alto, da = (p.gambo > 0 ? p.note[0][1] : p.note.at(-1)[1]) - 2 * Math.sign(p.gambo);
+        if (p.gambo * (fino - da) > 0) { c.strokeStyle = colore; c.lineWidth = 1; c.beginPath(); c.moveTo(p.x, da); c.lineTo(p.x, fino); c.stroke(); }
       }
       if (!a.punti) return;
       // Il punto sta dalla parte del gambo, nello spazio libero più vicino alla linea.
@@ -310,8 +331,8 @@ export function creaGlissando(base) {
     g.linee.forEach((f, l) => {
       const [ax, ay, aw] = g.A.note[l], [zx, zy, zw] = g.Z.note[l];
       // Oltre la testa, i suoi tagli addizionali e il suo punto; prima delle alterazioni e dei tagli dell'arrivo.
-      let x0 = Math.max(ax + aw / 2, ...(fuori(g, ay) ? [ax + 1.1 * sp] : []), ...(t.da.punti ? [ax + aw / 2 + (.85 + .55 * (t.da.punti - 1)) * sp] : [])) + .3 * sp;
-      let x1 = Math.min(zx - zw / 2, ...(fuori(g, zy) ? [zx - .95 * sp] : []), ...g.Z.alterazioni.map((r) => r[0])) - .3 * sp;
+      let x0 = Math.max(ax + aw / 2, ...(tagli(g, ay) ? [ax + 1.1 * sp] : []), ...(t.da.punti ? [ax + aw / 2 + (.85 + .55 * (t.da.punti - 1)) * sp] : [])) + .3 * sp;
+      let x1 = Math.min(zx - zw / 2, ...(tagli(g, zy) ? [zx - .95 * sp] : []), ...g.Z.alterazioni.map((r) => r[0])) - .3 * sp;
       if (x1 - x0 < .6 * sp) { x0 = ax + aw / 2 + 1; x1 = Math.max(x0 + 1, Math.min(zx - zw / 2, ...g.Z.alterazioni.map((r) => r[0])) - 1); }   // note molto vicine
       c.beginPath(); c.moveTo(x0, f(x0)); c.lineTo(x1, f(x1)); c.stroke();
     });
@@ -333,7 +354,7 @@ export function creaGlissando(base) {
 // suonare: per questo durata, forza e curva sono scritte come funzioni.
 function creaSuono(base, stato) {
   const { motore, oggetto, ascolto } = base; let catene = [];
-  const PARI = 1;
+  const PARI = 1, MUTA = .001;   // non zero: il pianoforte dell'ascolto non lo accetta
   function modifica(note, o) {
     if (o !== oggetto) return note; catene = []; if (!base.acceso) return note;
     const { tratti: tutti } = stato(); if (!tutti.length) return note;
@@ -362,16 +383,17 @@ function creaSuono(base, stato) {
       }
       const fine = Math.max(p.at(-1)[0] + 1, z.onset + z.durata); p.push([fine, z.cents]);
       Object.assign(c, { punti: p, fine, copre: -Infinity, chi: null, quando: null, ultimo: -Infinity });
-      c.membri.forEach((i, n) => { esito[i] = membro(c, note[i], z, n); }); for (const i of c.muti) esito[i] = { ...note[i], vel: 0 };
+      c.membri.forEach((i, n) => { esito[i] = membro(c, note[i], z, n); }); for (const i of c.muti) esito[i] = { ...note[i], vel: MUTA };
     }
     return esito;
   }
   // Una nota della catena suona da sola se nessuna di prima la copre.
   function tocca(c, n, primo) {
-    const ora = motore.adesso(); if (c.chi === n && c.quando === ora) return true;
-    if (!primo && n.onset > c.ultimo && ora < c.copre - PARI) { c.ultimo = n.onset; return false; }
+    const ora = motore.adesso(); if (c.chi === n && c.quando === ora) return c.esito;   // durata, forza e curva si chiedono una alla volta
+    Object.assign(c, { chi: n, quando: ora }); const dopo = n.onset > c.ultimo; c.ultimo = n.onset;
+    if (!primo && dopo && ora < c.copre - PARI) return c.esito = false;
     const da = Math.max(0, (ascolto?.oggetti.get(oggetto)?.partenza ?? 0) - n.onset);
-    Object.assign(c, { chi: n, quando: ora, ultimo: n.onset, copre: ora + c.fine - n.onset - (da < n.durata ? da : 0) }); return true;
+    c.copre = ora + c.fine - n.onset - (da < n.durata ? da : 0); return c.esito = true;
   }
   function membro(c, n, z, posto) {
     const testa = posto === 0, suona = () => ascolto?.staSuonando(oggetto) ?? true, piano = () => ascolto?.oggetti.get(oggetto)?.suono === 'piano';
@@ -381,7 +403,7 @@ function creaSuono(base, stato) {
     const curva = resta.map(([t, y]) => [Math.min(1, (t - n.onset) / D), y - resta[0][1], 0]);
     return {
       ...n, cents: testa ? n.cents : resta[0][1],
-      get vel() { return !suona() ? n.vel : piano() ? (visibile ? n.vel : 0) : tocca(c, n, testa) ? n.vel : 0; },
+      get vel() { return !suona() ? n.vel : piano() ? (visibile ? n.vel : MUTA) : tocca(c, n, testa) ? n.vel : MUTA; },
       get durata() { return !suona() ? n.durata : piano() ? dopo - n.onset : tocca(c, n, testa) ? D : n.durata; },
       get breakpoints() { return !suona() || piano() ? [] : curva; },
       get prolunga() { return suona() && !piano() ? z.prolunga : n.prolunga; }, get scende() { return suona() && !piano() ? z.scende : n.scende; },

@@ -92,7 +92,7 @@ export function pulsante(testo, titolo, f, bravura = false) {
   const p = document.createElement('button'); p.type = 'button'; p.textContent = testo; p.title = titolo; p.setAttribute('aria-label', titolo);
   p.style.cssText = bravura ? 'width:30px;height:28px;padding:0;font:22px/28px Bravura;overflow:hidden' : 'height:28px';
   // Il clic non toglie la tastiera allo score.
-  p.addEventListener('pointerdown', (e) => e.preventDefault()); p.addEventListener('click', f); return p;
+  p.addEventListener('mousedown', (e) => e.preventDefault()); p.addEventListener('click', f); return p;
 }
 
 export function attacca(base) {

@@ -715,3 +715,25 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 **Trappole.** Nel testo di uno score una pausa va scritta fra parentesi, `[-1/1]`: senza, bach avvisa «wrong input list» e poi le note di tutto il brano mancano da `dumpselection`. Gli indirizzi della selezione si hanno con `playoutfullpath 1` e `playtiedelementsseparately 1`. bach scrive anche liste `tupletinfo` fra gli accordi.
 
 **Prossimo passo.** Il filo G unisce questo ramo e poi le altre parti; Davide prova prima di `main`.
+
+## 27 dicembre 2026 — Editor in stile Dorico, filo C: glissandi, teste e articolazioni (ramo `claude/project-thread-bjv4mg`)
+
+**Fatto.** `web/editor/glissando.js` e `web/editor/segni.js`, con una riga di pulsanti sopra lo score visibile solo a editor acceso. Nessun file esistente cambiato, a parte questo diario; bach, ponte e finto Max non toccati.
+
+**Glissando** (Shift G, provvisorio, o il pulsante). Con una nota scelta va alla seguente; con più note scelte ognuna va alla prossima scelta e quelle in mezzo perdono la testa. Di nuovo lo stesso comando li toglie, ma le altezze nascoste non tornano quelle di prima: per quelle c'è Cmd Z.
+- Dato: `gliss` in uno slot chiamato `glissando` (tipo llll, il primo libero dal 30 in giù) sulla nota di partenza; note in mezzo con slot 23 `none`, non legate; code native delle note, così anche Max ha il glissando.
+- La pagina disegna linea, gambi fino alla linea e punto di valore dalla parte del gambo; toglie i tagli addizionali delle note nascoste ricopiando ciò che bach ha disegnato accanto.
+- Se cambia una nota o la spaziatura, le altezze nascoste si ricalcolano fuori dall'annulla (`inhibitundo`), mai durante un gesto del mouse. Stanno sul grado più vicino alla linea: sulla linea esatta arriva il gambo.
+- Ascolto: un suono solo fino alla fine dell'ultimo arrivo, che arriva 60 ms prima («Arrive early»). Il pianoforte non fa glissandi: tiene ogni nota visibile fino alla seguente.
+
+**Teste** nello slot 23, **articolazioni** nello slot 22; `stress`, `breath` e `caesura` sono definiti con `articulationinfo` (messaggio di sola testata `score [articulationinfo …]`), in Bravura.
+
+**Provato** in Chromium su Linux con mouse e tasti simulati: `prove/editor/glissando.mjs` (21 prove) e `prove/editor/segni.mjs` (13). Due voci, 5/8 e 5/4, terzina e quintina, note con slot, accordi, armatura, chiave FG, tagli sopra e sotto, zoom, scorrimento, trascinamento, annulla e ripeti, salvataggio e riapertura, 3840 note (circa 50-75 ms per rileggere). Suono registrato: nessun buco, altezze entro 25 cents.
+
+**Non provato.** Max, Mac, Safari, Firefox, app di Claude; loop e pausa dentro un glissando; glissando insieme a una legatura di portamento; MusicXML dei segni nuovi e dei glissandi.
+
+**Limiti.** A editor spento la pagina non disegna le linee: restano i gambi senza testa. Le linee non sono nell'immagine esportata da bach. Un glissando non attraversa le pause.
+
+**Trappole.** `sel chords [..]` e `sel notes [..]` scelgono tutto: serve un `sel chord v m i` per volta. `glissando` ignora `inhibitundo`. Le code si scelgono con `sel tail if voice == … && measure == … && chordindex == …`. In `base-pagina.mjs` la prima prova confronta due foto con la legenda «Cents» del mouse: ora che c'è una riga di pulsanti la legenda cambia e la prova fallisce (e trascina la seconda); muovendo il mouse dopo lo spegnimento passano tutte e 8. File di A, non modificato.
+
+**Prossimo passo.** Il filo G unisce questo ramo; Davide prova prima di `main`.
