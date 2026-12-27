@@ -790,3 +790,31 @@ Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri 
 **Trappole.** `overtype` che finisce subito prima di una nota con acciaccature le cancella: la zona riscritta comprende anche quella nota. `timetopixel` in una misura vuota parte dalla stanghetta. Le risposte in pixel escono dall'uscita 7.
 
 **Prossimo passo.** Il filo G unisce il ramo (con il filo F l'unico conflitto è in questo diario: si tengono entrambe le voci); Davide prova prima di `main`; i tasti si decidono alla fine tutti insieme.
+## 27 dicembre 2026 — Editor in stile Dorico, filo E: chiavi a metà brano (ramo `claude/project-thread-xvv7xm`)
+
+**Fatto.** `web/editor/mostrato.js` (passaggio fra musica vera e score mostrato, senza browser) e `web/editor/chiavi.js` (comando, disegno, trascinamento, tasti, ascolto, file). bach, ponte, finto Max e file esistenti non sono cambiati; il ramo contiene la base del filo A.
+
+**Come funziona.** Il dato è un marker di bach: `clef-F` nella musica vera. Sullo schermo le note dopo il cambio sono spostate di gradi interi, così cadono sul rigo dove le vuole la chiave nuova, e il marker diventa `chiave-F-G` (chiave nuova, chiave di partenza). La musica vera si ricava da lì ed è quella che si suona e si esporta. Comando: `base.cambiaChiave({ voce, misura, posizione }, 'F')`, `null` per togliere; oppure il messaggio di bach `addmarker [1 2 1/2] clef-F`. Quindici chiavi su rigo singolo.
+
+**Problemi segnalati e soluzioni.**
+- *Il trascinamento saltava alterazioni*: lo fa la pagina, sui semitoni veri (o sui quarti e ottavi di tono di `tonedivision`).
+- *Nomi e cents falsi di bach*: la sua legenda si spegne finché ci sono cambi; il nome vero si legge in basso a destra sotto il puntatore e in cima all'inspector.
+- *Chiave a inizio rigo scorrendo*: ridisegnata con quella del momento.
+- *Poco spazio davanti a note fitte*: testo invisibile nello slot 21 (un testo vero resta); per un cambio a inizio misura si allarga la misura prima.
+- *Trovato adesso*: con un cambio a metà misura bach può tacere un'alterazione che serve, perché conta le righe del rigo e non le note. La scrive la pagina.
+
+**Scelte tecniche, reversibili.** Frecce, Ctrl A…G, Cmd R e copia, incolla, taglia, duplica di misure li esegue bach sulla musica vera. Un cambio dentro una nota legata comincia dopo la legatura, per tutte le voci del rigo: bach toglierebbe la legatura. I marker sono nascosti finché ci sono cambi.
+
+**Provato.** In Node, `prove/editor/chiavi.mjs`, 6 prove (3780 altezze: 15 chiavi, semitoni, quarti e ottavi, cents). In Chromium su Linux con mouse e tasti simulati, `prove/editor/chiavi-pagina.mjs`, 15 prove: trascinamento, accordi, annulla, frecce, misure, esportazione, legature di portamento, editor spento. A parte: ascolto registrato con la sinusoide (9 altezze su 9 giuste); due voci con sedicesimi, due voci sullo stesso rigo, 24 cambi con scorrimento, guardati nelle immagini. Con 3840 note e 233 cambi: un passo di trascinamento circa 0,07 s, una freccia circa 1,6 s, un cambio in più circa 1 s.
+
+**Non provato.** I glissandi dopo un cambio di chiave (il file del filo C non c'è ancora); Mac, Safari, Firefox, app di Claude; il file `.txt` aperto in Max; il MusicXML aperto in Dorico.
+
+**Limiti.**
+- Voci su due o più righi (`FG`…): il cambio è rifiutato con un avviso.
+- Con un'armatura di partenza diversa da Do serve la parte del filo H, altrimenti le alterazioni dopo il cambio sono sbagliate.
+- A metà misura può comparire un bequadro in più, di bach.
+- Agiscono sulle altezze mostrate, non su quelle vere: i messaggi di altezza mandati direttamente a bach, il suo menu del tasto destro, l'inserimento di note proprio di bach, Alt e trascinamento. Anche `pitch` nell'inspector.
+- L'immagine PNG esportata da bach non ha le chiavi disegnate dalla pagina.
+- Con note fuori dalla griglia di `tonedivision` la console riceve molti avvisi innocui.
+
+**Prossimo passo.** Provare con i glissandi quando il filo C pubblica; il filo G unisce; Davide prova prima di `main`.
