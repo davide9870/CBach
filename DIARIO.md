@@ -917,3 +917,13 @@ Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri 
 **Non provato:** tastiera e Mac veri.
 
 **Prossimo passo:** il filo G riprende questo ramo.
+
+## 27 dicembre 2026 — Filo G: frecce per scegliere le note
+
+**Detto da Davide:** fuori dall'inserimento non si scelgono le note come in Dorico.
+
+**Fatto:** nuovo file `web/editor/frecce.js`: sinistra e destra scelgono la nota o pausa precedente e seguente (è il Cmd freccia di bach, mandato al posto della freccia sola, che nello score non faceva nulla). Su e giù restano l'altezza, come in bach. In inserimento le frecce non cambiano. Unita anche la chiave ferma del filo F.
+
+**Provato:** `prove/editor/frecce.mjs` in Chromium, con tasti simulati. Alla prima freccia di scelta bach scrive in console «wrong input list», anche con il suo Cmd freccia: la scelta riesce lo stesso.
+
+**Non provato:** Mac.
