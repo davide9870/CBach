@@ -92,6 +92,20 @@ await prova('chiave e armatura nello stesso punto, e chiave a metà misura', asy
   await apri(T.replace('[ keys', '[ clefs G ] [ keys')); assert.ok((await fai(() => base.cambiaChiave({ voce: 1, misura: 2, posizione: 0 }, 'F'))).ok); await cambia([2, 'E']); assert.ok((await fai(() => base.cambiaChiave({ voce: 1, misura: 2, posizione: [1, 2] }, 'G'))).ok); await quiete(); await cambia([3, 'Ab']); assert.deepEqual(await nomi(), NOTE); await scoperti();
   const xml = await fai(async () => new TextDecoder().decode(await base.chiavi.musicxml())); const m2 = /<measure[^>]*number="2"[\s\S]*?<\/measure>/.exec(xml)[0]; assert.match(m2, /<fifths>4</); assert.equal((m2.match(/<sign>/g) ?? []).length, 2); return `${(await armature()).join(', ')} · ${JSON.stringify(await segni())}`;
 });
+await prova('inspector: mostra e cambia l’altezza vera, con un annulla', async () => {
+  await apri(T); await cambia(...TRE); const n = await nomi(); await invia('cbach.interface 1'); await p.getByRole('button', { name: 'Inspector' }).click(); await p.getByText('Selection', { exact: true }).click(); await fai(() => base.scegli([{ voce: 1, misura: 2, indice: 1 }])); await quiete(); await p.waitForTimeout(400);
+  const i = p.locator('.editor-inspector-vero canvas').first(); await i.click({ position: { x: 200, y: 300 } }); await p.keyboard.press('Enter'); await p.waitForTimeout(300); await i.dblclick({ position: { x: 235, y: 117 } }); await p.waitForTimeout(300);
+  const c = p.locator('[data-bach-testo]'), visto = await c.inputValue(); assert.equal(visto, n[1].split(' ')[0]); await c.fill('A3'); await p.keyboard.press('Enter'); await quiete(); await p.waitForTimeout(300);
+  assert.deepEqual(await nomi(), n.map((m, k) => k === 1 ? ['A3', ...m.split(' ').slice(1)].join(' ') : m)); await scoperti(); await p.keyboard.press('Control+z'); await quiete(); assert.deepEqual(await nomi(), n); return visto;
+});
+await prova('menu del tasto destro: enarmonia e «Retranscribe Pitches» lavorano sull’altezza vera', async () => {
+  await apri(T); await cambia(...TRE); const n = await nomi(), testa = (id) => fai((k) => { const m = base.motore, a = m.accordi(base.oggetto, 0), q = m.posizioni(base.oggetto, a[0].id, a.at(-1).id).accordi[k].note[0], r = base.riquadro.tela.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }, id);
+  const voce = (t) => p.locator('[role=menu]').getByText(t, { exact: true }), apriMenu = async () => { const [x, y] = await testa(8); await p.mouse.click(x, y, { button: 'right' }); await p.waitForTimeout(200); };
+  const vera = n.join(' ').split(' ')[8]; await apriMenu(); await voce('Enharmonicity').hover(); await p.waitForTimeout(200); const lista = await p.locator('[role=menu]').last().locator('span:not([aria-hidden])').allTextContents();
+  const mostrata = vera.replace(/(-?\d+)$/, (o) => o - 1); assert.ok(lista.includes(mostrata), `${vera}: ${lista}`); const altra = lista.find((x) => x !== mostrata); await voce(altra).click(); await quiete();
+  assert.equal((await nomi()).join(' ').split(' ')[8], altra.replace(/(-?\d+)$/, (o) => +o + 1)); await scoperti(); await p.mouse.move(700, 90); await p.keyboard.press('Control+z'); await quiete(); assert.deepEqual(await nomi(), n);
+  const cents = () => fai(() => base.musica()[0].flatMap((m) => m.accordi.map((a) => a.note[0].cents))), c0 = await cents(); await apriMenu(); await voce('Retranscribe Pitches').click(); await quiete(); assert.deepEqual(await cents(), c0); await scoperti(); return `${mostrata}: ${lista.join(' ')}`;
+});
 await prova('voci sullo stesso rigo', async () => {
   await apri(`score [ numparts 2 ] [ clefs G G ] [ ${M('E5 F5 G5 A5', '1/4')} ${M('B5 r F5 C6', '1/4')} ] [ ${M('C4 D4 E4 F4', '1/4')} ${M('F4 C5 F#4 G4', '1/4')} ]`);
   await cambia([2, 'D']); await scoperti(); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/stesso_rigo.png` }); return JSON.stringify([await segni(1), await segni(2), await armature()]);

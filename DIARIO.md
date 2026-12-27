@@ -829,6 +829,7 @@ Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri 
 - Con note fuori dalla griglia di `tonedivision` la console riceve molti avvisi innocui.
 
 **Prossimo passo.** Provare con i glissandi quando il filo C pubblica; il filo G unisce; Davide prova prima di `main`.
+**Prossimo passo.** Il filo C corregge le code; il filo G unisce; Davide prova prima di `main`.
 
 ## 27 dicembre 2026 — Filo G: unite anche inserimento (B) e chiavi (E)
 
@@ -883,16 +884,17 @@ Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri 
 
 **Scelte tecniche, reversibili.** I bequadri che annullano l'armatura vecchia si scrivono sempre, solo per i segni che spariscono e prima dei nuovi. Una nota legata a cavallo del cambio resta come prima della stanghetta. Le frecce scrivono la nota nuova secondo l'armatura del momento. Togliendo la misura del cambio, il cambio sparisce e le note restano.
 
-**Provato.** In Node, `prove/editor/tonalita.mjs`, 9 prove: nomi uguali a bach in 26 armature, segni negli stessi posti di bach in 7 armature, altezze identiche dopo andata e ritorno. In Chromium su Linux con mouse e tasti simulati, `prove/editor/armature.mjs`, 17 prove: segni, annulla e ripeti, scorrimento, frecce, trascinamento, misure copiate, elenco delle note da suonare, MusicXML, riapertura a editor spento, voci sullo stesso rigo, chiave e armatura insieme, 4 voci per 120 misure. A occhio: confronto con il disegno di bach in 4 armature e 3 chiavi.
+**Provato.** In Node, `prove/editor/tonalita.mjs`, 9 prove: nomi uguali a bach in 26 armature, segni negli stessi posti di bach in 7 armature, altezze identiche dopo andata e ritorno. In Chromium su Linux con mouse e tasti simulati, `prove/editor/armature.mjs`, 19 prove: segni, annulla e ripeti, scorrimento, frecce, trascinamento, misure copiate, elenco delle note da suonare, inspector e menu del tasto destro (Enharmonicity, Retranscribe Pitches), MusicXML, riapertura a editor spento, voci sullo stesso rigo, chiave e armatura insieme, 4 voci per 120 misure. A occhio: confronto con il disegno di bach in 4 armature e 3 chiavi.
 
 **Non provato.** L'ascolto con le orecchie o registrato (solo l'elenco delle note); glissandi, legature di portamento e popover con le armature; Mac, Safari, Firefox, app di Claude; il file aperto in Max; il MusicXML aperto in Dorico.
 
 **Limiti.**
 - L'armatura cambia solo all'inizio di una misura.
 - Le pause e i metri spostati dalla pagina si scelgono con il mouse nel posto dove li ha messi bach, un po' più a sinistra.
-- L'immagine PNG esportata da bach non ha né armature né alterazioni disegnate dalla pagina: nei brani con cambi le alterazioni mancano del tutto.
+- «Image (PNG)» del menu Export contiene armature e alterazioni, ma se il metro cambia nella stessa misura dell'armatura il metro manca, quando sullo schermo quella misura è fuori dal riquadro. Dopo l'esportazione la vista può restare spostata. La correzione è in `immagine.js` (filo E): provata su una copia, il metro torna. `exportimage` mandato direttamente a bach non ha né armature né alterazioni.
+- Dopo «Retranscribe Pitches» l'inspector può mostrare il nome scelto da bach (Sol bemolle) mentre lo score tiene quello dell'armatura (Fa diesis); il suono è lo stesso. Anche questo passa al filo E.
 - `accidentalsgraphic` in frazioni o cents e le tabelle enarmoniche personali non valgono nei brani con cambi.
-- I messaggi di altezza mandati direttamente a bach e `pitch` nell'inspector agiscono sulla nota mostrata (vedi filo E).
+- I messaggi di altezza mandati direttamente a bach agiscono sulla nota mostrata (vedi filo E).
 - Con 3840 note un cambio di armatura richiede circa 1,3 secondi.
 
 **Prossimo passo.** Davide prova prima di `main`; il filo G unisce.
