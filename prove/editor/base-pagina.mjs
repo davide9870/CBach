@@ -15,7 +15,7 @@ await prova('da spento: aspetto e tasti di cbach uguali; da acceso e rispento an
   assert.match((await invia('cbach.help')).testo, /cbach\.editor/); assert.equal((await invia('cbach.editor')).testo, 'cbach.editor 0');
   await invia('cbach.editor 1'); await fai(async () => { await modulo.editor.pronto; window.base = modulo.editor.base; window.visti = []; base.aggiungiTasto('Shift+M', () => { visti.push('M'); }); base.aggiungiDisegno({ disegna(c) { c.fillStyle = 'red'; c.fillRect(200, 5, 30, 30); }, giu: (x, y) => { visti.push('giu'); return true; } }); });
   await quiete(); assert.ok(!a.equals(await intero())); await p.keyboard.press('Shift+M'); await p.mouse.click(300, 90); assert.deepEqual(await fai(() => visti), ['M', 'giu']);
-  await invia('cbach.editor 0'); await quiete(); assert.ok(a.equals(await intero()), 'il disegno resta'); await p.keyboard.press('Shift+M'); assert.deepEqual(await fai(() => visti), ['M', 'giu']);
+  await invia('cbach.editor 0'); await p.mouse.move(301, 90); await p.mouse.move(300, 90); await quiete(); assert.ok(a.equals(await intero()), 'il disegno resta'); await p.keyboard.press('Shift+M'); assert.deepEqual(await fai(() => visti), ['M', 'giu']);
   await invia('cbach.editor 1'); await fai(() => { modulo.editor.base.aggiungiDisegno({ giu: () => false }); });
   assert.equal((await fai(() => cbach.invia('score', 'cbach.editor 5'))).ok, false);
 });
@@ -28,6 +28,12 @@ await prova('scorrimento e selezione dopo un’azione, Cmd Z e Cmd Shift Z, anch
     for (const x of [b, c, d]) assert.ok(Math.abs(x - a) < 1, `zoom ${z}: ${[a, b, c, d]}`); assert.equal(await fai(() => base.scelta().map((s) => s.indice).join()), '2'); out.push(Math.max(...[b, c, d].map((x) => Math.abs(x - a))).toFixed(3));
   }
   return `scarto massimo ${out.join(', ')} pixel`;
+});
+await prova('scorrimento anche con la prima voce vuota', async () => {
+  await invia('zoom 160'); await invia('inscreen [12]'); await fai(() => base.azione('insertvoice 1')); await quiete(); await invia('inscreen [2 12 0]'); await quiete();
+  const dove = () => fai(() => base.posto({ voce: 2, misura: 12, posizione: [1, 8] }).x), a = await dove(); assert.ok(a > 0 && a < 1100, `fuori vista: ${a}`);
+  await fai(() => base.azione('addmarker [2 12 0] x')); const b = await dove(); await p.keyboard.press('Control+z'); await quiete(); const c = await dove();
+  assert.ok(Math.abs(b - a) < 1 && Math.abs(c - a) < 1, [a, b, c].join()); await p.keyboard.press('Control+z'); await quiete(); assert.equal(await fai(() => base.musica().length), 1);
 });
 await prova('un errore si vede, e l’avviso è dentro lo score', async () => {
   await fai(() => base.azione('clefs boh')); assert.equal(await p.locator('[role=alert].editor-avviso').innerText(), 'unknown clef: boh');
@@ -56,6 +62,12 @@ await prova('un brano con un marker «chiave-F» fa caricare le parti anche da s
   await invia('cbach.editor'); await fai(() => cbach.invia('terzo', 'addmarker [1 3 0] chiave-F')); await p.waitForTimeout(700);
   const parti = await fai(async () => { await m3.editor.pronto; return [m3.editor.mancanti.length, m3.editor.acceso, !!m3.editor.base.documento && !!m3.editor.base.pannello && !!m3.editor.base.legature]; });
   assert.deepEqual(parti.slice(1), [false, true]); return `parti non ancora presenti: ${parti[0]}`;
+});
+await prova('lo stesso con lo slot «glissando»; un altro slot nuovo non basta', async () => {
+  await fai((t) => { const d = document.createElement('div'); document.body.append(d); window.m4 = cbach.crea('score', d, 'quarto'); window.pronto4 = m4.editor.pronto; cbach.invia('quarto', t); cbach.invia('quarto', '[slotinfo [25 [name altro] [type text]]]'); }, T);
+  await p.waitForTimeout(700); assert.ok(await fai(() => m4.editor.pronto === pronto4), 'caricate senza motivo');
+  await fai(() => cbach.invia('quarto', '[slotinfo [26 [name glissando] [type llll]]]')); await p.waitForTimeout(700);
+  assert.ok(await fai(() => m4.editor.pronto !== pronto4), 'non caricate'); assert.equal(await fai(() => m4.editor.acceso), false);
 });
 await prova('nessun errore nella pagina', () => { const e = errori.filter((x) => !/unknown clef|takes 0 or 1/.test(x)); assert.deepEqual(e, []); });
 if (process.env.USCITA) await p.screenshot({ path: `${process.env.USCITA}/base.png` });

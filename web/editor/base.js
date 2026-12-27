@@ -65,11 +65,13 @@ export const mostrato = (nome) => { const m = NOME.exec(nome); return m ? m[1] +
 
 // ---- Lettura di «score …»
 const parola = (e) => Array.isArray(e) && typeof e[0] === 'string';
+// Una voce senza misure è «[ 0 ]»: comincia con un testo, ma non è un campo dell'intestazione.
+const campo = (e) => parola(e) && /^[a-z]/i.test(e[0]);
 const senzaLivelli = (l) => l.filter((e) => !(Array.isArray(e) && /^(leveltype|tupletinfo)$/.test(e[0]))).map((e) => (Array.isArray(e) ? senzaLivelli(e) : e));
 const eNota = (e) => parola(e) && e.length > 1 && (/^-?[\d.]/.test(e[0]) || NOME.test(e[0]));
 const slotDi = (l) => new Map((l.find((e) => parola(e) && e[0] === 'slots') ?? []).slice(1).filter(Array.isArray).map(([n, ...c]) => [Number(n), c]));
 export function leggiMusica(corpo) {
-  const voci = senzaLivelli(leggi(corpo)).slice(1).filter(Array.isArray).filter((v) => !parola(v));
+  const voci = senzaLivelli(leggi(corpo)).slice(1).filter(Array.isArray).filter((v) => !campo(v));
   return voci.map((v, iv) => v.filter(Array.isArray).map((m, im) => {
     const info = m[0], [num, den] = info[0], accordi = []; let t = [0, 1];
     const giu = (l, grazia) => {
@@ -109,7 +111,7 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   const crudo = (o, grafie = 1) => con(o, { outputpitchesgathered: grafie }, () => unisci(leggiBrano(motore, o)));
   const vera = (t) => coppie.reduceRight((x, c) => c.vera(x), t), mostra = (t) => coppie.reduce((x, c) => c.mostrata(x), t);
   const testo = ({ mostrato: m = false } = {}) => (m ? crudo(oggetto) : vera(crudo(oggetto)));
-  const corpoDi = (t) => { const l = leggi(t), i = l.findLastIndex((e) => parola(e)); return scrivi(['score', ...l.slice(i + 1)]); };
+  const corpoDi = (t) => { const l = leggi(t), i = l.findLastIndex(campo); return scrivi(['score', ...l.slice(i + 1)]); };
   let letta = { chiave: null, musica: null };
   function musica() {
     const t = testo(), nomi = vera(crudo(oggetto, 2)), chiave = t + nomi; if (chiave === letta.chiave) return letta.musica;
@@ -152,7 +154,11 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   const scegli = (l) => rimetti(oggetto, { marker: [], accordi: l.flatMap((a) => (Number.isInteger(a.note?.[0]) ? a.note.map((n) => [a.voce, a.misura, a.indice, n]) : [[a.voce, a.misura, a.indice]])) });
 
   // ---- Vista: «score …», e il suo annulla, riportano bach all'inizio del brano.
-  const misurePx = () => (leggi(chiedi(oggetto, 'dumpmeasurepixelpos')[0] ?? '')[1] ?? []).map((m) => Number(m[0][0]));
+  // Dove cominciano le misure della prima voce che ne ha, e quale voce è.
+  function misurePx() {
+    const voci = leggi(chiedi(oggetto, 'dumpmeasurepixelpos')[0] ?? '').slice(1), v = voci.findIndex((m) => Array.isArray(m) && Array.isArray(m[0]));
+    return { voce: v + 1, x: v < 0 ? [] : voci[v].map((m) => Number(m[0][0])) };
+  }
   function posto({ voce, misura, posizione }) {
     const p = raz(posizione), m = leggi(chiedi(oggetto, 'dumpmeasurepixelpos')[0] ?? '')[voce]?.[misura - 1]; if (!m) return null;
     // Allo zero bach dà la stanghetta: la prima nota sta appena dopo.
@@ -161,9 +167,9 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   }
   const bordi = () => leggi(chiedi(oggetto, 'getdomainpixels')[0] ?? '').slice(1).map(Number);
   function vista() {
-    const x = misurePx(), [a, b] = bordi(); if (!x.length || !(b > a)) return () => {};
+    const { x } = misurePx(), [a, b] = bordi(); if (!x.length || !(b > a)) return () => {};
     const i = Math.max(0, x.findLastIndex((q) => q <= a + .5)), dove = (x[i] - a) / (b - a);
-    return () => { const n = Math.min(i + 1, misurePx().length); if (n) motore.invia(oggetto, 0, `inscreenpos ${dove.toFixed(6)} [${n}]`); motore.avanza(0); };
+    return () => { const ora = misurePx(), n = Math.min(i + 1, ora.x.length); if (n) motore.invia(oggetto, 0, `inscreenpos ${dove.toFixed(6)} [${ora.voce} ${n} 0]`); motore.avanza(0); };
   }
 
   // ---- Azione: si prepara su uno score nascosto e si consegna con un solo messaggio.

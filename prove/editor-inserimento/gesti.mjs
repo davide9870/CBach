@@ -1,7 +1,7 @@
 // gesti.mjs — inserimento e griglia nella pagina vera: mouse e tasti simulati in Chromium.
 //   APP=/percorso/app USCITA=/tmp node prove/editor-inserimento/gesti.mjs     (immagini in USCITA)
 import { pagina } from '../editor/pagina.mjs';
-// Con un numero (0-7) fa solo quella parte: le parti non dipendono l'una dall'altra.
+// Con un numero (0-9) fa solo quella parte: le parti non dipendono l'una dall'altra.
 const PARTE = process.argv[2], USCITA = process.env.USCITA ?? '/tmp';
 let fatte = 0, guaste = 0; const vero = (v, nome, x = '') => { fatte++; if (!v) guaste++; console.log(v ? 'ok    ' : 'ERRORE', nome, v ? '' : `\n         ${x}`); };
 const N = 'C C# D Eb E F F# G Ab A Bb B'.split(' ');
@@ -118,5 +118,21 @@ if (PARTE === undefined || PARTE === '7') { console.log('— Con le chiavi a met
     await s.scegli([1, 1, 4]); await s.tasti('Alt+ArrowRight', 'Alt+ArrowRight'); await uguale(s, '1/4:C5 1/4:D5 1/4:E5 -1/4 | 1/4:F5 1/4:D4 -1/2', 'Alt → oltre il cambio: stessa altezza'); await s.tasti('Control+z', 'Control+z');
     await s.scegli([1, 2, 1]); await s.p.evaluate(() => base.gruppo('3:2')); await uguale(s, '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 1/6:C4!22 1/6:D4 -1/6 -1/2', '3:2 dopo il cambio'); vero(await s.p.evaluate(() => base.chiaveA({ voce: 1, misura: 2, posizione: [0, 1] })) === 'F', 'la chiave resta'); }
   await fine(s); }
+
+if (PARTE === undefined || PARTE === '8') { console.log('— Con le armature a metà brano (armature.js)');
+  const T = 'score [ [ [[4 4] [[1/4 60]]] [1/4 [C5 100]] [1/4 [D5 100]] [1/4 [E5 100]] [1/4 [F5 100]] ] [ [[4 4]] [1/4 [F#5 100]] [-3/4] ] ]';
+  const s = await apri(T);
+  if (!await s.p.evaluate(() => !!base.armaturaA)) console.log('saltata: armature.js non c’è in questa copia');
+  else {
+    const e = await s.p.evaluate(() => base.cambiaArmatura(2, 'D')); await s.p.waitForTimeout(200); vero(e.ok, 'Re maggiore dalla misura 2', e.errore); const inizio = await s.dice();
+    await s.tasti('Shift+N', '6'); await s.clic(1, 2, '1/4', 1, 3); await s.tasti('c', '0', 'f'); await uguale(s, '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 1/4:F#5 1/4:F#5 1/4:C#5 1/4:F5', 'clic e lettere prendono i diesis di Re; il bequadro vale'); await s.foto('ins-12');
+    await s.tasti('Control+z', 'Control+z', 'Control+z'); vero(await s.dice() === inizio, 'tre Cmd Z', await s.dice());
+    await s.clic(1, 1, '1/4', 1, 3); await uguale(s, '1/4:C5 1/4:F5 1/4:E5 1/4:F5 | 1/4:F#5 -3/4', 'prima del cambio niente diesis'); await s.tasti('Control+z', 'Escape');
+    await s.scegli([1, 1, 4]); await s.tasti('Alt+ArrowRight', 'Alt+ArrowRight', 'Alt+ArrowRight', 'Alt+ArrowRight'); await uguale(s, '1/4:C5 1/4:D5 1/4:E5 -1/4 | -1/4 1/4:F5 -1/2', 'Alt → oltre il cambio: il Fa resta Fa'); }
+  await fine(s); }
+
+if (PARTE === undefined || PARTE === '9') { console.log('— Una voce senza misure');
+  const s = await apri('score [ [ [[4 4] [[1/4 60]]] [1/1 [C5 100]] ] ] [ ]'); await s.tasti('Shift+N', '6', 'c', 'ArrowDown', 'd'); await uguale(s, '1/4:C6 1/4:D6 -1/2 // ', 'freccia in giù: la voce senza misure si salta');
+  await s.tasti('ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'e'); const d = await s.dice(); vero(d.startsWith('1/4:C6 1/4:D6 -1/2 | 1/4:E6'), 'oltre la fine si aggiunge una misura', d); await fine(s); }
 
 console.log(`\n${fatte} prove, ${guaste} errori`); process.exit(guaste ? 1 : 0);

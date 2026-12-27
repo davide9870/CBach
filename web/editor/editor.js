@@ -14,6 +14,7 @@ const PARTI = ['scorrimento', 'chiavi', 'armature', 'glissando', 'segni', 'inser
 
 // Con questi marker lo score mostrato non è la musica vera (chiavi e armature a metà brano): le parti
 // si attaccano anche a editor spento, altrimenti si vedrebbero note spostate senza la loro chiave.
+// Lo stesso con lo slot «glissando» di glissando.js: senza, le note nascoste non avrebbero la linea.
 const SERVONO = /^(chiave|clef|armatura|key)-/, OGNI = 250;   // ms fra due controlli
 
 export function creaEditor({ motore, oggetto, ...altro }) {
@@ -39,8 +40,9 @@ export function creaEditor({ motore, oggetto, ...altro }) {
   }
   function guarda() {
     attesa = 0; if (chiuso || caricato) return;
-    const testa = motore.chiedi(oggetto, 'dump header')?.[0]?.[1] ?? '', marker = leggi(testa).find((e) => Array.isArray(e) && e[0] === 'markers') ?? [];
-    if (marker.flat(3).some((x) => SERVONO.test(x))) attacca();
+    const testa = leggi(motore.chiedi(oggetto, 'dump header')?.[0]?.[1] ?? ''), parte = (n) => testa.find((e) => Array.isArray(e) && e[0] === n) ?? [];
+    const glissandi = parte('slotinfo').some((s) => Array.isArray(s) && s.some((c) => Array.isArray(c) && c[0] === 'name' && c[1] === 'glissando'));
+    if (glissandi || parte('markers').flat(3).some((x) => SERVONO.test(x))) attacca();
   }
   const smetti = motore.su('cambio', (o) => { if (o === oggetto) attesa ||= setTimeout(guarda, OGNI); });
   return editor;
