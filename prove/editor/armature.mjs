@@ -30,6 +30,7 @@ await prova('annulla e ripeti: un passo per cambio, fino a com’era', async () 
 });
 await prova('togliere e cambiare un’armatura; gli errori non cambiano nulla', async () => {
   await apri(T); await cambia(...TRE); await cambia([3, null]); assert.deepEqual(await armature(), ['1 2 DM', '1 4 CM']); await cambia([4, 'F#m'], [1, 'E']); assert.deepEqual(await fai(() => [1, 3, 4].map((misura) => base.armaturaA({ misura }))), ['EM', 'DM', 'F#m']); assert.deepEqual(await nomi(), NOTE); await scoperti();
+  const avvisi = await fai(() => { const n = [], f = base.avvisa; base.avvisa = (t) => n.push(t); base.cambiaArmatura(2, 'H', { muto: true }); const zitto = n.length; base.cambiaArmatura(2, 'H'); base.avvisa = f; return [zitto, n.length]; }); assert.deepEqual(avvisi, [0, 1]);
   const prima = await fai(() => base.testo()); for (const q of [[2, 'H'], [9, 'D'], [3, null], [1, null], [2, 'D']]) { const r = await fai((q) => base.cambiaArmatura(...q), q); assert.equal(r.ok, false, String(q)); assert.ok(r.errore); } assert.equal(await fai(() => base.testo()), prima);
 });
 await prova('un marker «key-Eb» scritto a mano, e un brano riaperto a editor spento', async () => {

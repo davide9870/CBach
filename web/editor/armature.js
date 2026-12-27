@@ -3,7 +3,8 @@
 // a quella sul rigo è in tonalita.js. bach riserva il posto dei segni e la pagina li scrive.
 // Come per le chiavi, tutto lavora solo se il brano ne ha bisogno, anche a editor spento.
 //
-//   base.cambiaArmatura(misura, 'Eb', { voci: [1] })     -> { ok, errore }; senza voci, tutte; null toglie il cambio
+//   base.cambiaArmatura(misura, 'Eb', { voci: [1] })     -> { ok, errore }; senza voci, tutte; null toglie il cambio.
+//       Con { muto: true } l'errore non si scrive sullo score, per chi lo mostra da sé
 //       Lo stesso con un messaggio di bach: addmarker [voce misura 0] key-EbM
 //   base.armaturaA({ voce, misura, posizione })          l'armatura che vale lì: 'EbM'
 //   base.armature    cambi() [ { voce, misura, nome } ], attive(), musicxml(testo) con i segni <key>, disegnate()
@@ -113,10 +114,10 @@ export function attacca(base) {
 
   // ---- Il comando
   const nomeScritto = (x, k) => base.musica()[x.v - 1][x.m - 1].accordi[x.a - 1].note[k].nome;
-  function cambiaArmatura(misura, nome, { voci: quali = null } = {}) {
-    const male = (errore) => { base.avvisa(errore); return { ok: false, errore }; };
+  function cambiaArmatura(misura, nome, { voci: quali = null, muto = false } = {}) {
+    const male = (errore) => { if (!muto) base.avvisa(errore); return { ok: false, errore }; };
     let testo; try { testo = mettiArmatura(base.testo(), { misura, nome, voci: quali }, nomeScritto); } catch (e) { return male(e.message); }
-    const scelti = base.scelta(), r = base.azione([proteggi(testo)]);
+    const scelti = base.scelta(), r = base.azione([proteggi(testo)], { muto });
     if (r.ok) { letti = null; fresco = null; aspetto(); base.scegli(scelti); }
     return r;
   }
