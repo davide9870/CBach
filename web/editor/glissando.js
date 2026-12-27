@@ -19,7 +19,7 @@ import { leggiMusica } from './base.js';
 import { barraDi, pulsante } from './segni.js';
 
 // ---- Tasti provvisori
-const TASTI = { 'Shift+G': (g) => g.comanda() };
+const TASTI = { 'Shift+L': (g) => g.comanda() };
 
 export const ANTICIPO = 60;            // ms: il glissando arriva un poco prima della nota d'arrivo
 const NOME = 'glissando', ULTIMO = 30, TESTE = 23, LETTERE = 'CDEFGAB';
