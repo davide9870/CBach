@@ -1,7 +1,7 @@
 // gesti.mjs — inserimento e griglia nella pagina vera: mouse e tasti simulati in Chromium.
 //   APP=/percorso/app USCITA=/tmp node prove/editor-inserimento/gesti.mjs     (immagini in USCITA)
 import { pagina } from '../editor/pagina.mjs';
-// Con un numero (0-5) fa solo quella parte: le parti non dipendono l'una dall'altra.
+// Con un numero (0-6) fa solo quella parte: le parti non dipendono l'una dall'altra.
 const PARTE = process.argv[2], USCITA = process.env.USCITA ?? '/tmp';
 let fatte = 0, guaste = 0; const vero = (v, nome, x = '') => { fatte++; if (!v) guaste++; console.log(v ? 'ok    ' : 'ERRORE', nome, v ? '' : `\n         ${x}`); };
 const N = 'C C# D Eb E F F# G Ab A Bb B'.split(' ');
@@ -87,4 +87,21 @@ if (PARTE === undefined || PARTE === '5') { console.log('— Due voci sullo stes
   console.log('        60 misure, 2 voci:', await q.p.evaluate(() => { const i = base.inserimento; i.stato.unita = [1, 32]; let t = performance.now(); const n = i.calcola().linee.length; const a = performance.now() - t; t = performance.now(); i.calcola(); const b = performance.now() - t; i.attiva(true); t = performance.now(); i.lettera('c', 0); return `${n} linee a 1/32 in ${a.toFixed(0)} ms, rilette in ${b.toFixed(1)} ms, una nota in ${(performance.now() - t).toFixed(0)} ms`; }));
   await q.p.evaluate(() => { base.mettiPunto({ voce: 1, misura: 40, posizione: [0, 1] }); base.inserimento.stato.unita = [1, 8]; }); await q.tasti('ArrowRight'); await q.p.waitForTimeout(200); const l = await q.linea(1, 40, '1/8'); vero(l && l.x > 0 && l.x < 1080, 'il cursore fuori vista fa scorrere lo score', JSON.stringify(l));
   if (l) { await q.clic(1, 40, '1/4', 8, 2); vero((await q.dice()).split(' | ')[39].split(' ')[2].startsWith('1/4:F6'), 'clic dopo lo scorrimento', (await q.dice()).split(' | ')[39]); } await q.foto('ins-9'); await fine(q); }
+if (PARTE === undefined || PARTE === '6') { console.log('— Con la musica che scorre (scorrimento.js)');
+  const T = 'score [ [ [[4 4] [[1/4 60]]] [1/4 [C5 100 0 [slots [22 stacc]]]] [1/4 [D5 100]] [1/4 [E5 100]] [1/4 [F5 100]] ] [ [[4 4]] [1/1 [G5 100]] ] ] [ [ [[4 4]] [1/1 [C4 100]] ] [ [[4 4]] [1/1 [D4 100]] ] ]';
+  const s = await apri(T), inizio = await s.dice(), c = () => s.dice().then((d) => d.split(' // ')[0]);
+  if (!await s.p.evaluate(() => !!base.scorrimento)) console.log('saltata: scorrimento.js non c’è in questa copia');
+  else {
+    const passo = async (nome, atteso, punto, ...k) => { await s.tasti(...k); const d = await c(); vero(d === atteso, nome, `esce   ${d}\n         atteso ${atteso}\n         avviso ${await s.avviso()}`); vero(await s.punto() === punto, `${nome}: cursore`, await s.punto()); };
+    await s.tasti('Shift+N', 'ArrowRight', 'ArrowRight', 'i'); vero(await s.p.evaluate(() => base.scorrimento.attivo), 'I accende il modo inserimento anche mentre si scrive');
+    await passo('una lettera: il seguito scorre', '1/4:C5!22 1/4:A4 1/4:D5 1/4:E5 | 1/4:F5 3/4:G5~ | 1/4:G5 -3/4', '1 1 1/2', '6', 'a');
+    const due = (await s.dice()).split(' // ')[1]; vero(due.startsWith('1:C4 | 1:D4'), 'l’altra voce non si muove', due);
+    await s.tasti('Control+z'); vero(await s.dice() === inizio, 'un Cmd Z toglie nota e scorrimento', await s.dice()); vero(await s.punto() === '1 1 1/4', 'e il cursore torna', await s.punto());
+    await passo('una pausa: il seguito scorre', '1/4:C5!22 -1/4 1/4:D5 1/4:E5 | 1/4:F5 3/4:G5~ | 1/4:G5 -3/4', '1 1 1/2', ','); await s.tasti('Control+z');
+    await s.tasti('ArrowLeft', 'ArrowLeft', 'q', 'e'); vero((await c()).startsWith('1/4:C5!22+E6 1/4:D5'), 'aggiungere a un accordo non sposta nulla', await c()); await s.tasti('Control+z', 'q');
+    await s.clic(1, 1, '1/4', 4); vero(/^1\/4:C5!22 1\/4:B5 1\/4:D5 1\/4:E5 \| /.test(await c()), 'anche con il clic il seguito scorre', await c()); await s.tasti('Control+z');
+    await s.tasti('5'); await s.p.evaluate(() => { base.mettiPunto({ voce: 1, misura: 1, posizione: [1, 4] }); base.inserimento.gruppo('3:2'); }); await passo('una terzina nota per nota: il seguito scorre una volta sola', '1/4:C5!22 1/12:C5 1/12:D5 1/12:E5 1/4:D5 1/4:E5 | 1/4:F5 3/4:G5~ | 1/4:G5 -3/4', '1 1 1/2', 'c', 'd', 'e'); await s.foto('ins-10');
+    await s.tasti('i', 'Escape'); }
+  await fine(s); }
+
 console.log(`\n${fatte} prove, ${guaste} errori`); process.exit(guaste ? 1 : 0);
