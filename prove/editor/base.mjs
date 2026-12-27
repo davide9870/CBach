@@ -27,6 +27,16 @@ prova('sestupletti e gruppi con figure doppie: posizioni giuste', () => {
     base.scegli([a[2]]); assert.equal(base.scelta()[0].indice, 3);
   }
 });
+prova('una voce senza misure conta: prima, in mezzo e in fondo', () => {
+  for (const v of [1, 2, 3]) {
+    const { base, manda, oggetto } = score(T); assert.ok(base.azione(`insertvoice ${v}`).ok); const m = base.musica(), piena = v === 1 ? 2 : 1;
+    assert.equal(m.length, 3); assert.deepEqual(m.map((x) => x.length), [1, 2, 3].map((n) => (n === v ? 0 : 2))); assert.equal(m[piena - 1][0].accordi[0].note[0].cents, 6300);
+    base.scegli([{ voce: piena, misura: 1, indice: 3 }]); assert.equal(scelti(base), `${piena}.1.3:1`);
+    assert.ok(base.azione('setslot [22 acc]').ok); assert.equal(scelti(base), `${piena}.1.3:1`); assert.deepEqual(base.musica()[piena - 1][0].accordi[2].slot.get(22), ['acc']);
+    const a = base.posto({ voce: piena, misura: 2, posizione: [0, 1] }); assert.ok(a && a.y1 > a.y0); assert.equal(base.posto({ voce: v, misura: 1, posizione: [0, 1] }), null);
+    base.annulla(); base.annulla(); assert.equal(base.musica().length, 2);
+  }
+});
 prova('selezione: note, pause, note legate, e ritorno', () => {
   const { base, manda } = score(T);
   for (const s of [[[1, 1, 1, 2]], [[1, 1, 6]], [[1, 1, 7, 1]], [[1, 2, 2, 1]], [[1, 1, 2, 1], [2, 2, 1, 1]]]) { base.scegli(s.map(([voce, misura, indice, n]) => ({ voce, misura, indice, note: n ? [n] : [] }))); assert.equal(scelti(base), s.map(([v, b, i, n]) => `${v}.${b}.${i}${n ? `:${n}` : ''}`).join(' ')); }

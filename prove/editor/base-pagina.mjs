@@ -30,6 +30,12 @@ await prova('scorrimento e selezione dopo un’azione, Cmd Z e Cmd Shift Z, anch
   }
   return `scarto massimo ${out.join(', ')} pixel`;
 });
+await prova('scorrimento anche con la prima voce vuota', async () => {
+  await invia('zoom 160'); await invia('inscreen [12]'); await fai(() => base.azione('insertvoice 1')); await quiete(); await invia('inscreen [2 12 0]'); await quiete();
+  const dove = () => fai(() => base.posto({ voce: 2, misura: 12, posizione: [1, 8] }).x), a = await dove(); assert.ok(a > 0 && a < 1100, `fuori vista: ${a}`);
+  await fai(() => base.azione('addmarker [2 12 0] x')); const b = await dove(); await p.keyboard.press('Control+z'); await quiete(); const c = await dove();
+  assert.ok(Math.abs(b - a) < 1 && Math.abs(c - a) < 1, [a, b, c].join()); await p.keyboard.press('Control+z'); await quiete(); assert.equal(await fai(() => base.musica().length), 1);
+});
 await prova('un errore si vede, e l’avviso è dentro lo score', async () => {
   await fai(() => base.azione('clefs boh')); assert.equal(await p.locator('[role=alert].editor-avviso').innerText(), 'unknown clef: boh');
   assert.equal((await fai(() => base.azione('clefs boh', { muto: true }))).ok, false);
