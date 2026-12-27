@@ -17,7 +17,7 @@ await b.p.evaluate(async (brano) => {
       pt.push([1, y.cents - a.cents, 0]); e[c[0].i].durata = D; e[c[0].i].breakpoints = pt; for (const x of c.slice(1)) e[x.i].vel = 0; }
     return e; });
   const { creaLivello } = await import('/livello.js'), liv = r.livello ??= creaLivello(r);
-  liv.aggiungi({ disegna(c) { const acc = m.accordi(o, 23), pos = m.posizioni(o, acc[0].id, acc.at(-1).id).accordi, teste = pos.filter((q, i) => acc[i].slot?.[0]?.trim() !== 'none');
+  liv.aggiungi({ disegna(c) { const nn = [...m.chiedi(o, 'dump body')[0][1].matchAll(/\[ -?\d+(?:\/\d+)? \[ (?:-?\d|[A-G])(?:(?!\[ -?\d+(?:\/\d+)? \[ (?:-?\d|[A-G])).)*/g)].map((x) => /\[ 23 none \]/.test(x[0])), acc = m.accordi(o, 0), pos = m.posizioni(o, acc[0].id, acc.at(-1).id).accordi, teste = pos.filter((q, i) => !nn[i]);
     c.save(); c.strokeStyle = '#000'; c.lineWidth = 2.5; for (let i = 0; i < teste.length - 2; i++) { const [a, z] = [teste[i], teste[i + 1]], x0 = a.note[0][0] + a.note[0][2] * .5 + 3, x1 = Math.min(z.note[0][0] - z.note[0][2] * .5, ...z.alterazioni.map((q) => q[0])) - 3, f = (x) => a.note[0][1] + (z.note[0][1] - a.note[0][1]) * (x - a.note[0][0]) / (z.note[0][0] - a.note[0][0]); c.beginPath(); c.moveTo(x0, f(x0)); c.lineTo(x1, f(x1)); c.stroke(); } c.restore(); window.dbg = [acc, pos]; } });
 }, brano);
 const cdp = await b.p.context().newCDPSession(b.p); await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 700, deviceScaleFactor: 3, mobile: false }); await b.p.waitForTimeout(900);

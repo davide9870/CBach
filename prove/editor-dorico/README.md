@@ -17,9 +17,12 @@ Non è l'editor e non cambia cbach. Le prove usano il motore già compilato dell
 | `chiavi-copia.mjs` | molti cambi di chiave, anche a metà misura, con un solo score in più (`/tmp/chiavi2.png`) |
 | `chiavi-pagina.mjs`, `chiavi-mostrate.js` | cambi di chiave nella pagina vera: trascinamento, annulla, ascolto registrato, scorrimento, MusicXML; usa `prove/ascolto` del ramo della alpha (`PR3=…`) |
 | `glissando.mjs` | glissando nativo, note legate riunite da bach, teste delle note (`/tmp/gliss.png`) |
+| `glissando-linea.mjs` | linea dritta, note nascoste ricalcolate, punto e tagli addizionali senza collisioni (`/tmp/glinea.png`) |
 | `gliss-suono.mjs` | teste nascoste, linea della pagina e un suono solo, misurato; usa `prove/ascolto` del ramo della alpha (`PR3=…`) |
 | `testo-tempo.mjs` | «Lento» e «rit.» come marker nascosti, disegnati dalla pagina |
 | `filtro-prova.mjs` | secondo filtro: ferma i valori che bach accetta in silenzio |
 | `disegni.mjs`, `gesti.mjs` | immagini, griglia, clic, Alt frecce, popover (Playwright, tasti simulati) |
 
 `banco.mjs` e `immagini.mjs` sono gli attrezzi comuni; `pagina-prova.js` è il minimo per provare nella pagina.
+
+`PROMPT-EDITOR.md` è il testo con cui aprire i fili dell'editor.

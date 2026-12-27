@@ -704,3 +704,14 @@ Solo prove, in `prove/editor-dorico/`. Nessuna modifica a cbach, al ponte o a ba
 - Restano falsi i nomi e i cents scritti da bach (inspector, legenda «Cents»). Il file per Max va salvato con le altezze vere.
 - Trappole: `outputpitchesgathered` deve essere 2, altrimenti dopo un trascinamento bach scrive i cents; nel corpo ci sono liste `leveltype` da saltare.
 - Non provati: più voci, tastiera nella parte cambiata, copia e incolla, Mac vero.
+
+**Soluzioni per chiavi e glissandi (stesso giorno):**
+- Alterazioni saltate: il trascinamento lo fa la pagina e conta i semitoni sulla nota vera; passati tutti e 12, un solo annulla.
+- Nomi falsi: `legend 0` e nome vero scritto dalla pagina. L'inspector resta da risolvere.
+- Inizio rigo: la pagina copre la chiave di bach e disegna quella del momento; giusto dopo lo scorrimento.
+- Spazio davanti alla chiave: testo invisibile (slot 21) sulla nota prima, `lyricsaffectspacing 2`, `lyricsalignment 1`. Con una voce si allarga solo lì; con due voci e sedicesimi non basta.
+- Glissando: linea dritta, note nascoste riportate sulla linea (scarto massimo 0,4 spazi, il resto lo fa il gambo), punto spostato e tagli delle note nascoste coperti dalla pagina, perché bach non sposta il punto da solo. Provato con 3 casi, solo nel disegno.
+- Trappola: `motore.accordi(o, 23)` non dà lo slot delle teste; si legge dalla llll.
+- Stima per l'editor: circa 200 milioni di token in totale (150-300), circa 1 di output, sui consumi veri del progetto. Prompt per i fili in `prove/editor-dorico/PROMPT-EDITOR.md`.
+
+**Prossimo passo:** Davide manda il prompt al coordinatore.
