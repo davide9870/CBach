@@ -9,6 +9,7 @@
 //   casa, tela        l'elemento che contiene il campo e quello a cui torna il fuoco
 import { POPOVER } from './testi.js';
 import { segni } from './filtro.js';
+import { leggi } from '../script/llll.js';
 
 // Le funzioni delle altre parti che il popover sa usare.
 const ALTRE = ['gruppo', 'cambiaMetro', 'cambiaChiave', 'cambiaArmatura'];
@@ -97,6 +98,20 @@ export function disegnaTesti(ctx, testi, posizione) {
   }
 }
 
+// Con «showmarkers 0» bach nasconde tutti i marker: quelli della persona li ridisegna la
+// pagina (si vedono, ma non si trascinano). Quelli dell'editor (testi, chiavi…) restano suoi.
+const DELL_EDITOR = /^(tempotext$|chiave-|clef-|armatura-|key-)/;
+export function altriMarker(testo) {
+  if (!testo) return [];
+  const elenco = leggi(testo).find((e) => Array.isArray(e) && e[0] === 'markers')?.slice(1) ?? [];
+  return elenco.flatMap(([dove, nome]) => {
+    const parole = [nome].flat(9);
+    if (!Array.isArray(dove) || dove.length < 3 || DELL_EDITOR.test(parole[0] ?? '')) return [];
+    const [n, d = 1] = String(dove[2]).split('/').map(Number);
+    return [{ voce: Number(dove[0]), misura: Number(dove[1]), pos: [n, d], testo: parole.join(' ').replace(/^"|"$/g, '') }];
+  });
+}
+
 // ---- Il collegamento con base.js
 
 // Da come base.js legge la musica a come la vuole testi.js.
@@ -149,9 +164,17 @@ export function attacca(base) {
   };
   const popover = creaPopover(editor);
   const via = popover.tasti.map(([tasto, apri]) => base.aggiungiTasto(tasto, apri));
-  via.push(base.aggiungiDisegno((ctx) => {
-    const testi = testiDiTempo((motore.chiedi(oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' '));
-    if (testi.length) disegnaTesti(ctx, testi, (p) => { const q = base.posto({ voce: 1, misura: p.misura, posizione: p.pos }); return q && { x: q.x, y: q.y0 }; });
+  via.push(base.aggiungiDisegno((ctx, larga, alta) => {
+    const marker = (motore.chiedi(oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ');
+    const dove = (p) => { const q = base.posto({ voce: p.voce, misura: p.misura, posizione: p.pos }); return q && { x: q.x, y: q.y0, y1: q.y1 }; };
+    const testi = testiDiTempo(marker);
+    if (testi.length) disegnaTesti(ctx, testi, dove);
+    if (motore.leggi(oggetto, 'showmarkers') !== '0' || !/tempotext|chiave-/.test(marker)) return;
+    ctx.strokeStyle = ctx.fillStyle = '#7a5c00'; ctx.lineWidth = 1; ctx.font = '11px Arial, Helvetica, sans-serif'; ctx.textBaseline = 'bottom';
+    for (const t of altriMarker(marker)) {
+      const p = dove(t); if (!p) continue;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y - 26); ctx.lineTo(p.x, p.y1); ctx.stroke(); ctx.fillText(t.testo, p.x + 3, p.y - 18);
+    }
   }));
   via.push(base.su('acceso', (si) => { if (!si) popover.chiudi(); }));
   return () => { popover.chiudi(); via.forEach((f) => f()); };
