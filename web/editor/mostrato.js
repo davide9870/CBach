@@ -10,7 +10,8 @@
 // Il testo dice da sé com'è, dai nomi dei marker:
 //   clef-F       musica vera: da qui la chiave è F
 //   chiave-F-G   score mostrato: da qui la chiave è F, e le note sono spostate rispetto alla G di partenza
-//                (chiave-F-G-135: e la misura prima è allargata del 35% per farle posto davanti alla stanghetta)
+//                (chiave-F-G-135: e la misura prima è allargata del 35% per farle posto davanti alla stanghetta;
+//                se la chiave è a metà misura, davanti a una pausa, è allargata la sua)
 // Un «clef-…» messo in uno score già mostrato (per esempio con addmarker) è un cambio nuovo:
 // mostrata(vera(testo)) lo mette in opera.
 
@@ -212,10 +213,12 @@ export function mostrata(testo, { spazio = 12 } = {}) {
     q.base = iniziali[q.v - 1] ?? 'G';
     if (!CHIAVI[q.base]) throw new Error(`clef changes need a voice with a single staff (voice ${q.v} is ${q.base})`);
   }
-  const visti = new Set(), dove = decorrenze(score, lista), larghe = new Set();
+  const visti = new Set(), dove = decorrenze(score, lista), larghe = new Map();
   for (const q of lista) {
-    const d = dove.get(q), m = `${q.v} ${d?.m}`; q.largo = spazio && d?.m > 1 && d.t < PARI && !larghe.has(m) ? quantoLarga(score, q.v, d.m - 1) : 0;
-    if (q.largo) { larghe.add(m); q.m0 = d.m; allarga(score, q, q.largo / 100); }
+    const d = dove.get(q), inizio = d?.t < PARI, m = d && (inizio ? d.m - 1 : d.m), segno = `${q.v} ${m}`; q.largo = 0;
+    // Due cambi possono chiedere spazio alla stessa misura: il secondo aggiunge solo ciò che manca.
+    const serve = spazio && m >= 1 ? (inizio ? quantoLarga(score, q.v, m) : quantoLargaPausa(score, q.v, m, d.t)) : 0, gia = larghe.get(segno) ?? 100;
+    if (serve > gia) { q.largo = Math.round(serve / gia * 100); larghe.set(segno, gia * q.largo / 100); q.m0 = m; allarga(score, q, q.largo / 100); }
     q.marker[1] = `chiave-${q.chiave}-${q.base}${q.largo ? `-${q.largo}` : ''}`;
   }
   // Dove la pagina aggiungerà un'alterazione (segniMancanti) serve un po' di posto in più.
@@ -234,9 +237,19 @@ function quantoLarga(score, v, m) {
   const l = [...accordi(score)].filter((x) => x.v === v && x.m === m && !x.grazia), a = l.at(-1)?.durata ?? 1, prima = l.at(-2)?.durata ?? a;
   return a > .25 + PARI ? 0 : prima > a + PARI && a < .25 - PARI ? 210 : 140;
 }
+// Una pausa non sente lo spazio nello slot 21: se è lei a seguire la chiave, e ciò che la precede è breve,
+// si allarga la sua misura. bach divide la misura in proporzione alle durate: con un rigo alto 28 punti una
+// semibreve ne occupa almeno 107 circa, di più se le note sono fitte (misurato), e alla chiave ne servono 30.
+function quantoLargaPausa(score, v, m, t) {
+  const l = [...accordi(score)].filter((x) => x.v === v && x.m === m && !x.grazia), i = l.findIndex((x) => x.t > t - PARI);
+  if (i < 1 || l[i].note.length) return 0;
+  const lunga = l.at(-1).t + l.at(-1).durata, posto = (l[i].t - l[i - 1].t) * Math.max(107, 20 * l.length / lunga);
+  const quanto = Math.round(3000 / posto); return quanto > 105 ? Math.min(400, quanto) : 0;
+}
+// La misura allargata: quella prima del cambio, o la sua se il cambio è a metà.
 function allarga(score, q, quanto) {
   if (!q.largo) return;
-  const m = q.m0 ?? decorrenze(score, [q]).get(q)?.m, info = voci(score)[q.v - 1]?.filter(Array.isArray)[m - 2]?.[0]; if (!info) return;
+  const d = q.m0 ? null : decorrenze(score, [q]).get(q), m = q.m0 ?? (d?.t < PARI ? d.m - 1 : d?.m), info = voci(score)[q.v - 1]?.filter(Array.isArray)[m - 1]?.[0]; if (!info) return;
   let w = info.find((x) => Array.isArray(x) && x[0] === 'widthfactor'); const nuovo = Math.round((w ? Number(w[1]) : 1) * quanto * 1e6) / 1e6;
   if (nuovo === 1) { if (w) info.splice(info.indexOf(w), 1); return; }
   if (!w) { while (info.length < 2) info.push([]); info.push(w = ['widthfactor', '1']); } w[1] = String(nuovo);

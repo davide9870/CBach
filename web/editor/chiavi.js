@@ -164,6 +164,8 @@ export function attacca(base) {
   const corpo = (sp, scala = 1) => `${sp * 4 * scala}px Bravura`;
   const metro = globalThis.document?.createElement('canvas').getContext('2d');
   const largo = (chiave, sp, scala = 1) => { metro.font = corpo(sp, scala); return metro.measureText(CHIAVI[chiave].segno).width; };
+  // Metà larghezza di una pausa, dalla figura: la potenza di due che sta nella sua durata.
+  const mezzaPausa = (durata, sp) => { metro.font = corpo(sp); return metro.measureText(String.fromCodePoint(0xE4E3 + Math.min(7, Math.max(0, Math.ceil(-Math.log2(Math.abs(durata)) - 1e-6))))).width / 2; };
   function disegna(c, W) {
     finiChiave = new Map(); disegnate = []; alterate = [];
     const q = cambi(); if (!q.length || motore.leggi(o, 'showclefs') === '0') return;
@@ -179,16 +181,20 @@ export function attacca(base) {
       // Un altro cambio ha preso il suo posto, o una legatura arriva fino in fondo: qui non c'è nulla da disegnare.
       if (!primo && (!dove.get(x) || elenco.some((a) => r[a.v - 1] === r[x.v - 1] && !(a.m < dove.get(x).m || (a.m === dove.get(x).m && a.t < dove.get(x).t - 1e-9))))) continue;
       // Sta subito prima della prima nota che segue; se quella apre una misura, prima della stanghetta.
-      let destra;
+      let destra, scala = PICCOLA;
       if (primo && primo.t < 1e-9 && !primo.grazia) destra = primo.m > 1 ? rigo(x.v, primo.m).x0 - .3 * suo.sp : -Infinity;
       else if (primo && puntiDi(primo)) { const p = puntiDi(primo); destra = Math.min(...p.alterazioni.map((r) => r[0]), ...p.note.map((n) => n[0] - n[2] / 2), extra.get(primo)?.bordo ?? Infinity); }
-      else if (primo) destra = primo.x;
+      else if (primo) {   // una pausa: bach ne dà il centro. Se ciò che precede è troppo vicino, la chiave si restringe.
+        destra = primo.x - mezzaPausa(primo.durata, suo.sp);
+        const prima = Math.max(...elenco.filter((a) => a.m === primo.m && r[a.v - 1] === r[x.v - 1] && a.x < primo.x).map((a) => a.x)) + .8 * suo.sp;
+        scala *= Math.min(1, Math.max(.7, (destra - MARGINE * suo.sp - prima) / largo(x.chiave, suo.sp, PICCOLA)));
+      }
       else destra = base.posto({ voce: x.v, misura: x.m, posizione: x.p })?.x ?? Infinity;
       destra -= MARGINE * suo.sp;
-      const w = largo(x.chiave, suo.sp, PICCOLA);
+      const w = largo(x.chiave, suo.sp, scala);
       if (destra - w < sinistra) { inizio.set(x.v, x); continue; }   // uscita a sinistra: vale all'inizio del rigo
       if (destra - w > W) continue;
-      c.font = corpo(suo.sp, PICCOLA); c.fillStyle = colore('clefcolor', '#000'); c.textAlign = 'right';
+      c.font = corpo(suo.sp, scala); c.fillStyle = colore('clefcolor', '#000'); c.textAlign = 'right';
       c.fillText(CHIAVI[x.chiave].segno, destra, suo.y1 - CHIAVI[x.chiave].linea * suo.sp); disegnate.push([x.v, x.chiave, Math.round(destra)]);
     }
     for (const [v, x] of inizio) {

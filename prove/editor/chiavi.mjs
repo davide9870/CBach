@@ -19,6 +19,11 @@ prova('andata e ritorno: testo identico, anche con testo cantato, legature e acc
   const v = bach(`score [clefs G G] [markers [[1 1 1/2] clef-F none] [[1 2 1/4] clef-Alto none]] [ ${VOCE} ] [ [ [[4 4]] [1/1 [C5 100]] ] [ [[4 4]] [1/1 [6030. 100]] ] ]`);
   const m = bach(M.mostrata(v)); assert.match(m, /chiave-F-G/); assert.notEqual(m, v); assert.equal(bach(M.vera(m)), v);
 });
+prova('andata e ritorno: chiavi davanti a pause, a inizio misura e a metà, con la misura già allargata', () => {
+  const n = (d) => `[${d} [C5 100]]`, w = `[[4 4] [] [widthfactor 1.3]]`;
+  const v = bach(`score [clefs G] [markers [[1 1 1/8] clef-F none] [[1 1 5/16] clef-G none] [[1 2 0] clef-Alto none] [[1 2 1/12] clef-F none]] [ [ ${w} ${n('1/8')} [-1/8] ${n('1/16')} [-1/16] ${n('1/8')} ${n('1/4')} ${n('1/8')} ${n('1/8')} ] [ [[4 4]] ${n('1/12')} [-1/12] ${n('1/12')} ${n('3/4')} ] ]`);
+  const m = bach(M.mostrata(v)); assert.match(m, /chiave-F-G-\d+/); assert.equal(bach(M.vera(m)), v);
+});
 prova('altezze vere esatte: 15 chiavi, tonedivision 2, 4 e 8, alterazioni doppie e cents', () => {
   const n = [...'CDEFGAB'].flatMap((l) => ['', '#', 'b', 'x', 'bb', 'q', 'd', '^', 'v', '#q', 'bd'].map((a) => `${l}${a}5`)).concat(['C5+1/7t', 'C5+3/20t', 6030, 6111.3, 6150, 7175, 2400]); let quante = 0;
   for (const tonedivision of [2, 4, 8]) for (const k of Object.keys(M.CHIAVI)) {
