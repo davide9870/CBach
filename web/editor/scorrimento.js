@@ -82,6 +82,7 @@ export function attacca(base) {
     scorrimento.togli(l);
   }));
   via.push(base.aggiungiDisegno((ctx, w) => {
+    if (base.perImmagine) return;   // il segno del modo non va nel PNG
     if (!attivo) return;
     ctx.save(); ctx.fillStyle = ctx.strokeStyle = '#1f5fbf'; ctx.font = '11px Arial, Helvetica, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('Insert mode', w - 8, 4);
     const p = base.punto(), q = p && base.posto(p);

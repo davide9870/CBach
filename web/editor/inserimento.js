@@ -217,7 +217,7 @@ export function attacca(base) {
   // ---- Disegno e mouse
   let fantasma = null;
   function disegna(c) {
-    if (base.ascolto?.staSuonando?.(oggetto)) return;
+    if (base.perImmagine || base.ascolto?.staSuonando?.(oggetto)) return;   // nel PNG niente griglia né cursore
     calcola(); const visti = new Set(), mia = base.punto()?.voce, conRigo = (l) => `${l.m} ${Math.round(l.y0)}`;
     if (stato.griglia) {
       // Un rigo con più voci ha una griglia sola: quella della voce del cursore, o la prima.
