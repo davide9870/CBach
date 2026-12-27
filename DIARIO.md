@@ -837,6 +837,8 @@ Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri 
 **Da decidere:** in inserimento i cambi di chiave non scorrono con le note (i marker restano dove sono); con il cambio di metro invece sì. In Dorico la chiave scorre con la musica.
 
 **Non provato:** Mac, Safari, app di Claude. Mancano C e H.
+**Correzione (stesso giorno, segnalata dal filo delle armature).** Una voce senza misure, che bach scrive `[ 0 ]` dopo `insertvoice`, non era contata da `base.musica()`: le voci dopo avevano il numero sbagliato. Corretto; anche lo scorrimento ora resta se la prima voce è vuota. Provato con la voce vuota in cima, in mezzo e in fondo (base 16 prove, pagina 9).
+
 ## 27 dicembre 2026 — Editor in stile Dorico, filo C: glissandi, teste e articolazioni (ramo `claude/project-thread-bjv4mg`)
 
 **Fatto.** `web/editor/glissando.js` e `web/editor/segni.js`, con una riga di pulsanti sopra lo score visibile solo a editor acceso. Nessun file esistente cambiato, a parte questo diario; bach, ponte e finto Max non toccati.
@@ -849,13 +851,15 @@ Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri 
 
 **Teste** nello slot 23, **articolazioni** nello slot 22; `stress`, `breath` e `caesura` sono definiti con `articulationinfo` (messaggio di sola testata `score [articulationinfo …]`), in Bravura.
 
-**Provato** in Chromium su Linux con mouse e tasti simulati: `prove/editor/glissando.mjs` (21 prove) e `prove/editor/segni.mjs` (13). Due voci, 5/8 e 5/4, terzina e quintina, note con slot, accordi, armatura, chiave FG, tagli sopra e sotto, zoom, scorrimento, trascinamento, annulla e ripeti, salvataggio e riapertura, 3840 note (circa 50-75 ms per rileggere). Suono registrato: nessun buco, altezze entro 25 cents.
+**Provato** in Chromium su Linux con mouse e tasti simulati: `prove/editor/glissando.mjs` (23 prove) e `prove/editor/segni.mjs` (13). Due voci, 5/8 e 5/4, terzina e quintina, note con slot, accordi, armatura, chiave FG, tagli sopra e sotto, zoom, scorrimento, trascinamento, annulla e ripeti, salvataggio e riapertura, 3840 note (circa 50-75 ms per rileggere). Suono registrato: nessun buco, altezze entro 25 cents.
 
 **Non provato.** Max, Mac, Safari, Firefox, app di Claude; loop e pausa dentro un glissando; glissando insieme a una legatura di portamento; MusicXML dei segni nuovi e dei glissandi.
 
-**Limiti.** A editor spento la pagina non disegna le linee: restano i gambi senza testa. Le linee non sono nell'immagine esportata da bach. Un glissando non attraversa le pause.
+**A editor spento** linea, correzione e suono unico restano attivi (comandi e pulsanti no). La base (filo A) carica le parti anche a editor mai acceso, se il brano ha lo slot `glissando`.
 
-**Trappole.** `sel chords [..]` e `sel notes [..]` scelgono tutto: serve un `sel chord v m i` per volta. `glissando` ignora `inhibitundo`. Le code si scelgono con `sel tail if voice == … && measure == … && chordindex == …`. In `base-pagina.mjs` la prima prova confronta due foto con la legenda «Cents» del mouse: ora che c'è una riga di pulsanti la legenda cambia e la prova fallisce (e trascina la seconda); muovendo il mouse dopo lo spegnimento passano tutte e 8. File di A, non modificato.
+**Limiti.** Le linee non sono nell'immagine esportata da bach. Un glissando non attraversa le pause.
+
+**Trappole.** `sel chords [..]` e `sel notes [..]` scelgono tutto: serve un `sel chord v m i` per volta. `glissando` ignora `inhibitundo`. Le code si scelgono con `sel tail if voice == … && measure == … && chordindex == …`.
 
 **Prossimo passo.** Il filo G unisce questo ramo; Davide prova prima di `main`.
 **Correzione (stesso giorno, segnalata dal filo delle armature).** Una voce senza misure, che bach scrive `[ 0 ]` dopo `insertvoice`, non era contata da `base.musica()`: le voci dopo avevano il numero sbagliato. Corretto; anche lo scorrimento ora resta se la prima voce è vuota. Provato con la voce vuota in cima, in mezzo e in fondo (base 16 prove, pagina 9).

@@ -12,7 +12,7 @@ await fai(async () => {
   window.disegni = []; const P = CanvasRenderingContext2D.prototype, arc = P.arc, m = P.moveTo, l = P.lineTo; let da = null;
   P.arc = function (x, y, r, ...a) { disegni.push({ punto: [x, y, r] }); return arc.call(this, x, y, r, ...a); };
   const im = P.drawImage; P.drawImage = function (...a) { if (a.length === 9) disegni.push({ toglie: a.slice(5) }); return im.apply(this, a); };
-  P.moveTo = function (x, y) { da = [x, y]; return m.call(this, x, y); }; P.lineTo = function (x, y) { disegni.push({ da, a: [x, y], largo: this.lineWidth }); return l.call(this, x, y); };
+  P.moveTo = function (x, y) { da = [x, y]; return m.call(this, x, y); }; P.lineTo = function (x, y) { disegni.push({ da, a: [x, y], largo: this.lineWidth, tela: this.canvas }); return l.call(this, x, y); };
 });
 const carica = async (t, capo = '') => { await invia('zoom 180'); await invia('vzoom 130'); for (const m of ['clefs G', 'keys CM', ...capo ? [capo] : []]) await invia(m); await invia(t); await quiete(200); };
 const collega = (l) => fai((l) => { base.scegli(l.map(([voce, misura, indice]) => ({ voce, misura, indice }))); const r = G.comanda(); return { ok: r.ok, errore: r.errore }; }, l);
@@ -91,8 +91,25 @@ await prova('due voci: ognuna il suo glissando, l’altra voce non cambia', asyn
   const altra = () => fai(() => JSON.stringify(base.musica()[0].map((m) => m.accordi.map((a) => a.llll)))), a = await altra(); assert.ok((await collega([[2, 1, 1], [2, 1, 3]])).ok); await quiete(); assert.equal(await altra(), a); await inOrdine(1);
   assert.ok((await collega([[1, 1, 1], [1, 1, 4]])).ok); await quiete(); await inOrdine(2); await invia('unsel all'); await foto('due-voci'); return nomi();
 });
+await prova('con una voce senza misure dopo quella del glissando', async () => {
+  await invia(`${BASE} [ ]`); await quiete(); const n = await fai(() => base.musica().map((v) => v.length)); assert.deepEqual(n, [2, 0]); assert.ok((await collega([[1, 1, 1], [1, 2, 1]])).ok); await quiete(); await inOrdine(1); return nomi();
+});
 await prova('il file salvato riaperto è uguale, e i glissandi si ritrovano', async () => {
   await carica(BASE); await collega([[1, 1, 1], [1, 2, 1]]); await quiete(); const a = await altezze(), t = await fai(() => base.testo()); await invia('clear'); await invia(t); await quiete(); assert.equal(await altezze(), a); await inOrdine(1);
+});
+
+await prova('a editor spento: brano con glissandi disegnato e corretto, comandi spenti; brano senza glissandi uguale a prima', async () => {
+  await carica(BASE); await collega([[1, 1, 1], [1, 2, 1]]); await quiete(); const t = await fai(() => base.testo());
+  // Due score nuovi, mai accesi: uno con glissandi, uno senza.
+  const r = await fai(async ([t, senza]) => {
+    const dormi = (ms) => new Promise((f) => setTimeout(f, ms)), out = {};
+    for (const [n, x] of [['con', t], ['senza', senza]]) { const d = document.createElement('div'); document.body.append(d); const m = cbach.crea('score', d, n); cbach.invia(n, x); await dormi(900); await m.editor.pronto; disegni.length = 0; m.riquadro?.chiedi?.(); cbach.invia(n, 'zoom 150'); await dormi(500);
+      out[n] = { acceso: m.editor.acceso, linee: disegni.filter((s) => s.tela?.ariaHidden === 'true' && d.contains(s.tela)).filter((d) => d.da && Math.abs(d.a[0] - d.da[0]) > 20 && Math.abs(d.a[1] - d.da[1]) > 1).length, barra: [...d.querySelectorAll('.editor-segni')].filter((b) => b.offsetHeight).length, barre: d.querySelectorAll('.editor-segni').length };
+      if (n === 'con') { const alte = () => m.editor.base.musica().flat().flatMap((b) => b.accordi).slice(0, 5).map((a) => a.note[0].mostrato).join(' '), prima = alte(); cbach.invia(n, 'unsel all'); cbach.invia(n, 'sel chord 1 2 1'); cbach.invia(n, 'pitch = E6'); await dormi(700); out.corretto = [prima, alte()]; } }
+    return out;
+  }, [t, BASE]);
+  await fai(() => { for (const n of ['con', 'senza']) cbach.elimina(n); });
+  assert.equal(r.con.acceso, false); assert.ok(r.con.linee >= 1, 'manca la linea'); assert.equal(r.con.barra, 0); assert.deepEqual(r.senza, { acceso: false, linee: 0, barra: 0, barre: 0 }); const [p0, p1] = r.corretto; assert.notEqual(p1.split(' ')[3], p0.split(' ')[3]); assert.equal(p1.split(' ')[4], 'E5'); return r.corretto.join(' → ');
 });
 
 // ---- Suono: ciò che esce davvero, prima del limitatore.
@@ -132,9 +149,9 @@ await prova('suono: Play da metà glissando e Play della selezione', async () =>
   vicino(r.a(100)[1], giusta(2100), 25, 'subito'); vicino(r.a(1500)[1], giusta(3500), 25, 'dopo 1,5 s'); vicino(r.a(3300)[1], 6900, 12, 'arrivo'); assert.equal(r.note, 2, r.sonate.join(' | '));   // il glissando e la nota dopo
   await invia('setcursor 0'); await fai(() => base.scegli([{ voce: 1, misura: 1, indice: 3 }])); const s = await registra(1500, 'a.suona(o, true)'); assert.ok(s.a(300)[1] !== null, 'selezione muta'); await invia('unsel all'); return `da metà: ${r.a(100)[1].toFixed(0)} → ${r.a(1500)[1]?.toFixed(0)}, ${r.note} suoni`;
 });
-await prova('suono: accordi, due linee insieme; editor spento torna quello di bach', async () => {
+await prova('suono: accordi, due linee insieme; anche a editor spento', async () => {
   await carica('score [ [ [[4 4] [[1/4 60]]] [1/4 [C5 100] [E5 100]] [1/4 [C5 100]] [1/2 [G5 100] [C6 100]] ] ]'); await collega([[1, 1, 1], [1, 1, 3]]); await quiete(); const r = await registra(2500); assert.equal(r.note, 2, r.sonate.join(' | '));
-  await invia('cbach.editor 0'); const s = await registra(2500); await invia('cbach.editor 1'); await quiete(); assert.ok(s.note >= 4, `spento ${s.note}: ${s.sonate.join(' | ')}`); return `${r.note} suoni, da spento ${s.note}`;
+  await invia('cbach.editor 0'); const s = await registra(2500); await invia('cbach.editor 1'); await quiete(); assert.equal(s.note, 2, s.sonate.join(' | ')); return `${r.note} suoni, da spento ${s.note}`;
 });
 await prova('suono: il pianoforte non fa glissandi, tiene ogni nota visibile fino alla seguente', async () => {
   await carica(TEMPO); await collega([[1, 1, 1], [1, 1, 3], [1, 2, 1]]); await quiete(); await fai(() => cbach.ascolto.scegliSuono(base.oggetto, 'piano')); const r = await registra(6000); await fai(() => cbach.ascolto.scegliSuono(base.oggetto, 'sine'));
