@@ -716,6 +716,8 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 
 **Prossimo passo.** Il filo G unisce questo ramo e poi le altre parti; Davide prova prima di `main`.
 
+**Correzione (stesso giorno, segnalata dal filo delle armature).** Una voce senza misure, che bach scrive `[ 0 ]` dopo `insertvoice`, non era contata da `base.musica()`: le voci dopo avevano il numero sbagliato. Corretto; anche lo scorrimento ora resta se la prima voce è vuota. Provato con la voce vuota in cima, in mezzo e in fondo (base 16 prove, pagina 9).
+
 ## 27 dicembre 2026 — Editor in stile Dorico, filo E: chiavi a metà brano (ramo `claude/project-thread-xvv7xm`)
 
 **Fatto.** `web/editor/mostrato.js` (passaggio fra musica vera e score mostrato, senza browser) e `web/editor/chiavi.js` (comando, disegno, trascinamento, tasti, ascolto, file). bach, ponte, finto Max e file esistenti non sono cambiati; il ramo contiene la base del filo A.
@@ -744,3 +746,35 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 - Con note fuori dalla griglia di `tonedivision` la console riceve molti avvisi innocui.
 
 **Prossimo passo.** Provare con i glissandi quando il filo C pubblica; il filo G unisce; Davide prova prima di `main`.
+
+## 27 dicembre 2026 — Editor in stile Dorico, filo H: armature a metà brano (ramo `claude/project-thread-ah594z`)
+
+**Fatto.** `web/editor/tonalita.js` (calcoli, senza browser) e `web/editor/armature.js` (comando, disegno, frecce, MusicXML, custode). bach, ponte, finto Max e file esistenti non sono cambiati; il ramo contiene i fili A ed E.
+
+**Come funziona.** Il dato è un marker di bach, `key-DM`, uno per voce all'inizio della misura. Comando: `base.cambiaArmatura(misura, 'Eb', { voci })`, oppure `addmarker [1 3 0] key-EbM`. Le note vere non cambiano mai nome. Sullo schermo lo score resta senza armatura, e ogni nota ha come alterazione la differenza dall'armatura del momento (in Re maggiore Fa diesis si scrive Fa, Fa si scrive Fa bemolle). Così è bach a decidere dove serve un segno, contando anche quelli già scritti nella misura, e a tenergli il posto; la pagina scrive in quel posto il segno giusto.
+
+**Ricerca: che cosa funziona e che cosa no.**
+- *Più cambi*: non serve uno score per armatura, basta quello mostrato delle chiavi. L'idea dell'indagine (un secondo score con un'altra `keys`) è scartata.
+- *Segni di bach da nascondere*: farli trasparenti non basta, perché su una nota scelta tornano visibili e sbagliati. Funziona `accidentalsfont Accidentals`, un nome che bach conosce, con un font di segni vuoti.
+- *Posto per l'armatura*: testo invisibile nello slot 21 della prima nota, con `lyricsalignment 3`. Va bene con 1-4 voci e note fitte, anche se il testo sta in una voce sola. Su una pausa il testo non ha effetto: in una misura di sole pause si usa `widthfactor` (con `width` bach mostra un lucchetto).
+- *Metro e pause prima della prima nota*: bach apre il vuoto dopo di loro, quindi la pagina li sposta a destra ricopiando il disegno di bach.
+- *Inizio rigo*: `additionalstartpad` cambia con l'armatura del momento. bach però non sfuma le note in quel posto in più, e le copre la pagina.
+- *Trappole di bach*: `C5+12c` perde i cents senza avviso; Do bemolle maggiore scrive diesis per le note in cents, come bach da solo.
+
+**Trovato provando.** Se un messaggio di bach toglie o sposta un cambio (`deletemeasures`, `clearmarkers`, `insertvoice`) o si toglie una legatura a cavallo del cambio, le note mostrate si leggerebbero con l'armatura sbagliata. Un custode ricorda che nota è davvero ogni accordo, con il numero che gli dà bach, e rimette a posto tutto nello stesso annulla. Vale anche per le chiavi.
+
+**Scelte tecniche, reversibili.** I bequadri che annullano l'armatura vecchia si scrivono sempre, solo per i segni che spariscono e prima dei nuovi. Una nota legata a cavallo del cambio resta come prima della stanghetta. Le frecce scrivono la nota nuova secondo l'armatura del momento. Togliendo la misura del cambio, il cambio sparisce e le note restano.
+
+**Provato.** In Node, `prove/editor/tonalita.mjs`, 9 prove: nomi uguali a bach in 26 armature, segni negli stessi posti di bach in 7 armature, altezze identiche dopo andata e ritorno. In Chromium su Linux con mouse e tasti simulati, `prove/editor/armature.mjs`, 17 prove: segni, annulla e ripeti, scorrimento, frecce, trascinamento, misure copiate, elenco delle note da suonare, MusicXML, riapertura a editor spento, voci sullo stesso rigo, chiave e armatura insieme, 4 voci per 120 misure. A occhio: confronto con il disegno di bach in 4 armature e 3 chiavi.
+
+**Non provato.** L'ascolto con le orecchie o registrato (solo l'elenco delle note); glissandi, legature di portamento e popover con le armature; Mac, Safari, Firefox, app di Claude; il file aperto in Max; il MusicXML aperto in Dorico.
+
+**Limiti.**
+- L'armatura cambia solo all'inizio di una misura.
+- Le pause e i metri spostati dalla pagina si scelgono con il mouse nel posto dove li ha messi bach, un po' più a sinistra.
+- L'immagine PNG esportata da bach non ha né armature né alterazioni disegnate dalla pagina: nei brani con cambi le alterazioni mancano del tutto.
+- `accidentalsgraphic` in frazioni o cents e le tabelle enarmoniche personali non valgono nei brani con cambi.
+- I messaggi di altezza mandati direttamente a bach e `pitch` nell'inspector agiscono sulla nota mostrata (vedi filo E).
+- Con 3840 note un cambio di armatura richiede circa 1,3 secondi.
+
+**Prossimo passo.** Davide prova prima di `main`; il filo G unisce.
