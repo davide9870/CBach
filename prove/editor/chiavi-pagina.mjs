@@ -113,6 +113,19 @@ await prova('alterazioni che bach tace dopo un cambio a metà misura', async () 
   const r = await ev(async () => { cbach.invia('score', 'score [clefs G] [ [ [[4 4]] [1/4 [F#5 100]] [1/4 [F#5 100]] [1/4 [A#3 100]] [1/4 [A3 100]] ] [ [[4 4]] [1/4 [F#4 100]] [1/4 [F4 100]] [1/4 [F4 100]] [1/4 [F4 100]] ] ]'); K(1, 1, '1/2', 'F'); K(1, 2, 0, 'G'); K(1, 2, '1/4', 'F'); await new Promise((f) => setTimeout(f, 400)); return B.chiavi.alterate().map((a) => a.join(' ')); });
   assert.deepEqual(r, ['1 1 3 100', '1 2 2 0']);
 });
+await prova('chiave davanti a una pausa: non la copre, e la misura allargata torna com\'era', async () => {
+  const l = await ev(async () => {
+    const r = [], n = (d) => `[${d} [C5 100]]`;
+    for (const [t, p] of [[`${n('1/2')} ${n('1/4')} [-1/4]`, '3/4'], [`${n('1/2')} [-1/2]`, '1/2'], [`${n('1/8')} [-1/8] ${n('1/4')} ${n('1/2')}`, '1/8'], [`${n('1/8')} ${n('1/16')} [-1/16] ${n('1/4')} ${n('1/2')}`, '3/16'], [`${n('1/12')} [-1/12] ${n('1/12')} ${n('3/4')}`, '1/12']]) {
+      cbach.invia('score', `score [clefs G] [ [ [[4 4]] ${t} ] ]`); const prima = vere(); K(1, 1, p, 'F'); await new Promise((f) => setTimeout(f, 300));
+      const x = B.motore.chiedi(B.oggetto, 'dumpnotepixelpos')[0][1].match(/\[ [\d.]+ [\d.]+ \[/g).map((s) => parseFloat(s.slice(2))), i = t.split('] ').findIndex((s) => s.startsWith('[-')), destra = B.chiavi.disegnate()[0][2];
+      r.push([p, x[i] - destra, destra - x[i - 1], prima === vere()]);
+    }
+    return r;
+  });
+  for (const [p, dopo, prima, pari] of l) { assert.ok(dopo > 5, `${p}: la pausa è a ${dopo}`); assert.ok(prima > 15, `${p}: la nota prima è a ${prima}`); assert.equal(pari, true, p); }
+  return l.map((x) => x.slice(1, 3).map(Math.round).join('/')).join(' ');
+});
 await prova('a editor spento un brano con cambi si apre, si vede e si trascina', async () => {
   const d = await pagina(salvato, { acceso: false });
   try {
