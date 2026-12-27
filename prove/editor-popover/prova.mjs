@@ -25,9 +25,11 @@ async function voce(nome, tasto, testo, verifica, punto) {
   if (dopo !== prima) { await annulla(); attendi(await corpo() === prima, `${nome}: un solo annulla`); }
 }
 const inizio = await corpo();
+const scorre = await p.evaluate(() => base.offerto('cambiaMetro'));
 const conChiavi = await p.evaluate(() => base.offerto('cambiaChiave'));
 const conSegni = await p.evaluate(() => import('/editor/segni.js').then(() => true, () => false));
-attendi(/metro|not fit/.test(await scrivi('Shift+M', '3/4')) && await corpo() === inizio, 'metro che taglierebbe note: avvisa, nulla cambia');
+if (scorre) await voce('metro 3/4: la musica scorre', 'Shift+M', '3/4', (t) => /\[ ?3 4 ?\]/.test(t));
+else attendi(/not fit/.test(await scrivi('Shift+M', '3/4')) && await corpo() === inizio, 'metro che taglierebbe note: avvisa, nulla cambia');
 attendi((await scrivi('Shift+M', '7/9')) !== '' && await corpo() === inizio, 'testo sbagliato: errore, nulla cambia');
 await voce('metro 5/4', 'Shift+M', '5/4', (t) => /\[ ?5 4 ?\]/.test(t));
 await voce('tempo q=72', 'Shift+T', 'q=72', (t) => /\[ ?1\/4 72\b/.test(t));

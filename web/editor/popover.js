@@ -158,7 +158,7 @@ export function attacca(base) {
       base.ridisegna();
       return r;
     },
-    chiama: (nome, primo, ...altri) => base[nome](nome === 'cambiaChiave' ? punto() : primo, ...altri),
+    chiama: (nome, primo, ...altri) => base[nome](nome === 'cambiaChiave' ? punto() : primo, ...altri, { muto: true }),   // l'errore lo mostra il campo
     posizione() { const q = base.posto(punto()); return q && { x: q.x, y: q.y0 }; },
     avviso: (t) => base.avvisa(t),
   };
