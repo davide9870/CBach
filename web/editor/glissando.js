@@ -7,6 +7,8 @@
 //   - la coda di ogni nota (breakpoints) va all'altezza della seguente: bach da solo, in Max, suona così.
 // L'arrivo è la prima nota con la testa visibile. Se è anche una partenza, il glissando continua.
 // La linea, i gambi fino alla linea e i punti spostati li disegna la pagina.
+// Disegno, correzione e suono valgono anche a editor spento, altrimenti resterebbero i gambi senza testa:
+// non fanno nulla in un brano senza glissandi. Comandi e pulsanti solo a editor acceso.
 //
 //   const g = glissandoDi(base);
 //   g.comanda()          sulle note scelte: ognuna con la seguente scelta (se è una sola, con la nota dopo);
@@ -242,7 +244,7 @@ export function creaGlissando(base) {
     return m;
   }
   function correggi() {
-    attesa = 0; if (!base.acceso) return;
+    attesa = 0;
     if (motore.occupato(oggetto)) { attesa = setTimeout(correggi, 120); return; }   // durante un gesto del mouse bach non si tocca
     const s = leggiStato(true); if (!s.tratti.length) return;
     const ora = s.tratti.map((t) => [t.da, t.a].map((a) => `${a.id}:${a.note.map((n) => n.nome)}`).join('>')).join(' ') + motore.leggi(oggetto, 'zoom') + motore.leggi(oggetto, 'vzoom') + motore.leggi(oggetto, 'keys') + motore.leggi(oggetto, 'clefs');
@@ -342,7 +344,7 @@ export function creaGlissando(base) {
 
   const suono = creaSuono(base, () => leggiStato(true));
   if (base.ascolto) base.ascolto.modificatori.push(suono.modifica);
-  const via = [() => { const m = base.ascolto?.modificatori, i = m?.indexOf(suono.modifica) ?? -1; if (i >= 0) m.splice(i, 1); }, motore.su('uscita', (o, n, t) => { if (o === oggetto && t.startsWith('play')) suono.daCapo(); }), base.aggiungiDisegno(disegna)];
+  const via = [() => { const m = base.ascolto?.modificatori, i = m?.indexOf(suono.modifica) ?? -1; if (i >= 0) m.splice(i, 1); }, motore.su('uscita', (o, n, t) => { if (o === oggetto && t.startsWith('play')) suono.daCapo(); }), base.riquadro?.livello?.aggiungi({ disegna }) ?? (() => {})];
 
   const g = { comanda, anticipo, stato: () => leggiStato(true), correggi, modifica: suono.modifica, get ms() { return ms; }, chiudi() { clearTimeout(attesa); via.forEach((f) => f()); fatti.delete(base); } };
   fatti.set(base, g); return g;
@@ -356,7 +358,7 @@ function creaSuono(base, stato) {
   const { motore, oggetto, ascolto } = base; let catene = [];
   const PARI = 1, MUTA = .001;   // non zero: il pianoforte dell'ascolto non lo accetta
   function modifica(note, o) {
-    if (o !== oggetto) return note; catene = []; if (!base.acceso) return note;
+    if (o !== oggetto) return note; catene = [];
     const { tratti: tutti } = stato(); if (!tutti.length) return note;
     const esito = [...note], accordi = new Map();
     note.forEach((n, i) => { const k = `${n.voce} ${n.onset.toFixed(1)}`; if (!accordi.has(k)) accordi.set(k, []); accordi.get(k).push(i); });

@@ -728,11 +728,13 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 
 **Teste** nello slot 23, **articolazioni** nello slot 22; `stress`, `breath` e `caesura` sono definiti con `articulationinfo` (messaggio di sola testata `score [articulationinfo …]`), in Bravura.
 
-**Provato** in Chromium su Linux con mouse e tasti simulati: `prove/editor/glissando.mjs` (21 prove) e `prove/editor/segni.mjs` (13). Due voci, 5/8 e 5/4, terzina e quintina, note con slot, accordi, armatura, chiave FG, tagli sopra e sotto, zoom, scorrimento, trascinamento, annulla e ripeti, salvataggio e riapertura, 3840 note (circa 50-75 ms per rileggere). Suono registrato: nessun buco, altezze entro 25 cents.
+**Provato** in Chromium su Linux con mouse e tasti simulati: `prove/editor/glissando.mjs` (22 prove) e `prove/editor/segni.mjs` (13). Due voci, 5/8 e 5/4, terzina e quintina, note con slot, accordi, armatura, chiave FG, tagli sopra e sotto, zoom, scorrimento, trascinamento, annulla e ripeti, salvataggio e riapertura, 3840 note (circa 50-75 ms per rileggere). Suono registrato: nessun buco, altezze entro 25 cents.
 
 **Non provato.** Max, Mac, Safari, Firefox, app di Claude; loop e pausa dentro un glissando; glissando insieme a una legatura di portamento; MusicXML dei segni nuovi e dei glissandi.
 
-**Limiti.** A editor spento la pagina non disegna le linee: restano i gambi senza testa. Le linee non sono nell'immagine esportata da bach. Un glissando non attraversa le pause.
+**A editor spento** linea, correzione e suono unico restano attivi (comandi e pulsanti no). Per un brano aperto senza mai accendere l'editor serve una riga in `web/editor/editor.js` (file di A), che carichi le parti quando c'è lo slot `glissando`: senza, la prova «a editor spento» fallisce.
+
+**Limiti.** Le linee non sono nell'immagine esportata da bach. Un glissando non attraversa le pause.
 
 **Trappole.** `sel chords [..]` e `sel notes [..]` scelgono tutto: serve un `sel chord v m i` per volta. `glissando` ignora `inhibitundo`. Le code si scelgono con `sel tail if voice == … && measure == … && chordindex == …`. In `base-pagina.mjs` la prima prova confronta due foto con la legenda «Cents» del mouse: ora che c'è una riga di pulsanti la legenda cambia e la prova fallisce (e trascina la seconda); muovendo il mouse dopo lo spegnimento passano tutte e 8. File di A, non modificato.
 
