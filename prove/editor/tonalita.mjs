@@ -1,7 +1,7 @@
 // tonalita.mjs — armature a metà brano, la parte senza pagina: nomi contro bach, andata e ritorno, segni dove li mette bach.
 //   APP=… node prove/editor/tonalita.mjs
 import { motore, modulo, score } from './banco.mjs';
-const T = await modulo('editor/tonalita.js'), { leggi } = await modulo('script/llll.js'), { leggiMusica } = await modulo('editor/base.js');
+const T = await modulo('editor/tonalita.js'), { leggi } = await modulo('editor/mostrato.js'), { leggiMusica } = await modulo('editor/base.js');
 let male = 0; const prova = (nome, si, altro = '') => { console.log(`${si ? 'ok  ' : 'NO  '} ${nome}${si ? '' : `  ${altro}`}`); if (!si) male++; };
 const nota = (n, d = '1/8') => `[${d} [${n} 100]]`, mis = (l, d) => `[ [[4 4]] ${l.split(' ').map((n) => nota(n, d)).join(' ')} ]`;
 const nomi = (s) => s.base.musica().map((v) => v.map((m) => m.accordi.map((a) => a.note.map((n) => n.nome).join('+')).join(' ')));

@@ -6,8 +6,9 @@
 //   nomeDi(6600, a, 2)         il nome che dà bach a un'altezza in quell'armatura: 'F#5' (Do centrale = C5)
 //   mostrata(testo)  vera(testo)     «score …» intero, nei due versi
 //   cambi(testo)               [ { voce, misura, nome } ] in ordine; valgono dall'inizio della misura
+//   mettiArmatura(testo, { misura, nome, voci }, nomi)     il testo vero con un'armatura in più, cambiata o tolta
 //   disegno(chiave, da, a)     i segni da scrivere: [ { segno: 0 | 4 | -4, passo } ], bequadri compresi
-import { leggi, scrivi } from '../script/llll.js';
+import { accordi, conSpazio, leggi, nomeDi as nomeEsteso, righi, scrivi, senzaSpazio, spezza as spezzaEsteso, voci } from './mostrato.js';
 
 // ---- Armature
 const QUINTE = { F: -1, C: 0, G: 1, D: 2, A: 3, E: 4, B: 5 }, ORDINE = 'FCGDAEB', LETTERE = 'CDEFGAB';
@@ -50,51 +51,105 @@ export function nomeDi(cents, a = DO, divisione = 2) {
 const conOttava = (lettera, alterazione, cents) => componi({ lettera, alterazione, ottava: Math.round((cents - SEMITONI[lettera] * 100 - alterazione * 25) / 1200) });
 function frazione(x) { for (let d = 1; d <= 200000; d *= d < 200 ? 200 : 10) { const n = Math.round(x * d); if (Math.abs(n / d - x) < 1e-9 || d === 200000) { let [a, b] = [n, d]; while (b) [a, b] = [b, a % b]; return `${n / a}/${d / a}`; } } }
 
-// ---- Vera e mostrata. Nella musica vera un cambio è un marker «key-DM» sulla prima posizione della misura, per voce;
+// ---- Vera e mostrata. Nella musica vera un cambio è un marker «key-DM» all'inizio della misura, uno per voce;
 // nello score mostrato la voce è in Do (keys CM), il marker è «armatura-DM-CM» (nuova e di partenza) e ogni nota ha come
 // alterazione la differenza dall'armatura del momento. Così bach mette un segno esattamente dove ne serve uno.
-const parola = (e) => Array.isArray(e) && typeof e[0] === 'string', VERO = /^"?key-([^-"]+)"?$/, FINTO = /^"?armatura-([^-"]+)-([^-"]+)"?$/;
-const eNota = (e) => parola(e) && e.length > 1 && (NOME.test(e[0]) || /^-?\d+(\.\d*)?$/.test(e[0]));
-const marker = (l) => (l.find((e) => parola(e) && e[0] === 'markers') ?? []).slice(1).filter((m) => Array.isArray(m) && Array.isArray(m[0]));
-const primaVoce = (l) => { const i = l.findIndex((e, j) => j && Array.isArray(e) && !parola(e)); return i < 0 ? l.length : i; };
-const leggiCambi = (l, forma) => marker(l).flatMap((m) => { const x = forma.exec(m[1]); return x && armatura(x[1]) ? [{ voce: Number(m[0][0]), misura: Number(m[0][1]), nome: armatura(x[1]).nome, base: x[2], m }] : []; }).sort((a, b) => a.voce - b.voce || a.misura - b.misura);
-export const cambi = (testo) => { const l = leggi(testo); return [...leggiCambi(l, VERO), ...leggiCambi(l, FINTO)].map(({ m, ...c }) => c); };
-
-// Ogni accordo di una voce, con la misura a cui appartiene; f riceve anche le acciaccature.
-function ogniNota(voce, f) {
-  voce.filter(Array.isArray).forEach((mis, i) => { const giu = (l) => { for (const e of l) if (Array.isArray(e) && e[0] !== 'leveltype') { if (eNota(e)) f(e, i + 1); else if (e[0] !== 'slots') giu(e); } }; giu(mis.slice(1)); });
+// Serve anche senza cambi, se la voce ha un cambio di chiave e parte con un'armatura: bach la conterebbe sulle righe
+// sbagliate. Allora sullo score mostrato c'è un «armatura-DM-DM» alla misura 1, che nella musica vera non esiste.
+const VERO = /^key-([^-]+)$/, FINTO = /^armatura-([^-]+)-([^-]+)$/, eNome = (x) => typeof x === 'string' && NOME.test(x);
+const parte = (l, nome) => l.find((e) => Array.isArray(e) && e[0] === nome);
+function leggiCambi(l, forma) {
+  return (parte(l, 'markers') ?? []).slice(1).flatMap((m) => {
+    const x = Array.isArray(m) && Array.isArray(m[0]) && typeof m[1] === 'string' ? forma.exec(m[1].replace(/^"|"$/g, '')) : null, a = x && armatura(x[1]);
+    return a ? [{ voce: Number(m[0][0]), misura: Number(m[0][1]), nome: a.nome, base: x[2] ?? null, marker: m }] : [];
+  }).sort((a, b) => a.voce - b.voce || a.misura - b.misura);
 }
-function altera(nota, k) {
-  const muovi = (t) => { const s = spezza(t); if (!s) throw Error(`key signatures: unreadable note name “${t}”`); s.alterazione += k(s.lettera); return componi(s); };
-  nota[0] = muovi(nota[0]); const g = nota.find((x) => parola(x) && x[0] === 'graphic'); if (g && NOME.test(g[1])) g[1] = muovi(g[1]);
-}
-function chiaviDi(l, voci) { let k = l.find((e) => parola(e) && e[0] === 'keys'); if (!k) l.splice(1, 0, k = ['keys', 'CM']); while (k.length <= voci) k.push(k.at(-1)); return k; }
-const divisioneDi = (o) => Number(o?.divisione) || 2;
+export const eMostrata = (testo) => /\barmatura-/.test(testo);
+export function cambi(testo) { const l = leggi(testo); return [...leggiCambi(l, VERO), ...leggiCambi(l, FINTO).filter((c) => c.misura > 1)].map(({ marker, ...c }) => c); }
+function chiaviDi(l) { const quante = voci(l).length; let k = parte(l, 'keys'); if (!k) l.splice(1, 0, k = ['keys', 'CM']); while (k.length <= quante) k.push(k.at(-1)); return k; }
 
-export function mostrata(testo, opzioni) {
-  const l = leggi(testo), q = leggiCambi(l, VERO); if (!q.length) return testo;
-  const voci = l.slice(primaVoce(l)).filter((e) => Array.isArray(e) && !parola(e)), keys = chiaviDi(l, voci.length);
-  for (const v of new Set(q.map((c) => c.voce))) { if (!voci[v - 1]) continue;
-    const base = armatura(keys[v]) ?? DO, suoi = q.filter((c) => c.voce === v);
-    ogniNota(voci[v - 1], (n, m) => { const a = armatura(suoi.findLast((c) => c.misura <= m)?.nome ?? base.nome); if (!NOME.test(n[0])) n[0] = nomeDi(Number(n[0]), a, divisioneDi(opzioni)); altera(n, (x) => -segno(x, a)); });
-    for (const c of suoi) c.m[1] = `armatura-${c.nome}-${base.nome}`; keys[v] = 'CM';
+// Per ogni accordo l'armatura che vale lì, o null se la voce è come la scrive bach. Una nota legata a quella di prima resta
+// nella sua armatura: sullo schermo le due altezze devono coincidere, altrimenti bach toglie la legatura.
+export function* conArmatura(score, lista = leggiCambi(score, FINTO)) {
+  let voce = 0, suoi = [], prima = null, legata = false;
+  for (const x of accordi(score)) {
+    if (x.v !== voce) { voce = x.v; suoi = lista.filter((c) => c.voce === voce); prima = null; legata = false; }
+    const qui = !suoi.length ? null : legata ? prima : armatura(suoi.findLast((c) => c.misura <= x.m)?.nome ?? suoi[0].base) ?? DO;
+    yield [x, qui]; prima = qui; if (x.note.length && !x.grazia) legata = x.note.some((n) => n[2] === '1'); else if (!x.note.length) legata = false;
   }
+}
+export function alteraNome(nome, a, verso) {
+  const s = spezza(nome) ?? spezza(nomeEsteso({ ...spezzaEsteso(nome) })); if (!s) throw new Error(`key signatures: unreadable note name “${nome}”`);
+  s.alterazione += verso * segno(s.lettera, a); return componi(s);
+}
+function altera(nota, a, verso, nomina) {
+  if (!eNome(nota[0]) && /^-?[\d.]/.test(nota[0])) nota[0] = nomina(Number(nota[0]));
+  nota[0] = alteraNome(nota[0], a, verso); const g = nota.find((x) => Array.isArray(x) && x[0] === 'graphic'); if (g && eNome(g[1])) g[1] = alteraNome(g[1], a, verso);
+}
+
+// Quanto è larga un'armatura, in spazi del rigo: come la scrive bach.
+export const LARGO = { 4: 1.183, '-4': 1.017, 0: 1 }, larghezza = (segni) => segni.reduce((s, x) => s + LARGO[x.segno], 0);
+const SPAZIO = .555, INTORNO = 1.1;   // uno spazio fisso dello slot 21, e il vuoto prima e dopo l'armatura, in spazi del rigo
+
+export function mostrata(testo, { divisione = 2 } = {}) {
+  if (!/\bkey-/.test(testo) && !/\b(clef|chiave)-/.test(testo)) return testo;
+  const l = leggi(testo), keys = chiaviDi(l), quante = voci(l).length, tutti = leggiCambi(l, VERO); let lista = [];
+  const mk = parte(l, 'markers'), togli = (c) => mk.splice(mk.indexOf(c.marker), 1);
+  for (const c of tutti) if (c.voce < 1 || c.voce > quante) continue; else if (c.misura <= 1) { keys[c.voce] = c.nome; togli(c); } else lista.push(c);
+  const rigo = righi(l), conChiave = new Set(mk.slice(1).filter((m) => typeof m[1] === 'string' && /^(clef|chiave)-/.test(m[1])).map((m) => rigo[Number(m[0][0]) - 1]));
+  for (let v = 1; v <= quante; v++) if (conChiave.has(rigo[v - 1]) && !lista.some((c) => c.voce === v) && armatura(keys[v])?.quinte) {
+    const m = [[String(v), '1', '0'], `armatura-${armatura(keys[v]).nome}-${armatura(keys[v]).nome}`, 'none']; mk.push(m); lista.push({ voce: v, misura: 1, nome: armatura(keys[v]).nome, marker: m });
+  }
+  if (!lista.length) return scrivi(l);
+  lista = lista.map((c) => ({ ...c, base: armatura(keys[c.voce])?.nome ?? 'CM' })).sort((a, b) => a.voce - b.voce || a.misura - b.misura);
+  const prime = new Map(), segni = new Map();   // per misura: il primo accordo con note, e i segni più larghi davanti alle prime note
+  for (const [x, a] of conArmatura(l, lista)) {
+    if (a) for (const n of x.note) altera(n, a, -1, (c) => nomeDi(c, a, divisione));
+    if (!x.note.length) continue;
+    const p = prime.get(x.m), t = x.t - (x.grazia ? 1e-6 : 0);
+    if (!p || t < p.t - 1e-9) { prime.set(x.m, { t, nota: x.note[0] }); segni.set(x.m, 0); }
+    if (Math.abs(prime.get(x.m).t - t) < 1e-9) segni.set(x.m, Math.max(segni.get(x.m), x.note.reduce((s, n) => { const k = spezza(n[0])?.alterazione; return s + (k ? 1.3 : 0); }, 0)));
+  }
+  const larghe = new Map(); let prima = null;
+  for (const c of lista) { if (c.misura > 1) { const da = armatura(prima?.voce === c.voce ? prima.nome : c.base); larghe.set(c.misura, Math.max(larghe.get(c.misura) ?? 0, larghezza(disegno('G', da, armatura(c.nome))))); } prima = c; }
+  for (const [m, w] of larghe) if (w && prime.has(m)) conSpazio(prime.get(m).nota, Math.ceil((w + INTORNO - .55 + segni.get(m)) / SPAZIO));
+  for (const c of lista) { c.marker[1] = `armatura-${c.nome}-${c.base}`; keys[c.voce] = 'CM'; }
   return scrivi(l);
 }
-export function vera(testo, opzioni) {
-  const l = leggi(testo), q = leggiCambi(l, FINTO); if (!q.length) return testo;
-  const voci = l.slice(primaVoce(l)).filter((e) => Array.isArray(e) && !parola(e)), keys = chiaviDi(l, voci.length);
-  for (const v of new Set(q.map((c) => c.voce))) { if (!voci[v - 1]) continue;
-    const suoi = q.filter((c) => c.voce === v), base = armatura(suoi[0].base) ?? DO;
-    // Una nota in cents sullo score mostrato è appena stata scritta lì: il suo posto sul rigo è quello che bach le dà in Do.
-    ogniNota(voci[v - 1], (n, m) => { const a = armatura(suoi.findLast((c) => c.misura <= m)?.nome ?? base.nome); if (!NOME.test(n[0])) n[0] = nomeDi(Number(n[0]), DO, divisioneDi(opzioni)); altera(n, (x) => segno(x, a)); });
-    for (const c of suoi) c.m[1] = `key-${c.nome}`; keys[v] = base.nome;
+export function vera(testo, { divisione = 2 } = {}) {
+  if (!eMostrata(testo)) return testo;
+  const l = leggi(testo), keys = chiaviDi(l), lista = leggiCambi(l, FINTO), mk = parte(l, 'markers');
+  // Una nota in cents sullo score mostrato è appena stata scritta lì: il suo posto sul rigo è quello che bach le dà in Do.
+  for (const [x, a] of conArmatura(l, lista)) for (const n of x.note) { if (a) altera(n, a, 1, (c) => nomeDi(c, DO, divisione)); senzaSpazio(n); }
+  for (const c of lista) { keys[c.voce] = armatura(c.base)?.nome ?? 'CM'; if (c.misura > 1) c.marker[1] = `key-${c.nome}`; else mk.splice(mk.indexOf(c.marker), 1); }
+  return scrivi(l);
+}
+
+// Mette, cambia o toglie (nome null) un'armatura nella musica vera. Le note già scritte tengono il loro nome: nomi(x, k) dice
+// come si chiama la nota k (da 0) dell'accordo x, quando nel testo ha solo i cents. voci: elenco, o null per tutte.
+export function mettiArmatura(testo, { misura, nome, voci: quali = null }, nomi) {
+  const l = leggi(testo), quante = voci(l).length, a = nome === null ? null : armatura(nome), m = Number(misura);
+  if (nome !== null && !a) throw new Error(`unknown key signature “${nome}”: write it like D, Bb, F#m`);
+  if (!Number.isInteger(m) || m < 1) throw new Error(`there is no measure ${misura}`);
+  const elenco = (quali ?? Array.from({ length: quante }, (_, i) => i + 1)).map(Number);
+  for (const v of elenco) { if (!(v >= 1 && v <= quante)) throw new Error(`there is no voice ${v}`); if (m > voci(l)[v - 1].filter(Array.isArray).length) { if (quali || voci(l).every((x) => m > x.filter(Array.isArray).length)) throw new Error(`there is no measure ${m}`); } }
+  if (nome === null && m === 1) throw new Error('the first key signature can be changed, not removed: write C for none');
+  const keys = chiaviDi(l), tutti = leggiCambi(l, VERO); let mk = parte(l, 'markers'), fatto = false;
+  for (const v of elenco) {
+    const suoi = tutti.filter((c) => c.voce === v), qui = suoi.filter((c) => c.misura === m), prima = armatura(suoi.findLast((c) => c.misura < m)?.nome ?? keys[v]) ?? DO;
+    if (m === 1) { if (armatura(keys[v])?.nome !== a.nome) { keys[v] = a.nome; fatto = true; } continue; }
+    const uguale = a && a.nome === prima.nome;
+    if (qui.length === 1 && a && qui[0].nome === a.nome) continue;
+    for (const c of qui) { mk.splice(mk.indexOf(c.marker), 1); fatto = true; }
+    if (a && !uguale) { if (!mk) l.splice(1, 0, mk = ['markers']); mk.push([[String(v), String(m), '0'], `key-${a.nome}`, 'none']); fatto = true; }
   }
+  if (!fatto) throw new Error(nome === null ? 'there is no key change here' : `the key signature here is already ${a.nome.replace(/M$/, '')}`);
+  for (const x of accordi(l)) if (elenco.includes(x.v)) x.note.forEach((n, k) => { if (!eNome(n[0]) && /^-?[\d.]/.test(n[0])) { const giusto = Number(n[0]), detto = nomi(x, k), resto = giusto - centsDi(detto); n[0] = Math.abs(resto) < 1e-6 ? detto : detto + `${resto < 0 ? '-' : '+'}${frazione(Math.abs(resto) / 200)}t`; } });
   return scrivi(l);
 }
 
 // ---- Dove vanno i segni sul rigo: passi dalla prima linea, gli stessi di bach per ogni chiave.
-const PASSI = { G: ['8596374', '4736251'], F: ['6374152', [2, 5, 1, 4, 0, 3, -1]], Alto: ['7485263', '3625140'], Tenor: ['2637485', '5847362'], Soprano: ['3041526', '6251403'], Mezzo: ['5263748', '8473625'] };
+const PASSI = { G: ['8596374', '4736251'], F: ['6374152', [2, 5, 1, 4, 0, 3, -1]], Alto: ['7485263', '3625140'], Tenor: ['2637485', '5847362'], Soprano: ['3041526', '6251403'], Mezzo: ['5263748', '8473625'], Barytone: [[4, 1, 5, 2, -1, 3, 0], [0, 3, -1, 2, 5, 1, 4]] };
 const forma = (chiave) => { const f = PASSI[PASSI[chiave] ? chiave : /^F/.test(chiave) ? 'F' : 'G']; return f.map((x) => [...x].map(Number)); };
 export function disegno(chiave, da, a) {
   const [diesis, bemolli] = forma(chiave), out = [], p = da?.quinte ?? 0, n = a.quinte;
