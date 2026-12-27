@@ -699,8 +699,10 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 
 **Provato:** nella pagina vera con la base del filo A (`prove/editor-popover/prova.mjs`): ogni voce scrive il suo dato e un solo annulla lo toglie; errori e Esc non cambiano nulla. Passano tutte tranne le chiavi all'ottava, al baritono e a percussioni, che il filtro della base rifiuta (chiesto al filo A).
 
-**Non provato:** tastiera e Mac veri; MusicXML; respiro e cesura, gruppi, e le funzioni di B, F, E, H. `showmarkers 0` è un'impostazione: con un testo di tempo si nascondono tutti i marker, anche quelli non di tempo.
+**Non provato:** tastiera e Mac veri; MusicXML; gruppi, e le funzioni di B, F, E, H. `showmarkers 0` è un'impostazione: con un testo di tempo si nascondono tutti i marker, anche quelli non di tempo.
 
 **Appunti su bach:** nello slot 20 una forcella senza segno si scrive `[auto | <]` e finisce con `[auto |]`; `[auto <]` da solo disegna il carattere «<». Stanghette: n semplice, t doppia, f finale, d tratteggiata, p punteggiata, s spessa, k tacca, h nascosta. `insertmeasures N` aggiunge in tutte le voci, `appendmeasures` solo nella prima. Per togliere battute: `sel measure if …` e `delete`.
+
+Respiro e cesura usano `definizioni` di `segni.js` (filo C), provati copiando quel file sopra il ramo: dopo l'annulla il segno sparisce, le definizioni `articulationinfo` restano nel brano.
 
 **Prossimo passo:** provare con la base completa e con le altre parti quando ci sono.

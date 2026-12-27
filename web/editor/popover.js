@@ -103,13 +103,17 @@ export function disegnaTesti(ctx, testi, posizione) {
 export function vociDa(musica) {
   return musica.map((v) => v.map((m) => ({
     metro: { sopra: m.metro[0], sotto: Number(m.metro[1]) },
-    accordi: m.accordi.map((a) => ({ indice: a.indice, pos: a.posizione, dur: a.durata, pausa: a.pausa, acciaccatura: a.grazia, slot: { 20: a.slot.get(20), 22: a.slot.get(22) } })),
+    accordi: m.accordi.map((a) => ({ indice: a.indice, pos: a.posizione, dur: a.durata, pausa: a.pausa, acciaccatura: a.grazia, note: a.note.length,
+      slot: { 20: a.slot.get(20), 22: a.note.length ? [...new Set(a.note.flatMap((n) => n.slot.get(22) ?? []))] : a.slot.get(22) } })),
   })));
 }
 
 export function attacca(base) {
   const { riquadro, motore, oggetto } = base;
   if (!riquadro) return undefined;
+  // Respiro e cesura li definisce la parte C (segni.js): se c'è, le definizioni vanno davanti.
+  let definizioni = () => [];
+  import('./segni.js').then((m) => { definizioni = () => m.definizioni(base); }, () => {});
   const nomi = (attributo) => String(motore.leggi(oggetto, attributo)).split(' ').filter(Boolean);
   // Il punto: il primo accordo scelto, altrimenti il cursore, altrimenti l'inizio.
   function punto() {
@@ -132,7 +136,9 @@ export function attacca(base) {
     esegui(messaggi) {
       // «showmarkers» è un'impostazione della vista: sta fuori dal passo di annulla.
       const vista = messaggi.filter((m) => m.startsWith('showmarkers '));
-      const r = base.azione(messaggi.filter((m) => !vista.includes(m)), { muto: true });
+      const resto = messaggi.filter((m) => !vista.includes(m));
+      const prima = resto.some((m) => /^setslot \[22 .*\b(breath|caesura)\b/.test(m)) ? definizioni() : [];
+      const r = base.azione([...prima, ...resto], { muto: true });
       if (r.ok) for (const m of vista) motore.cambia(oggetto, 'showmarkers', m.split(' ')[1]);
       base.ridisegna();
       return r;

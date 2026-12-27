@@ -8,7 +8,7 @@
 //   punto:   { voce, misura, pos: [n, d] }                       (voce e misura da 1)
 //   scelta:  [{ voce, misura, indice }]                          accordi scelti, può essere vuoto
 //   voci:    [ [ { metro: { sopra: n | [n…], sotto }, accordi: [
-//                { indice, pos: [n, d], dur: [n, d], pausa, acciaccatura, slot: { 20, 22 } } ] } ] ]
+//                { indice, pos: [n, d], dur: [n, d], pausa, acciaccatura, note: quante, slot: { 20, 22 } } ] } ] ]   (22: di tutte le note)
 //   chiavi, armature: un nome per voce
 //   pronte:  le funzioni delle altre parti che esistono già (un Set di nomi)
 // I testi per chi usa il programma sono in inglese.
@@ -137,17 +137,21 @@ export const ORNAMENTI = { tr: 'tr', trill: 'tr', turn: 'grupp', gruppetto: 'gru
 // Respiro e cesura sono articolazioni che definisce la parte C con «articulationinfo».
 export const PAUSE_EXTRA = { breath: 'breath', caesura: 'caesura' };
 export const CORONE = { fermata: 'ferm', ferm: 'ferm', breath: PAUSE_EXTRA.breath, comma: PAUSE_EXTRA.breath, caesura: PAUSE_EXTRA.caesura };
-function articola(t, c, nomi, errore, opzioni) {
+function articola(t, c, nomi, errore, opzioni, generi = [Object.values(nomi)]) {
   const s = t.trim().toLowerCase().replace(/\s+/g, ' '), togli = s === 'none' || s === '-';
   const segno = togli ? null : Object.hasOwn(nomi, s) ? nomi[s] : null;
   if (!togli && !segno) return no(errore);
   if (segno && Object.values(PAUSE_EXTRA).includes(segno) && !c.articolazioni?.has(segno)) return no('Breath marks and caesuras are not available yet');
   const l = bersagli(c, opzioni); if (!l.length) return no(NESSUNA);
-  const gruppo = new Set(Object.values(nomi));
   return chiudiScelta(l.flatMap((a) => {
+    // Corona e respiro stanno insieme: un segno sostituisce solo quelli del suo genere.
+    const gruppo = new Set(segno ? [segno, ...generi.find((g) => g.includes(segno)) ?? []] : Object.values(nomi));
     const lista = (a.slot?.[22] ?? []).filter((x) => !gruppo.has(x));
     if (segno) lista.push(segno);
-    return su(a, lista.length ? `setslot [22 ${lista.join(' ')}]` : 'eraseslot 22');
+    // Come bach e la parte C: i segni di un accordo stanno sulla nota più alta. Una pausa non ha note.
+    const scrivi = lista.length ? `setslot [22 ${lista.join(' ')}]` : null;
+    if (!a.note) return su(a, scrivi ?? 'eraseslot 22');
+    return [...su(a, 'eraseslot 22'), ...(scrivi ? ['unsel all', `sel note ${a.voce} ${a.misura} ${a.indice} ${a.note}`, scrivi] : [])];
   }));
 }
 
@@ -227,7 +231,7 @@ export const POPOVER = [
   { tasto: 'Shift+T', nome: 'Tempo', esempio: 'q=72, Lento, rit.', leggi: tempo },
   { tasto: 'Shift+D', nome: 'Dynamics', esempio: 'p, mf<f, >', leggi: dinamiche },
   { tasto: 'Shift+O', nome: 'Ornaments', esempio: 'tr, mordent, turn', leggi: (t, c) => articola(t, c, ORNAMENTI, 'Unknown ornament. Try tr, turn, mordent, upper mordent, trem2') },
-  { tasto: 'Shift+H', nome: 'Holds and pauses', esempio: 'fermata, breath', leggi: (t, c) => articola(t, c, CORONE, 'Try fermata, breath or caesura', { pause: true }) },
+  { tasto: 'Shift+H', nome: 'Holds and pauses', esempio: 'fermata, breath', leggi: (t, c) => articola(t, c, CORONE, 'Try fermata, breath or caesura', { pause: true }, [[CORONE.fermata], Object.values(PAUSE_EXTRA)]) },
   { tasto: 'Shift+P', nome: 'Playing techniques', esempio: 'pizz., sul pont.', leggi: tecnica },
   { tasto: 'Shift+B', nome: 'Bars and barlines', esempio: '4, -2, double', leggi: battute },
   { tasto: 'Shift+G', nome: 'Tuplet', esempio: '3, 5:4', leggi: gruppo },

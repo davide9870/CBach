@@ -25,6 +25,7 @@ async function voce(nome, tasto, testo, verifica, punto) {
   if (dopo !== prima) { await annulla(); attendi(await corpo() === prima, `${nome}: un solo annulla`); }
 }
 const inizio = await corpo();
+const conSegni = await p.evaluate(() => import('/editor/segni.js').then(() => true, () => false));
 attendi(/metro|not fit/.test(await scrivi('Shift+M', '3/4')) && await corpo() === inizio, 'metro che taglierebbe note: avvisa, nulla cambia');
 attendi((await scrivi('Shift+M', '7/9')) !== '' && await corpo() === inizio, 'testo sbagliato: errore, nulla cambia');
 await voce('metro 5/4', 'Shift+M', '5/4', (t) => /\[ ?5 4 ?\]/.test(t));
@@ -32,6 +33,13 @@ await voce('tempo q=72', 'Shift+T', 'q=72', (t) => /\[ ?1\/4 72\b/.test(t));
 await voce('dinamiche mf<f', 'Shift+D', 'mf<f', (t) => /auto mf </.test(t) && /auto f =/.test(t));
 await voce('trillo, con l’accento che resta', 'Shift+O', 'tr', (t) => /22 acc tr/.test(t));
 await voce('corona sulla pausa', 'Shift+H', 'fermata', (t) => /22 ferm/.test(t), [1, 1, [3, 4]]);
+if (conSegni) {
+  // Le definizioni («articulationinfo») restano nel brano anche dopo l'annulla: si controlla il segno.
+  const errore = await scrivi('Shift+H', 'breath', [1, 1, [1, 4]]);
+  attendi(!errore && /22 breath/.test(await corpo()), `respiro ${errore}`);
+  await annulla(); attendi(!/22 breath/.test(await corpo()), 'respiro: un solo annulla toglie il segno');
+  await voce('cesura', 'Shift+H', 'caesura', (t) => /22 caesura/.test(t), [1, 1, [1, 2]]);
+} else console.log('-- respiro e cesura: segni.js (parte C) non c’è, non provati');
 await voce('tecnica', 'Shift+P', 'sul pont.', (t) => /24 "sul pont\."/.test(t), [1, 1, [1, 4]]);
 await voce('due battute in più', 'Shift+B', '2', (t) => t !== inizio);
 await voce('una battuta in meno', 'Shift+B', '-1', (t) => t !== inizio, [1, 2, [0, 1]]);
