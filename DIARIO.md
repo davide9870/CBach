@@ -730,7 +730,9 @@ Come funziona, passo per passo:
 - **Cambio di metro** (`base.cambiaMetro`): da quella misura al prossimo cambio di metro, in tutte le voci. L'ultima misura si completa con pause, così ciò che segue comincia ancora su una stanghetta. Tempi, marker e loop restano sullo stesso punto della musica.
 - **Non permessi**, con un avviso e senza cambiare nulla: un punto dentro un gruppo irregolare, un gruppo diviso dalla stanghetta, un pezzo di gruppo da solo, togliere una parte sola di un gruppo, voci con metri diversi nel cambio di metro.
 
-Scelte tecniche: a metà di una nota il resto diventa pausa, come nell'inserimento normale; tempi e marker non si spostano quando si inserisce; una stanghetta speciale che non cade più su una stanghetta si toglie e si dice; una nota legata oltre il prossimo cambio di metro si allunga e si dice.
+Scelte tecniche: a metà di una nota il resto diventa pausa, come nell'inserimento normale; tempi, armature e marker normali non si spostano quando si inserisce (le chiavi sì, vedi sotto); una stanghetta speciale che non cade più su una stanghetta si toglie e si dice; una nota legata oltre il prossimo cambio di metro si allunga e si dice.
+
+**Le chiavi seguono la musica anche nel modo inserimento** (chiesto dal coordinatore dopo l'unione). I marker `clef-…` della voce scelta si spostano con le note quando si inserisce, si toglie o si cambia una durata; quelli delle altre voci restano. Una chiave proprio sul punto resta davanti alla sua nota. Se due chiavi finiscono insieme vale quella che veniva dopo; se una finisce oltre l'ultima misura se ne aggiunge una. Con più voci sullo stesso rigo si sposta solo la chiave scritta per la voce scelta. Provato in Node (dieci casi a mano, 600 a caso) e in Chromium sull'unione del filo G con `prove/editor/scorrimento-chiavi.mjs` (25 controlli: chiavi, altezze, disegno, un solo annulla). Non provato: Mac, app Claude, più voci sullo stesso rigo.
 
 Scoperte:
 - `[leveltype 16]` come primo elemento di un gruppo dice a bach che è irregolare: il gruppo resta intero anche in levare, anche 6:4 e anche annidato, senza `autoparserhythm 0`.
