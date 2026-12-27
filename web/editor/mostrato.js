@@ -10,6 +10,7 @@
 // Il testo dice da sé com'è, dai nomi dei marker:
 //   clef-F       musica vera: da qui la chiave è F
 //   chiave-F-G   score mostrato: da qui la chiave è F, e le note sono spostate rispetto alla G di partenza
+//                (chiave-F-G-135: e la misura prima è allargata del 35% per farle posto davanti alla stanghetta)
 // Un «clef-…» messo in uno score già mostrato (per esempio con addmarker) è un cambio nuovo:
 // mostrata(vera(testo)) lo mette in opera.
 
@@ -103,13 +104,13 @@ export function* accordi(score) {
 }
 
 // ---- I cambi, dai marker
-const VERO = /^clef-(\w+)$/, MOSTRATO = /^chiave-(\w+)-(\w+)$/;
+const VERO = /^clef-(\w+)$/, MOSTRATO = /^chiave-(\w+)-(\w+)(?:-(\d+))?$/;
 export function cambi(score) {
   const trovati = [];
   for (const k of parte(score, 'markers')?.slice(1) ?? []) {
     const [dove, nome] = k; if (!Array.isArray(dove) || typeof nome !== 'string') continue;
     const s = MOSTRATO.exec(nome), q = s ?? VERO.exec(nome); if (!q || !CHIAVI[q[1]]) continue;
-    trovati.push({ v: +dove[0], m: +dove[1], p: dove[2] ?? '0', t: numero(dove[2] ?? 0), chiave: q[1], base: s?.[2] ?? null, marker: k });
+    trovati.push({ v: +dove[0], m: +dove[1], p: dove[2] ?? '0', t: numero(dove[2] ?? 0), chiave: q[1], base: s?.[2] ?? null, largo: Number(s?.[3] ?? 0), marker: k });
   }
   return trovati.sort((a, b) => a.v - b.v || a.m - b.m || a.t - b.t);
 }
@@ -121,16 +122,54 @@ export function righi(score) {
   while (r.length < quante) r.push((r.at(-1) ?? -1) + 1);
   return r;
 }
-// Per ogni accordo, il cambio che vale lì (o niente). Una nota legata a quella di prima resta nella sua
-// chiave: bach toglierebbe la legatura fra due note che sullo schermo hanno altezze diverse.
-export function* conCambio(score, lista = cambi(score)) {
-  const rigo = righi(score); let voce = 0, suoi = [], i = 0, prima = null, legata = false;
-  for (const x of accordi(score)) {
-    if (x.v !== voce) { voce = x.v; suoi = lista.filter((q) => rigo[q.v - 1] === rigo[voce - 1]).sort((a, b) => a.m - b.m || a.t - b.t); i = 0; prima = null; legata = false; }
-    while (i < suoi.length && (suoi[i].m < x.m || (suoi[i].m === x.m && suoi[i].t <= x.t + PARI))) i++;
-    const qui = legata ? prima : suoi[i - 1] ?? null;
-    yield [x, qui]; prima = qui; if (x.note.length && !x.grazia) legata = x.note.some((n) => n[2] === '1'); else if (!x.note.length) legata = false;
+// Per ogni accordo, il cambio che vale lì (o niente). Se una nota legata attraversa il punto, il cambio
+// comincia dopo la legatura, per tutte le voci del rigo: bach toglierebbe la legatura fra due note che
+// sullo schermo hanno altezze diverse. dopo(q) in posti: { m, t } da cui il cambio vale davvero, o null.
+const primaDi = (a, b) => a.m < b.m || (a.m === b.m && a.t < b.t - PARI);
+export function decorrenze(score, lista = cambi(score), tutti = [...accordi(score)]) {
+  const rigo = righi(score), posti = new Map(), voci = Map.groupBy(tutti.filter((x) => !x.grazia), (x) => x.v);
+  // Le note che continuano quella di prima.
+  const legati = new Set(); for (const l of voci.values()) for (let i = 1; i < l.length; i++) if (l[i].note.length && l[i - 1].note.some((n) => n[2] === '1')) legati.add(l[i]);
+  for (const q of lista) {
+    let dove = { m: q.m, t: q.t };
+    for (let mosso = true; mosso;) {
+      mosso = false;
+      for (const [v, l] of voci) if (rigo[v - 1] === rigo[q.v - 1]) {
+        let i = l.findIndex((x) => !primaDi(x, dove)); if (i < 0 || !legati.has(l[i])) continue;
+        while (i < l.length && legati.has(l[i])) i++;
+        dove = i < l.length ? { m: l[i].m, t: l[i].t } : { m: Infinity, t: 0 }; mosso = true;
+      }
+    }
+    posti.set(q, dove.m === Infinity ? null : dove);
   }
+  return posti;
+}
+export function* conCambio(score, lista = cambi(score), posti = null) {
+  const rigo = righi(score), tutti = [...accordi(score)]; posti ??= decorrenze(score, lista, tutti); let voce = 0, suoi = [], i = 0;
+  for (const x of tutti) {
+    if (x.v !== voce) { voce = x.v; i = 0; suoi = lista.filter((q) => rigo[q.v - 1] === rigo[voce - 1] && posti.get(q)).sort((a, b) => a.m - b.m || a.t - b.t); }
+    while (i < suoi.length && !primaDi(x, posti.get(suoi[i]))) i++;
+    yield [x, suoi[i - 1] ?? null];
+  }
+}
+// Le alterazioni che chi legge si aspetta, nelle misure con un cambio a metà. bach guarda il rigo mostrato:
+// se un diesis e una nota di un'altra altezza cadono sulla stessa riga, il segno della seconda può mancare.
+// elenco: accordi in ordine, ognuno con il suo cambio in q. Dà [ [ posto nell'elenco, [{ k (da 0), alt in cents }] ] ].
+export function segniMancanti(elenco) {
+  const aMeta = new Set(), chiave = (x) => `${x.v} ${x.m}`, dati = []; let prima = null;
+  for (const x of elenco) { if (prima && prima.v === x.v && prima.m === x.m && prima.q !== x.q) aMeta.add(chiave(x)); prima = x; }
+  let qui = null, scritte = new Map(), legate = [];
+  elenco.forEach((x, i) => {
+    if (qui !== chiave(x)) { qui = chiave(x); scritte = new Map(); } if (!x.note.length) { if (!x.grazia) legate = []; return; }
+    const su = x.q?.base ? scarto(x.q.chiave, x.q.base) : 0, segni = [], nuove = [];
+    x.note.forEach((n, k) => {
+      const p = spezza(eNome(n[0]) ? n[0] : nomeAutomatico(Number(n[0]))), riga = p.grado - su, segno = `${riga} ${p.alt}`;
+      if (aMeta.has(qui) && !legate.includes(segno) && Math.abs((scritte.get(riga) ?? 0) - p.alt) > PARI) segni.push({ k, alt: p.alt });
+      scritte.set(riga, p.alt); if (n[2] === '1') nuove.push(segno);
+    });
+    if (!x.grazia) legate = nuove; if (segni.length) dati.push([i, segni]);
+  });
+  return dati;
 }
 // Di quanti gradi sono spostate le note sotto un cambio.
 export const scarto = (chiave, base) => (chiave === base ? 0 : CHIAVI[base].basso - CHIAVI[chiave].basso);
@@ -160,6 +199,7 @@ export function vera(testo) {
   if (!/\bchiave-/.test(testo)) return testo;
   const score = leggi(testo), tutti = cambi(score), fatti = tutti.filter((q) => q.base), rigo = righi(score), k = parte(score, 'markers');
   for (const [x, q] of conCambio(score, fatti)) for (const n of x.note) { if (q) sposta(n, -scarto(q.chiave, q.base)); senzaSpazio(n); }
+  for (const q of fatti) allarga(score, q, 100 / q.largo);
   // Un cambio nuovo nello stesso punto prende il posto di quello che c'era.
   for (const q of fatti) { if (tutti.some((z) => !z.base && rigo[z.v - 1] === rigo[q.v - 1] && z.m === q.m && Math.abs(z.t - q.t) < PARI)) k.splice(k.indexOf(q.marker), 1); else q.marker[1] = `clef-${q.chiave}`; }
   return scrivi(score);
@@ -171,15 +211,35 @@ export function mostrata(testo, { spazio = 12 } = {}) {
   for (const q of lista) {
     q.base = iniziali[q.v - 1] ?? 'G';
     if (!CHIAVI[q.base]) throw new Error(`clef changes need a voice with a single staff (voice ${q.v} is ${q.base})`);
-    q.marker[1] = `chiave-${q.chiave}-${q.base}`;
   }
-  const visti = new Set();
-  for (const [x, q] of conCambio(score, lista)) if (q) {
+  const visti = new Set(), dove = decorrenze(score, lista), larghe = new Set();
+  for (const q of lista) {
+    const d = dove.get(q), m = `${q.v} ${d?.m}`; q.largo = spazio && d?.m > 1 && d.t < PARI && !larghe.has(m) ? quantoLarga(score, q.v, d.m - 1) : 0;
+    if (q.largo) { larghe.add(m); q.m0 = d.m; allarga(score, q, q.largo / 100); }
+    q.marker[1] = `chiave-${q.chiave}-${q.base}${q.largo ? `-${q.largo}` : ''}`;
+  }
+  // Dove la pagina aggiungerà un'alterazione (segniMancanti) serve un po' di posto in più.
+  const prima = [...conCambio(score, lista, dove)].map(([x, q]) => ({ ...x, q, note: x.note.map((n) => { const c = [...n]; if (q) sposta(c, scarto(q.chiave, q.base)); return c; }) }));
+  const strette = new Set(segniMancanti(prima).map(([i]) => prima[i].corpo));
+  for (const [x, q] of conCambio(score, lista, dove)) if (q) {
     for (const n of x.note) sposta(n, scarto(q.chiave, q.base));
     const segno = `${x.v} ${lista.indexOf(q)}`;
-    if (!visti.has(segno)) { visti.add(segno); if (x.t > PARI && x.note.length) conSpazio(x.note[0], spazio); }
+    if (!visti.has(segno)) { visti.add(segno); if (x.t > PARI && x.note.length) conSpazio(x.note[0], spazio + (strette.has(x.corpo) ? 6 : 0)); }
   }
   return scrivi(score);
+}
+// Una chiave a inizio misura sta prima della stanghetta: se l'ultima nota è breve non ci entra, e la misura
+// si allarga (widthfactor). Le percentuali lasciano alla chiave circa tre spazi del rigo.
+function quantoLarga(score, v, m) {
+  const l = [...accordi(score)].filter((x) => x.v === v && x.m === m && !x.grazia), a = l.at(-1)?.durata ?? 1, prima = l.at(-2)?.durata ?? a;
+  return a > .25 + PARI ? 0 : prima > a + PARI && a < .25 - PARI ? 210 : 140;
+}
+function allarga(score, q, quanto) {
+  if (!q.largo) return;
+  const m = q.m0 ?? decorrenze(score, [q]).get(q)?.m, info = voci(score)[q.v - 1].filter(Array.isArray)[m - 2]?.[0]; if (!info) return;
+  let w = info.find((x) => Array.isArray(x) && x[0] === 'widthfactor'); const nuovo = Math.round((w ? Number(w[1]) : 1) * quanto * 1e6) / 1e6;
+  if (nuovo === 1) { if (w) info.splice(info.indexOf(w), 1); return; }
+  if (!w) { while (info.length < 2) info.push([]); info.push(w = ['widthfactor', '1']); } w[1] = String(nuovo);
 }
 // Si sposta anche «graphic», l'altezza disegnata, che bach scrive quando non coincide con quella vera.
 function sposta(nota, gradi) {
@@ -215,4 +275,25 @@ export function mettiCambio(testo, { voce, misura, posizione = '0' }, chiave) {
   for (const q of stesso) k.splice(k.indexOf(q.marker), 1);
   if (chiave !== null) k.push([[String(voce), String(misura), String(posizione)], `clef-${chiave}`, 'none']);
   return scrivi(score);
+}
+
+// Mette le chiavi nel MusicXML scritto da bach: parte per parte, alla nota giusta. Voci dello stesso rigo
+// stanno nella stessa <part>, divise da <backup>: la chiave si scrive una volta, nella prima.
+export function conChiavi(testo, cambi, parti = []) {
+  const inizio = []; let v = 1; for (const n of parti.length ? parti : [1]) { inizio.push([v, v + n]); v += n; }
+  let p = 0;
+  return testo.replace(/<part\s[^>]*>[\s\S]*?<\/part>/g, (P) => {
+    const [da, a] = inizio[p] ?? [p + 1, p + 2]; p++; const suoi = cambi.filter((q) => q.v >= da && q.v < a); let m = 0, div = 1;
+    if (!suoi.length) return P;
+    return P.replace(/<measure[\s>][\s\S]*?<\/measure>/g, (M) => {
+      m++; div = Number(/<divisions>(\d+)/.exec(M)?.[1] ?? div); const qui = suoi.filter((q) => q.m === m).sort((x, y) => x.t - y.t); if (!qui.length) return M;
+      const segno = (q) => { const c = CHIAVI[q.chiave]; return `<attributes><clef><sign>${c.sign}</sign><line>${c.line}</line>${c.ottava ? `<clef-octave-change>${c.ottava}</clef-octave-change>` : ''}</clef></attributes>`; };
+      const taglio = M.search(/<backup[\s>]/), prima = taglio < 0 ? M : M.slice(0, taglio), resto = taglio < 0 ? '' : M.slice(taglio); let t = 0;
+      const fatto = prima.replace(/<note[\s>][\s\S]*?<\/note>/g, (n) => {
+        let segni = ''; if (!/<chord\s*\/>/.test(n)) { while (qui.length && qui[0].t * 4 * div <= t + .01) segni += segno(qui.shift()); if (!/<grace/.test(n)) t += Number(/<duration>(\d+)/.exec(n)?.[1] ?? 0); }
+        return segni + n;
+      });
+      return qui.length && !resto ? fatto.replace(/<\/measure>$/, `${qui.map(segno).join('')}</measure>`) : qui.length ? fatto + qui.map(segno).join('') + resto : fatto + resto;
+    });
+  });
 }
