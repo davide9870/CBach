@@ -687,3 +687,10 @@ Solo prove, in `prove/editor-dorico/`. Nessuna modifica a cbach, al ponte o a ba
 - «Lento» e «rit.»: marker nascosti con `showmarkers 0`, che restano nella llll e si annullano; li disegna la pagina.
 - Secondo filtro: su 12 messaggi di prova ferma i 6 sbagliati (che bach accetta) e lascia passare i 6 giusti.
 - Davide: i ritornelli non servono.
+
+**Chiavi e glissandi, dopo l'esempio di Davide (stesso giorno):**
+- Molti cambi di chiave: basta un solo score in più, qualunque sia il numero dei cambi. Lo score vero tiene le altezze vere; quello mostrato ha le note spostate di gradi interi e la pagina disegna le chiavi. Provati 5 cambi, tre a metà misura; andata e ritorno identici; 3840 note e 240 cambi in 0,3-0,4 s. Le trasposizioni vanno fatte sullo score vero: sulla copia i semitoni cambiano. Problemi visti: poco spazio per la chiave davanti a note fitte. Non provati: armature a metà brano con questo modo, trascinamento, ascolto con il cursore, MusicXML.
+- Glissando con teste nascoste: note non legate, slot 23 a `none`, messaggio `glissando`. bach fa sparire la testa ma non l'alterazione: per le note nascoste serve un'altezza senza alterazione. La linea la disegna la pagina.
+- Suono: un modificatore dell'ascolto unisce la catena in una nota sola. Registrato: altezza continua da Reb a Fa, Do e Sol, nessun buco fino alla nota successiva. L'arrivo anticipato è un numero (60 ms nella prova). Solo sinusoide: il piano di cbach non fa glissandi. Non provato: Play da metà glissando.
+- bach riunisce da solo le note legate: 1/4 1/8 1/8 legate diventano 1/2. Davide preferisce lasciare fuori la durata forzata.
+- Teste: slot 23, provate diamond, cross, none, triangle, square, rhombus, plus.
