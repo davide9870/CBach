@@ -48,11 +48,11 @@ export const scriviLista = (x) => (Array.isArray(x) ? `[ ${x.map(scriviLista).jo
 
 const lista = Array.isArray, DURATA = /^-?\d+(\/\d+)?$/;
 const campo = (l, nome) => l.find((x) => lista(x) && x[0] === nome);
-const foglia = (x) => lista(x) && typeof x[0] === 'string' && DURATA.test(x[0]);
-const pausa = (x) => x[0][0] === '-';
-const durataDi = (x) => raz(x[0].replace('-', ''));
-const nota = (x) => lista(x) && typeof x[0] === 'string' && x[0] !== 'slots' && x[0] !== 'name' && x.length > 1;
-const conDurata = (x, d, eraPausa = pausa(x)) => [(eraPausa ? '-' : '') + testoRaz(d), ...x.slice(1)];
+export const foglia = (x) => lista(x) && typeof x[0] === 'string' && DURATA.test(x[0]);
+export const pausa = (x) => x[0][0] === '-';
+export const durataDi = (x) => raz(x[0].replace('-', ''));
+export const nota = (x) => lista(x) && typeof x[0] === 'string' && x[0] !== 'slots' && x[0] !== 'name' && x.length > 1;
+export const conDurata = (x, d, eraPausa = pausa(x)) => [(eraPausa ? '-' : '') + testoRaz(d), ...x.slice(1)];
 const cheSegna = (l) => lista(l) && (l[0] === 'leveltype' || l[0] === 'tupletinfo');
 // In «leveltype» il 16 dice che il livello è un gruppo irregolare. Scritto da noi, fa sì che
 // bach tenga il gruppo intero anche dove di suo lo spezzerebbe sul quarto.
@@ -61,23 +61,23 @@ const irregolare = (l) => (Number(campo(l, 'leveltype')?.[1] ?? 0) & GRUPPO) !==
 
 // ---- Accordi
 const legata = (n) => n[2] === '1';
-const conLegatura = (x, f) => x.map((n) => (nota(n) ? [n[0], n[1], f(n) ? '1' : '0', ...n.slice(3)] : n));
+export const conLegatura = (x, f) => x.map((n) => (nota(n) ? [n[0], n[1], f(n) ? '1' : '0', ...n.slice(3)] : n));
 const tutteLegate = (x) => { const n = x.filter(nota); return n.length > 0 && n.every(legata); };
 const altezze = (x) => x.filter(nota).map((n) => n[0]).sort().join(' ');
 const glissa = (n) => { const b = lista(n) && campo(n, 'breakpoints'); return !!b && b.slice(1).some((p) => Number(p[1]) !== 0 || p.length > 3); };
 export const glissato = (x) => x.some(glissa);
-const nudo = (x) => x.filter((c) => !lista(c) || nota(c)).map((n) => (nota(n) ? n.filter((c) => !lista(c) || (c[0] !== 'slots' && (c[0] !== 'breakpoints' || glissa(n)))) : n));
+export const nudo = (x) => x.filter((c) => !lista(c) || nota(c)).map((n) => (nota(n) ? n.filter((c) => !lista(c) || (c[0] !== 'slots' && (c[0] !== 'breakpoints' || glissa(n)))) : n));
 // Quando bach divide una nota con glissando ricopia su ogni pezzo il glissando intero.
 const curve = (x) => x.filter(nota).map((n) => n[0] + scriviLista(campo(n, 'breakpoints') ?? [])).sort().join(' ');
 const copiaDi = (x, y) => glissato(x) && curve(x) === curve(y);
 // y continua x senza aggiungere nulla: le due figure sono una nota sola.
-function continua(x, y) {
+export function continua(x, y) {
   if (pausa(x) || pausa(y) || !tutteLegate(x) || altezze(x) !== altezze(y) || ((glissato(x) || glissato(y)) && !copiaDi(x, y))) return false;
   const slot = (z) => z.filter(nota).map((n) => [n[0], scriviLista(campo(n, 'slots') ?? [])]).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([, s]) => s);
   const a = slot(x), b = slot(y);
   return !y.slice(1).some((c) => lista(c) && !nota(c)) && b.every((s, i) => s === '[ ]' || s === a[i]);
 }
-const fuse = (x, y) => { const lega = new Map(y.filter(nota).map((n) => [n[0], legata(n)])); return conDurata(conLegatura(x, (n) => lega.get(n[0])), piu(durataDi(x), durataDi(y))); };
+export const fuse = (x, y) => { const lega = new Map(y.filter(nota).map((n) => [n[0], legata(n)])); return conDurata(conLegatura(x, (n) => lega.get(n[0])), piu(durataDi(x), durataDi(y))); };
 
 // ---- Eventi: { dur, x } accordo o pausa, { dur, gruppo } gruppo irregolare. «prima»: le
 // acciaccature che lo precedono. «t»: dov'era all'inizio. «da»: la misura da cui viene.
@@ -88,7 +88,7 @@ const totale = (l) => foglie(l).reduce((s, x) => piu(s, durataDi(x)), ZERO);
 const contenuto = (l) => l.flatMap((x) => (!lista(x) || cheSegna(x) ? [] : foglia(x) || x.includes('g') ? [x] : irregolare(x) ? [contenuto(x)] : contenuto(x)));
 const scriviGruppo = (l) => [['leveltype', String(GRUPPO)], ...l.map((x) => (foglia(x) || x.includes('g') ? x : scriviGruppo(x)))];
 
-function eventi(elementi, dove) {
+export function eventi(elementi, dove) {
   const fuori = []; let grazie = [], sciolte = [];
   const metti = (e) => { fuori.push({ ...e, prima: grazie, da: dove }); grazie = []; };
   const chiudi = () => { if (sciolte.length) { const g = sciolte; sciolte = []; metti({ dur: totale(g), gruppo: g }); } };
@@ -123,11 +123,13 @@ function ricuci(a, b) {
   const gruppo = cuci(a.gruppo, b.gruppo);
   return gruppo && { ...a, dur: piu(a.dur, b.dur), gruppo, tagli: [...a.tagli ?? [], a.dur], pezzi: [...a.pezzi ?? [a.gruppo], b.gruppo], fino: b.fino ?? b.da };
 }
+// Due pezzi con la durata forzata (forza-calcolo.js) sono una figura sola fino alla sua durata, non oltre.
+const stessaFigura = (u, e) => { const a = u.x.forzata, b = e.x.forzata; return !a && !b || !!a && !!b && a.figura === b.figura && segno(piu(u.dur, e.dur), raz(a.figura)) <= 0; };
 function compatta(l) {
   const fuori = [];
   for (const e of l) {
     const u = fuori.at(-1);
-    if (u?.x && e.x && !e.prima.length && continua(u.x, e.x)) fuori[fuori.length - 1] = { ...u, dur: piu(u.dur, e.dur), x: fuse(u.x, e.x), fino: e.fino ?? e.da };
+    if (u?.x && e.x && !e.prima.length && stessaFigura(u, e) && continua(u.x, e.x)) fuori[fuori.length - 1] = { ...u, dur: piu(u.dur, e.dur), x: Object.assign(fuse(u.x, e.x), { forzata: u.x.forzata }), fino: e.fino ?? e.da };
     else { const c = u?.gruppo && e.gruppo && ricuci(u, e); if (c) fuori[fuori.length - 1] = c; else fuori.push(e); }
   }
   return fuori;
@@ -146,10 +148,16 @@ const misura = (l) => ({ info: l[0], corpo: l.slice(1), durata: durataMetro(l[0]
 const vuota = (metro) => misura([[metro, []], [`-${testoRaz(durataMetro(metro))}`]]);
 const stessoMetro = (a, b) => scriviLista(a.info[0]) === scriviLista(b.info[0]);
 
+// Lo slot della durata forzata, se il brano ce l'ha, si segna sulla figura mentre si calcola.
+function segnaForzate(testa, voci) {
+  const slot = (testa.find((h) => h[0] === 'slotinfo') ?? []).slice(1).find((s) => lista(s) && /^"?force duration"?$/.test(campo(s, 'name')?.[1] ?? ''))?.[0]; if (!slot) return;
+  for (const v of voci) for (const m of v.misure) for (const x of foglie(m.corpo)) for (const p of pausa(x) ? [x] : x.filter(nota)) { const f = campo(campo(p, 'slots') ?? [], slot)?.[1]; if (typeof f === 'string' && DURATA.test(f)) x.forzata = { slot, figura: f }; }
+}
 export function leggiScore(testo) {
   const [capo, ...r] = leggiLista(testo); if (capo !== 'score') no('This is not a score');
   const voce = (l) => lista(l) && (l.length === 0 || lista(l[0]) || DURATA.test(l[0]));
-  return { testa: r.filter((l) => lista(l) && !voce(l)), voci: r.filter(voce).map((v) => ({ misure: v.filter(lista).map(misura), coda: v.filter((x) => !lista(x)) })) };
+  const testa = r.filter((l) => lista(l) && !voce(l)), voci = r.filter(voce).map((v) => ({ misure: v.filter(lista).map(misura), coda: v.filter((x) => !lista(x)) }));
+  segnaForzate(testa, voci); return { testa, voci };
 }
 export const scriviScore = (s) => ['score', ...s.testa.map(scriviLista), ...s.voci.map((v) => scriviLista([...v.misure.map((m) => [m.info, ...m.corpo]), ...v.coda]))].join(' ');
 
@@ -201,7 +209,7 @@ function componi(ev, originali, nuove, vecchie) {
         let da = ZERO; coda.splice(i, 1, ...altri.map((g, j) => { const fino = t[j] ?? resto, d = meno(fino, da); da = fino; return { ...seguito, dur: d, gruppo: g }; }));
       } else {
         corpo.push(conDurata(pausa(e.x) ? e.x : conLegatura(e.x, () => true), libero));
-        coda[i] = { ...seguito, x: pausa(e.x) ? e.x : nudo(e.x) };
+        coda[i] = { ...seguito, x: pausa(e.x) ? e.x : seguitoDi(e.x) };
       }
       libero = ZERO;
     }
@@ -211,6 +219,8 @@ function componi(ev, originali, nuove, vecchie) {
     return { ...m, corpo };
   });
 }
+// Il pezzo oltre la stanghetta resta forzato, se lo era.
+const seguitoDi = (x) => { const y = nudo(x), i = y.findIndex(nota); return x.forzata ? y.map((n, k) => (k === i ? [...n.slice(0, 3), ['slots', [x.forzata.slot, x.forzata.figura]], ...n.slice(3)] : n)) : y; };
 const fineMusica = (ev) => { let t = ZERO, fine = ZERO; for (const e of ev) { t = piu(t, e.dur); if (suonaEv(e)) fine = t; } return fine; };
 // Una legatura di valore resta solo verso una nota uguale nell'accordo che ora segue.
 function slega(e, dopo) {
