@@ -715,3 +715,27 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 **Trappole.** Nel testo di uno score una pausa va scritta fra parentesi, `[-1/1]`: senza, bach avvisa «wrong input list» e poi le note di tutto il brano mancano da `dumpselection`. Gli indirizzi della selezione si hanno con `playoutfullpath 1` e `playtiedelementsseparately 1`. bach scrive anche liste `tupletinfo` fra gli accordi.
 
 **Prossimo passo.** Il filo G unisce questo ramo e poi le altre parti; Davide prova prima di `main`.
+
+## 27 dicembre 2026 — Editor in stile Dorico, filo B: inserimento e griglia (ramo `claude/project-thread-ugfamc`)
+
+**Fatto.** `web/editor/inserimento.js` (tasti, cursore, griglia, barra «Note input», menu dei gruppi) e `web/editor/inserimento-calcoli.js` (i conti e i messaggi per bach, usabili anche in Node). Nessun file esistente è cambiato, a parte questo diario; bach, ponte e finto Max neppure.
+- Griglia da 1/4 a 1/32, anche a terzine; dentro un gruppo irregolare segue il gruppo. Il clic cade sulla linea più vicina.
+- Note con le lettere o con il clic, durate con i numeri, punto, pausa, legatura di valore, accordi, alterazioni, forbici (`slice`), Alt ←/→ per spostare di un'unità.
+- Gruppi 2:3, 3:2, 4:3, 5:4, 6:4, 7:8 e rapporti scritti a mano. Con una nota scelta l'unità è la sua figura; in inserimento senza note scelte è la durata attiva. Le note coperte entrano in ordine con slot e articolazioni, ciò che avanza è pausa. Se non ci stanno, o il gruppo esce dalla misura, compare un avviso e non cambia nulla.
+- Ciò che resta di una nota lunga dopo un inserimento diventa pausa. Oltre l'ultima misura se ne aggiunge una.
+
+**Tasti provvisori** (elencati una volta sola in cima a `inserimento.js`): Shift N inserimento; Esc o Invio esce; ← → passo di griglia; ↑ ↓ voce; Spazio avanza; 1–9 da 1/128 a 2/1 (6 = 1/4); `.` punto; `,` pausa; T legatura; Q accordo; U forbici; `=` `-` `0` diesis, bemolle, bequadro; `[` `]` griglia; a–g note, Shift un'ottava sopra, Alt sotto. Numeri e lettere cambiano significato solo in inserimento.
+
+**Scelte tecniche, reversibili.**
+- Ogni gruppo irregolare toccato si riscrive intero, con `[leveltype 16]` come primo elemento (anche nei gruppi interni): bach così non lo spezza, senza spegnere `autoparserhythm`.
+- La griglia è la stessa per tutte le voci con la stessa misura; dove ci sono solo pause le linee sono distribuite in proporzione.
+
+**Limiti di bach, durate comunque esatte.** 2:3 e 4:3 diventano figure puntate senza numero; 7:8 diventa 7:4 con figure doppie; 6:4 può dividere una nota lunga in note legate.
+
+**Provato.** In Node, sul motore di bach (`prove/editor-inserimento/conti.mjs`): 118 controlli, 0 errori. In Chromium su Linux con mouse e tasti simulati (`prove/editor-inserimento/gesti.mjs`): 38 controlli, 0 errori. Due voci, 5/8, stanghette attraversate, gruppi annidati, un solo annulla per azione. 60 misure a 2 voci: griglia circa 20 ms, una nota circa 250 ms.
+
+**Non provato.** Mac, tastiera italiana vera, Safari, Firefox, app di Claude; insieme a scorrimento, chiavi, armature, popover e glissandi (gli agganci ci sono, le altre parti no); legature di portamento con Alt e frecce; ascolto e MusicXML dopo un inserimento.
+
+**Trappole.** `overtype` che finisce subito prima di una nota con acciaccature le cancella: la zona riscritta comprende anche quella nota. `timetopixel` in una misura vuota parte dalla stanghetta. Le risposte in pixel escono dall'uscita 7.
+
+**Prossimo passo.** Il filo G unisce il ramo; Davide prova prima di `main`; i tasti si decidono alla fine tutti insieme.

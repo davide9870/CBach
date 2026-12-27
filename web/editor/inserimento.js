@@ -1,0 +1,343 @@
+// inserimento.js — scrivere note come in Dorico: griglia, cursore, clic agganciato, durate con i numeri,
+// accordi, pause, punto, legatura di valore, gruppi irregolari, forbici, Alt e frecce.
+// I conti e i messaggi per bach sono in inserimento-calcoli.js; qui ci sono tasti, disegno e pulsanti.
+//
+// Offre agli altri fili base.gruppo('5:4') -> { ok, errore }.
+// Usa, se ci sono: base.scorrimento (scorrimento.js), base.chiaveA(punto) e base.armaturaA(punto)
+// (chiavi e armature a metà brano; senza, valgono gli attributi clefs e keys di bach).
+import * as C from './inserimento-calcoli.js';
+
+// Tasti provvisori. SEMPRE vale a editor acceso, INSERIMENTO solo in inserimento.
+const TASTI = {
+  sempre: { 'Shift+N': 'inserimento', 'Alt+ArrowRight': 'avanti', 'Alt+ArrowLeft': 'indietro' },
+  inserimento: {
+    Escape: 'esci', Enter: 'esci', ArrowRight: 'destra', ArrowLeft: 'sinistra', ArrowUp: 'su', ArrowDown: 'giu', ' ': 'passo',
+    1: '1/128', 2: '1/64', 3: '1/32', 4: '1/16', 5: '1/8', 6: '1/4', 7: '1/2', 8: '1/1', 9: '2/1',
+    '.': 'punto', ',': 'pausa', t: 'lega', q: 'accordo', u: 'forbici', '=': 'diesis', '-': 'bemolle', 0: 'bequadro', '[': 'piuFitta', ']': 'piuLarga',
+    // Le lettere: nota più vicina; Shift un'ottava sopra, Alt sotto.
+  },
+};
+const FIGURE = [['2/1', '\uECA0', 'Double whole note'], ['1/1', '\uECA2', 'Whole note'], ['1/2', '\uECA3', 'Half note'], ['1/4', '\uECA5', 'Quarter note'], ['1/8', '\uECA7', 'Eighth note'], ['1/16', '\uECA9', '16th note'], ['1/32', '\uECAB', '32nd note'], ['1/64', '\uECAD', '64th note'], ['1/128', '\uECAF', '128th note']];
+const UNITA = [['1/4', '1/4'], ['1/4 triplet', '1/6'], ['1/8', '1/8'], ['1/8 triplet', '1/12'], ['1/16', '1/16'], ['1/16 triplet', '1/24'], ['1/32', '1/32']];
+const RAPPORTI = ['2:3', '3:2', '4:3', '5:4', '6:4', '7:8'];
+const SEGNI = [['b', '\uE260', 'Flat', '-'], ['n', '\uE261', 'Natural', '0'], ['#', '\uE262', 'Sharp', '=']];
+const FORBICI = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="5" cy="5" r="2.6"/><circle cx="5" cy="15" r="2.6"/><path d="M7 6.6 17 14M7 13.4 17 6"/></svg>';
+const BLU = '#2a78d6', CHIARO = '#9cc3ee', ARANCIO = '#d96a00';
+const STILE = `
+.editor-inserimento { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 6px; font: 13px/1.4 Arial, Helvetica, sans-serif; color: #1a1a1a; }
+.editor-inserimento[hidden], .editor-inserimento [hidden] { display: none !important; }
+.editor-inserimento .gruppo { display: inline-flex; gap: 2px; position: relative; }
+.editor-inserimento button { min-width: 28px; height: 28px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: #fff; border: 1px solid #999; border-radius: 0; cursor: pointer; }
+.editor-inserimento button:disabled { opacity: .4; cursor: default; }
+.editor-inserimento button:hover { background: #eef4fb; }
+.editor-inserimento button:focus-visible, .editor-inserimento select:focus-visible, .editor-inserimento input:focus-visible { outline: 2px solid #1a5fb4; outline-offset: 1px; }
+.editor-inserimento button[aria-pressed=true], .editor-inserimento button.vivo { background: #1a1a1a; color: #fff; }
+.editor-inserimento button.segno { font: 16px/1 Bravura; width: 28px; padding: 0; }
+.editor-inserimento button.figura { font-size: 13px; padding-top: 11px; }
+.editor-inserimento .elenco { position: absolute; top: 31px; left: 0; z-index: 7; display: flex; flex-direction: column; gap: 2px; padding: 4px; background: #fff; border: 1px solid #999; box-shadow: 0 2px 8px #0003; }
+.editor-inserimento .elenco input { width: 52px; height: 24px; font: inherit; text-align: center; border: 1px solid #999; }
+.editor-inserimento label { display: inline-flex; gap: 4px; align-items: center; }`;
+const h = (tag, proprieta = {}, ...figli) => { const e = Object.assign(document.createElement(tag), proprieta); e.append(...figli); return e; };
+
+export function attacca(base) {
+  const { motore, oggetto, riquadro } = base, via = [];
+  const stato = { attiva: false, figura: C.leggiFr('1/4'), punto: false, accordo: false, segno: null, forbici: false, unita: C.leggiFr('1/8'), griglia: true, gruppo: null, grado: null };
+  const chiedi = (m) => motore.chiedi(oggetto, m)?.[0]?.[1] ?? '';
+  const voci = () => C.daMusica(base.musica());
+  const scritta = () => (stato.punto ? C.per(stato.figura, [3, 2]) : stato.figura);
+  const parole = (nome) => C.parse(motore.leggi(oggetto, nome) ?? '').filter((x) => typeof x === 'string');
+  const chiave = (p) => base.chiaveA?.(p) ?? parole('clefs')[p.voce - 1] ?? 'G';
+  const armatura = (p) => base.armaturaA?.(p) ?? parole('keys')[p.voce - 1] ?? 'CM';
+  const no = (errore) => { base.avvisa(errore); return { ok: false, errore }; };
+
+  // ---- Cursore. In bach un punto è voce, misura e posizione; nei conti è contato dall'inizio del brano.
+  const assoluto = (v, p = base.punto()) => C.daMisura(v[p.voce - 1], p.misura, p.posizione);
+  function vaiA(v, voce, da) {
+    const q = C.aMisura(v[voce - 1], da), quante = v[voce - 1].misure.length;
+    // Subito dopo la fine il cursore sta sull'ultima stanghetta: lì una nota aggiunge una misura.
+    base.mettiPunto(q.m > quante ? { voce, misura: quante, posizione: v[voce - 1].misure.at(-1).durata } : { voce, misura: q.m, posizione: q.p });
+    mostraPunto();
+  }
+  function mostraPunto() {
+    const p = base.punto(), x = p && base.posto(p)?.x, [a, b] = C.parse(chiedi('getdomainpixels')).slice(1).map(Number);
+    if (x != null && b > a && (x < a - 1 || x > b - 8)) { motore.invia(oggetto, 0, `inscreenpos 0.3 [${p.misura}]`); motore.avanza(0); riquadro?.chiedi(); }
+  }
+  // Un gruppo irregolare continua, come in Dorico, finché non lo si spegne o il cursore va altrove.
+  function segui(v, voce, da) {
+    const g = stato.gruppo; if (!g) return;
+    if (g.voce !== voce || C.cfr(da, g.da) < 0 || C.cfr(da, g.a) > 0) { stato.gruppo = null; return; }
+    if (C.cfr(da, g.a) < 0) return;
+    const r = C.gruppoAttivo({ voci: v }, { voce, da }, g.scritta, g); stato.gruppo = r.attivo ? { ...r.attivo, voce, scritta: g.scritta } : null;
+  }
+  const contesto = (v, voce) => ({ voci: v, attivo: stato.gruppo?.voce === voce ? stato.gruppo : null });
+  function fai(r, dopo) {
+    if (r.errore) return no(r.errore);
+    const e = base.azione(r.messaggi); if (e.ok) dopo?.(voci()); aggiorna(); return e;
+  }
+
+  // ---- Scrivere nel punto. altezze vuoto: una pausa.
+  function scrivi(altezze) {
+    const p = base.punto(); if (!p) return no('Click on the staff to choose where to write');
+    const v = voci(), da = assoluto(v), c = contesto(v, p.voce);
+    if (stato.accordo && altezze.length) { const r = C.aggiungiAltezza(c, { voce: p.voce, da }, altezze[0]); if (r) return fai(r); }
+    const nota = { altezze, scritta: scritta() }, poi = (r) => (dopo) => {
+      if (c.attivo && C.cfr(da, c.attivo.a) < 0) stato.gruppo = { ...stato.gruppo, nato: true };
+      const qui = stato.accordo && altezze.length ? da : r.da; vaiA(dopo, p.voce, qui); segui(dopo, p.voce, qui);
+    };
+    if (base.scorrimento?.attivo) {
+      const s = C.daInserire(c, { voce: p.voce, da }, nota); if (s?.errore) return no(s.errore);
+      if (s) { const e = base.scorrimento.inserisci(p, s.contenuto); if (e.ok) poi(s)(voci()); aggiorna(); return e; }
+    }
+    const r = C.inserisci(c, { voce: p.voce, da }, nota); return fai(r, poi(r));
+  }
+  function scriviGrado(g) {
+    const p = base.punto(); if (!p) return no('Click on the staff to choose where to write');
+    const e = scrivi([C.nome(g, stato.segno, armatura(p))]); if (e.ok) { stato.grado = g; stato.segno = null; aggiorna(); } return e;
+  }
+  // Le lettere seguono l'ultima nota scritta, o quella prima del cursore, o il centro del rigo.
+  function riferimento() {
+    const p = base.punto(); if (stato.grado !== null || !p) return stato.grado ?? 35;
+    const v = voci(), da = assoluto(v), e = v[p.voce - 1].eventi.findLast((q) => !q.pausa && C.cfr(q.da, da) < 0), n = e?.resto.find(Array.isArray)?.[0];
+    if (n) return Math.round(C.cents(n) / 1200 * 7);
+    return C.gradoA(chiave(p), .5, 0, 1);
+  }
+  const lettera = (l, ottava) => scriviGrado(C.piuVicino(l, riferimento(), ottava));
+
+  function lega() {
+    const p = base.punto(); if (!p) return no('No note before this point to tie');
+    const v = voci(), r = C.lega(contesto(v, p.voce), { voce: p.voce, da: assoluto(v) }, scritta());
+    return fai(r, (dopo) => { if (stato.gruppo) stato.gruppo.nato = true; vaiA(dopo, p.voce, r.da); segui(dopo, p.voce, r.da); });
+  }
+  function taglia(p = base.punto()) {
+    if (!p) return no('No note to cut here');
+    const v = voci(); return fai(C.taglia({ voci: v }, { voce: p.voce, da: assoluto(v, p) }));
+  }
+
+  // ---- Note scelte
+  const scelte = () => base.scelta().filter((a) => !a.pausa && !a.grazia);
+  function scegliSuoni(v, suoni) {
+    base.scegli(suoni.flatMap(({ voce, da }) => {
+      const ev = v[voce - 1].eventi, i = ev.findIndex((e) => C.cfr(e.da, da) === 0); if (i < 0) return [];
+      const [a, b] = C.catena(ev, i), m = base.musica()[voce - 1];
+      return ev.slice(a, b + 1).flatMap((e) => { const q = C.aMisura(v[voce - 1], e.da), x = m[q.m - 1]?.accordi.find((y) => !y.grazia && C.cfr(y.posizione, q.p) === 0); return x ? [{ voce, misura: q.m, indice: x.indice }] : []; });
+    }));
+  }
+  function sposta(verso) {
+    const s = scelte(); if (!s.length) return no('Select at least one note to move');
+    const v = voci(), r = C.sposta({ voci: v }, s.map((a) => ({ voce: a.voce, da: assoluto(v, a) })), stato.unita, verso);
+    return fai(r, (dopo) => scegliSuoni(dopo, r.scelti));
+  }
+
+  // ---- Gruppi irregolari
+  function gruppo(testo) {
+    const rapporto = C.leggiRapporto(testo); if (!rapporto) return no(`“${testo}” is not a tuplet: write two different numbers, for example 5:4`);
+    const s = scelte();
+    if (s.length) {
+      const v = voci(), voce = s[0].voce, da = assoluto(v, s[0]), i = v[voce - 1].eventi.findIndex((e) => C.cfr(e.da, da) === 0), primo = v[voce - 1].eventi[C.catena(v[voce - 1].eventi, i)[0]].da;
+      return fai(C.gruppoDaNota({ voci: v }, { voce, da }, rapporto), (dopo) => scegliSuoni(dopo, [{ voce, da: primo }]));
+    }
+    if (!stato.attiva) return no('Select a note first, or start note input');
+    const p = base.punto(), g = stato.gruppo; if (!p) return no('Click on the staff to choose where to write');
+    if (g && g.x === rapporto.x && g.y === rapporto.y) { stato.gruppo = null; aggiorna(); return { ok: true, errore: '' }; }
+    const v = voci(), r = C.gruppoAttivo({ voci: v, attivo: g?.nato && C.cfr(assoluto(v), g.a) < 0 ? g : null }, { voce: p.voce, da: assoluto(v) }, scritta(), rapporto); if (r.errore) return no(r.errore);
+    stato.gruppo = { ...r.attivo, voce: p.voce, scritta: scritta() }; aggiorna(); return { ok: true, errore: '' };
+  }
+  via.push(base.offri('gruppo', gruppo));
+
+  // ---- Accendere e spegnere l'inserimento
+  function attiva(si) {
+    if (si === stato.attiva) return;
+    stato.attiva = si; stato.forbici = false; stato.accordo = false; stato.segno = null; stato.gruppo = null; stato.grado = null;
+    if (si) {
+      const v = voci(), s = base.scelta()[0], p = base.punto();
+      if (s) base.mettiPunto({ voce: s.voce, misura: s.misura, posizione: s.posizione });
+      else if (!p || !v[p.voce - 1]?.misure[p.misura - 1]) base.mettiPunto({ voce: 1, misura: 1, posizione: [0, 1] });
+      base.scegli([]); mostraPunto();
+    }
+    aggiorna();
+  }
+
+  // ---- Griglia: si ricalcola quando le misure si muovono, cambiano o si sceglie un'altra unità.
+  let griglia = { chiave: '', linee: [], righi: [], voci: null };
+  function calcola() {
+    const px = chiedi('dumpmeasurepixelpos'), g = stato.gruppo, corpo = chiedi('dump body'), k = [px, corpo, C.testo(stato.unita), g && [g.voce, g.da, g.a, g.x, g.y]].join('|'); if (k === griglia.chiave) return griglia;
+    const v = C.leggiVoci(corpo), mis = C.parse(px).slice(1), [a, b] = C.parse(chiedi('getdomainpixels')).slice(1).map(Number), out = [], righi = [];
+    v.forEach((voce, i) => {
+      const elenco = C.conAttivo(C.cornici(voce), g?.voce === i + 1 ? g : null);
+      voce.misure.forEach((m, j) => {
+        const q = mis[i]?.[j]; if (!q) return; const [x0, x1] = q[0].map(Number), [y0, y1] = q[1].map(Number); if (x1 < a - 40 || x0 > b + 40) return;
+        const r = { voce: i + 1, m: j + 1, x0, x1, y0, y1 }; r.punti = appoggi(v, i, j, r); righi.push(r);
+        for (const l of C.linee(voce, j + 1, stato.unita, elenco)) out.push({ ...l, voce: i + 1, m: j + 1, x: xIn(r.punti, l.p), y0, y1 });
+      });
+    });
+    return griglia = { chiave: k, linee: out, righi, voci: v };
+  }
+  // Dove cade ogni posizione di una misura. «timetopixel» di bach conta solo le note della propria voce, e in una misura
+  // vuota parte dalla stanghetta: qui valgono gli attacchi di tutte le voci con la stessa misura, così le linee coincidono.
+  function appoggi(v, i, j, r) {
+    const mia = v[i].misure[j], punti = new Map([[1, r.x1]]), nota = (p) => p[0] / p[1] / (mia.durata[0] / mia.durata[1]);
+    v.forEach((voce, k) => {
+      const m = voce.misure[j]; if (!m || C.cfr(m.da, mia.da) || C.cfr(m.durata, mia.durata) || m.metro !== mia.metro) return;
+      const fine = C.piu(m.da, m.durata);
+      for (const e of voce.eventi) if (C.cfr(e.da, m.da) >= 0 && C.cfr(e.da, fine) < 0 && !(e.pausa && C.cfr(e.d, m.durata) === 0)) {
+        const p = C.meno(e.da, m.da), f = nota(p); if (punti.has(f)) continue;
+        const x = Number(C.parse(chiedi(`timetopixel [${k + 1} ${j + 1} ${p[0] ? C.testo(p) : '1/100000'}]`)).at(-1)); if (Number.isFinite(x)) punti.set(f, x);
+      }
+    });
+    // Misura vuota: si lascia il posto al metro, se è scritto.
+    if (!punti.has(0)) punti.set(0, Math.min(r.x0 + (j && v[i].misure[j - 1].metro === mia.metro ? 5 : 15) * scala(r), (r.x0 + r.x1) / 2));
+    return { durata: mia.durata[0] / mia.durata[1], lista: [...punti].sort((a, b) => a[0] - b[0]) };
+  }
+  function xIn({ durata, lista }, p) {
+    const f = Math.min(1, p[0] / p[1] / durata), i = Math.max(1, lista.findIndex(([t]) => t >= f - 1e-9)), [t0, a] = lista[i - 1], [t1, b] = lista[i];
+    return a + ((b - a) * (f - t0)) / (t1 - t0);
+  }
+  // Il cursore usa le stesse misure della griglia; fuori vista risponde null.
+  const postoDi = (p) => { const r = calcola().righi.find((q) => q.voce === p.voce && q.m === p.misura); return r && { x: xIn(r.punti, p.posizione), y0: r.y0, y1: r.y1 }; };
+  // Con più voci sullo stesso rigo comanda quella del cursore.
+  function rigoA(y) {
+    const { righi } = calcola(), mia = base.punto()?.voce, dista = (r) => Math.max(0, r.y0 - y, y - r.y1);
+    const r = righi.reduce((m, q) => (!m || dista(q) < dista(m) - .5 || (Math.abs(dista(q) - dista(m)) <= .5 && q.voce === mia && m.voce !== mia) ? q : m), null);
+    return r && dista(r) <= scala(r) * 14 ? r : null;      // fino a sette tagli addizionali
+  }
+  const scala = ({ voce, m, y0, y1 }) => Math.abs(C.yDi(chiave({ voce, misura: m, posizione: [0, 1] }), 35, y0, y1) - C.yDi(chiave({ voce, misura: m, posizione: [0, 1] }), 36, y0, y1));   // un grado in pixel
+  function aggancia(x, y) {
+    const r = rigoA(y); if (!r) return null;
+    const mie = griglia.linee.filter((l) => l.voce === r.voce); if (!mie.length) return null;
+    const fine = griglia.righi.findLast((q) => q.voce === r.voce), l = mie.reduce((p, q) => (Math.abs(q.x - x) < Math.abs(p.x - x) ? q : p));
+    // Oltre l'ultima stanghetta si scrive in una misura nuova.
+    if (fine.m === griglia.voci[r.voce - 1].misure.length && x > fine.x1 + 2) return { voce: r.voce, misura: fine.m, posizione: griglia.voci[r.voce - 1].misure.at(-1).durata, x: fine.x1, y0: r.y0, y1: r.y1 };
+    return { voce: r.voce, misura: l.m, posizione: l.p, x: l.x, y0: l.y0, y1: l.y1 };
+  }
+  const gradoIn = (p, y) => C.gradoA(chiave(p), y, p.y0, p.y1);
+
+  // ---- Disegno e mouse
+  let fantasma = null;
+  function disegna(c) {
+    if (base.ascolto?.staSuonando?.(oggetto)) return;
+    calcola(); const visti = new Set(), mia = base.punto()?.voce, conRigo = (l) => `${l.m} ${Math.round(l.y0)}`;
+    if (stato.griglia) {
+      // Un rigo con più voci ha una griglia sola: quella della voce del cursore, o la prima.
+      const capo = new Map(); for (const l of griglia.linee) { const k = conRigo(l); if (!capo.has(k) || l.voce === mia) capo.set(k, l.voce); }
+      c.font = '9px Arial, sans-serif'; c.textAlign = 'center';
+      for (const l of griglia.linee) if (capo.get(conRigo(l)) === l.voce) {
+        c.strokeStyle = l.forte ? BLU : CHIARO; c.lineWidth = 1; c.beginPath(); c.moveTo(l.x, l.y0 - (l.forte ? 17 : 12)); c.lineTo(l.x, l.y0 - 5); c.stroke();
+        const n = l.p[0] * 1 / l.p[1] * tempo(l); if (l.forte && !visti.has(l)) { visti.add(l); c.fillStyle = BLU; c.fillText(String(Math.round(n) + 1), l.x, l.y0 - 19); }
+      }
+    }
+    const p = stato.attiva && base.punto(), q = p && postoDi(p);
+    if (q) {
+      c.strokeStyle = c.fillStyle = ARANCIO; c.lineWidth = 1.5; c.beginPath(); c.moveTo(q.x, q.y0 - 12); c.lineTo(q.x, q.y1 + 12); c.moveTo(q.x - 4, q.y0 - 12); c.lineTo(q.x + 4, q.y0 - 12); c.moveTo(q.x - 4, q.y1 + 12); c.lineTo(q.x + 4, q.y1 + 12); c.stroke();
+      c.font = 'bold 11px Arial, sans-serif'; c.textAlign = 'left';
+      const scritte = [stato.accordo && '+', stato.gruppo && `${stato.gruppo.x}:${stato.gruppo.y}`].filter(Boolean).join(' '); if (scritte) c.fillText(scritte, q.x + 6, q.y1 + 16);
+    }
+    if (fantasma && stato.attiva) {
+      const { p: f, y } = fantasma; c.strokeStyle = c.fillStyle = ARANCIO; c.lineWidth = 1.2;
+      if (stato.forbici) { c.setLineDash([3, 3]); c.beginPath(); c.moveTo(f.x, f.y0 - 8); c.lineTo(f.x, f.y1 + 8); c.stroke(); return; }
+      const g = gradoIn(f, y), k = chiave(f), passo = scala({ ...f, m: f.misura }), yy = C.yDi(k, g, f.y0, f.y1), x = f.x;
+      c.globalAlpha = .55; c.beginPath(); c.ellipse(x, yy, passo * 1.25, passo * .95, -.35, 0, 7); c.fill(); c.globalAlpha = 1;
+      c.beginPath(); for (let t = f.y0 - 2 * passo; t >= yy - .5; t -= 2 * passo) { c.moveTo(x - passo * 2, t); c.lineTo(x + passo * 2, t); } for (let t = f.y1 + 2 * passo; t <= yy + .5; t += 2 * passo) { c.moveTo(x - passo * 2, t); c.lineTo(x + passo * 2, t); } c.stroke();
+    }
+  }
+  const tempo = (l) => { const [n, d] = griglia.voci[l.voce - 1].misure[l.m - 1].tempo; return d / n; };
+  via.push(base.aggiungiDisegno({
+    disegna,
+    muove(x, y, e) {
+      if (!stato.attiva || e.metaKey || e.ctrlKey) { if (fantasma) { fantasma = null; base.ridisegna(); } return false; }
+      const p = aggancia(x, y); fantasma = p && { p, y }; base.ridisegna(); return p ? 'crosshair' : false;
+    },
+    giu(x, y, e) {
+      if (!stato.attiva || e.button !== 0 || e.metaKey || e.ctrlKey) return false;
+      const p = aggancia(x, y); if (!p) return false;
+      const qui = { voce: p.voce, misura: p.misura, posizione: p.posizione };
+      if (stato.forbici) { taglia(qui); return true; }
+      const prima = base.punto(); base.mettiPunto(qui); const v = voci(), da = assoluto(v);
+      if (stato.gruppo && (stato.gruppo.voce !== p.voce || C.cfr(da, stato.gruppo.da) < 0 || C.cfr(da, stato.gruppo.a) >= 0)) stato.gruppo = null;
+      const esito = scriviGrado(gradoIn(p, y)); if (!esito.ok) base.mettiPunto(prima); return true;
+    },
+  }));
+
+  // ---- Comandi: gli stessi per tasti e pulsanti
+  function muovi(verso) {
+    const p = base.punto(); if (!p) return;
+    const v = voci(), voce = v[p.voce - 1], da = assoluto(v), elenco = C.conAttivo(C.cornici(voce), stato.gruppo?.voce === p.voce ? stato.gruppo : null);
+    const linee = [p.misura - 1, p.misura, p.misura + 1].filter((m) => voce.misure[m - 1]).flatMap((m) => C.linee(voce, m, stato.unita, elenco)).map((l) => l.da).concat([voce.lunga]);
+    const poi = verso > 0 ? linee.find((t) => C.cfr(t, da) > 0) : linee.findLast((t) => C.cfr(t, da) < 0); if (!poi) return;
+    stato.grado = null; vaiA(v, p.voce, poi); if (stato.gruppo && (C.cfr(poi, stato.gruppo.da) < 0 || C.cfr(poi, stato.gruppo.a) >= 0)) stato.gruppo = null; aggiorna();
+  }
+  function altraVoce(verso) {
+    const p = base.punto(), v = voci(), n = p && p.voce + verso; if (!v[n - 1]) return;
+    const da = assoluto(v), m = C.cfr(da, v[n - 1].lunga) > 0 ? v[n - 1].lunga : da; stato.gruppo = null; stato.grado = null; vaiA(v, n, m); aggiorna();
+  }
+  const cambiaUnita = (n) => { const i = UNITA.findIndex(([, u]) => u === C.testo(stato.unita)); stato.unita = C.leggiFr(UNITA[Math.max(0, Math.min(UNITA.length - 1, i + n))][1]); aggiorna(); };
+  const segno = (s) => { stato.segno = stato.segno === s ? null : s; aggiorna(); };
+  const comandi = {
+    inserimento: () => attiva(!stato.attiva), esci: () => attiva(false), avanti: () => sposta(1), indietro: () => sposta(-1),
+    destra: () => muovi(1), sinistra: () => muovi(-1), su: () => altraVoce(-1), giu: () => altraVoce(1),
+    passo: () => { const p = base.punto(); if (!p) return; const v = voci(), voce = v[p.voce - 1], t = C.stendi(C.conAttivo(C.cornici(voce), contesto(v, p.voce).attivo), assoluto(v), scritta()).fine, poi = C.cfr(t, voce.lunga) > 0 ? voce.lunga : t; vaiA(v, p.voce, poi); segui(v, p.voce, poi); aggiorna(); },
+    punto: () => { stato.punto = !stato.punto; aggiorna(); }, pausa: () => scrivi([]), lega, accordo: () => { stato.accordo = !stato.accordo; aggiorna(); }, forbici: () => taglia(),
+    diesis: () => segno('#'), bemolle: () => segno('b'), bequadro: () => segno('n'), piuFitta: () => cambiaUnita(1), piuLarga: () => cambiaUnita(-1),
+  };
+  for (const [t, c] of Object.entries(TASTI.sempre)) via.push(base.aggiungiTasto(t, () => { comandi[c](); }));
+  for (const [t, c] of Object.entries(TASTI.inserimento)) via.push(base.aggiungiTasto(t, () => { if (!stato.attiva) return false; if (comandi[c]) comandi[c](); else { stato.figura = C.leggiFr(c); aggiorna(); } }));
+  for (const l of 'abcdefg') for (const [m, o] of [['', 0], ['Shift+', 1], ['Alt+', -1]]) via.push(base.aggiungiTasto(m + l, () => { if (!stato.attiva) return false; lettera(l, o); }));
+
+  // Dopo Cmd Z il cursore torna dov'era prima dell'azione annullata.
+  const passi = []; let passo = 0;
+  via.push(base.su('azione', ([m], cambiato) => {
+    if (!cambiato) return;
+    if (m === 'undo') { const q = passi[--passo]; if (passo < 0) passo = 0; if (q) { q.dopo = base.punto(); rimetti(q.prima); } }
+    else if (m === 'redo') { const q = passi[passo]; if (q) { passo++; rimetti(q.dopo); } }
+    else { passi.length = passo; passi.push({ prima: base.punto(), dopo: null }); passo++; }
+  }));
+  function rimetti(p) { if (!stato.attiva || !p) return; stato.gruppo = null; stato.grado = null; if (base.musica()[p.voce - 1]?.[p.misura - 1]) base.mettiPunto(p); aggiorna(); }
+
+  // ---- Pulsanti
+  let barra = null; const tasti = {};
+  function pulsante(nome, contenuto, titolo, f, classe = '') {
+    const b = h('button', { type: 'button', title: titolo, className: classe }); b.setAttribute('aria-label', titolo); if (contenuto.startsWith('<')) b.innerHTML = contenuto; else b.textContent = contenuto;
+    b.addEventListener('click', () => { f(); riquadro.tela.focus({ preventScroll: true }); }); return tasti[nome] = b;
+  }
+  const insieme = (nome, ...b) => { const g = h('span', { className: 'gruppo' }, ...b); g.setAttribute('role', 'group'); g.setAttribute('aria-label', nome); return g; };
+  function costruisci() {
+    if (!document.getElementById('editor-inserimento-stile')) document.head.append(h('style', { id: 'editor-inserimento-stile', textContent: STILE }));
+    const elenco = h('span', { className: 'elenco', hidden: true }), campo = h('input', { type: 'text', placeholder: 'x:y' }); campo.setAttribute('aria-label', 'Other tuplet, for example 7:4');
+    const chiudi = () => { elenco.hidden = true; tasti.gruppi.setAttribute('aria-expanded', 'false'); };
+    const scelto = (t) => { chiudi(); gruppo(t); riquadro.tela.focus({ preventScroll: true }); };
+    for (const r of RAPPORTI) { const b = h('button', { type: 'button', textContent: r }); b.addEventListener('click', () => scelto(r)); elenco.append(b); }
+    campo.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') scelto(campo.value); if (e.key === 'Escape') { chiudi(); riquadro.tela.focus({ preventScroll: true }); } });
+    elenco.append(campo);
+    const apri = pulsante('gruppi', '3:2', 'Tuplet: x notes in the time of y. The selected note is the unit', () => {}); apri.setAttribute('aria-haspopup', 'true'); apri.setAttribute('aria-expanded', 'false');
+    apri.addEventListener('click', () => { elenco.hidden = !elenco.hidden; apri.setAttribute('aria-expanded', String(!elenco.hidden)); });
+    const fuori = (e) => { if (!elenco.hidden && !elenco.parentElement.contains(e.target)) chiudi(); }; document.addEventListener('pointerdown', fuori, true); via.push(() => document.removeEventListener('pointerdown', fuori, true));
+    const unita = tasti.unita = h('select', {}, ...UNITA.map(([nome, u]) => h('option', { value: u, textContent: nome }))); unita.setAttribute('aria-label', 'Rhythmic grid');
+    unita.addEventListener('change', () => { stato.unita = C.leggiFr(unita.value); aggiorna(); riquadro.tela.focus({ preventScroll: true }); });
+    const mostra = tasti.griglia = h('input', { type: 'checkbox', checked: true }); mostra.addEventListener('change', () => { stato.griglia = mostra.checked; base.ridisegna(); });
+    barra = h('div', { className: 'editor-inserimento', hidden: !base.acceso }); barra.setAttribute('role', 'toolbar'); barra.setAttribute('aria-label', 'Note input');
+    barra.append(insieme('Input', pulsante('inserimento', 'Input', 'Note input (Shift+N)', comandi.inserimento)),
+      insieme('Note value', ...FIGURE.map(([d, s, t]) => pulsante(d, s, t + tastoDi(d), () => { stato.figura = C.leggiFr(d); aggiorna(); }, 'segno figura')), pulsante('punto', '\uECB7', 'Dot (.)', comandi.punto, 'segno')),
+      insieme('Accidental', ...SEGNI.map(([s, g, t, k]) => pulsante(`segno${s}`, g, `${t} (${k})`, () => segno(s), 'segno'))),
+      insieme('Notes', pulsante('pausa', '\uE4E5', 'Rest (,)', comandi.pausa, 'segno'), pulsante('lega', 'Tie', 'Tie to the previous note (T)', lega), pulsante('accordo', 'Chord', 'Chord: add notes at the caret (Q)', comandi.accordo), pulsante('forbici', FORBICI, 'Scissors: click where to cut a note (U cuts at the caret)', () => { stato.forbici = !stato.forbici; if (stato.forbici && !stato.attiva) { attiva(true); stato.forbici = true; } aggiorna(); })),
+      insieme('Tuplet', apri, elenco),
+      h('label', {}, mostra, 'Grid', unita));
+    riquadro.tela.parentElement.before(barra);
+  }
+  const tastoDi = (d) => { const k = Object.entries(TASTI.inserimento).find(([, c]) => c === d)?.[0]; return k ? ` (${k})` : ''; };
+  function aggiorna() {
+    if (barra) {
+      const premi = (n, si) => tasti[n].setAttribute('aria-pressed', String(!!si));
+      premi('inserimento', stato.attiva); for (const [d] of FIGURE) premi(d, stato.attiva && d === C.testo(stato.figura)); premi('punto', stato.attiva && stato.punto);
+      for (const [s] of SEGNI) premi(`segno${s}`, stato.segno === s); premi('accordo', stato.accordo); premi('forbici', stato.forbici);
+      for (const n of [...FIGURE.map(([d]) => d), ...SEGNI.map(([s]) => `segno${s}`), 'punto', 'pausa', 'lega', 'accordo']) tasti[n].disabled = !stato.attiva;
+      const g = stato.gruppo; tasti.gruppi.textContent = g ? `${g.x}:${g.y}` : '3:2'; premi('gruppi', g); tasti.unita.value = C.testo(stato.unita);
+    }
+    if (!stato.attiva) fantasma = null; base.ridisegna();
+  }
+  if (riquadro) {
+    costruisci(); aggiorna();
+    via.push(base.su('acceso', (si) => { barra.hidden = !si; if (!si) attiva(false); }), () => barra.remove());
+  }
+  // Per le prove e per gli altri fili.
+  base.inserimento = { stato, comandi, attiva, scrivi, lettera, gruppo, taglia, sposta, aggancia, calcola, get attivo() { return stato.attiva; } };
+  return () => { via.forEach((f) => f()); delete base.inserimento; };
+}
