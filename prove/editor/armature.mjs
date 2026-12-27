@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { pagina } from './pagina.mjs';
 const N = (l, d = '1/8') => l.split(' ').map((n) => (n === 'r' ? `[-${d}]` : `[${d} [${n} 100]]`)).join(' '), M = (l, d, ts = '4 4') => `[ [[${ts}] [[1/4 240]]] ${N(l, d)} ]`;
+// Sopra lo score ci sono le barre delle parti: il punto si misura dalla tela, dovunque stia.
+const sopra = async () => { const b = await p.locator('canvas').first().boundingBox(); await p.mouse.move(700, b.y + 50); };
 const solo = process.argv[2], { p, errori, chiudi } = await pagina('', { opzioni: { deviceScaleFactor: 1 } });
 let riuscite = 0, fallite = 0;
 const prova = async (nome, f) => { if (solo && !nome.includes(solo)) return; try { const r = await f(); riuscite++; console.log(`ok      ${nome}${r ? ` · ${r}` : ''}`); } catch (e) { fallite++; console.log(`FALLITA ${nome}\n        ${String(e.message).slice(0, 700)}`); } };
@@ -24,7 +26,7 @@ await prova('tre cambi: segni giusti, note vere intatte', async () => {
 });
 await prova('annulla e ripeti: un passo per cambio, fino a com’era', async () => {
   await apri(T); const a = await fai(() => [base.testo({ mostrato: true }), base.motore.leggi(base.oggetto, 'accidentalsfont')]); await cambia(...TRE); const b = await fai(() => base.testo({ mostrato: true }));
-  await p.mouse.move(700, 90); for (const n of [2, 1, 0]) { await p.keyboard.press('Control+z'); await quiete(); assert.equal((await armature()).length, n); }
+  await sopra(); for (const n of [2, 1, 0]) { await p.keyboard.press('Control+z'); await quiete(); assert.equal((await armature()).length, n); }
   assert.deepEqual(await fai(() => [base.testo({ mostrato: true }), base.motore.leggi(base.oggetto, 'accidentalsfont')]), a);
   for (let i = 0; i < 3; i++) { await p.keyboard.press('Control+Shift+z'); await quiete(); } assert.equal(await fai(() => base.testo({ mostrato: true })), b); await scoperti();
 });
@@ -49,7 +51,7 @@ await prova('scorrendo, a inizio rigo resta l’armatura del momento, con il suo
   return out.join(', ');
 });
 await prova('frecce: la nota nuova prende il nome dall’armatura del momento, le altre restano', async () => {
-  await apri(T); await cambia(...TRE); await p.mouse.move(700, 90); await fai(() => base.scegli([{ voce: 1, misura: 2, indice: 3 }, { voce: 1, misura: 3, indice: 1 }])); await p.keyboard.press('ArrowDown'); await quiete();
+  await apri(T); await cambia(...TRE); await sopra(); await fai(() => base.scegli([{ voce: 1, misura: 2, indice: 3 }, { voce: 1, misura: 3, indice: 1 }])); await p.keyboard.press('ArrowDown'); await quiete();
   assert.deepEqual(await nomi(), [NOTE[0], NOTE[1].replace('G5', 'F#5'), NOTE[2].replace('Db5', 'C5'), NOTE[3]]); await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); await quiete(); assert.deepEqual((await nomi()).slice(1, 3), [NOTE[1].replace('G5', 'G#5'), NOTE[2].replace('Db5', 'D5')]);
   await p.keyboard.press('Shift+ArrowUp'); await quiete(); assert.match((await nomi())[1], /G#6/); await scoperti(); for (let i = 0; i < 4; i++) await p.keyboard.press('Control+z'); await quiete(); assert.deepEqual(await nomi(), NOTE);
 });
@@ -58,11 +60,11 @@ await prova('trascinare una nota dopo il cambio, e annullare', async () => {
   const n = (await nomi())[2].split(' ')[1]; assert.equal(n, 'Ab5'); await scoperti(); await p.keyboard.press('Control+z'); await quiete(); assert.deepEqual(await nomi(), NOTE); return `Eb5 → ${n}`;
 });
 await prova('copia e incolla di misure fra armature diverse: restano le note vere', async () => {
-  await apri(T); await cambia(...TRE); await p.mouse.move(700, 90); await invia('sel measure 1 2'); await p.keyboard.press('Control+c'); await invia('unsel all'); await invia('sel measure 1 4'); await p.keyboard.press('Control+v'); await quiete();
+  await apri(T); await cambia(...TRE); await sopra(); await invia('sel measure 1 2'); await p.keyboard.press('Control+c'); await invia('unsel all'); await invia('sel measure 1 4'); await p.keyboard.press('Control+v'); await quiete();
   const n = await nomi(); assert.equal(n[3], NOTE[1]); assert.deepEqual(n.slice(0, 3), NOTE.slice(0, 3)); await scoperti(); return (await armature()).join(', ');
 });
 await prova('copia e incolla di note fra armature diverse', async () => {
-  await apri(T); await cambia(...TRE); await p.mouse.move(700, 90); await fai(() => base.scegli([{ voce: 1, misura: 2, indice: 1 }])); await p.keyboard.press('Control+c'); await fai(() => base.scegli([{ voce: 1, misura: 4, indice: 2 }])); await p.keyboard.press('Control+v'); await quiete();
+  await apri(T); await cambia(...TRE); await sopra(); await fai(() => base.scegli([{ voce: 1, misura: 2, indice: 1 }])); await p.keyboard.press('Control+c'); await fai(() => base.scegli([{ voce: 1, misura: 4, indice: 2 }])); await p.keyboard.press('Control+v'); await quiete();
   return (await nomi()).join(' | ');
 });
 await prova('ascolto e file: altezze vere, armature nel MusicXML', async () => {
@@ -79,7 +81,7 @@ await prova('i messaggi di bach che tolgono o spostano un cambio non cambiano le
   for (const [messaggi, resta, noAnnulla] of casi) {
     await apri(T); await cambia(...TRE); const chiave = await fai(() => base.armaturaA({ misura: 1 })); for (const m of messaggi) await invia(m); await quiete(); assert.deepEqual(await nomi(), resta.map((i) => NOTE[i] ?? i), messaggi.join()); await scoperti();
     assert.equal(await fai(() => base.armaturaA({ misura: 1 })), messaggi[0] === 'keys GM' ? 'GM' : chiave, messaggi.join()); if (noAnnulla) continue;
-    await p.mouse.move(700, 90); await p.keyboard.press('Control+z'); await quiete(); assert.deepEqual(await nomi(), NOTE, `annulla ${messaggi}`); assert.equal((await armature()).length, 3, messaggi.join()); await scoperti();
+    await sopra(); await p.keyboard.press('Control+z'); await quiete(); assert.deepEqual(await nomi(), NOTE, `annulla ${messaggi}`); assert.equal((await armature()).length, 3, messaggi.join()); await scoperti();
   }
 });
 await prova('una legatura di valore a cavallo del cambio, poi tolta', async () => {

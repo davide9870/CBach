@@ -4,6 +4,8 @@
 import { pagina } from './pagina.mjs';
 const USCITA = process.env.USCITA ?? '/tmp'; let no = 0;
 const ok = (che, si, altro = '') => { console.log(si ? 'ok ' : 'NO ', che, si ? '' : altro); if (!si) no++; };
+// Sopra lo score ci sono le barre delle parti: il punto si misura dalla tela, dovunque stia.
+const sopra = async () => { const b = await p.locator('canvas').first().boundingBox(); await p.mouse.move(400, b.y + 55); };
 const voce = (n) => `[ [ [[4 4] [[1/4 60]]] [1/4 [${n[0]} 100]] [1/4 [${n[1]} 100]] [1/4 [${n[2]} 100]] [1/4 [${n[3]} 100]] ] [ [[4 4]] [1/2 [${n[4]} 100]] [1/2 [${n[5]} 100]] ] ]`;
 const { p, errori, chiudi } = await pagina(`score ${voce(['G5', 'A5', 'C4', 'D4', 'E4', 'B5'])} ${voce(['G5', 'A5', 'D4', 'E4', 'C5', 'D5'])}`, { opzioni: { viewport: { width: 1100, height: 420 }, deviceScaleFactor: 2 } });
 if (!(await p.evaluate(() => !!base.chiavi))) { console.log('manca web/editor/chiavi.js: prova non fatta'); await chiudi(); process.exit(2); }
@@ -15,10 +17,10 @@ const stato = () => p.evaluate(() => {
   return { chiavi: base.chiavi.cambi().map((q) => `${q.v}:${q.m}:${q.t}:${q.chiave}→${m[q.v - 1][q.m - 1]?.accordi.find((a) => Math.abs(t(a.posizione) - q.t) < 1e-9)?.note[0]?.nome}`), note: m.map((v) => v.flatMap((b) => b.accordi).filter((a, i, l) => !l[i - 1]?.note[0]?.legata).flatMap((a) => a.note.map((n) => n.nome)).join(' ')), disegnate: base.chiavi.disegnate().map((d) => d[1]).join() };
 });
 const testo = () => p.evaluate(() => base.testo()), preme = async (t) => { await p.keyboard.press(t); await p.waitForTimeout(250); };
-const scatta = async (n) => { await p.mouse.move(5, 400); await p.waitForTimeout(250); await p.screenshot({ path: `${USCITA}/scorre-chiavi-${n}.png` }); await p.mouse.move(400, 100); };
+const scatta = async (n) => { await p.mouse.move(5, 400); await p.waitForTimeout(250); await p.screenshot({ path: `${USCITA}/scorre-chiavi-${n}.png` }); await sopra(); };
 const dopo = async (che, attese, note) => { await p.waitForTimeout(250); const s = await stato(); ok(`${che}: chiavi`, s.chiavi.join() === attese.join(), JSON.stringify(s)); ok(`${che}: altezze vere`, s.note[0] === note && s.note[1] === inizioS.note[1], JSON.stringify(s.note)); ok(`${che}: disegnate`, s.disegnate === 'F,G,F', s.disegnate); };
 const indietro = async (che) => { await preme('Control+z'); const s = await stato(); ok(`${che}: un solo Cmd Z`, (await testo()) === inizio && JSON.stringify(s) === JSON.stringify(inizioS), JSON.stringify(s)); };
-await p.mouse.move(400, 100); await p.waitForTimeout(100); const inizio = await testo(), inizioS = await stato(); console.log(JSON.stringify(inizioS)); await scatta('1-prima');
+await sopra(); await p.waitForTimeout(100); const inizio = await testo(), inizioS = await stato(); console.log(JSON.stringify(inizioS)); await scatta('1-prima');
 await preme('i');
 const metti = (posizione, contenuto) => p.evaluate(([posizione, c]) => { const r = base.scorrimento.inserisci({ voce: 1, misura: 1, posizione }, c); return r.ok || r.errore; }, [posizione, contenuto]);
 ok('inserisce', (await metti('1/4', '[1/4 [B5 100]]')) === true);
