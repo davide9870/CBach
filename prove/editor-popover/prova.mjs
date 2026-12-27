@@ -59,6 +59,14 @@ if (conChiavi) {
 await p.evaluate(() => { base.motore.invia(base.oggetto, 0, 'addmarker [2 0] mio'); });
 await scrivi('Shift+T', 'Lento'); await scrivi('Shift+D', 'p'); await scrivi('Shift+O', 'turn', [1, 1, [1, 4]]); await scrivi('Shift+P', 'pizz.', [1, 1, [1, 2]]);
 await foto('dopo');
+// Gruppo irregolare: serve una nota scelta, la sua figura è l'unità (parte B).
+if (await p.evaluate(() => base.offerto('gruppo'))) {
+  const prima = await corpo();
+  await p.evaluate(() => { base.scegli([{ voce: 1, misura: 1, indice: 1 }]); base.riquadro.tela.focus(); });
+  await p.keyboard.press('Shift+G'); await p.keyboard.type('3'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+  attendi(await campi() === 0 && /1\/6\b/.test(await corpo()), 'gruppo 3:2 sulla nota scelta');
+  await annulla(); attendi(await corpo() === prima, 'gruppo: un solo annulla');
+} else console.log('-- gruppi: inserimento.js (parte B) non c’è, non provati');
 attendi(await p.evaluate(async () => (await import('/editor/popover.js')).altriMarker(base.motore.chiedi(base.oggetto, 'dump markers')[0][1]).map((m) => m.testo).join()) === 'mio', 'il marker della persona si ridisegna, quelli dell’editor no');
 await p.evaluate(() => base.accendi(false));
 await p.keyboard.press('Shift+M');
