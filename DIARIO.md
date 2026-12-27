@@ -730,4 +730,6 @@ Davide ha dato il via ai fili nella chat del progetto.
 
 **Bozza dell'interfaccia (richiesta di Davide):** vuole scegliere fra i comandi tradizionali dello score e quelli in stile Dorico. Bozza cliccabile in https://claude.ai/artifact/1W5Uco7tHYZcn4zRA35oBS (privata). Un selettore «bach | Dorico style»: con «bach» restano lo score, il selettore e il suono; con «Dorico style» compaiono i pannelli e i campi di testo. Lo score è fatto di immagini disegnate da bach; la bozza non è collegata all'editor e non mostra gli shortcut, che si verificano alla fine. Nessuna modifica a cbach.
 
+Davide ha poi chiesto di non imitare Dorico nello stile e di restare coerenti con le librerie bach. Bozza rifatta: colori, bordi e caratteri della pagina di cbach, un solo pannello con le fasce «Chord» e «Note», campo di testo disegnato come la finestra degli slot di bach (guardata dal motore vero). Provati con il clic: Dynamics con `mf`, 5:4, passaggio a «bach». Gli altri pulsanti non sono provati.
+
 **Prossimo passo:** Davide approva o corregge la bozza; poi il coordinatore apre il filo che la costruisce.
