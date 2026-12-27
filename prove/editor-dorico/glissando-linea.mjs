@@ -31,9 +31,9 @@ const esito = await p.evaluate(async () => {
         // tagli addizionali delle note nascoste: via, poi il gambo si ridisegna fino alla linea
         if (q.Y > y1 + sp * .75 || q.Y < y0 - sp * .75) { c.fillStyle = '#fff'; const giu = q.Y > y1; c.fillRect(xg - sp * 1.6, giu ? y1 + 1 : q.Y - sp * .6, sp * 3.4, giu ? q.Y - y1 + sp * .6 : y0 - 1 - q.Y + sp * .6); }
         c.strokeStyle = '#000'; c.lineWidth = 1; c.beginPath(); c.moveTo(xg, q.punta); c.lineTo(xg, yl); c.stroke(); scarti.push(+(Math.abs(q.Y - yl) / sp).toFixed(2));
-        // punto di valore: si copre quello di bach e si mette nello spazio più vicino che non tocca la linea
+        // punto di valore: si copre quello di bach e si mette dalla parte del gambo (gambo in su: sopra la linea), nello spazio libero più vicino
         const quarti = q.durata / 1000; if (Math.abs(quarti - 1.5) < .01 || Math.abs(quarti - .75) < .01 || Math.abs(quarti - 3) < .01) { const g = Math.round((y1 - q.Y) / (sp / 2)), yb = y1 - (g % 2 === 0 ? g + 1 : g) * sp / 2, xb = xg + sp * .55; c.fillStyle = '#fff'; for (const yy of [yb, yb + sp]) c.fillRect(xb - sp * .4, yy - sp * .32, sp * 1.3, sp * .64);
-          const xp = xg + sp * .85, su = Array.from({ length: 24 }, (_, n) => y1 + 5.5 * sp - n * sp).filter((yy) => Math.abs(yy - f(xp)) > sp * .6).sort((u, v) => Math.abs(u - f(xp)) - Math.abs(v - f(xp)) || u - v)[0]; punti.push([xp, su]); } }
+          const xp = xg + sp * .85, su = Array.from({ length: 24 }, (_, n) => y1 + 5.5 * sp - n * sp).filter((yy) => (q.punta < yl ? f(xp) - yy : yy - f(xp)) > sp * .5).sort((u, v) => Math.abs(u - f(xp)) - Math.abs(v - f(xp)) || u - v)[0]; punti.push([xp, su]); } }
       const x0 = A.X + meta(A) + 2.5, x1 = Math.min(Z.X - meta(Z), ...Z.alterazioni.map((r) => r[0])) - 2.5; c.strokeStyle = '#000'; c.lineWidth = sp * .28; c.beginPath(); c.moveTo(x0, f(x0)); c.lineTo(x1, f(x1)); c.stroke(); }
     c.fillStyle = '#000'; for (const [x, y] of punti) { c.beginPath(); c.arc(x, y, sp * .2, 0, 7); c.fill(); }
     out.push([h.textContent, 'scarto testa nascosta–linea, in spazi del rigo:', scarti]);

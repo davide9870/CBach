@@ -717,3 +717,7 @@ Solo prove, in `prove/editor-dorico/`. Nessuna modifica a cbach, al ponte o a ba
 **Prossimo passo:** Davide manda il prompt al coordinatore.
 
 Davide ha poi scelto «fai tutto subito»: una fase sola, con i fili da A a F insieme (prompt aggiornato).
+
+**Aggiunte di Davide al prompt (stesso giorno):** si parte solo al suo via; ogni funzione la prova lui prima di `main`; shortcut verificati alla fine; modello scelto dal coordinatore; armature a metà brano in un filo H, con una ricerca prima della costruzione. Il punto di valore nei glissandi segue il gambo (in su: sopra la linea, in giù: sotto): provato nel disegno, 5 punti su 5 giusti in `glissando-linea.mjs`. Le soluzioni per le armature non sono ancora provate.
+
+**Prossimo passo:** il via di Davide.
