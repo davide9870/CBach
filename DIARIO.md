@@ -736,6 +736,8 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 
 **A editor spento** linea, correzione e suono unico restano attivi (comandi e pulsanti no). La base (filo A) carica le parti anche a editor mai acceso, se il brano ha lo slot `glissando`.
 
+**Con le chiavi a metà brano** (ramo del filo E, b15402b, unito solo per prova): glissandi dopo un cambio e a cavallo di un cambio, linea dritta e code uguali alla distanza vera.
+
 **Limiti.** Le linee non sono nell'immagine esportata da bach. Un glissando non attraversa le pause.
 
 **Trappole.** `sel chords [..]` e `sel notes [..]` scelgono tutto: serve un `sel chord v m i` per volta. `glissando` ignora `inhibitundo`. Le code si scelgono con `sel tail if voice == … && measure == … && chordindex == …`.
