@@ -715,3 +715,31 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 **Trappole.** Nel testo di uno score una pausa va scritta fra parentesi, `[-1/1]`: senza, bach avvisa «wrong input list» e poi le note di tutto il brano mancano da `dumpselection`. Gli indirizzi della selezione si hanno con `playoutfullpath 1` e `playtiedelementsseparately 1`. bach scrive anche liste `tupletinfo` fra gli accordi.
 
 **Prossimo passo.** Il filo G unisce questo ramo e poi le altre parti; Davide prova prima di `main`.
+
+## 27 dicembre 2026 — Editor, filo F: la musica che scorre (ramo `claude/project-thread-3wtcju`)
+
+Fatto: `web/editor/scorrimento-calcolo.js` (il calcolo, senza browser e senza motore) e `web/editor/scorrimento.js` (tasti, cambio di metro, consegna). bach, il ponte e i file esistenti non sono cambiati.
+
+Come funziona, passo per passo:
+1. Dalla misura toccata in poi, la musica di ogni voce diventa un elenco di eventi: accordi, pause e gruppi irregolari. Le note legate tornano una nota sola; un gruppo irregolare è un pezzo unico.
+2. Si inserisce, si toglie o si cambia il metro sull'elenco, poi si rimettono gli eventi nelle misure. Una nota che attraversa la stanghetta si divide e si lega; articolazioni, dinamiche e testi restano solo sulla prima parte.
+3. Una misura che contiene ancora esattamente ciò che conteneva resta scritta com'era.
+4. Si consegna con un messaggio «score …» solo: un Cmd Z annulla tutto.
+
+- **Modo inserimento** (tasto provvisorio I): la musica dopo scorre, nella voce scelta; le altre voci stanno ferme e ricevono le stesse misure in più. Canc e Backspace tolgono le note e chiudono il buco. Gli altri file usano `base.scorrimento` (`inserisci`, `sostituisci`, `durata`, `togli`).
+- **Cambio di metro** (`base.cambiaMetro`): da quella misura al prossimo cambio di metro, in tutte le voci. L'ultima misura si completa con pause, così ciò che segue comincia ancora su una stanghetta. Tempi, marker e loop restano sullo stesso punto della musica.
+- **Non permessi**, con un avviso e senza cambiare nulla: un punto dentro un gruppo irregolare, un gruppo diviso dalla stanghetta, un pezzo di gruppo da solo, togliere una parte sola di un gruppo, voci con metri diversi nel cambio di metro.
+
+Scelte tecniche: a metà di una nota il resto diventa pausa, come nell'inserimento normale; tempi e marker non si spostano quando si inserisce; una stanghetta speciale che non cade più su una stanghetta si toglie e si dice; una nota legata oltre il prossimo cambio di metro si allunga e si dice.
+
+Scoperte:
+- `[leveltype 16]` come primo elemento di un gruppo dice a bach che è irregolare: il gruppo resta intero anche in levare, anche 6:4 e anche annidato, senza `autoparserhythm 0`.
+- bach, quando divide sul quarto una nota con glissando, ricopia il glissando intero su ogni pezzo; dopo, anche `slice` parte da valori sbagliati. Qui a ogni pezzo si dà la sua parte, con la stessa curva di bach (`f^((1+s)/(1-s))`), controllata con due divisioni di `slice`. I pezzi di un glissando non sono legati, come fa `slice`.
+
+Provato in Node (`prove/editor/scorrimento.mjs`): casi a mano (due voci, 5/8, terzine, gruppi di 5, 6, 7 e 9 in levare, annidati, acciaccature, slot, glissandi) e 600 casi a caso confrontati suono per suono con un calcolo fatto in un altro modo. In Chromium con tasti simulati (`prove/editor/scorrimento-pagina.mjs`): tasto I, Backspace, avvisi, legature di portamento che restano sulle loro note, Cmd Z, vista ferma, immagini guardate; 120 misure in circa 0,25 s.
+
+Non provato: Mac e app di Claude, Max, ascolto, insieme con chiavi e armature a metà brano, insieme con l'inserimento del filo B, `autoparserhythm 0`.
+
+Limiti: le travature scritte a mano si perdono nelle misure che cambiano; annullando, bach a volte aggiunge un livello di travatura dentro una terzina con pause (la musica è la stessa).
+
+Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri a `cambiaMetro`, poi la prova di Davide.
