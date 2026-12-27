@@ -1,0 +1,94 @@
+// Uso: node prove/editor/chiavi-pagina.mjs     (serve uscita/web, vedi pagina.mjs)
+// Cambi di chiave nella pagina, in Chromium, con mouse e tasti simulati.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { pagina } from './pagina.mjs';
+const T = 'score [ [ [[4 4] [[1/4 120]]] [1/4 [E5 100]] [1/4 [Bb4 100]] [1/8 [C4 100]] [1/8 [F#4 100]] [1/4 [G3 100 0 [slots [21 la] [22 stacc]]]] ] [ [[4 4]] [1/4 [A3 100]] [1/4 [A4 100] [C5 100]] [1/2 [D5 100]] ] [ [[4 4]] [1/4 [Bb5 100]] [3/4 [C6 100]] ] ]';
+let riuscite = 0, fallite = 0;
+const { p, errori, chiudi } = await pagina(T, { opzioni: { acceptDownloads: true } }), ev = (f, a) => p.evaluate(f, a), w = (ms = 200) => p.waitForTimeout(ms);
+const prova = async (nome, f) => { try { const r = await f(); riuscite++; console.log(`ok      ${nome}${r ? ` · ${r}` : ''}`); } catch (e) { fallite++; console.log(`FALLITA ${nome}\n        ${e.message.slice(0, 700)}`); } };
+await ev(() => {
+  window.B = base; const o = B.oggetto, m = B.motore;
+  window.vere = () => B.musica().map((v) => v.map((b) => b.accordi.map((a) => a.note.map((n) => n.nome).join('+') || '-').join(' ')).join(' | ')).join(' // ');
+  window.manda = (t) => { m.invia(o, 0, t); m.avanza(0); };
+  window.testa = (i, k = 0) => { const a = m.accordi(o, 0), q = m.posizioni(o, a[0].id, a.at(-1).id).accordi[i].note[k], r = B.riquadro.tela.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; };
+  window.K = (voce, misura, posizione, k) => B.cambiaChiave({ voce, misura, posizione }, k);
+  window.chiavi = () => B.chiavi.cambi().map((q) => q.chiave).join();
+});
+const vere = () => ev(() => vere()), mostrato = () => ev(() => B.testo({ mostrato: true })), chiavi = () => ev(() => chiavi());
+const tasto = async (t) => { await p.keyboard.press(t); await w(); };
+const trascina = async (i, k, passi) => { const [x, y] = await ev(([i, k]) => testa(i, k), [i, k]); await p.mouse.move(x, y); await w(60); await p.mouse.down(); const visti = []; for (const d of passi) { await p.mouse.move(x, y - d); const q = await vere(); if (visti.at(-1) !== q) visti.push(q); } await p.mouse.up(); await w(); return visti; };
+const v0 = await vere(); let s0;
+
+await prova('tre cambi: la musica vera non cambia, tre chiavi disegnate', async () => {
+  await ev(() => { K(1, 1, '1/2', 'F'); K(1, 2, '1/4', 'Alto'); K(1, 3, 0, 'G'); }); await w(400); s0 = await mostrato();
+  assert.equal(await vere(), v0); assert.deepEqual(await ev(() => B.chiavi.disegnate().map((d) => d[1])), ['F', 'Alto', 'G']); assert.match(s0, /chiave-F-G/);
+  assert.equal(await ev(() => [B.chiaveA({ voce: 1, misura: 1, posizione: '1/4' }), B.chiaveA({ voce: 1, misura: 1, posizione: [1, 2] }), B.chiaveA({ voce: 1, misura: 2, posizione: '1/4' })].join()), 'G,F,Alto');
+});
+await prova('trascinare passa per ogni semitono, e un solo annulla', async () => {
+  const visti = await trascina(2, 0, Array.from({ length: 26 }, (_, i) => i + 1)); assert.deepEqual(visti.slice(0, 6).map((q) => q.split(' ')[2]), ['C4', 'C#4', 'D4', 'Eb4', 'E4', 'F4']);
+  await tasto('Control+z'); assert.equal(await vere(), v0); assert.equal(await mostrato(), s0);
+});
+await prova('trascinare una nota di un accordo oltre l\'altra', async () => {
+  const visti = await trascina(6, 0, Array.from({ length: 24 }, (_, i) => i + 1)), cents = await ev(() => B.musica()[0][1].accordi[1].note.map((n) => n.cents)); assert.equal(cents.length, 2); assert.ok(Math.max(...cents) > 6000 && Math.min(...cents) === 6000, cents.join());
+  await tasto('Control+z'); assert.equal(await vere(), v0); return visti.at(-1).split(' | ')[1];
+});
+await prova('più note insieme, e andata e ritorno senza passi in più', async () => {
+  await ev(() => B.scegli([{ voce: 1, misura: 1, indice: 1 }, { voce: 1, misura: 1, indice: 4 }, { voce: 1, misura: 2, indice: 2, note: [1] }]));
+  await trascina(3, 0, [1, 2, 3]); assert.equal(await ev(() => B.scelta().length), 3); assert.notEqual(await vere(), v0); await tasto('Control+z'); assert.equal(await vere(), v0);
+  await trascina(3, 0, [8, 0]); assert.equal(await vere(), v0); await tasto('Control+z'); assert.equal(await chiavi(), 'F,Alto'); await tasto('Control+Shift+z'); assert.equal(await mostrato(), s0);
+});
+await prova('frecce sui semitoni veri, Shift l\'ottava', async () => {
+  await ev(() => B.scegli([{ voce: 1, misura: 1, indice: 3 }, { voce: 1, misura: 1, indice: 1 }])); await p.mouse.move(700, 60);
+  for (let i = 0; i < 4; i++) await tasto('ArrowUp'); assert.match(await vere(), /^Ab5 Bb4 E4 /); await tasto('Shift+ArrowDown'); assert.match(await vere(), /^Ab4 Bb4 E3 /);
+  for (let i = 0; i < 5; i++) await tasto('Control+z'); assert.equal(await vere(), v0);
+});
+const misura = (n) => ev((n) => { manda('unsel all'); manda(`sel measure 1 ${n}`); }, n);
+await prova('copia, incolla, duplica e taglia misure', async () => {
+  const [a, b] = v0.split(' | ');
+  await misura(1); await tasto('Control+c'); await misura(3); await tasto('Control+v'); assert.equal(await vere(), `${a} | ${b} | ${a}`); await tasto('Control+z'); assert.equal(await vere(), v0);
+  await misura(2); await tasto('Control+d'); assert.ok((await vere()).startsWith(`${a} | ${b} | ${b}`), await vere()); await tasto('Control+z'); assert.equal(await vere(), v0);
+  await misura(2); await tasto('Control+x'); assert.notEqual(await vere(), v0); await tasto('Control+z'); assert.equal(await vere(), v0);
+});
+await prova('addmarker di bach, togliere, chiave inventata', async () => {
+  await ev(() => cbach.invia('score', 'addmarker [1 2 1/2] clef-Tenor')); await w(500); assert.equal(await chiavi(), 'F,Alto,Tenor,G'); assert.equal(await vere(), v0); await tasto('Control+z'); assert.equal(await chiavi(), 'F,Alto,G');
+  assert.equal(await ev(() => K(1, 2, '1/4', null).ok), true); assert.equal(await chiavi(), 'F,G'); assert.equal(await vere(), v0); await tasto('Control+z');
+  assert.match(await ev(() => K(1, 2, '1/4', 'Pippo').errore), /unknown clef/); assert.equal(await mostrato(), s0);
+});
+await prova('nome vero sotto il puntatore e nell\'inspector', async () => {
+  const [x, y] = await ev(() => testa(2)); await p.mouse.move(x, y); await w(); assert.equal(await ev(() => B.chiavi.nomeSotto()), 'C4');
+  await ev(() => B.scegli([{ voce: 1, misura: 1, indice: 3 }])); await w(400); assert.match(await ev(() => document.querySelector('.editor-nome-vero').textContent), /^Real pitch: C3 \(4800 cents\)/);
+});
+let salvato;
+await prova('Export: .txt con le altezze vere e i cambi, MusicXML con le chiavi', async () => {
+  const esporta = async (che) => { const [d] = await Promise.all([p.waitForEvent('download'), ev((che) => { const s = modulo.documento.elemento.querySelector('select'); s.value = [...s.options].find((o) => !o.hidden && o.textContent.includes(che)).value; s.dispatchEvent(new Event('change', { bubbles: true })); }, che)]); return readFile(await d.path(), 'utf8'); };
+  salvato = await esporta('.txt'); assert.match(salvato, /clef-F/); assert.doesNotMatch(salvato, /chiave-|\u00a0/);
+  const x = await esporta('MusicXML'), r = [...x.matchAll(/<sign>(\w)|<step>(\w)<\/step>\s*(?:<alter>[^<]*<\/alter>)?\s*<octave>(\d)/g)].map((m) => (m[1] ? `<${m[1]}>` : m[2] + m[3])).join(' '); assert.equal(r, '<G> E4 B3 <F> C3 F3 G2 A2 <C> A3 C4 D4 <G> B4 C5');
+});
+await prova('tolti i cambi, tutto torna come in bach', async () => {
+  await ev(() => { K(1, 1, '1/2', null); K(1, 2, '1/4', null); K(1, 3, 0, null); }); await w(400); assert.equal(await vere(), v0); assert.doesNotMatch(await mostrato(), /chiave-|\u00a0/);
+  assert.deepEqual(await ev(() => ['legend', 'showmarkers', 'lyricsaffectspacing'].map((n) => B.motore.leggi(B.oggetto, n)).map((x) => x !== '0')), [true, true, true]); assert.deepEqual(await ev(() => B.chiavi.disegnate()), []);
+});
+await prova('chiave sulla prima nota del brano, e chiave di partenza cambiata dopo', async () => {
+  await ev(() => { K(1, 1, 0, 'F'); K(1, 2, 0, 'Alto'); }); await w(400); assert.equal(await vere(), v0); assert.deepEqual(await ev(() => B.chiavi.disegnate().map((d) => d.join())).then((l) => l.map((x) => x.split(',')[1]).sort()), ['Alto', 'F']);
+  await ev(() => manda('clefs F')); await ev(() => B.motore.cambia(B.oggetto, 'clefs', 'F')); await w(500); assert.equal(await vere(), v0);
+});
+await prova('legature di portamento: restano dopo un cambio', async () => {
+  const l = (await ev(async (t) => { cbach.invia('score', t); await new Promise((f) => setTimeout(f, 300)); B.scegli([1, 2, 3, 4].map((indice) => ({ voce: 1, misura: 1, indice }))); const L = B.legature, prima = vere(); L.comanda(); const q = () => { L.aggiorna(); return L.archi.length; }, a = q(); K(1, 1, '1/4', 'F'); await new Promise((f) => setTimeout(f, 300)); return [a, q(), prima === vere()]; }, T));
+  assert.equal(l[2], true); assert.equal(l[0], l[1]); assert.ok(l[0] >= 1, `legature: ${l}`);
+});
+await prova('alterazioni che bach tace dopo un cambio a metà misura', async () => {
+  const r = await ev(async () => { cbach.invia('score', 'score [clefs G] [ [ [[4 4]] [1/4 [F#5 100]] [1/4 [F#5 100]] [1/4 [A#3 100]] [1/4 [A3 100]] ] [ [[4 4]] [1/4 [F#4 100]] [1/4 [F4 100]] [1/4 [F4 100]] [1/4 [F4 100]] ] ]'); K(1, 1, '1/2', 'F'); K(1, 2, 0, 'G'); K(1, 2, '1/4', 'F'); await new Promise((f) => setTimeout(f, 400)); return B.chiavi.alterate().map((a) => a.join(' ')); });
+  assert.deepEqual(r, ['1 1 3 100', '1 2 2 0']);
+});
+await prova('a editor spento un brano con cambi si apre, si vede e si trascina', async () => {
+  const d = await pagina(salvato, { acceso: false });
+  try {
+    await d.p.waitForTimeout(1500); const r = await d.p.evaluate(() => { const b = modulo.editor.base; return b?.chiavi && { d: b.chiavi.disegnate().map((x) => x[1]), acceso: b.acceso, v: b.musica().map((v) => v.map((m) => m.accordi.map((a) => a.note.map((n) => n.nome).join('+')).join(' ')).join(' | ')).join() }; });
+    assert.deepEqual(r, { d: ['F', 'Alto', 'G'], acceso: false, v: v0 });
+    const [x, y] = await d.p.evaluate(() => { const b = modulo.editor.base, a = b.motore.accordi(b.oggetto, 0), q = b.motore.posizioni(b.oggetto, a[0].id, a.at(-1).id).accordi[2].note[0], t = b.riquadro.tela.getBoundingClientRect(); return [q[0] + t.left, q[1] + t.top]; });
+    await d.p.mouse.move(x, y); await d.p.mouse.down(); await d.p.mouse.move(x, y - 1); await d.p.mouse.move(x, y - 2); await d.p.mouse.up(); await d.p.waitForTimeout(200); assert.match(await d.p.evaluate(() => modulo.editor.base.musica()[0][0].accordi[2].note[0].nome), /^(C#|Db|D)4$/); assert.deepEqual(d.errori, []);
+  } finally { await d.chiudi(); }
+});
+await prova('nessun errore nella pagina', () => assert.deepEqual(errori, []));
+console.log(`\n${riuscite} riuscite, ${fallite} fallite`); await chiudi(); process.exit(fallite ? 1 : 0);
