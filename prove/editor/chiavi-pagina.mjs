@@ -5,7 +5,8 @@ import { readFile } from 'node:fs/promises';
 import { pagina } from './pagina.mjs';
 const T = 'score [ [ [[4 4] [[1/4 120]]] [1/4 [E5 100]] [1/4 [Bb4 100]] [1/8 [C4 100]] [1/8 [F#4 100]] [1/4 [G3 100 0 [slots [21 la] [22 stacc]]]] ] [ [[4 4]] [1/4 [A3 100]] [1/4 [A4 100] [C5 100]] [1/2 [D5 100]] ] [ [[4 4]] [1/4 [Bb5 100]] [3/4 [C6 100]] ] ]';
 let riuscite = 0, fallite = 0;
-const { p, errori, chiudi } = await pagina(T, { opzioni: { acceptDownloads: true } }), ev = (f, a) => p.evaluate(f, a), w = (ms = 200) => p.waitForTimeout(ms);
+// Finestra alta: con l'inspector aperto la pagina non deve scorrere, o i clic cadono fuori dallo score.
+const { p, errori, chiudi } = await pagina(T, { opzioni: { acceptDownloads: true, viewport: { width: 1100, height: 1300 } } }), ev = (f, a) => p.evaluate(f, a), w = (ms = 200) => p.waitForTimeout(ms);
 const prova = async (nome, f) => { try { const r = await f(); riuscite++; console.log(`ok      ${nome}${r ? ` · ${r}` : ''}`); } catch (e) { fallite++; console.log(`FALLITA ${nome}\n        ${e.message.slice(0, 700)}`); } };
 await ev(() => {
   window.B = base; const o = B.oggetto, m = B.motore;
@@ -85,6 +86,16 @@ await prova('Export: immagine PNG con le chiavi, e la vista resta com\'era', asy
     return { misura: [a.width === b.width, a.height === b.height], zone, vista: prima === B.riquadro.tela.toDataURL() };
   });
   assert.deepEqual(r, { misura: [true, true], zone: 3, vista: true });
+});
+await prova('Export: con lo score scorso l\'immagine è la stessa, e la vista torna al punto', async () => {
+  const d = await pagina(`score [ ${Array(16).fill('[ [[4 4]] [1/4 [C5 100]] [1/4 [E4 100]] [1/4 [C4 100]] [1/4 [F#4 100]] ]').join(' ')} ]`);
+  try {
+    assert.deepEqual(await d.p.evaluate(async () => {
+      const { immagine } = await import('/editor/immagine.js'), dorme = () => new Promise((f) => setTimeout(f, 300)), foto = async () => (await immagine(base)).join(); base.cambiaChiave({ voce: 1, misura: 2, posizione: '1/2' }, 'F'); base.cambiaChiave({ voce: 1, misura: 9, posizione: 0 }, 'Alto'); await dorme();
+      const inizio = await foto(); base.motore.invia(base.oggetto, 0, 'inscreenpos 0.2 [9]'); base.motore.avanza(0); await dorme(); const prima = base.riquadro.tela.toDataURL(), sopra = base.riquadro.livello.foglio.toDataURL(), poi = await foto(); await dorme();
+      return [inizio === poi, prima === base.riquadro.tela.toDataURL(), sopra === base.riquadro.livello.foglio.toDataURL()];
+    }), [true, true, true]); assert.deepEqual(d.errori, []);
+  } finally { await d.chiudi(); }
 });
 await prova('tolti i cambi, tutto torna come in bach', async () => {
   await ev(() => { K(1, 1, '1/2', null); K(1, 2, '1/4', null); K(1, 3, 0, null); }); await w(400); assert.equal(await vere(), v0); assert.doesNotMatch(await mostrato(), /chiave-|\u00a0/);

@@ -104,6 +104,17 @@ await prova('menu del tasto destro: enarmonia e «Retranscribe Pitches» lavoran
   assert.equal((await nomi()).join(' ').split(' ')[8], altra.replace(/(-?\d+)$/, (o) => +o + 1)); await scoperti(); await p.mouse.move(700, 90); await p.keyboard.press('Control+z'); await quiete(); assert.deepEqual(await nomi(), n);
   const cents = () => fai(() => base.musica()[0].flatMap((m) => m.accordi.map((a) => a.note[0].cents))), c0 = await cents(); await apriMenu(); await voce('Retranscribe Pitches').click(); await quiete(); assert.deepEqual(await cents(), c0); await scoperti(); return `${mostrata}: ${lista.join(' ')}`;
 });
+await prova('immagine PNG: uguale da una finestra stretta e da una larga, con metri e armature insieme', async () => {
+  const png = (largo) => p.setViewportSize({ width: largo, height: 600 }).then(quiete).then(() => fai(async () => { const i = await createImageBitmap(new Blob([await (await import('/editor/immagine.js')).immagine(base)])), c = new OffscreenCanvas(i.width, i.height).getContext('2d'); c.drawImage(i, 0, 0); return { W: i.width, scuri: [...c.getImageData(0, 0, Math.min(i.width, 850), i.height).data].filter((_, k) => k % 4 === 0) }; }));
+  await apri(`score [ keys BbM ] [ ${M('D5 Eb5 F5 G5 A5 Bb5 F#5 F5')} ${M('F#5 C#5 G5 F5 F#5 C5 C#5 A4')} ${M('Ab5 Bb5 C6', '1/4', '3 4')} ${M('F5 E5 D5 C#5', '1/4')} ]`); await cambia([2, 'D'], [3, 'Db'], [4, 'C']);
+  const larga = await png(2200), stretta = await png(400), righe = larga.scuri.length / 850; await p.setViewportSize({ width: 1100, height: 600 }); await quiete(); assert.ok(stretta.W >= 850, `larga ${stretta.W}`); assert.equal(larga.scuri.filter((x, i) => Math.abs(x - stretta.scuri[i]) > 8).length, 0); return `${stretta.W} e ${larga.W} punti per ${righe}`;
+});
+await prova('dopo l’immagine la vista torna dov’era, anche due volte', async () => {
+  await p.setViewportSize({ width: 500, height: 600 }); await apri(`score [ keys BbM ] [ ${Array.from({ length: 16 }, () => M('F5 E5 D5 C#5', '1/4')).join(' ')} ]`); await cambia([2, 'D'], [4, 'C#']);
+  const dove = (m) => fai((m) => { const a = base.motore.accordi(base.oggetto, 0); return base.motore.posizioni(base.oggetto, a[0].id, a.at(-1).id).accordi[4 * m - 4].x; }, m);
+  for (const m of [5, 8]) { await invia(`inscreenpos 0.05 [${m}]`); await quiete(); const prima = await dove(m); for (let i = 0; i < 2; i++) { await fai(async () => { await (await import('/editor/immagine.js')).immagine(base); }); await quiete(); assert.ok(Math.abs(await dove(m) - prima) < .01, `misura ${m}: ${prima} → ${await dove(m)}`); } }
+  await p.setViewportSize({ width: 1100, height: 600 }); await quiete();
+});
 await prova('voci sullo stesso rigo', async () => {
   await apri(`score [ numparts 2 ] [ clefs G G ] [ ${M('E5 F5 G5 A5', '1/4')} ${M('B5 r F5 C6', '1/4')} ] [ ${M('C4 D4 E4 F4', '1/4')} ${M('F4 C5 F#4 G4', '1/4')} ]`);
   await cambia([2, 'D']); await scoperti(); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/stesso_rigo.png` }); return JSON.stringify([await segni(1), await segni(2), await armature()]);
