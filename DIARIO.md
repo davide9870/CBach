@@ -958,7 +958,7 @@ Chiesta da Davide provando la pagina. Fatto: `web/editor/forza-calcolo.js`, `web
 
 Scoperte: bach divide le figure con due punti (7/16) anche in una misura bloccata; «overtype» unisce le note legate che riscrive. L'avvertenza che una misura bloccata guasta gli «overtype» seguenti qui non si è ripresentata.
 
-Provato in Node (`prove/editor/forza.mjs`): casi a mano e 750 casi a caso, musica confrontata prima e dopo, un annulla per azione, brano riaperto uguale. In Chromium (`prove/editor/forza-pagina.mjs`): tasti simulati, travature guardate nelle immagini, insieme a inserimento, legature, chiavi a metà nota, terzine, glissando. Con 120 misure un'azione passa da circa 165 a 173 ms.
+Provato in Node (`prove/editor/forza.mjs`): casi a mano e 750 casi a caso, musica confrontata prima e dopo, un annulla per azione, brano riaperto uguale. In Chromium (`prove/editor/forza-pagina.mjs`): tasti simulati, travature guardate nelle immagini, insieme a inserimento, legature, chiavi a metà nota, terzine, glissando. Con i comandi rifatti dopo le prove in Dorico, ripresi qui dai fili B ed E (`prove/editor/forza-dorico.mjs`): resto di una nota lunga, gruppi irregolari, acciaccature, accordi, Alt e frecce; un annulla ciascuno. Un gruppo che prende una nota forzata la scrive come gruppo. Con 120 misure un'azione passa da circa 165 a 173 ms.
 
 Non provato: Mac, app Claude, ascolto, MusicXML di una misura forzata, copia e incolla di misure forzate. Le modifiche fatte da bach senza l'editor non rimpaginano la misura.
 
