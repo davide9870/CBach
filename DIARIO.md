@@ -820,3 +820,11 @@ Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri 
 - Con note fuori dalla griglia di `tonedivision` la console riceve molti avvisi innocui.
 
 **Prossimo passo.** Provare con i glissandi quando il filo C pubblica; il filo G unisce; Davide prova prima di `main`.
+
+## 27 dicembre 2026 — Filo G: unite anche inserimento (B) e chiavi (E)
+
+**Provato** sulla versione unita: prove di A, D, F, B, E tutte riuscite; incroci in `prove/editor/finale/incroci.mjs` (chiave a metà brano con cambio di metro, nota scritta, Canc in inserimento).
+
+**Da decidere:** in inserimento i cambi di chiave non scorrono con le note (i marker restano dove sono); con il cambio di metro invece sì. In Dorico la chiave scorre con la musica.
+
+**Non provato:** Mac, Safari, app di Claude. Mancano C e H.
