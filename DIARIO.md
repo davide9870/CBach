@@ -706,7 +706,7 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 - Un'azione che non cambia nulla non crea un passo di annulla.
 - A editor acceso Cmd Z e Cmd Shift Z passano dalla base, che li manda a bach e rimette la vista. Un `undo` mandato come messaggio torna invece all'inizio del brano, come in bach.
 - Un'azione durante l'ascolto lo ferma.
-- Un brano con marker `chiave-`, `clef-`, `armatura-` o `key-` fa caricare le parti anche a editor spento: altrimenti si vedrebbero note spostate senza la loro chiave. Gli altri brani, da spento, sono come prima.
+- Un brano con marker `chiave-`, `clef-`, `armatura-` o `key-`, oppure con lo slot «glissando», fa caricare le parti anche a editor spento: altrimenti si vedrebbero note spostate senza la loro chiave. Gli altri brani, da spento, sono come prima.
 
 **Provato** in Node (`prove/editor/base.mjs`, 15 prove) e in Chromium con mouse e tasti simulati (`prove/editor/base-pagina.mjs`, 8 prove): due voci, acciaccature, terzine, quintine, sestupletti, 2+2+3/8, quarti di tono, legature di portamento dopo azioni, annulla e ripeti; finestra dello slot e inspector aperti; ascolto in corso; due score insieme. Gli esempi del kit restano identici dopo una consegna. Tempi: 240 note circa 40 ms, 3840 note circa 0,6 s. Le prove di prima passano ancora: moduli 15, pagina 13, pannelli 83, condivisione 15, legature 5.
 
