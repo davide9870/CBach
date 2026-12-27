@@ -103,7 +103,7 @@ await prova('menu del tasto destro: enarmonia e «Retranscribe Pitches» lavoran
   const voce = (t) => p.locator('[role=menu]').getByText(t, { exact: true }), apriMenu = async () => { const [x, y] = await testa(8); await p.mouse.click(x, y, { button: 'right' }); await p.waitForTimeout(200); };
   const vera = n.join(' ').split(' ')[8]; await apriMenu(); await voce('Enharmonicity').hover(); await p.waitForTimeout(200); const lista = await p.locator('[role=menu]').last().locator('span:not([aria-hidden])').allTextContents();
   const mostrata = vera.replace(/(-?\d+)$/, (o) => o - 1); assert.ok(lista.includes(mostrata), `${vera}: ${lista}`); const altra = lista.find((x) => x !== mostrata); await voce(altra).click(); await quiete();
-  assert.equal((await nomi()).join(' ').split(' ')[8], altra.replace(/(-?\d+)$/, (o) => +o + 1)); await scoperti(); await p.mouse.move(700, 90); await p.keyboard.press('Control+z'); await quiete(); assert.deepEqual(await nomi(), n);
+  assert.equal((await nomi()).join(' ').split(' ')[8], altra.replace(/(-?\d+)$/, (o) => +o + 1)); await scoperti(); await sopra(); await p.keyboard.press('Control+z'); await quiete(); assert.deepEqual(await nomi(), n);
   const cents = () => fai(() => base.musica()[0].flatMap((m) => m.accordi.map((a) => a.note[0].cents))), c0 = await cents(); await apriMenu(); await voce('Retranscribe Pitches').click(); await quiete(); assert.deepEqual(await cents(), c0); await scoperti(); return `${mostrata}: ${lista.join(' ')}`;
 });
 await prova('immagine PNG: uguale da una finestra stretta e da una larga, con metri e armature insieme', async () => {
