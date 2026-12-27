@@ -899,3 +899,11 @@ Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri 
 **Prossimo passo.** Davide prova prima di `main`; il filo G unisce.
 **Prossimo passo.** Il filo C corregge le code; il filo G unisce; Davide prova prima di `main`.
 **Prossimo passo.** Il filo G unisce; Davide prova prima di `main`.
+
+## 27 dicembre 2026 — Filo G: unione completa, pagina di prova ed elenco
+
+**Fatto:** unite tutte le parti (A–F, H). Pagina di prova: https://claude.ai/artifact/8WfZ9RWmGq9uJoXi1kir9H. Elenco per Davide, con conflitti dei tasti e proposta: https://claude.ai/artifact/RTcNGLpotX1t9ujNVD424e. Negli incroci: glissando spostato su Shift+L, griglia e segno del modo fuori dal PNG, prove adattate alle barre sopra lo score.
+
+**Non provato:** Mac, Safari, app di Claude, Max, Dorico.
+
+**Prossimo passo:** Davide prova funzione per funzione; ciò che non va torna al suo filo. In `main` solo ciò che approva. Tasti definitivi da decidere.
