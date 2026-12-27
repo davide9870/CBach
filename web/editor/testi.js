@@ -201,6 +201,7 @@ function gruppo(t, c) {
 export const CHIAVI = { g: 'G', treble: 'G', violin: 'G', f: 'F', bass: 'F', alto: 'Alto', tenor: 'Tenor', soprano: 'Soprano', mezzo: 'Mezzo', 'mezzo soprano': 'Mezzo', baritone: 'Barytone', barytone: 'Barytone', percussion: 'Percussion', perc: 'Percussion', g8va: 'G8va', g8vb: 'G8vb', g15ma: 'G15ma', g15mb: 'G15mb', f8va: 'F8va', f8vb: 'F8vb', f15ma: 'F15ma', f15mb: 'F15mb', 'treble 8va': 'G8va', 'treble 8vb': 'G8vb', 'bass 8va': 'F8va', 'bass 8vb': 'F8vb', grand: 'FG', fg: 'FG' };
 const aInizio = (c) => c.punto.misura === 1 && c.punto.pos[0] === 0;
 function chiave(t, c) {
+  if (/^(none|-)$/i.test(t.trim()) && c.pronte.has('cambiaChiave')) return { chiama: ['cambiaChiave', c.punto, null] };   // toglie il cambio che sta lì
   const nome = CHIAVI[t.trim().toLowerCase().replace(/\s*clef$/, '').replace(/\s+/g, ' ')];
   if (!nome) return no('Unknown clef. Try treble, bass, alto, tenor, G8vb…');
   if (!aInizio(c) && c.pronte.has('cambiaChiave')) return { chiama: ['cambiaChiave', c.punto, nome] };
@@ -219,9 +220,11 @@ export function leggiArmatura(t) {
   return (minore ? MINORI : MAGGIORI).includes(nota) ? nota + (minore ? 'm' : 'M') : null;
 }
 function armatura(t, c) {
-  const nome = leggiArmatura(t);
-  if (!nome) return no('Unknown key. Try D, Bm, Eb major or f# minor');
-  if (c.punto.misura > 1 && c.pronte.has('cambiaArmatura')) return { chiama: ['cambiaArmatura', c.punto.misura, nome] };
+  const togli = /^(none|-)$/i.test(t.trim()), nome = togli ? null : leggiArmatura(t);
+  if (!togli && !nome) return no('Unknown key. Try D, Bm, Eb major or f# minor');
+  // La parte H gestisce ogni misura, anche la prima (l'armatura di partenza).
+  if (c.pronte.has('cambiaArmatura')) return { chiama: ['cambiaArmatura', c.punto.misura, nome] };
+  if (togli) return no('Key changes are not available yet: write C for no key signature');
   return { messaggi: [`keys ${c.voci.map(() => nome).join(' ')}`], tuttoIlBrano: c.punto.misura > 1 };
 }
 

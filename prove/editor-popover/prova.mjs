@@ -27,6 +27,7 @@ async function voce(nome, tasto, testo, verifica, punto) {
 const inizio = await corpo();
 const scorre = await p.evaluate(() => base.offerto('cambiaMetro'));
 const conChiavi = await p.evaluate(() => base.offerto('cambiaChiave'));
+const conArmature = await p.evaluate(() => base.offerto('cambiaArmatura'));
 const conSegni = await p.evaluate(() => import('/editor/segni.js').then(() => true, () => false));
 if (scorre) await voce('metro 3/4: la musica scorre', 'Shift+M', '3/4', (t) => /\[ ?3 4 ?\]/.test(t));
 else attendi(/not fit/.test(await scrivi('Shift+M', '3/4')) && await corpo() === inizio, 'metro che taglierebbe note: avvisa, nulla cambia');
@@ -52,6 +53,11 @@ for (const [nome, tasto, testo, a, atteso] of [['chiave', 'Shift+C', 'alto', 'cl
   attendi(!errore && await attributo(a) === atteso, `${nome}${errore ? ` (${errore})` : ''}`);
   if (!errore) { await annulla(); attendi(await attributo(a) === prima, `${nome}: un solo annulla`); }
 }
+if (conArmature) {
+  await voce('armatura da battuta 2', 'Shift+K', 'Bb', (t) => t !== inizio, [1, 2, [0, 1]]);
+  const prima = await corpo(), errore = await scrivi('Shift+K', 'none', [1, 1, [0, 1]]);
+  attendi(errore !== '' && await corpo() === prima, `armatura iniziale non si toglie: ${errore}`);
+} else console.log('-- armatura dal punto: armature.js (parte H) non c’è, non provata');
 await voce('testo di tempo', 'Shift+T', 'poco rit.', (t) => /tempotext "poco rit\."/.test(t), [1, 1, [1, 2]]);
 if (conChiavi) {
   await voce('chiave dal punto scelto', 'Shift+C', 'bass', (t) => /chiave-F|clef-F/.test(t), [1, 2, [0, 1]]);
