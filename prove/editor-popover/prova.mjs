@@ -27,7 +27,13 @@ async function voce(nome, tasto, testo, verifica, punto) {
 const inizio = await corpo();
 const conChiavi = await p.evaluate(() => base.offerto('cambiaChiave'));
 const conSegni = await p.evaluate(() => import('/editor/segni.js').then(() => true, () => false));
-attendi(/metro|not fit/.test(await scrivi('Shift+M', '3/4')) && await corpo() === inizio, 'metro che taglierebbe note: avvisa, nulla cambia');
+// Con la parte F la musica scorre; senza, un metro che taglierebbe note si rifiuta.
+if (await p.evaluate(() => base.offerto('cambiaMetro'))) {
+  const suono = () => p.evaluate(() => base.musica()[0].flatMap((m) => m.accordi).filter((a) => !a.pausa).reduce((s, a) => s + a.durata[0] / a.durata[1], 0));
+  const prima = await suono(), errore = await scrivi('Shift+M', '3/4');
+  attendi(!errore && await corpo() !== inizio && Math.abs(await suono() - prima) < 1e-9, `metro 3/4: la musica scorre e nessuna nota si accorcia ${errore}`);
+  await annulla(); attendi(await corpo() === inizio, 'metro 3/4: un solo annulla');
+} else attendi(/metro|not fit/.test(await scrivi('Shift+M', '3/4')) && await corpo() === inizio, 'metro che taglierebbe note: avvisa, nulla cambia');
 attendi((await scrivi('Shift+M', '7/9')) !== '' && await corpo() === inizio, 'testo sbagliato: errore, nulla cambia');
 await voce('metro 5/4', 'Shift+M', '5/4', (t) => /\[ ?5 4 ?\]/.test(t));
 await voce('tempo q=72', 'Shift+T', 'q=72', (t) => /\[ ?1\/4 72\b/.test(t));

@@ -12,5 +12,7 @@ export const BRANO = [`score [clefs G F] [keys CM CM] [ ${su.map(m).join(' ')} ]
 export const TASTI = [
   ['Shift+M', 'Time signature'], ['Shift+T', 'Tempo'], ['Shift+D', 'Dynamics'], ['Shift+O', 'Ornaments'],
   ['Shift+H', 'Holds and pauses'], ['Shift+P', 'Playing techniques'], ['Shift+B', 'Bars and barlines'],
-  ['Shift+G', 'Tuplet'], ['Shift+C', 'Clef'], ['Shift+K', 'Key signature'], ['Cmd+Z / Cmd+Shift+Z', 'Undo / redo'],
+  ['Shift+G', 'Tuplet'], ['Shift+C', 'Clef'], ['Shift+K', 'Key signature'],
+  ['I', 'Insert mode: the music after moves along'], ['Delete / Backspace', 'In insert mode: remove notes and close the gap'],
+  ['Cmd+Z / Cmd+Shift+Z', 'Undo / redo'],
 ];
