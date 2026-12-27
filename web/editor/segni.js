@@ -4,14 +4,20 @@
 // resta scritto nel brano; il disegno è di bach.
 //
 //   segniDi(base).articola('stacc')      mette, o toglie se ce l'hanno tutte le note scelte; { ok, errore }
+//       Anche più nomi insieme: articola('acc', 'stacc'). Le note legate di valore sono un suono solo e
+//       portano un segno solo, ovunque si scelgano: vedi ULTIMA.
 //   segniDi(base).testa('diamond')       'default' rimette la testa normale
 //   definizioni(base)                    [] o il messaggio da mettere PRIMA di un «setslot [22 breath]»
 //                                        (nomi: breath, caesura, stress) nella stessa base.azione
 import { leggi, scrivi } from '../script/llll.js';
 import { segni as ammessi } from './filtro.js';
 
-// ---- Tasti provvisori. Le altre articolazioni hanno già quelli di bach (Alt S, Alt A…).
+// ---- Tasti provvisori.
 const TASTI = { 'Alt+Shift+A': (s) => s.articola('stress') };
+// I tasti delle articolazioni sono quelli di bach, e li esegue bach. Solo se fra le note scelte ce n'è
+// una legata passano di qui, perché bach metterebbe il segno su ognuna.
+// In cbach la Z tenuta premuta vale come Alt (web/interazione.js): qui pure.
+const DI_BACH = { 'Alt+S': ['stacc'], 'Alt+Shift+S': ['staccmo'], 'Alt+A': ['acc'], 'Alt+P': ['port'], 'Alt+W': ['portstacc'], 'Alt+J': ['mart'], 'Alt+Z': ['acc', 'stacc'], 'Alt+Shift+Z': ['acc', 'port'], 'Alt+Shift+J': ['mart', 'stacc'] };
 
 export const TESTE = [['default', 'Normal'], ['diamond', 'Diamond'], ['cross', 'Cross'], ['triangle', 'Triangle'], ['square', 'Square'], ['rhombus', 'Rhombus'], ['plus', 'Plus']];
 // nome in bach, nome per la persona, segno di Bravura, gruppo: dello stesso gruppo ne resta uno solo.
@@ -24,6 +30,8 @@ export const ARTICOLAZIONI = [
 const SCIOGLI = { accstacc: ['acc', 'stacc'], accport: ['acc', 'port'], martstacc: ['mart', 'stacc'], accentstaccato: ['acc', 'stacc'], accentportato: ['acc', 'port'], martellatostaccato: ['mart', 'stacc'],
   accent: ['acc'], martellato: ['mart'], staccato: ['stacc'], staccatissimo: ['staccmo'], portato: ['port'], por: ['port'], portatostaccato: ['portstacc'] };
 const GRUPPO = new Map(ARTICOLAZIONI.map(([n, , , g]) => [n, g]));
+// Su note legate, come in Dorico: la forza sta sulla prima, durata e respiro sull'ultima.
+const ULTIMA = new Set(['durata', 'respiro']);
 
 // Il testo di Bravura comincia molto sopra il segno: gli spostamenti in alto lo compensano (misurati nella pagina).
 const DEFINITI = {
@@ -42,6 +50,17 @@ export function definizioni(base) {
 }
 const scrivi1 = (l) => (Array.isArray(l) ? `[ ${scrivi(l)} ]` : l);
 
+// Le note legate di valore di cui fa parte un accordo, dalla prima all'ultima (lui solo, se non è legato).
+// Contano solo gli accordi tenuti per intero: se una nota si ripete, il suono è nuovo.
+const altezze = (a) => a.note.map((n) => n.cents).sort((x, y) => x - y).join(' ');
+const tenuto = (a, b) => !!a && !!b && !a.pausa && !b.pausa && a.note.length > 0 && a.note.every((n) => n.legata) && altezze(a) === altezze(b);
+export function catena(voce, i) {
+  let da = i, a = i;
+  while (tenuto(voce[da - 1], voce[da])) da--;
+  while (tenuto(voce[a], voce[a + 1])) a++;
+  return voce.slice(da, a + 1);
+}
+
 const fatti = new WeakMap();
 export const segniDi = (base) => fatti.get(base);
 
@@ -51,20 +70,34 @@ export function creaSegni(base) {
   const sigla = (a) => `${a.voce} ${a.misura} ${a.indice}`;
 
   // I segni di un accordo, da tutte le sue note, nell'ordine in cui sono scritti.
-  const suoi = (a) => [...new Set(a.accordo.note.flatMap((n) => n.slot.get(22) ?? []).flat(9).flatMap((x) => SCIOGLI[x] ?? [x]))];
-  function articola(nome) {
-    if (!GRUPPO.has(nome)) return no(`unknown articulation: ${nome}`);
-    const scelti = note(); if (!scelti.length) return no('Select one or more notes first');
-    const togli = scelti.every((a) => suoi(a).includes(nome)), m = [];
+  const suoi = (a) => [...new Set(a.note.flatMap((n) => n.slot.get(22) ?? []).flat(9).flatMap((x) => SCIOGLI[x] ?? [x]))];
+  // Le note scelte come suoni: ogni catena di note legate una volta sola.
+  function suoni(scelti) {
+    const musica = base.musica(), voci = new Map(), visti = new Map();
     for (const a of scelti) {
-      const ora = suoi(a), dopo = togli ? ora.filter((x) => x !== nome) : ora.includes(nome) ? ora : [...ora.filter((x) => GRUPPO.get(x) !== GRUPPO.get(nome)), nome];
-      if (dopo === ora) continue;
+      if (!voci.has(a.voce)) voci.set(a.voce, musica[a.voce - 1].flatMap((m) => m.accordi));
+      const voce = voci.get(a.voce), c = catena(voce, voce.findIndex((x) => x.misura === a.misura && x.indice === a.indice));
+      visti.set(sigla(c[0]), c);
+    }
+    return [...visti.values()];
+  }
+  function articola(...nomi) {
+    const ignoto = nomi.find((n) => !GRUPPO.has(n)); if (ignoto || !nomi.length) return no(`unknown articulation: ${ignoto ?? ''}`);
+    const scelti = note(); if (!scelti.length) return no('Select one or more notes first');
+    const catene = suoni(scelti), tutti = (c) => [...new Set(c.flatMap(suoi))], togli = catene.every((c) => nomi.every((n) => tutti(c).includes(n))), m = [];
+    const gruppi = new Set(nomi.map((n) => GRUPPO.get(n)));
+    for (const c of catene) for (const a of c) {
+      // Della famiglia del segno nuovo non resta altro, su nessuna nota della catena; le altre non si toccano.
+      const ora = suoi(a), qui = nomi.filter((n) => a === (ULTIMA.has(GRUPPO.get(n)) ? c.at(-1) : c[0]));
+      const dopo = togli ? ora.filter((x) => !nomi.includes(x)) : [...ora.filter((x) => qui.includes(x) || !gruppi.has(GRUPPO.get(x))), ...qui.filter((n) => !ora.includes(n))];
+      if (dopo.join(' ') === ora.join(' ')) continue;
       // Come fa bach con i suoi tasti: il segno sta sulla nota più alta dell'accordo.
       m.push('unsel all', `sel chord ${sigla(a)}`, 'eraseslot 22');
-      if (dopo.length) m.push('unsel all', `sel note ${sigla(a)} ${a.accordo.note.length}`, `setslot [22 ${dopo.join(' ')}]`);
+      if (dopo.length) m.push('unsel all', `sel note ${sigla(a)} ${a.note.length}`, `setslot [22 ${dopo.join(' ')}]`);
     }
-    return esegui([...(!togli && DEFINITI[nome] ? definizioni(base) : []), ...m], scelti);
+    return esegui([...(!togli && nomi.some((n) => DEFINITI[n]) ? definizioni(base) : []), ...m], scelti);
   }
+  const legate = () => { const l = note(); return l.length > 0 && suoni(l).some((c) => c.length > 1); };
   function testa(nome) {
     if (!TESTE.some(([n]) => n === nome)) return no(`unknown notehead: ${nome}`);
     const scelti = note(); if (!scelti.length) return no('Select one or more notes first');
@@ -74,7 +107,7 @@ export function creaSegni(base) {
   function esegui(messaggi, scelti) {
     const r = base.azione(messaggi); if (r.ok) base.scegli(scelti); return r;
   }
-  const segni = { articola, testa, definizioni: () => definizioni(base) };
+  const segni = { articola, legate, testa, definizioni: () => definizioni(base) };
   fatti.set(base, segni); return segni;
 }
 
@@ -97,6 +130,14 @@ export function pulsante(testo, titolo, f, bravura = false) {
 
 export function attacca(base) {
   const segni = creaSegni(base), via = Object.entries(TASTI).map(([t, f]) => base.aggiungiTasto(t, () => { f(segni); })), b = barraDi(base);
+  let z = false;
+  const guarda = (e) => { if (e.type === 'blur' || e.key === 'Meta') z = false; else if (e.code === 'KeyZ' || /^z$/i.test(e.key)) z = e.type === 'keydown' && !e.metaKey && !e.ctrlKey && !e.altKey; };
+  const legato = (nomi, vale) => () => { if (!vale() || !segni.legate()) return false; segni.articola(...nomi); return true; };
+  for (const [t, nomi] of Object.entries(DI_BACH)) {
+    via.push(base.aggiungiTasto(t, legato(nomi, () => true)));
+    if (!t.endsWith('Z')) via.push(base.aggiungiTasto(t.replace('Alt+', ''), legato(nomi, () => z)));
+  }
+  if (base.riquadro) for (const t of ['keydown', 'keyup', 'blur']) { addEventListener(t, guarda, true); via.push(() => removeEventListener(t, guarda, true)); }
   if (b) {
     const gruppo = document.createElement('span'); gruppo.style.cssText = 'display:inline-flex;gap:2px;align-items:center';
     for (const [n, titolo, segno] of ARTICOLAZIONI) gruppo.append(pulsante(segno, titolo, () => segni.articola(n), true));
