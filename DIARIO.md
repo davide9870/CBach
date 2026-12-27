@@ -716,6 +716,8 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 
 **Prossimo passo.** Il filo G unisce questo ramo e poi le altre parti; Davide prova prima di `main`.
 
+**Correzione (stesso giorno, segnalata dal filo delle armature).** Una voce senza misure, che bach scrive `[ 0 ]` dopo `insertvoice`, non era contata da `base.musica()`: le voci dopo avevano il numero sbagliato. Corretto; anche lo scorrimento ora resta se la prima voce è vuota. Provato con la voce vuota in cima, in mezzo e in fondo (base 16 prove, pagina 9).
+
 ## 27 dicembre 2026 — Editor, filo F: la musica che scorre (ramo `claude/project-thread-3wtcju`)
 
 Fatto: `web/editor/scorrimento-calcolo.js` (il calcolo, senza browser e senza motore) e `web/editor/scorrimento.js` (tasti, cambio di metro, consegna). bach, il ponte e i file esistenti non sono cambiati.
@@ -740,7 +742,7 @@ Scoperte:
 
 Provato in Node (`prove/editor/scorrimento.mjs`): casi a mano (due voci, 5/8, terzine, gruppi di 5, 6, 7 e 9 in levare, annidati, acciaccature, slot, glissandi) e 600 casi a caso confrontati suono per suono con un calcolo fatto in un altro modo. In Chromium con tasti simulati (`prove/editor/scorrimento-pagina.mjs`): tasto I, Backspace, avvisi, legature di portamento che restano sulle loro note, Cmd Z, vista ferma, immagini guardate; 120 misure in circa 0,25 s.
 
-Non provato: Mac e app di Claude, Max, ascolto, insieme con chiavi e armature a metà brano, insieme con l'inserimento del filo B, `autoparserhythm 0`.
+Non provato: Mac e app di Claude, Max, ascolto, insieme con le armature a metà brano, insieme con l'inserimento del filo B, `autoparserhythm 0`.
 
 Limiti: le travature scritte a mano si perdono nelle misure che cambiano; annullando, bach a volte aggiunge un livello di travatura dentro una terzina con pause (la musica è la stessa).
 
