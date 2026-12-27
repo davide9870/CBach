@@ -697,10 +697,10 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 
 **Fatto:** `web/editor/testi.js` (controllo di ciò che si scrive e traduzione in messaggi di bach; l'elenco dei tasti provvisori è in fondo, `POPOVER`) e `web/editor/popover.js` (il campo: Invio, Esc, errore visibile; disegno dei testi di tempo). Nessun file esistente cambiato. Il respiro e la cesura aspettano le definizioni del filo C; gruppi, scorrimento, chiavi e armature dal punto aspettano le funzioni di B, F, E, H (finché mancano: chiave e armatura per tutto il brano, metro solo se non taglia note).
 
-**Provato:** i messaggi nel motore della alpha v0.0.1; il campo nella pagina vera con un collegamento di prova al posto di `base.js` (`prove/editor-popover/prova.mjs`, tutte le voci passano).
+**Provato:** nella pagina vera con la base del filo A (`prove/editor-popover/prova.mjs`): ogni voce scrive il suo dato e un solo annulla lo toglie; errori e Esc non cambiano nulla. Passano tutte tranne le chiavi all'ottava, al baritono e a percussioni, che il filtro della base rifiuta (chiesto al filo A).
 
-**Non provato:** il collegamento con `base.js` (non ancora pubblicato), quindi il Cmd Z unico; tastiera e Mac veri; MusicXML.
+**Non provato:** tastiera e Mac veri; MusicXML; respiro e cesura, gruppi, e le funzioni di B, F, E, H. `showmarkers 0` è un'impostazione: con un testo di tempo si nascondono tutti i marker, anche quelli non di tempo.
 
 **Appunti su bach:** nello slot 20 una forcella senza segno si scrive `[auto | <]` e finisce con `[auto |]`; `[auto <]` da solo disegna il carattere «<». Stanghette: n semplice, t doppia, f finale, d tratteggiata, p punteggiata, s spessa, k tacca, h nascosta. `insertmeasures N` aggiunge in tutte le voci, `appendmeasures` solo nella prima. Per togliere battute: `sel measure if …` e `delete`.
 
-**Prossimo passo:** agganciare il popover a `base.js`.
+**Prossimo passo:** provare con la base completa e con le altre parti quando ci sono.

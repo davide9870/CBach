@@ -1,12 +1,17 @@
 // popover.js — il campo di testo sul punto scelto: Invio conferma, Esc annulla, un errore
 // si vede e non cambia nulla. Ciò che si scrive lo controlla e lo traduce testi.js.
 // Qui non c'è nulla di bach: il collegamento con l'editor è l'oggetto «editor»:
+// Lo riempie «attacca», in fondo, con la base dell'editor.
 //   contesto()        ciò che serve a testi.js (vedi là)
 //   esegui(messaggi)  → { ok, errore }: un solo passo di annulla, oppure niente
 //   chiama(nome, …)   → { ok, errore }: funzione di un'altra parte dell'editor
 //   posizione(punto)  → { x, y } in punti sopra la tela, dove mettere il campo
 //   casa, tela        l'elemento che contiene il campo e quello a cui torna il fuoco
 import { POPOVER } from './testi.js';
+import { segni } from './filtro.js';
+
+// Le funzioni delle altre parti che il popover sa usare.
+const ALTRE = ['gruppo', 'cambiaMetro', 'cambiaChiave', 'cambiaArmatura'];
 
 export function creaPopover(editor) {
   let aperto = null;
@@ -90,4 +95,58 @@ export function disegnaTesti(ctx, testi, posizione) {
     const p = posizione({ voce: 1, misura: t.misura, pos: t.pos });
     if (p) ctx.fillText(t.testo, p.x, p.y - 14);
   }
+}
+
+// ---- Il collegamento con base.js
+
+// Da come base.js legge la musica a come la vuole testi.js.
+export function vociDa(musica) {
+  return musica.map((v) => v.map((m) => ({
+    metro: { sopra: m.metro[0], sotto: Number(m.metro[1]) },
+    accordi: m.accordi.map((a) => ({ indice: a.indice, pos: a.posizione, dur: a.durata, pausa: a.pausa, acciaccatura: a.grazia, slot: { 20: a.slot.get(20), 22: a.slot.get(22) } })),
+  })));
+}
+
+export function attacca(base) {
+  const { riquadro, motore, oggetto } = base;
+  if (!riquadro) return undefined;
+  const nomi = (attributo) => String(motore.leggi(oggetto, attributo)).split(' ').filter(Boolean);
+  // Il punto: il primo accordo scelto, altrimenti il cursore, altrimenti l'inizio.
+  function punto() {
+    const s = base.scelta()[0], p = s ?? base.punto() ?? { voce: 1, misura: 1, posizione: [0, 1] };
+    return { voce: p.voce, misura: p.misura, posizione: p.posizione };
+  }
+  // Chiavi e armature che valgono per tutto il brano: quelle della musica vera.
+  const delBrano = (nome) => new RegExp(`\\[\\s*${nome}\\s+([^\\[\\]]+?)\\s*\\]`).exec(base.testo())?.[1].split(/\s+/) ?? nomi(nome);
+
+  const editor = {
+    casa: riquadro.tela.parentElement, tela: riquadro.tela,
+    contesto() {
+      const p = punto();
+      return {
+        punto: { voce: p.voce, misura: p.misura, pos: p.posizione },
+        scelta: base.scelta(), voci: vociDa(base.musica()), chiavi: delBrano('clefs'), armature: delBrano('keys'),
+        pronte: new Set(ALTRE.filter((n) => base.offerto(n))), articolazioni: segni,
+      };
+    },
+    esegui(messaggi) {
+      // «showmarkers» è un'impostazione della vista: sta fuori dal passo di annulla.
+      const vista = messaggi.filter((m) => m.startsWith('showmarkers '));
+      const r = base.azione(messaggi.filter((m) => !vista.includes(m)), { muto: true });
+      if (r.ok) for (const m of vista) motore.cambia(oggetto, 'showmarkers', m.split(' ')[1]);
+      base.ridisegna();
+      return r;
+    },
+    chiama: (nome, primo, ...altri) => base[nome](nome === 'cambiaChiave' ? punto() : primo, ...altri),
+    posizione() { const q = base.posto(punto()); return q && { x: q.x, y: q.y0 }; },
+    avviso: (t) => base.avvisa(t),
+  };
+  const popover = creaPopover(editor);
+  const via = popover.tasti.map(([tasto, apri]) => base.aggiungiTasto(tasto, apri));
+  via.push(base.aggiungiDisegno((ctx) => {
+    const testi = testiDiTempo((motore.chiedi(oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' '));
+    if (testi.length) disegnaTesti(ctx, testi, (p) => { const q = base.posto({ voce: 1, misura: p.misura, posizione: p.pos }); return q && { x: q.x, y: q.y0 }; });
+  }));
+  via.push(base.su('acceso', (si) => { if (!si) popover.chiudi(); }));
+  return () => { popover.chiudi(); via.forEach((f) => f()); };
 }

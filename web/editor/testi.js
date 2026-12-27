@@ -57,7 +57,7 @@ function metro(t, c) {
   const nuovo = leggiMetro(t);
   if (!nuovo) return no('Not a time signature. Try 3/4, 5/8 or 2+2+3/8');
   const { misura } = c.punto;
-  if (c.pronte.has('cambiaMetro')) return { chiama: ['cambiaMetro', misura, testoMetro(nuovo)] };
+  if (c.pronte.has('cambiaMetro')) return { chiama: ['cambiaMetro', misura, `${[nuovo.sopra].flat().join('+')}/${nuovo.sotto}`] };
   // Come in Dorico il metro vale fino al cambio seguente: le misure di fila con il metro di partenza.
   const vecchio = testoMetro(c.voci[0][misura - 1].metro), lungo = durataMetro(nuovo);
   let ultima = misura;

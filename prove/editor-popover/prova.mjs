@@ -1,77 +1,51 @@
-// prova.mjs — il popover nella pagina vera, con un collegamento di prova al posto di base.js.
-//   CBACH=/percorso/skill/cbach node prova.mjs
-import { readFile } from 'node:fs/promises';
-import { pagina } from './immagini.mjs';
+// prova.mjs — il popover nella pagina vera, con la base dell'editor.
+//   APP=/percorso/skill/cbach/app node prove/editor-popover/prova.mjs     (IMMAGINI=cartella, facoltativa)
+import { pagina } from '../editor/pagina.mjs';
 
-const { p, errori, chiudi } = await pagina({ opzioni: { viewport: { width: 1000, height: 420 } } });
-await p.route('**/editor/*.js', async (r) => r.fulfill({ contentType: 'text/javascript', body: await readFile(new URL(`../../web/editor/${r.request().url().split('/').pop()}`, import.meta.url)) }));
-await p.evaluate(async () => {
-  const { creaCbach } = await import('/cbach.js'), { leggiBrano } = await import('/condividi.js');
-  const { creaLivello } = await import('/livello.js'), { creaPopover, testiDiTempo, disegnaTesti } = await import('/editor/popover.js');
-  const cbach = await creaCbach(), casa = document.createElement('div'); document.body.append(casa);
-  const mod = cbach.crea('score', casa), { motore } = cbach, o = mod.oggetto;
-  let uscite = [];
-  motore.su('uscita', (x, n, t) => { if (x === o) uscite.push(t); });
-  const manda = (t) => { const r = motore.invia(o, 0, t); motore.avanza(600); motore.disegna(o); return r; };
-  const chiedi = (t) => { uscite = []; manda(t); return uscite[0] ?? ''; };
-  manda('score [ [ [[4 4] [[1/4 60]]] [1/4 [6700 100 0 [slots [22 acc]]]] [1/4 [6700 100]] [1/4 [6700 100]] [1/4 [6700 100]] ] [ [[4 4]] [1/1 [6700 100]] ] ]');
-  manda('zoom 140');
-  const parse = (t) => { const k = t.match(/"(?:[^"\\]|\\.)*"|\[|\]|[^\s\[\]]+/g) ?? []; let i = 0; const f = () => { const a = []; while (i < k.length) { const x = k[i++]; if (x === '[') a.push(f()); else if (x === ']') return a; else a.push(x); } return a; }; return f(); };
-  const R = (s) => { const [a, b = 1] = String(s).split('/').map(Number); return [a, b]; };
-  const piu = ([a, b], [c, d]) => [a * d + c * b, b * d];
-  const voci = () => parse(leggiBrano(motore, o).corpo.replace(/\[ ?leveltype \d+ ?\]/g, '')).slice(1).filter(Array.isArray).map((v) => v.filter(Array.isArray).map((m) => {
-    const [sopra, sotto] = m[0][0]; let t = [0, 1], n = 0; const accordi = [];
-    const giu = (l) => l.forEach((c) => { if (!Array.isArray(c)) return; if (typeof c[0] !== 'string') return giu(c); const dur = R(c[0].replace('-', '')), slot = {};
-      for (const nota of c.slice(1)) for (const s of nota?.find?.((x) => x?.[0] === 'slots')?.slice(1) ?? []) slot[s[0]] = s.slice(1);
-      accordi.push({ indice: ++n, pos: t, dur, pausa: c[0][0] === '-', slot }); t = piu(t, dur); });
-    giu(m.slice(1)); return { metro: { sopra, sotto: +sotto }, accordi };
-  }));
-  const posizione = ({ voce, misura, pos }) => { const x = /pixel (-?[\d.]+)/.exec(chiedi(`timetopixel [${voce} ${misura} ${pos[0] ? `${pos[0]}/${pos[1]}` : '1/100000'}]`)); const y = parse(chiedi('dumpmeasurepixelpos')).slice(1)[voce - 1]?.[misura - 1]?.[1]; return x && y ? { x: +x[1], y: +y[0] } : null; };
-  window.punto = { voce: 1, misura: 1, pos: [0, 1] };
-  const storia = [];
-  const editor = {
-    casa: mod.riquadro.tela.parentElement, tela: mod.riquadro.tela,
-    contesto: () => ({ punto: window.punto, scelta: [], voci: voci(), chiavi: String(motore.leggi(o, 'clefs')).split(' '), armature: String(motore.leggi(o, 'keys')).split(' '), pronte: new Set() }),
-    esegui: (m) => { for (const x of m) { const r = manda(x); if (r.esito) return { ok: false, errore: r.errore }; } livello.chiedi(); return { ok: true }; },
-    chiama: () => ({ ok: false }), posizione,
-  };
-  const pop = creaPopover(editor);
-  const livello = mod.riquadro.livello ??= creaLivello(mod.riquadro);
-  livello.aggiungi({ disegna: (c) => disegnaTesti(c, testiDiTempo(chiedi('dump markers')), posizione),
-    prima: (e) => { if (!e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return false; const t = pop.tasti.find(([k]) => k === `Shift+${e.code.slice(3)}`); if (!t) return false; t[1](); return true; } });
-  window.cbachProva = { pop, corpo: () => leggiBrano(motore, o).corpo, fuoco: () => document.activeElement === mod.riquadro.tela };
-  mod.riquadro.tela.focus();
-});
-const corpo = () => p.evaluate(() => cbachProva.corpo());
+const BRANO = 'score [ [ [[4 4] [[1/4 60]]] [1/4 [6700 100 0 [slots [22 acc]]]] [1/4 [6700 100]] [1/4 [6700 100]] [-1/4] ] [ [[4 4]] [1/1 [6700 100]] ] ]';
+const { p, errori, chiudi } = await pagina(BRANO, { opzioni: { viewport: { width: 1100, height: 420 } } });
+const foto = async (nome) => { if (process.env.IMMAGINI) await p.screenshot({ path: `${process.env.IMMAGINI}/${nome}.png` }); };
+const corpo = () => p.evaluate(() => base.testo());
+const attributo = (a) => p.evaluate((a) => String(base.motore.leggi(base.oggetto, a)), a);
 const campi = () => p.locator('.cbach-popover').count();
 let fallite = 0; const attendi = (cond, nome) => { console.log(cond ? 'ok ' : 'NO ', nome); if (!cond) fallite++; };
-async function scrivi(tasto, testo, punto = { voce: 1, misura: 1, pos: [0, 1] }) {
-  await p.evaluate((q) => { window.punto = q; }, punto);
-  await p.keyboard.press(tasto); await p.keyboard.type(testo);
+const annulla = async () => { await p.evaluate(() => base.annulla()); await p.waitForTimeout(150); };
+// Mette il cursore, apre il campo, scrive e conferma; dice il testo dell'errore rimasto a schermo.
+async function scrivi(tasto, testo, punto = [1, 1, [0, 1]]) {
+  await p.evaluate(([voce, misura, posizione]) => { base.motore.invia(base.oggetto, 0, 'unsel all'); base.mettiPunto({ voce, misura, posizione }); base.riquadro.tela.focus(); }, punto);
+  await p.keyboard.press(tasto); await p.keyboard.type(testo); await p.keyboard.press('Enter'); await p.waitForTimeout(150);
+  if (!(await campi())) return '';
+  const errore = await p.locator('.cbach-popover [role=alert]').textContent();
+  await foto('errore'); await p.keyboard.press('Escape'); return errore;
 }
-await p.waitForTimeout(400);
+// Ogni voce: fa ciò che deve, e un solo annulla riporta il brano com'era.
+async function voce(nome, tasto, testo, verifica, punto) {
+  const prima = await corpo(), errore = await scrivi(tasto, testo, punto), dopo = await corpo();
+  attendi(!errore && verifica(dopo), `${nome}${errore ? ` (${errore})` : ''}`);
+  if (dopo !== prima) { await annulla(); attendi(await corpo() === prima, `${nome}: un solo annulla`); }
+}
 const inizio = await corpo();
-await scrivi('Shift+M', '7/9'); await p.screenshot({ path: '/tmp/p/aperto.png' });
-await p.keyboard.press('Enter');
-attendi(await campi() === 1 && await corpo() === inizio, 'errore: il campo resta aperto e nulla cambia');
-await p.screenshot({ path: '/tmp/p/errore.png' });
-await p.keyboard.press('Escape');
-attendi(await campi() === 0 && await p.evaluate(() => cbachProva.fuoco()), 'Esc chiude e il fuoco torna allo score');
-await scrivi('Shift+M', '3/4'); await p.keyboard.press('Enter');
-attendi(await corpo() === inizio, 'metro che taglierebbe note: nulla cambia'); await p.keyboard.press('Escape');
-await scrivi('Shift+D', 'mf<f'); await p.keyboard.press('Enter');
-attendi(await campi() === 0 && /auto mf </.test(await corpo()), 'dinamiche con forcella');
-await scrivi('Shift+P', 'sul pont.', { voce: 1, misura: 1, pos: [1, 4] }); await p.keyboard.press('Enter');
-attendi(/24 "sul pont\."/.test(await corpo()), 'tecnica nello slot 24');
-await scrivi('Shift+O', 'tr', { voce: 1, misura: 1, pos: [1, 2] }); await p.keyboard.press('Enter');
-attendi(/22 tr/.test(await corpo()), 'trillo');
-await scrivi('Shift+T', 'poco rit.', { voce: 1, misura: 1, pos: [3, 4] }); await p.keyboard.press('Enter');
-await scrivi('Shift+B', 'double', { voce: 1, misura: 2, pos: [0, 1] }); await p.keyboard.press('Enter');
-attendi(/barline t/.test(await corpo()), 'doppia stanghetta');
-await scrivi('Shift+K', 'D'); await p.keyboard.press('Enter');
-await scrivi('Shift+C', 'alto'); await p.keyboard.press('Enter');
-await p.waitForTimeout(300);
-await p.screenshot({ path: '/tmp/p/dopo.png' });
-const gravi = errori.filter((x) => !/bell|SuperSonic/.test(x));
-attendi(!gravi.length, `nessun errore nella pagina ${gravi.join(' | ')}`);
+attendi(/metro|not fit/.test(await scrivi('Shift+M', '3/4')) && await corpo() === inizio, 'metro che taglierebbe note: avvisa, nulla cambia');
+attendi((await scrivi('Shift+M', '7/9')) !== '' && await corpo() === inizio, 'testo sbagliato: errore, nulla cambia');
+await voce('metro 5/4', 'Shift+M', '5/4', (t) => /\[ ?5 4 ?\]/.test(t));
+await voce('tempo q=72', 'Shift+T', 'q=72', (t) => /\[ ?1\/4 72\b/.test(t));
+await voce('dinamiche mf<f', 'Shift+D', 'mf<f', (t) => /auto mf </.test(t) && /auto f =/.test(t));
+await voce('trillo, con l’accento che resta', 'Shift+O', 'tr', (t) => /22 acc tr/.test(t));
+await voce('corona sulla pausa', 'Shift+H', 'fermata', (t) => /22 ferm/.test(t), [1, 1, [3, 4]]);
+await voce('tecnica', 'Shift+P', 'sul pont.', (t) => /24 "sul pont\."/.test(t), [1, 1, [1, 4]]);
+await voce('due battute in più', 'Shift+B', '2', (t) => t !== inizio);
+await voce('una battuta in meno', 'Shift+B', '-1', (t) => t !== inizio, [1, 2, [0, 1]]);
+await voce('doppia stanghetta', 'Shift+B', 'double', (t) => /barline t/.test(t), [1, 2, [0, 1]]);
+for (const [nome, tasto, testo, a, atteso] of [['chiave', 'Shift+C', 'alto', 'clefs', 'Alto'], ['chiave all’ottava', 'Shift+C', 'G8vb', 'clefs', 'G8vb'], ['armatura', 'Shift+K', 'D', 'keys', 'DM']]) {
+  const prima = await attributo(a), errore = await scrivi(tasto, testo);
+  attendi(!errore && await attributo(a) === atteso, `${nome}${errore ? ` (${errore})` : ''}`);
+  if (!errore) { await annulla(); attendi(await attributo(a) === prima, `${nome}: un solo annulla`); }
+}
+await voce('testo di tempo', 'Shift+T', 'poco rit.', (t) => /tempotext "poco rit\."/.test(t), [1, 1, [1, 2]]);
+await scrivi('Shift+T', 'Lento'); await scrivi('Shift+D', 'p'); await scrivi('Shift+O', 'turn', [1, 1, [1, 4]]); await scrivi('Shift+P', 'pizz.', [1, 1, [1, 2]]);
+await foto('dopo');
+await p.evaluate(() => base.accendi(false));
+await p.keyboard.press('Shift+M');
+attendi(await campi() === 0, 'editor spento: il tasto non apre nulla');
+attendi(!errori.length, `nessun errore nella pagina ${errori.join(' | ')}`);
 await chiudi(); process.exit(fallite ? 1 : 0);
