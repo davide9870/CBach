@@ -5,9 +5,8 @@ import { readFile } from 'node:fs/promises';
 import { pagina } from './pagina.mjs';
 const T = 'score [ [ [[4 4] [[1/4 120]]] [1/4 [E5 100]] [1/4 [Bb4 100]] [1/8 [C4 100]] [1/8 [F#4 100]] [1/4 [G3 100 0 [slots [21 la] [22 stacc]]]] ] [ [[4 4]] [1/4 [A3 100]] [1/4 [A4 100] [C5 100]] [1/2 [D5 100]] ] [ [[4 4]] [1/4 [Bb5 100]] [3/4 [C6 100]] ] ]';
 let riuscite = 0, fallite = 0;
-// Sopra lo score ci sono le barre delle parti: il punto si misura dalla tela, dovunque stia.
-const sopra = async () => { const b = await p.locator('canvas').first().boundingBox(); await p.mouse.move(700, b.y + 25); };
-const { p, errori, chiudi } = await pagina(T, { opzioni: { acceptDownloads: true } }), ev = (f, a) => p.evaluate(f, a), w = (ms = 200) => p.waitForTimeout(ms);
+// Finestra alta: con l'inspector aperto la pagina non deve scorrere, o i clic cadono fuori dallo score.
+const { p, errori, chiudi } = await pagina(T, { opzioni: { acceptDownloads: true, viewport: { width: 1100, height: 1300 } } }), ev = (f, a) => p.evaluate(f, a), w = (ms = 200) => p.waitForTimeout(ms);
 const prova = async (nome, f) => { try { const r = await f(); riuscite++; console.log(`ok      ${nome}${r ? ` · ${r}` : ''}`); } catch (e) { fallite++; console.log(`FALLITA ${nome}\n        ${e.message.slice(0, 700)}`); } };
 await ev(() => {
   window.B = base; const o = B.oggetto, m = B.motore;
@@ -41,7 +40,7 @@ await prova('più note insieme, e andata e ritorno senza passi in più', async (
   await trascina(3, 0, [8, 0]); assert.equal(await vere(), v0); await tasto('Control+z'); assert.equal(await chiavi(), 'F,Alto'); await tasto('Control+Shift+z'); assert.equal(await mostrato(), s0);
 });
 await prova('frecce sui semitoni veri, Shift l\'ottava', async () => {
-  await ev(() => B.scegli([{ voce: 1, misura: 1, indice: 3 }, { voce: 1, misura: 1, indice: 1 }])); await sopra();
+  await ev(() => B.scegli([{ voce: 1, misura: 1, indice: 3 }, { voce: 1, misura: 1, indice: 1 }])); await p.mouse.move(700, 60);
   for (let i = 0; i < 4; i++) await tasto('ArrowUp'); assert.match(await vere(), /^Ab5 Bb4 E4 /); await tasto('Shift+ArrowDown'); assert.match(await vere(), /^Ab4 Bb4 E3 /);
   for (let i = 0; i < 5; i++) await tasto('Control+z'); assert.equal(await vere(), v0);
 });
@@ -71,7 +70,7 @@ await prova('menu del tasto destro: enarmonia, griglia e riscrittura sull\'altez
   await apri(); await voce('Enharmonicity').hover(); await w(); assert.deepEqual(await p.locator('[role=menu]').last().locator('span:not([aria-hidden])').allTextContents(), ['F#3', 'Gb3', 'Ex3']);
   await voce('Gb3').click(); await w(300); assert.equal(await vere(), v0.replace('F#4', 'Gb4')); assert.equal(await ev(() => B.musica()[0][0].accordi[3].note[0].cents), 5400);
   await apri(); await voce('Snap Pitch To Grid').click(); await w(300); assert.equal(await vere(), v0.replace('F#4', 'Gb4')); await apri(); await voce('Retranscribe Pitches').click(); await w(300); assert.equal(await vere(), v0);
-  await sopra(); while ((await mostrato()) !== s0) { await tasto('Control+z'); assert.equal(await chiavi(), 'F,Alto,G'); }
+  await p.mouse.move(700, 60); while ((await mostrato()) !== s0) { await tasto('Control+z'); assert.equal(await chiavi(), 'F,Alto,G'); }
 });
 let salvato;
 await prova('Export: .txt con le altezze vere e i cambi, MusicXML con le chiavi', async () => {
