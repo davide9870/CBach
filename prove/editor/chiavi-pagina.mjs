@@ -87,6 +87,16 @@ await prova('Export: immagine PNG con le chiavi, e la vista resta com\'era', asy
   });
   assert.deepEqual(r, { misura: [true, true], zone: 3, vista: true });
 });
+await prova('Export: con lo score scorso l\'immagine è la stessa, e la vista torna al punto', async () => {
+  const d = await pagina(`score [ ${Array(16).fill('[ [[4 4]] [1/4 [C5 100]] [1/4 [E4 100]] [1/4 [C4 100]] [1/4 [F#4 100]] ]').join(' ')} ]`);
+  try {
+    assert.deepEqual(await d.p.evaluate(async () => {
+      const { immagine } = await import('/editor/immagine.js'), dorme = () => new Promise((f) => setTimeout(f, 300)), foto = async () => (await immagine(base)).join(); base.cambiaChiave({ voce: 1, misura: 2, posizione: '1/2' }, 'F'); base.cambiaChiave({ voce: 1, misura: 9, posizione: 0 }, 'Alto'); await dorme();
+      const inizio = await foto(); base.motore.invia(base.oggetto, 0, 'inscreenpos 0.2 [9]'); base.motore.avanza(0); await dorme(); const prima = base.riquadro.tela.toDataURL(), sopra = base.riquadro.livello.foglio.toDataURL(), poi = await foto(); await dorme();
+      return [inizio === poi, prima === base.riquadro.tela.toDataURL(), sopra === base.riquadro.livello.foglio.toDataURL()];
+    }), [true, true, true]); assert.deepEqual(d.errori, []);
+  } finally { await d.chiudi(); }
+});
 await prova('tolti i cambi, tutto torna come in bach', async () => {
   await ev(() => { K(1, 1, '1/2', null); K(1, 2, '1/4', null); K(1, 3, 0, null); }); await w(400); assert.equal(await vere(), v0); assert.doesNotMatch(await mostrato(), /chiave-|\u00a0/);
   assert.deepEqual(await ev(() => ['legend', 'showmarkers', 'lyricsaffectspacing'].map((n) => B.motore.leggi(B.oggetto, n)).map((x) => x !== '0')), [true, true, true]); assert.deepEqual(await ev(() => B.chiavi.disegnate()), []);

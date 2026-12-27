@@ -14,30 +14,38 @@ import { leggi } from './mostrato.js';
 export async function immagine(base) {
   const { motore, oggetto: o, riquadro } = base, { tela } = riquadro, { foglio } = riquadro.livello;
   if (motore.occupato(o)) throw new Error('finish the mouse gesture first');
+  // bach dispone il brano mentre disegna: dopo ogni cambio di misura o di posto serve un disegno prima di fidarsi.
+  // Anche le parti cambiano la disposizione mentre disegnano (il posto dell'armatura a inizio rigo): si disegna con loro.
+  const sistema = () => { for (let n = 0; n < 2; n++) { motore.avanza(0); riquadro.disegna(); } };
+  const torna = vista(motore, o, sistema); motore.invia(o, 0, 'scroll horizontal 0'); sistema();
   const b = esporta(motore, o, 'png'), v = new DataView(b.buffer, b.byteOffset), W = v.getUint32(16), H = v.getUint32(20);
   const sfondo = await createImageBitmap(new Blob([b], { type: 'image/png' })), uscita = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = uscita.getContext('2d');
   c.drawImage(sfondo, 0, 0);
-  const w = tela.clientWidth, h = tela.clientHeight, stile = tela.style.cssText, punto = base.punto(), torna = vista(motore, o), superficie = motore.schermo.registra(tela);
+  const w = tela.clientWidth, h = tela.clientHeight, stile = tela.style.cssText, punto = base.punto(), superficie = motore.schermo.registra(tela);
   base.perImmagine = true;
   try {
     if (punto) base.mettiPunto(null);
     tela.style.width = `${W}px`; tela.style.height = `${H}px`;
-    motore.misura(o, W, H, 1); motore.invia(o, 0, 'scroll horizontal 0'); motore.avanza(0);
-    motore.schermo.prepara(superficie, W, H, 1); motore.disegna(o, superficie); for (const f of riquadro.dopo) f(W, H, 1);
+    motore.misura(o, W, H, 1); motore.avanza(0); motore.disegna(o); motore.invia(o, 0, 'scroll horizontal 0'); motore.avanza(0);
+    motore.schermo.prepara(superficie, W, H, 1); motore.disegna(o, superficie);
+    c0(tela).drawImage(sfondo, 0, 0);   // chi copia pezzi della tela trova l'immagine intera, non solo ciò che stava nel riquadro
+    for (const f of riquadro.dopo) f(W, H, 1);
     c.drawImage(foglio, 0, 0);
   } finally {
-    base.perImmagine = false; tela.style.cssText = stile; motore.schermo.dimentica(superficie); motore.misura(o, w, h, window.devicePixelRatio || 1); torna();
+    base.perImmagine = false; tela.style.cssText = stile; motore.schermo.dimentica(superficie); motore.misura(o, w, h, window.devicePixelRatio || 1); sistema(); torna();
     if (punto) base.mettiPunto(punto); riquadro.disegna();
   }
   const fatto = await new Promise((f) => uscita.toBlob(f, 'image/png')); if (!fatto) throw new Error('the image is too large for this browser');
   return new Uint8Array(await fatto.arrayBuffer());
 }
+const c0 = (tela) => { const c = tela.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); return c; };
 // La misura in cima alla vista, e dove sta: scorrendo all'inizio si perderebbe.
-function vista(motore, o) {
-  const chiedi = (m) => leggi(motore.chiedi(o, m)?.[0]?.[1] ?? ''), x = (chiedi('dumpmeasurepixelpos')[1] ?? []).map((m) => Number(m[0][0])), [a, b] = chiedi('getdomainpixels').slice(1).map(Number);
+function vista(motore, o, sistema) {
+  const chiedi = (m) => leggi(motore.chiedi(o, m)?.[0]?.[1] ?? ''), misure = () => (chiedi('dumpmeasurepixelpos')[1] ?? []).map((m) => Number(m[0][0])), x = misure(), [a, b] = chiedi('getdomainpixels').slice(1).map(Number);
   if (!x.length || !(b > a)) return () => {};
-  const i = Math.max(0, x.findLastIndex((q) => q <= a + .5)), dove = (x[i] - a) / (b - a);
-  return () => { motore.invia(o, 0, `inscreenpos ${dove.toFixed(6)} [${i + 1}]`); motore.avanza(0); };
+  const i = Math.max(0, x.findLastIndex((q) => q <= a + .5));
+  // inscreenpos sbaglia di una frazione di punto: la seconda volta si corregge.
+  return () => { let dove = x[i]; for (let n = 0; n < 2; n++) { motore.invia(o, 0, `inscreenpos ${((dove - a) / (b - a)).toFixed(9)} [${i + 1}]`); sistema(); dove += x[i] - misure()[i]; } };
 }
 
 const attaccate = new WeakSet();
