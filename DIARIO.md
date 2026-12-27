@@ -715,3 +715,5 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 **Trappole.** Nel testo di uno score una pausa va scritta fra parentesi, `[-1/1]`: senza, bach avvisa «wrong input list» e poi le note di tutto il brano mancano da `dumpselection`. Gli indirizzi della selezione si hanno con `playoutfullpath 1` e `playtiedelementsseparately 1`. bach scrive anche liste `tupletinfo` fra gli accordi.
 
 **Prossimo passo.** Il filo G unisce questo ramo e poi le altre parti; Davide prova prima di `main`.
+
+**Correzione (stesso giorno, segnalata dal filo delle armature).** Una voce senza misure, che bach scrive `[ 0 ]` dopo `insertvoice`, non era contata da `base.musica()`: le voci dopo avevano il numero sbagliato. Corretto; anche lo scorrimento ora resta se la prima voce è vuota. Provato con la voce vuota in cima, in mezzo e in fondo (base 16 prove, pagina 9).
