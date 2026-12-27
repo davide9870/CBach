@@ -739,6 +739,7 @@ Respiro e cesura usano `definizioni` di `segni.js` (filo C), provati copiando qu
 **Non provato:** Mac, Safari, app di Claude; artifact non ancora pubblicato.
 
 **Prossimo passo:** unire le parti B, C, E, F, H quando sono finite, provare gli incroci, pubblicare la pagina e scrivere l'elenco per Davide con la verifica dei tasti.
+**Correzione (stesso giorno, segnalata dal filo delle armature).** Una voce senza misure, che bach scrive `[ 0 ]` dopo `insertvoice`, non era contata da `base.musica()`: le voci dopo avevano il numero sbagliato. Corretto; anche lo scorrimento ora resta se la prima voce è vuota. Provato con la voce vuota in cima, in mezzo e in fondo (base 16 prove, pagina 9).
 
 ## 27 dicembre 2026 — Editor, filo F: la musica che scorre (ramo `claude/project-thread-3wtcju`)
 
@@ -754,7 +755,9 @@ Come funziona, passo per passo:
 - **Cambio di metro** (`base.cambiaMetro`): da quella misura al prossimo cambio di metro, in tutte le voci. L'ultima misura si completa con pause, così ciò che segue comincia ancora su una stanghetta. Tempi, marker e loop restano sullo stesso punto della musica.
 - **Non permessi**, con un avviso e senza cambiare nulla: un punto dentro un gruppo irregolare, un gruppo diviso dalla stanghetta, un pezzo di gruppo da solo, togliere una parte sola di un gruppo, voci con metri diversi nel cambio di metro.
 
-Scelte tecniche: a metà di una nota il resto diventa pausa, come nell'inserimento normale; tempi e marker non si spostano quando si inserisce; una stanghetta speciale che non cade più su una stanghetta si toglie e si dice; una nota legata oltre il prossimo cambio di metro si allunga e si dice.
+Scelte tecniche: a metà di una nota il resto diventa pausa, come nell'inserimento normale; tempi, armature e marker normali non si spostano quando si inserisce (le chiavi sì, vedi sotto); una stanghetta speciale che non cade più su una stanghetta si toglie e si dice; una nota legata oltre il prossimo cambio di metro si allunga e si dice.
+
+**Le chiavi seguono la musica anche nel modo inserimento** (chiesto dal coordinatore dopo l'unione). I marker `clef-…` della voce scelta si spostano con le note quando si inserisce, si toglie o si cambia una durata; quelli delle altre voci restano. Una chiave proprio sul punto resta davanti alla sua nota. Se due chiavi finiscono insieme vale quella che veniva dopo; se una finisce oltre l'ultima misura se ne aggiunge una. Con più voci sullo stesso rigo si sposta solo la chiave scritta per la voce scelta. Provato in Node (dieci casi a mano, 600 a caso) e in Chromium sull'unione del filo G con `prove/editor/scorrimento-chiavi.mjs` (25 controlli: chiavi, altezze, disegno, un solo annulla). Non provato: Mac, app Claude, più voci sullo stesso rigo.
 
 Scoperte:
 - `[leveltype 16]` come primo elemento di un gruppo dice a bach che è irregolare: il gruppo resta intero anche in levare, anche 6:4 e anche annidato, senza `autoparserhythm 0`.
@@ -762,7 +765,7 @@ Scoperte:
 
 Provato in Node (`prove/editor/scorrimento.mjs`): casi a mano (due voci, 5/8, terzine, gruppi di 5, 6, 7 e 9 in levare, annidati, acciaccature, slot, glissandi) e 600 casi a caso confrontati suono per suono con un calcolo fatto in un altro modo. In Chromium con tasti simulati (`prove/editor/scorrimento-pagina.mjs`): tasto I, Backspace, avvisi, legature di portamento che restano sulle loro note, Cmd Z, vista ferma, immagini guardate; 120 misure in circa 0,25 s.
 
-Non provato: Mac e app di Claude, Max, ascolto, insieme con chiavi e armature a metà brano, insieme con l'inserimento del filo B, `autoparserhythm 0`.
+Non provato: Mac e app di Claude, Max, ascolto, insieme con le armature a metà brano, insieme con l'inserimento del filo B, `autoparserhythm 0`.
 
 Limiti: le travature scritte a mano si perdono nelle misure che cambiano; annullando, bach a volte aggiunge un livello di travatura dentro una terzina con pause (la musica è la stessa).
 
