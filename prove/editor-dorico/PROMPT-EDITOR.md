@@ -1,6 +1,16 @@
 # Editor in stile Dorico per bach.score: apri i fili in parallelo
 
-Costruiamo la prima alpha dell'editor per `bach.score` in cbach. L'indagine è finita: non rifarla. Apri i fili qui sotto **anche insieme**, senza aspettare che uno finisca per far partire l'altro, tranne dove è scritto.
+Costruiamo l'editor completo per `bach.score` in cbach, in una fase sola. L'indagine è finita: non rifarla. Apri **subito e insieme** i fili da A a F; G parte quando il primo è pronto.
+
+| Filo | Parte | Che cosa aspetta | Modello |
+|---|---|---|---|
+| A. Base | subito | niente; il primo commit è la versione minima di `base.js` | Opus |
+| B. Inserimento e griglia | subito | `base.js` minimo per annulla e selezione; griglia e clic no | Opus |
+| C. Glissandi, teste, articolazioni | subito | `base.js` minimo solo per i comandi; disegno e suono no | Opus |
+| D. Popover e testi | subito | `base.js` minimo per confermare; campo e controllo del testo no | Sonnet |
+| E. Cambi di chiave | subito | `base.js` completo prima di finire | Opus |
+| F. Musica che scorre | subito | `base.js` minimo; il calcolo della riscrittura no | Opus |
+| G. Unione e prova | quando A è finito | gli altri, man mano che sono pronti | Sonnet, Opus per i conflitti |
 
 ## Da leggere (solo questo)
 - Ramo `claude/project-thread-s9xa5i`: `prove/editor-dorico/README.md` e, in fondo a `DIARIO.md`, la voce «Indagine: editor in stile Dorico».
@@ -8,15 +18,15 @@ Costruiamo la prima alpha dell'editor per `bach.score` in cbach. L'indagine è f
 - Ogni filo legge solo le prove che lo riguardano. Sono prototipi: si riusa l'idea, non si copia il codice così com'è.
 
 ## Regole per tutti
-1. Si parte dal ramo della alpha v0.0.1, `claude/project-thread-qjqj0e` (PR 3). Un ramo per filo. Niente unioni a `main` senza il mio sì.
-2. Non si modifica il codice di bach, il ponte o il finto Max. L'editor sta tutto in file nuovi, in `web/editor/`. Se serve toccare un file esistente, il filo si ferma e me lo chiede.
+1. Si parte dal ramo della alpha v0.0.1, `claude/project-thread-qjqj0e` (PR 3). Ogni filo lavora sul proprio ramo e, quando gli serve la base, unisce lì dentro il ramo di A. Niente unioni a `main` senza il mio sì.
+2. Non si modifica il codice di bach, il ponte o il finto Max. L'editor sta tutto in file nuovi, in `web/editor/`. Solo A può aggiungere a un file esistente le righe che accendono l'editor, e me lo dice. Per ogni altra modifica a un file esistente il filo si ferma e me lo chiede.
 3. Tutto passa per messaggi, attributi e slot di bach. Ciò che bach non ha lo disegna la pagina, ma il dato resta in uno slot o in un marker.
 4. Un'azione è un solo Cmd+Z. Un errore non cambia nulla e si vede.
 5. Interfaccia in inglese, spiegazioni in italiano. Do centrale = C4 nei nomi mostrati. Bravura.
 6. L'editor si accende con un comando. Da spento, tasti e aspetto di cbach non cambiano.
 7. Esclusi: ritornelli, durata forzata, pitch before duration, lock durations, editor grafici.
 8. Ogni filo scrive solo nei propri file e nella propria voce di `DIARIO.md`: fatto, provato, non provato, prossimo passo.
-9. Token: fili brevi, un compito solo, niente ricerche già fatte. Per le parti semplici usa Sonnet, per A ed E usa Opus. Se un filo supera il limite indicato, si ferma e mi scrive.
+9. Token: fili brevi, un compito solo, niente ricerche già fatte. Il modello è nella tabella. Se un filo supera il limite indicato, si ferma e mi scrive.
 
 ## Accordo fra i fili (così possono partire insieme)
 `web/editor/base.js` offre queste funzioni. Il filo A pubblica subito, come primo commit, una versione minima con questi nomi; gli altri la usano da lì e non la modificano.
@@ -25,9 +35,10 @@ Costruiamo la prima alpha dell'editor per `bach.score` in cbach. L'indagine è f
 - `musica()`: voci, misure e accordi con posizione, durata, altezze a nome e slot.
 - `scelta()`: gli accordi scelti, con voce, misura e posizione.
 - `punto()` e `mettiPunto(...)`: la posizione del cursore di inserimento.
+- `cambiaMetro(misura, metro)`: la scrive F in `scorrimento.js`, la usa D.
 - `aggiungiTasto(tasto, funzione)` e `aggiungiDisegno(funzione)`: tasti e disegno sopra lo score.
 
-## Fase 1: quattro fili insieme
+## I fili
 
 **A. Base** (`base.js`, limite 30 milioni di token in totale, cache compresa)
 Annulla, filtro, lettura della musica, selezione, accensione dell'editor.
@@ -53,10 +64,8 @@ Griglia da 1/4 a 1/32 e terzine, clic agganciato, durate con i numeri, accordi, 
 **D. Popover e testi** (`popover.js`, limite 35 milioni, adatto a Sonnet)
 Campo sul punto: Invio conferma, Esc annulla, l'errore si vede. Shift+M metri, T tempo, D dinamiche, O ornamenti, H corone e respiri, P tecniche, B stanghette e battute, C chiave e K armatura per tutto il brano.
 - Tecniche nello slot 24. «Lento» e «rit.» sono marker nascosti, disegnati dalla pagina.
-- In questa fase un metro nuovo non fa scorrere la musica: se taglierebbe note, avvisa e non cambia nulla.
+- Metri: il popover chiama la funzione di F per far scorrere la musica. Finché F non è pronto, se il metro taglierebbe note avvisa e non cambia nulla.
 - Prove: `gesti.mjs`, `errori.mjs`, `testo-tempo.mjs`.
-
-## Fase 2: partono quando A ha finito, anche mentre B, C e D lavorano
 
 **E. Cambi di chiave a metà brano** (`chiavi.js`, limite 50 milioni)
 Lo score mostrato ha le note spostate sul rigo; la musica vera si ricava da lì ed è quella che si suona, si salva per Max e si esporta. I cambi sono marker. Soluzioni già provate:
@@ -72,7 +81,7 @@ Modo inserimento (I) e cambio di metro con tutte le voci allineate. Gli spostame
 Prova: `scorrimento.mjs`.
 
 ## Unione
-**G. Unione e prova finale** (limite 15 milioni): unisce prima A, poi gli altri man mano che sono pronti, su un ramo `editor-alpha`. Prepara un artifact di prova e un elenco breve di cose da provare sul mio Mac (tastiera italiana, Alt + frecce, MusicXML in Dorico). A `main` si unisce solo dopo il mio sì.
+**G. Unione e prova finale** (limite 15 milioni): unisce sul proprio ramo prima A, poi gli altri man mano che sono pronti. Prepara un artifact di prova e un elenco breve di cose da provare sul mio Mac (tastiera italiana, Alt + frecce, MusicXML in Dorico). A `main` si unisce solo dopo il mio sì.
 
 ## Come aggiornarmi
-Un messaggio solo quando un filo finisce o ha bisogno di una mia scelta. Se vuoi risparmiare, apri solo la fase 1 e chiedimi prima della fase 2.
+Un messaggio solo quando un filo finisce o ha bisogno di una mia scelta. I limiti dei fili fanno 255 milioni di token in totale, cache compresa; la stima è circa 200.

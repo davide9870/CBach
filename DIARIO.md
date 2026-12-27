@@ -715,3 +715,5 @@ Solo prove, in `prove/editor-dorico/`. Nessuna modifica a cbach, al ponte o a ba
 - Stima per l'editor: circa 200 milioni di token in totale (150-300), circa 1 di output, sui consumi veri del progetto. Prompt per i fili in `prove/editor-dorico/PROMPT-EDITOR.md`.
 
 **Prossimo passo:** Davide manda il prompt al coordinatore.
+
+Davide ha poi scelto «fai tutto subito»: una fase sola, con i fili da A a F insieme (prompt aggiornato).
