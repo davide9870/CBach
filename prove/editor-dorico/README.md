@@ -15,6 +15,7 @@ Non è l'editor e non cambia cbach. Le prove usano il motore già compilato dell
 | `copia.mjs` | azione preparata su una copia nascosta: un solo annulla anche per chiavi e armature |
 | `chiave-sopra.mjs` | chiave e armatura diverse da una misura in poi, con due score e la stessa llll (`/tmp/chiave1.png`) |
 | `chiavi-copia.mjs` | molti cambi di chiave, anche a metà misura, con un solo score in più (`/tmp/chiavi2.png`) |
+| `chiavi-pagina.mjs`, `chiavi-mostrate.js` | cambi di chiave nella pagina vera: trascinamento, annulla, ascolto registrato, scorrimento, MusicXML; usa `prove/ascolto` del ramo della alpha (`PR3=…`) |
 | `glissando.mjs` | glissando nativo, note legate riunite da bach, teste delle note (`/tmp/gliss.png`) |
 | `gliss-suono.mjs` | teste nascoste, linea della pagina e un suono solo, misurato; usa `prove/ascolto` del ramo della alpha (`PR3=…`) |
 | `testo-tempo.mjs` | «Lento» e «rit.» come marker nascosti, disegnati dalla pagina |

@@ -694,3 +694,13 @@ Solo prove, in `prove/editor-dorico/`. Nessuna modifica a cbach, al ponte o a ba
 - Suono: un modificatore dell'ascolto unisce la catena in una nota sola. Registrato: altezza continua da Reb a Fa, Do e Sol, nessun buco fino alla nota successiva. L'arrivo anticipato è un numero (60 ms nella prova). Solo sinusoide: il piano di cbach non fa glissandi. Non provato: Play da metà glissando.
 - bach riunisce da solo le note legate: 1/4 1/8 1/8 legate diventano 1/2. Davide preferisce lasciare fuori la durata forzata.
 - Teste: slot 23, provate diamond, cross, none, triangle, square, rhombus, plus.
+
+**Cambi di chiave nella pagina vera (stesso giorno, `chiavi-pagina.mjs`, mouse e tasti simulati in Chromium):**
+- Lo score mostrato basta anche per l'annulla: i cambi sono marker di bach (`chiave-F`) e la musica vera si ricava sempre da lì. Aggiungere un cambio è un passo solo; due Cmd Z e due ripeti tornano giusti.
+- Trascinamento del mouse di bach: la nota va dove la si vede e un annulla riporta tutto, anche per una nota sola di un accordo. Difetto: bach conta i semitoni nella chiave sbagliata, quindi qualche alterazione si salta (Re# e Sol#) e altre escono come Mi# o Dob.
+- Ascolto registrato: 9 altezze su 9 giuste, con il cursore sullo score mostrato. Un modificatore dell'ascolto rimette le altezze vere.
+- MusicXML scritto dalla musica vera, con le chiavi aggiunte al posto giusto anche a metà misura; XML ben formato. Non aperto in Dorico.
+- Salvato, riaperto e fatto scorrere (12 misure, 24 cambi): chiavi al posto giusto. Difetto: a inizio rigo resta la chiave di partenza anche dopo un cambio.
+- Restano falsi i nomi e i cents scritti da bach (inspector, legenda «Cents»). Il file per Max va salvato con le altezze vere.
+- Trappole: `outputpitchesgathered` deve essere 2, altrimenti dopo un trascinamento bach scrive i cents; nel corpo ci sono liste `leveltype` da saltare.
+- Non provati: più voci, tastiera nella parte cambiata, copia e incolla, Mac vero.
