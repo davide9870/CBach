@@ -692,3 +692,26 @@ Provato in Chromium (con Ctrl al posto di Cmd): moduli 15, pagina 13, pannelli 8
 Chiesto da Davide: scritto nella skill che con più roll e score si usa una pagina e un motore solo, un riquadro per modulo, per artifact e per applicazioni. Controllando, in una pagina ospite senza `tasti` restavano visibili «Inspector» e «Console» anche senza interfaccia: corretto in `web/cbach.js`. Provato in Chromium con una pagina ospite (prove/moduli.mjs). Non provato: un'interfaccia così pubblicata come artifact, o un'applicazione vera.
 
 Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; dalla parte dei decimali cambiano i decimali (la cifra sotto il puntatore, centesimi oltre l'ultima). Corretta anche una prova che a volte falliva già prima (controllava lo stop dell'ascolto troppo presto). moduli 15 su 15, quattro volte; pannelli 83, pagina 13. Non provato su Mac.
+
+## 27 dicembre 2026 — Editor in stile Dorico, filo A: la base (ramo `claude/project-thread-07tvfk`)
+
+**Fatto.** `web/editor/base.js` (azione, annulla, lettura, selezione, punto, tasti, disegno, traduzione per chiavi e armature), `web/editor/filtro.js` (secondo filtro), `web/editor/editor.js` (accensione e caricamento delle parti). L'editor si accende con il messaggio `cbach.editor 1`, solo per gli score; parte spento e la scelta non si salva. Righe aggiunte a file esistenti: `web/cbach.js` (crea e chiude l'editor) e `web/aggiunte.js` (il messaggio e il suo aiuto). bach, ponte e finto Max non sono cambiati.
+
+**Come funziona un'azione.** Si copia il brano su uno score nascosto, con la stessa selezione e gli stessi attributi; lì si eseguono i messaggi; se uno sbaglia ci si ferma e lo score vero non è stato toccato. Se tutto va bene si consegna con un solo messaggio «score …», cioè un solo annulla, anche per `clefs`, `keys` e `numparts`.
+
+**Risposta alla domanda da verificare subito.** Selezione e scorrimento *non* restano da soli: bach li perde alla consegna e anche all'annulla. La base li rimette: la selezione per indirizzo (voce, misura, accordo, nota), lo scorrimento con `inscreenpos`.
+
+**Scelte tecniche, reversibili.**
+- Un'azione che contiene un attributo che non sta nel brano (`zoom`…) è rifiutata: bach non lo annullerebbe.
+- Un'azione che non cambia nulla non crea un passo di annulla.
+- A editor acceso Cmd Z e Cmd Shift Z passano dalla base, che li manda a bach e rimette la vista. Un `undo` mandato come messaggio torna invece all'inizio del brano, come in bach.
+- Un'azione durante l'ascolto lo ferma.
+- Un brano con marker `chiave-`, `clef-`, `armatura-` o `key-` fa caricare le parti anche a editor spento: altrimenti si vedrebbero note spostate senza la loro chiave. Gli altri brani, da spento, sono come prima.
+
+**Provato** in Node (`prove/editor/base.mjs`, 15 prove) e in Chromium con mouse e tasti simulati (`prove/editor/base-pagina.mjs`, 8 prove): due voci, acciaccature, terzine, quintine, sestupletti, 2+2+3/8, quarti di tono, legature di portamento dopo azioni, annulla e ripeti; finestra dello slot e inspector aperti; ascolto in corso; due score insieme. Gli esempi del kit restano identici dopo una consegna. Tempi: 240 note circa 40 ms, 3840 note circa 0,6 s. Le prove di prima passano ancora: moduli 15, pagina 13, pannelli 83, condivisione 15, legature 5.
+
+**Non provato.** Mac, Safari, Firefox, app di Claude; lo scorrimento verticale dopo una consegna; griglia, warp e giro non rifatti (riguardano il roll e i file, non toccati).
+
+**Trappole.** Nel testo di uno score una pausa va scritta fra parentesi, `[-1/1]`: senza, bach avvisa «wrong input list» e poi le note di tutto il brano mancano da `dumpselection`. Gli indirizzi della selezione si hanno con `playoutfullpath 1` e `playtiedelementsseparately 1`. bach scrive anche liste `tupletinfo` fra gli accordi.
+
+**Prossimo passo.** Il filo G unisce questo ramo e poi le altre parti; Davide prova prima di `main`.
