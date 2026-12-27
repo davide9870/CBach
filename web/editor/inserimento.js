@@ -151,7 +151,10 @@ export function attacca(base) {
     if (si) {
       const v = voci(), s = base.scelta()[0], p = base.punto();
       if (s) base.mettiPunto({ voce: s.voce, misura: s.misura, posizione: s.posizione });
-      else if (!p || !v[p.voce - 1]?.misure[p.misura - 1]) base.mettiPunto({ voce: 1, misura: 1, posizione: [0, 1] });
+      else if (!p || !v[p.voce - 1]?.misure[p.misura - 1]) {
+        const prima = v.findIndex((q) => q.misure.length) + 1; if (!prima) { stato.attiva = false; return no('Add a measure first'); }
+        base.mettiPunto({ voce: prima, misura: 1, posizione: [0, 1] });
+      }
       base.scegli([]); mostraPunto();
     }
     aggiorna();
@@ -266,7 +269,7 @@ export function attacca(base) {
     stato.grado = null; vaiA(v, p.voce, poi); if (stato.gruppo && (C.cfr(poi, stato.gruppo.da) < 0 || C.cfr(poi, stato.gruppo.a) >= 0)) stato.gruppo = null; aggiorna();
   }
   function altraVoce(verso) {
-    const p = base.punto(), v = voci(), n = p && p.voce + verso; if (!v[n - 1]) return;
+    const p = base.punto(), v = voci(); let n = p && p.voce + verso; while (v[n - 1] && !v[n - 1].misure.length) n += verso; if (!v[n - 1]) return;   // le voci senza misure si saltano
     const da = assoluto(v), m = C.cfr(da, v[n - 1].lunga) > 0 ? v[n - 1].lunga : da; stato.gruppo = null; stato.grado = null; vaiA(v, n, m); aggiorna();
   }
   const cambiaUnita = (n) => { const i = UNITA.findIndex(([, u]) => u === C.testo(stato.unita)); stato.unita = C.leggiFr(UNITA[Math.max(0, Math.min(UNITA.length - 1, i + n))][1]); aggiorna(); };

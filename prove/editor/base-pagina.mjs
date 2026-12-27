@@ -66,6 +66,12 @@ await prova('un brano con un marker «chiave-F» fa caricare le parti anche da s
   const parti = await fai(async () => { await m3.editor.pronto; return [m3.editor.mancanti.length, m3.editor.acceso, !!m3.editor.base.documento && !!m3.editor.base.pannello && !!m3.editor.base.legature]; });
   assert.deepEqual(parti.slice(1), [false, true]); return `parti non ancora presenti: ${parti[0]}`;
 });
+await prova('lo stesso con lo slot «glissando»; un altro slot nuovo non basta', async () => {
+  await fai((t) => { const d = document.createElement('div'); document.body.append(d); window.m4 = cbach.crea('score', d, 'quarto'); window.pronto4 = m4.editor.pronto; cbach.invia('quarto', t); cbach.invia('quarto', '[slotinfo [25 [name altro] [type text]]]'); }, T);
+  await p.waitForTimeout(700); assert.ok(await fai(() => m4.editor.pronto === pronto4), 'caricate senza motivo');
+  await fai(() => cbach.invia('quarto', '[slotinfo [26 [name glissando] [type llll]]]')); await p.waitForTimeout(700);
+  assert.ok(await fai(() => m4.editor.pronto !== pronto4), 'non caricate'); assert.equal(await fai(() => m4.editor.acceso), false);
+});
 await prova('nessun errore nella pagina', () => { const e = errori.filter((x) => !/unknown clef|takes 0 or 1/.test(x)); assert.deepEqual(e, []); });
 if (process.env.USCITA) await p.screenshot({ path: `${process.env.USCITA}/base.png` });
 await chiudi(); console.log(`\n${riuscite} riuscite, ${fallite} fallite`); process.exit(fallite ? 1 : 0);

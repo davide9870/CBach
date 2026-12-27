@@ -720,7 +720,7 @@ Respiro e cesura usano `definizioni` di `segni.js` (filo C), provati copiando qu
 - Un'azione che non cambia nulla non crea un passo di annulla.
 - A editor acceso Cmd Z e Cmd Shift Z passano dalla base, che li manda a bach e rimette la vista. Un `undo` mandato come messaggio torna invece all'inizio del brano, come in bach.
 - Un'azione durante l'ascolto lo ferma.
-- Un brano con marker `chiave-`, `clef-`, `armatura-` o `key-` fa caricare le parti anche a editor spento: altrimenti si vedrebbero note spostate senza la loro chiave. Gli altri brani, da spento, sono come prima.
+- Un brano con marker `chiave-`, `clef-`, `armatura-` o `key-`, oppure con lo slot «glissando», fa caricare le parti anche a editor spento: altrimenti si vedrebbero note spostate senza la loro chiave. Gli altri brani, da spento, sono come prima.
 
 **Provato** in Node (`prove/editor/base.mjs`, 15 prove) e in Chromium con mouse e tasti simulati (`prove/editor/base-pagina.mjs`, 8 prove): due voci, acciaccature, terzine, quintine, sestupletti, 2+2+3/8, quarti di tono, legature di portamento dopo azioni, annulla e ripeti; finestra dello slot e inspector aperti; ascolto in corso; due score insieme. Gli esempi del kit restano identici dopo una consegna. Tempi: 240 note circa 40 ms, 3840 note circa 0,6 s. Le prove di prima passano ancora: moduli 15, pagina 13, pannelli 83, condivisione 15, legature 5.
 
@@ -770,6 +770,8 @@ Non provato: Mac e app di Claude, Max, ascolto, insieme con le armature a metà 
 Limiti: le travature scritte a mano si perdono nelle misure che cambiano; annullando, bach a volte aggiunge un livello di travatura dentro una terzina con pause (la musica è la stessa).
 
 Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri a `cambiaMetro`, poi la prova di Davide.
+**Correzione (stesso giorno, segnalata dal filo delle armature).** Una voce senza misure, che bach scrive `[ 0 ]` dopo `insertvoice`, non era contata da `base.musica()`: le voci dopo avevano il numero sbagliato. Corretto; anche lo scorrimento ora resta se la prima voce è vuota. Provato con la voce vuota in cima, in mezzo e in fondo (base 16 prove, pagina 9).
+
 ## 27 dicembre 2026 — Editor in stile Dorico, filo B: inserimento e griglia (ramo `claude/project-thread-ugfamc`)
 
 **Fatto.** `web/editor/inserimento.js` (tasti, cursore, griglia, barra «Note input», menu dei gruppi) e `web/editor/inserimento-calcoli.js` (i conti e i messaggi per bach, usabili anche in Node). Nessun file esistente è cambiato, a parte questo diario; bach, ponte e finto Max neppure.
@@ -786,9 +788,9 @@ Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri 
 
 **Limiti di bach, durate comunque esatte.** 2:3 e 4:3 diventano figure puntate senza numero; 7:8 diventa 7:4 con figure doppie; 6:4 può dividere una nota lunga in note legate.
 
-**Provato.** In Node, sul motore di bach (`prove/editor-inserimento/conti.mjs`): 118 controlli, 0 errori. In Chromium su Linux con mouse e tasti simulati (`prove/editor-inserimento/gesti.mjs`): 39 controlli, 0 errori. Unito in prova al ramo del filo F (`claude/project-thread-3wtcju`), altri 13 controlli, 0 errori: con il modo inserimento acceso, note, pause, clic e terzine scritte nota per nota spostano il seguito, l'altra voce resta ferma, un solo Cmd Z annulla. Unito in prova al filo E (`claude/project-thread-xvv7xm`), altri 9, 0 errori: dopo un cambio di chiave clic, lettere, Alt → e gruppi danno le altezze vere giuste. Due voci, 5/8, stanghette attraversate, gruppi annidati, un solo annulla per azione. 60 misure a 2 voci: griglia circa 20 ms, una nota circa 250 ms.
+**Provato.** In Node, sul motore di bach (`prove/editor-inserimento/conti.mjs`): 118 controlli, 0 errori. In Chromium su Linux con mouse e tasti simulati (`prove/editor-inserimento/gesti.mjs`): 42 controlli, 0 errori. Una voce senza misure è saltata dalle frecce ↑ ↓ (prima dava errore). Unito in prova al ramo del filo F (`claude/project-thread-3wtcju`), altri 13 controlli, 0 errori: con il modo inserimento acceso, note, pause, clic e terzine scritte nota per nota spostano il seguito, l'altra voce resta ferma, un solo Cmd Z annulla. Unito in prova al filo E (`claude/project-thread-xvv7xm`), altri 9, 0 errori: dopo un cambio di chiave clic, lettere, Alt → e gruppi danno le altezze vere giuste. Unito in prova al filo H (`claude/project-thread-ah594z`), altri 6, 0 errori: clic e lettere prendono i segni dell'armatura del momento, il bequadro vale, Alt → non cambia le note. Due voci, 5/8, stanghette attraversate, gruppi annidati, un solo annulla per azione. 60 misure a 2 voci: griglia circa 20 ms, una nota circa 250 ms.
 
-**Non provato.** Mac, tastiera italiana vera, Safari, Firefox, app di Claude; insieme ad armature, popover e glissandi; legature di portamento con Alt e frecce; ascolto e MusicXML dopo un inserimento.
+**Non provato.** Mac, tastiera italiana vera, Safari, Firefox, app di Claude; insieme ai glissandi; tutte le parti insieme; legature di portamento con Alt e frecce; ascolto e MusicXML dopo un inserimento.
 
 **Da decidere con i tasti.** In inserimento Shift+lettera scrive un'ottava sopra, ma Shift C, D, B, G aprono i popover del filo D, che hanno la precedenza.
 
