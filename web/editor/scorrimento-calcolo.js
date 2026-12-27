@@ -253,40 +253,15 @@ export function inserisci(s, { voce, misura: m, da, a = da, contenuto: nuovo = '
   for (const i of confini) if (i >= 0 && ev[i]) ev[i] = slega(ev[i], ev[i + 1]);
   const vecchie = v.misure, nuove = vecchie.slice(primo).map((x, i) => ({ ...x, numero: m + i }));
   let posto = nuove.reduce((x, y) => piu(x, y.durata), ZERO); const serve = fineMusica(ev), eranoPari = s.voci.map((x) => x.misure.length === vecchie.length);
-  // Le chiavi a metà brano di questa voce (marker «clef-…») seguono la musica; se finiscono oltre l'ultima misura se ne aggiunge una.
-  const chiavi = chiaviSpostate(s, voce, vecchie, m, P, Q, lungo), oltre = () => [...chiavi.values()].some((t) => segno(t, posto) >= 0);
-  while (segno(serve, posto) > 0 || oltre()) { const u = vuota(nuove.at(-1).info[0]); nuove.push({ ...u, numero: m + nuove.length }); posto = piu(posto, u.durata); }
+  while (segno(serve, posto) > 0) { const u = vuota(nuove.at(-1).info[0]); nuove.push({ ...u, numero: m + nuove.length }); posto = piu(posto, u.durata); }
   const scritte = componi(ev, era, nuove, vecchie), quante = primo + scritte.length;
   // La nota legata che arriva dalla misura prima: se ora segue altro, la legatura cade.
   const testaVoce = vecchie.slice(0, primo);
   if (primo && !prima.length && segno(P) === 0) testaVoce[primo - 1] = slegaMisura(testaVoce[primo - 1], ev[0]);
   const voci = s.voci.map((x, i) => (i === voce - 1 ? { ...x, misure: [...testaVoce, ...scritte] } : eranoPari[i] ? { ...x, misure: allunga(x.misure, quante) } : x));
   const F = piu(P, lungo);
-  return { score: { ...s, testa: conChiavi(s.testa, voce, chiavi, (t) => dove(scritte, t, m)), voci: voci.map((x, i) => (eranoPari[i] && quante > vecchie.length ? { ...x, misure: finale(x.misure, vecchie.length) } : x)) }, punto: dove(scritte, F, m), voci: [{ voce, primo }] };
+  return { score: { ...s, voci: voci.map((x, i) => (eranoPari[i] && quante > vecchie.length ? { ...x, misure: finale(x.misure, vecchie.length) } : x)) }, punto: dove(scritte, F, m), voci: [{ voce, primo }] };
 }
-// Dove vanno le chiavi della voce dalla misura m in poi: Map marker -> tempo contato dall'inizio della misura m.
-// Una chiave sul punto in cui si inserisce resta davanti alla nota che precedeva, quindi si sposta con lei.
-// Dentro la parte sostituita resta dov'è, se la parte nuova ci arriva; altrimenti va alla sua fine.
-const eChiave = (k, voce) => lista(k) && lista(k[0]) && k[0].length === 3 && Number(k[0][0]) === voce && /^clef-/.test(k[1]) && DURATA.test(k[0][2]);
-function chiaviSpostate(s, voce, misure, m, P, Q, lungo) {
-  const fatte = new Map(), F = piu(P, lungo);
-  for (const k of s.testa.find((h) => h[0] === 'markers')?.slice(1) ?? []) {
-    if (!eChiave(k, voce) || !(Number(k[0][1]) >= m && Number(k[0][1]) <= misure.length)) continue;
-    const t = misure.slice(m - 1, Number(k[0][1]) - 1).reduce((x, y) => piu(x, y.durata), raz(k[0][2]));
-    if (segno(t, Q) >= 0) fatte.set(k, piu(F, meno(t, Q)));
-    else if (segno(t, P) >= 0) fatte.set(k, segno(t, F) > 0 ? F : t);
-  }
-  return fatte;
-}
-// Se togliendo musica due chiavi arrivano nello stesso punto, vale quella che veniva dopo.
-function conChiavi(testa, voce, chiavi, posto) {
-  if (!chiavi.size) return testa;
-  const ordine = (k) => [Number(k[0][1]), raz(k[0][2])], ultima = new Map();
-  for (const [k, t] of chiavi) { const q = ultima.get(testoRaz(t)); if (!q || dopoDi(ordine(k), ordine(q))) ultima.set(testoRaz(t), k); }
-  const sposta = (k) => { if (!chiavi.has(k)) return [k]; const t = chiavi.get(k); if (ultima.get(testoRaz(t)) !== k) return []; const d = posto(t); return [[[String(voce), String(d.misura), d.posizione], ...k.slice(1)]]; };
-  return testa.map((h) => (h[0] === 'markers' ? ['markers', ...h.slice(1).flatMap(sposta)] : h));
-}
-const dopoDi = ([m, p], [n, q]) => m > n || (m === n && segno(p, q) >= 0);
 function slegaMisura(m, dopo) {
   const { lista: l } = eventi(m.corpo, 0), u = l.at(-1), n = u && slega(u, dopo); if (!u || n === u) return m;
   const x = u.x ?? foglie(u.gruppo).at(-1), y = n.x ?? foglie(n.gruppo).at(-1), cambia = (q) => q.map((z) => (z === x ? y : lista(z) && !foglia(z) ? cambia(z) : z));

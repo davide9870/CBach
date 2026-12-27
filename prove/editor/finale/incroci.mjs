@@ -30,7 +30,7 @@ await f(() => base.inserimento.attiva(false));
 await f(() => { base.scrollX = 0; base.scorrimento.accendi(true); base.scegli([{ voce: 1, misura: 1, indice: 1 }]); base.riquadro.tela.focus(); }); await w();
 await p.mouse.move(600, 200); await p.keyboard.press('Backspace'); await w();
 attendi(String(await suoni()) === String(s0.slice(1)), `modo inserimento, Canc prima del cambio: le note dopo scorrono con la loro altezza (${await suoni()})`);
-attendi(await f(() => base.chiaveA({ voce: 1, misura: 1, posizione: [3, 4] })) === 'F', 'e il cambio di chiave scorre con loro');
+attendi(await f(() => base.chiaveA({ voce: 1, misura: 1, posizione: [3, 4] })) === 'G' && await f(() => base.chiaveA({ voce: 1, misura: 2, posizione: [0, 1] })) === 'F', 'e il cambio di chiave resta fermo, come in Dorico');
 await annulla(); attendi(await stato() === t0, 'canc: un solo annulla');
 await f(() => base.scorrimento.accendi(false));
 // Glissando (parte C) che attraversa il cambio di chiave, con Shift+L.
