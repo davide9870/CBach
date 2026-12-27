@@ -799,6 +799,26 @@ Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri 
 **Prossimo passo.** Il filo G unisce il ramo (con il filo F l'unico conflitto è in questo diario: si tengono entrambe le voci); Davide prova prima di `main`; i tasti si decidono alla fine tutti insieme.
 **Correzione (stesso giorno, segnalata dal filo delle armature).** Una voce senza misure, che bach scrive `[ 0 ]` dopo `insertvoice`, non era contata da `base.musica()`: le voci dopo avevano il numero sbagliato. Corretto; anche lo scorrimento ora resta se la prima voce è vuota. Provato con la voce vuota in cima, in mezzo e in fondo (base 16 prove, pagina 9).
 
+### Filo B, cambi dopo le prove in Dorico (stesso ramo, partendo da `claude/project-thread-mnlyqw`)
+
+Chiesti da Davide sul report delle prove in Dorico (punti 1-5) e poi «facciamo anche le acciaccature». Cambiano solo `inserimento.js`, `inserimento-calcoli.js` e le loro prove; bach, ponte e finto Max no. Dove questa parte contraddice quella sopra, vale questa.
+
+**Fatto.**
+1. *Il resto di una nota lunga rimane nota*, scrivendoci dentro e con Alt e frecce. Gli slot restano sul pezzo che ha l'attacco. Una nota coperta tutta è persa.
+2. *Un gruppo irregolare si riempie con le note seguenti*, anche della misura dopo. Il posto lasciato è pausa, il resto sta fermo. Una nota che entrerebbe solo in parte resta fuori; se è già sotto il gruppo, avviso e nulla cambia. Non si apre un altro gruppo per prenderne le note.
+3. *Più note scelte, più gruppi*, uno dopo l'altro, finché le scelte li riempiono interi; quelle che avanzano stanno ferme. Una nota scelta lontana comincia un gruppo al suo posto. Se uno esce dalla misura, avviso e nulla cambia.
+4. *Un'alterazione vale fino a fine misura* per le note scritte dopo sulla stessa riga e nella stessa voce. Il segno si nasconde solo se la nota si ripete subito: Fa♯ Fa♯ nascosto; Fa♯ pausa Fa♯ e Fa♯ Sol Fa♯ mostrato (confermato da Davide). È un attributo di bach, `showaccidentalspreferences 3` («Altered Notes (No Repetition)»), messo a editor acceso e tolto a editor spento, solo se era quello di partenza. Per cambiare regola basta la costante `SENZA_RIPETERE`.
+5. *Shift Alt e lettera* per la nota sopra; Shift e lettera resta ai campi di testo.
+6. *Acciaccature*: `/` o il pulsante accende il modo; ogni nota va davanti a quella (o alla pausa) del cursore, dopo quelle che ci sono già, con la figura scelta. Il cursore resta fermo. Con Q si aggiungono note all'ultima. La barra la disegna bach. Una nota scritta dove ci sono acciaccature le tiene.
+
+**Provato.** `conti.mjs` 160 su 160 in Node; `gesti.mjs` in Chromium su Linux con mouse e tasti simulati, tutte le 11 parti (la 10 è nuova). Rifatte anche base, chiavi, segni, scorrimento, popover e incroci: passano. Due prove di altri fili falliscono, e falliscono uguali senza questi cambi: `prove/editor/armature.mjs` (menu del tasto destro, Fa♯ letto Sol♭) e `prove/editor/glissando.mjs` (con l'armatura di Re resta visibile l'alterazione di una nota nascosta). Nel MusicXML bach segue la stessa regola dei segni, e le acciaccature ci sono (senza la barra).
+
+**Non provato.** Mac, tastiera italiana vera, Safari, Firefox, app di Claude; ascolto delle acciaccature. Dal codice di bach: quelle davanti al primo tempo del brano hanno onset negativo e «play» dall'inizio le salta.
+
+**Da sapere.** Se una nota alterata è legata oltre la stanghetta e subito dopo si ripete, bach non scrive il segno nella misura nuova: è la regola delle note ripetute.
+
+**Prossimo passo:** il filo G riprende il ramo e aggiorna la pagina di prova; Davide prova; i tasti si verificano alla fine.
+
 ## 27 dicembre 2026 — Editor in stile Dorico, filo E: chiavi a metà brano (ramo `claude/project-thread-xvv7xm`)
 
 **Fatto.** `web/editor/mostrato.js` (passaggio fra musica vera e score mostrato, senza browser), `web/editor/chiavi.js` (comando, disegno, trascinamento, tasti, ascolto, file), `web/editor/chiavi-bach.js` (inspector e menu del tasto destro sulle altezze vere) e `web/editor/immagine.js` (PNG con tutto ciò che disegna la pagina, non solo le chiavi). bach, ponte, finto Max e file esistenti non sono cambiati; il ramo contiene la base del filo A.
