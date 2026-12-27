@@ -955,3 +955,11 @@ Chiesti da Davide sul report delle prove in Dorico (punti 1-5) e poi «facciamo 
 **Provato:** `prove/editor/frecce.mjs` in Chromium, con tasti simulati. Alla prima freccia di scelta bach scrive in console «wrong input list», anche con il suo Cmd freccia: la scelta riesce lo stesso.
 
 **Non provato:** Mac.
+
+## 27 dicembre 2026 — Filo G: alterazioni con l'armatura
+
+**Trovato:** con `showaccidentalspreferences 3` e un'armatura, bach scrive il segno anche alle note già alterate dall'armatura (Fa♯ in Re maggiore).
+
+**Fatto:** in `inserimento.js` l'attributo si mette solo se tutte le voci hanno `keys` senza armatura; altrimenti resta il valore di bach. Con un'armatura di partenza la regola «fino a fine misura» di Davide quindi non vale. Le armature a metà brano non cambiano `keys` nello score mostrato.
+
+**Provato:** glissando (tornano 24 su 24), gesti, armature, incroci, base-pagina, frecce in Chromium.

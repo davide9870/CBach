@@ -154,13 +154,15 @@ export function attacca(base) {
   // ---- Le alterazioni che si vedono: a editor acceso bach scrive il segno a ogni nota alterata, tranne quando la stessa nota
   // si ripete subito; dopo una pausa o un'altra nota lo riscrive. È un suo attributo; chi ne ha scelto un altro se lo tiene.
   const SEGNI_VISTI = 'showaccidentalspreferences', SENZA_RIPETERE = '3'; let cambiati = false;
+  // Solo senza armatura: con l'armatura bach, con questa scelta, scriverebbe il segno anche alle note che l'armatura altera già.
   function segniVisti(si) {
-    const ora = motore.leggi(oggetto, SEGNI_VISTI);
-    if (si && ora === '0') { motore.cambia(oggetto, SEGNI_VISTI, SENZA_RIPETERE); cambiati = true; }
-    else if (!si && cambiati) { if (ora === SENZA_RIPETERE) motore.cambia(oggetto, SEGNI_VISTI, '0'); cambiati = false; }
+    const ora = motore.leggi(oggetto, SEGNI_VISTI), vale = si && parole('keys').every((k) => /^CM?$/.test(k));
+    if (vale && ora === '0') { motore.cambia(oggetto, SEGNI_VISTI, SENZA_RIPETERE); cambiati = true; }
+    else if (!vale && cambiati) { if (ora === SENZA_RIPETERE) motore.cambia(oggetto, SEGNI_VISTI, '0'); cambiati = false; }
+    else return;
     riquadro?.chiedi();
   }
-  segniVisti(base.acceso); via.push(base.su('acceso', segniVisti), () => segniVisti(false));
+  segniVisti(base.acceso); base.aggiungiDisegno({ disegna: () => segniVisti(base.acceso) }); via.push(base.su('acceso', segniVisti), () => segniVisti(false));
 
   // ---- Accendere e spegnere l'inserimento
   function attiva(si) {
