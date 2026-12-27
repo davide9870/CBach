@@ -89,7 +89,7 @@ function altera(nota, a, verso, nomina) {
 
 // Quanto è larga un'armatura, in spazi del rigo: come la scrive bach.
 export const LARGO = { 4: 1.183, '-4': 1.017, 0: 1 }, larghezza = (segni) => segni.reduce((s, x) => s + LARGO[x.segno], 0);
-const SPAZIO = .555, INTORNO = 1.1;   // uno spazio fisso dello slot 21, e il vuoto prima e dopo l'armatura, in spazi del rigo
+const SPAZIO = .555, INTORNO = 1.8;   // uno spazio fisso dello slot 21, e il vuoto prima e dopo l'armatura, in spazi del rigo
 
 const DOPO_PAUSA = 3.2;
 

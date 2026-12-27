@@ -8,7 +8,7 @@
 //   base.armaturaA({ voce, misura, posizione })          l'armatura che vale lì: 'EbM'
 //   base.armature    cambi() [ { voce, misura, nome } ], attive(), musicxml(testo) con i segni <key>, disegnate()
 import { conArmatura, alteraNome, armatura, cambi as leggiCambi, centsDi, componi, disegno, eMostrata, larghezza, LARGO, mettiArmatura, mostrata, nomeDi, segno, spezza, vera } from './tonalita.js';
-import { accordi, leggi, mostrata as conChiavi, numero, scrivi, vera as senzaChiavi } from './mostrato.js';
+import { accordi, leggi, mostrata as conChiavi, numero, scrivi, vera as senzaChiavi, voci } from './mostrato.js';
 import { leggiBrano, proteggi, unisci } from '../condividi.js';
 
 const DOPO_CHIAVE = 4.35, DOPO_ARMATURA = .7;   // a inizio rigo: dove comincia l'armatura e il vuoto che la segue, in spazi, come in bach
@@ -31,6 +31,10 @@ export function attacca(base) {
   const manda = (m) => { const r = motore.invia(o, 0, m); if (r.esito) throw new Error(r.errore || 'bach refused the message'); };
   const opzioni = () => ({ divisione: Number(motore.leggi(o, 'tonedivision')) || 2 });
   via.push(base.traduci({ mostrata: (t) => mostrata(t, opzioni()), vera: (t) => vera(t, opzioni()) }, { prima: true }));
+
+  // Il testo sullo schermo, letto una volta sola per disegno.
+  let fresco = null;
+  const testoOra = () => { if (fresco === null) { fresco = unisci(leggiBrano(motore, o)); setTimeout(() => { fresco = null; }); } return fresco; };
 
   // ---- Lo stato, riletto quando bach cambia marker, chiavi o armature
   let letti = null, stato = { attive: false, lista: [], keys: [], partenza: [], mie: new Set() };
@@ -58,6 +62,43 @@ export function attacca(base) {
     rotto = ora; manda(proteggi(giusto)); motore.avanza(0); manda('droplastundo'); letti = null;
   }
   let rotto = null;
+
+  // ---- Custode. Un messaggio di bach può togliere o spostare un cambio senza passare dall'editor (deletemeasures, clearmarkers,
+  // insertvoice, una legatura tolta): le note sul rigo resterebbero scritte per l'armatura o la chiave di prima, e si leggerebbero
+  // altezze false. Il numero che bach dà a ogni accordo non cambia: per ognuno si ricorda che cosa si vede e che nota è davvero.
+  let noti = new Map(), vociNote = [], testoNoto = null;   // numero dell'accordo -> { voce, visti, veri }; per voce, l'armatura di partenza e i cambi
+  const nomiDi = (x) => x.note.map((n) => n[0]);
+  function custodisci() {
+    if (!/\b(armatura|chiave)-/.test(firma()) && !noti.size) return false;
+    if (motore.occupato(o) || base.ascolto?.staSuonando?.(o)) return false;
+    const t = testoOra(); if (t === testoNoto) return false;
+    const suoni = (l) => [...accordi(l)].filter((x) => x.note.length), mostrato = leggi(t), viste = suoni(mostrato), id = motore.accordi(o, 0); if (viste.length !== id.length) return false;
+    const giusto = leggi(vera(senzaChiavi(t), opzioni())), lette = suoni(giusto), vecchia = new Map(); let storte = false;
+    lette.forEach((x, i) => {
+      const n = noti.get(id[i].id); if (!n) return; if (!vecchia.has(x.v)) vecchia.set(x.v, n.voce);
+      if (n.visti.join() !== nomiDi(viste[i]).join() || n.veri.join() === nomiDi(x).join()) return;
+      x.note.forEach((q, k) => { q[0] = n.veri[k]; }); storte = true;
+    });
+    const s = leggiStato(), testa = (l, nome) => l.find((e) => Array.isArray(e) && e[0] === nome), keys = testa(giusto, 'keys'), quante = voci(giusto).length;
+    for (let v = 1; v <= quante; v++) {
+      const da = vociNote[vecchia.get(v) - 1], ora = testa(mostrato, 'keys')?.[v] ?? 'CM'; if (!keys || !da?.finta) continue;
+      const parte = ora !== 'CM' ? ora : s.mie.has(v) && vecchia.get(v) === v ? null : da.partenza;   // scritta adesso da chi usa bach, oppure quella che si è persa
+      if (parte && armatura(keys[v])?.nome !== armatura(parte)?.nome) { keys[v] = parte; storte = true; }
+    }
+    // Se le voci sono cambiate di posto, i cambi seguono le loro note.
+    if (quante !== vociNote.length && vecchia.size && [...vecchia].some(([v, q]) => v !== q)) {
+      const mk = testa(giusto, 'markers'); if (mk) { for (let i = mk.length - 1; i > 0; i--) if (/^(key|clef)-/.test(mk[i][1])) mk.splice(i, 1); for (const [v, q] of vecchia) for (const m of vociNote[q - 1]?.cambi ?? []) mk.push([[String(v), ...m[0].slice(1)], ...m.slice(1)]); storte = true; }
+    }
+    if (storte) { manda(proteggi(conChiavi(mostrata(scrivi(giusto), opzioni()), { spazio: SPAZI_CHIAVE }))); motore.avanza(0); manda('droplastundo'); letti = null; fresco = null; ricorda(); return true; }
+    ricorda(t, mostrato, viste, lette, id, giusto); return false;
+  }
+  function ricorda(t = testoOra(), mostrato = leggi(t), viste = null, lette = null, id = motore.accordi(o, 0), giusto = leggi(vera(senzaChiavi(t), opzioni()))) {
+    testoNoto = t; noti = new Map(); vociNote = []; if (!/\b(armatura|chiave)-/.test(firma())) return;
+    viste ??= [...accordi(mostrato)].filter((x) => x.note.length); lette ??= [...accordi(giusto)].filter((x) => x.note.length);
+    viste.forEach((x, i) => { if (id[i]) noti.set(id[i].id, { voce: x.v, visti: nomiDi(x), veri: nomiDi(lette[i]) }); });
+    const s = leggiStato(), mk = giusto.find((e) => Array.isArray(e) && e[0] === 'markers') ?? [], k = giusto.find((e) => Array.isArray(e) && e[0] === 'keys') ?? [];
+    vociNote = voci(giusto).map((_, i) => ({ finta: s.mie.has(i + 1), partenza: k[i + 1] ?? 'CM', cambi: mk.slice(1).filter((m) => /^(key|clef)-/.test(m[1]) && Number(m[0][0]) === i + 1) }));
+  }
   const serve = (t) => /\bkey-/.test(t) || (/\b(clef|chiave)-/.test(t) && !/\barmatura-/.test(t) && (leggiStato().keys.some((k) => armatura(k)?.quinte)));
 
   // ---- Aspetto: il font vuoto e il posto dell'armatura a inizio rigo, solo finché servono
@@ -76,7 +117,7 @@ export function attacca(base) {
     const male = (errore) => { base.avvisa(errore); return { ok: false, errore }; };
     let testo; try { testo = mettiArmatura(base.testo(), { misura, nome, voci: quali }, nomeScritto); } catch (e) { return male(e.message); }
     const scelti = base.scelta(), r = base.azione([proteggi(testo)]);
-    if (r.ok) { letti = null; aspetto(); base.scegli(scelti); }
+    if (r.ok) { letti = null; fresco = null; aspetto(); base.scegli(scelti); }
     return r;
   }
   via.push(base.offri('cambiaArmatura', cambiaArmatura));
@@ -87,7 +128,7 @@ export function attacca(base) {
   function musicaMostrata(quanti) {
     const d = chiedi('getdomain'), f = firma(), scorre = d !== dominio || base.ascolto?.staSuonando?.(o), uguali = f === firmaVista && quanti === suoniVisti; dominio = d; firmaVista = f;
     if (scorre && uguali) { clearTimeout(ferma); ferma = setTimeout(() => riquadro.livello?.chiedi(), 150); return elenco; }
-    const t = unisci(leggiBrano(motore, o)); if (t === testoVisto) return elenco;
+    const t = testoOra(); if (t === testoVisto) return elenco;
     // Senza lo spostamento delle chiavi restano le lettere vere, con l'alterazione dello score mostrato.
     const score = leggi(senzaChiavi(t)), aMeta = new Set(); testoVisto = t; elenco = []; suoniVisti = 0;
     for (const m of (score.find((e) => Array.isArray(e) && e[0] === 'markers') ?? []).slice(1)) if (/^clef-/.test(m[1]) && numero(m[0][2] ?? 0) > 0) aMeta.add(`${m[0][0]} ${m[0][1]}`);
@@ -242,6 +283,8 @@ export function attacca(base) {
   let attesa = 0, visti = '';
   function dopo() {
     attesa = 0; if (fine.signal.aborted) return;
+    if (motore.occupato(o)) { attesa = requestAnimationFrame(dopo); return; }
+    try { custodisci(); } catch (e) { base.avvisa(e.message); }
     const t = firma(); if (t === visti) return; visti = t;
     try { if (serve(t)) rimetti(); } catch (e) { base.avvisa(e.message); } visti = firma(); aspetto(); riquadro?.livello?.chiedi();
   }

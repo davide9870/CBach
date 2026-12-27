@@ -69,6 +69,26 @@ await prova('ascolto e file: altezze vere, armature nel MusicXML', async () => {
   const xml = await fai(async () => { const t = new TextDecoder().decode(await base.chiavi.musicxml()); return /<fifths>2</.test(t) ? t : base.armature.musicxml(t); }); const k = [...xml.matchAll(/<measure[^>]*number="(\d+)"[\s\S]*?<\/measure>/g)].map((m) => `${m[1]}:${/<fifths>(-?\d+)/.exec(m[0])?.[1] ?? ''}`);
   assert.equal(k.join(' '), '1:-2 2:2 3:-5 4:0'); const passi = [...xml.matchAll(/<step>(\w)<\/step>\s*(?:<alter>(-?[\d.]+)<\/alter>)?/g)].map((m) => m[1] + ({ 1: '#', '-1': 'b' }[Number(m[2])] ?? '')).join(' '); assert.equal(passi, NOTE.join(' ').replace(/\d/g, '')); return `note suonate ${c}`;
 });
+await prova('ascolto: l’elenco delle note che suonano ha le altezze vere', async () => {
+  await apri(T); await cambia(...TRE); const cents = await fai(async () => { const { completa, leggiNote } = await import('/ascolto/note.js'); let l = completa(base.motore.note(base.oggetto).filter(([n, t]) => n === 7 && /^(note|chord) /.test(t)).flatMap(([, t]) => leggiNote(t))); for (const m of base.ascolto.modificatori) l = m(l, base.oggetto); return [l.map((n) => n.cents), base.musica()[0].flatMap((m) => m.accordi.map((a) => a.note[0].cents))]; });
+  assert.deepEqual(cents[0], cents[1]);
+});
+await prova('i messaggi di bach che tolgono o spostano un cambio non cambiano le note, e si annullano', async () => {
+  const casi = [[['sel measure 1 2', 'deletemeasures'], [0, 2, 3]], [['sel measure 1 2', 'sel measure 1 3', 'deletemeasures'], [0, 3]], [['insertmeasure 3'], [0, 1, 'r', 2, 3]], [['clearmarkers'], [0, 1, 2, 3]], [['insertvoice 2'], [0, 1, 2, 3]], [['keys GM'], [0, 1, 2, 3], true]];
+  for (const [messaggi, resta, noAnnulla] of casi) {
+    await apri(T); await cambia(...TRE); const chiave = await fai(() => base.armaturaA({ misura: 1 })); for (const m of messaggi) await invia(m); await quiete(); assert.deepEqual(await nomi(), resta.map((i) => NOTE[i] ?? i), messaggi.join()); await scoperti();
+    assert.equal(await fai(() => base.armaturaA({ misura: 1 })), messaggi[0] === 'keys GM' ? 'GM' : chiave, messaggi.join()); if (noAnnulla) continue;
+    await p.mouse.move(700, 90); await p.keyboard.press('Control+z'); await quiete(); assert.deepEqual(await nomi(), NOTE, `annulla ${messaggi}`); assert.equal((await armature()).length, 3, messaggi.join()); await scoperti();
+  }
+});
+await prova('una legatura di valore a cavallo del cambio, poi tolta', async () => {
+  await apri(`score [ keys DM ] [ ${M('F#5', '1/1').replace('100]', '100 1]')} ${M('F#5 F5 C5 C#5', '1/4')} ]`); await cambia([2, 'C']); const n = await nomi(); await scoperti(); assert.equal(n[1], 'F#5 F5 C5 C#5'); assert.match(await fai(() => base.testo()), /F#5 100 1 /);
+  await fai(() => base.scegli([{ voce: 1, misura: 1, indice: 1 }])); await invia('tie 0'); await quiete(); assert.deepEqual(await nomi(), n); await scoperti(); assert.doesNotMatch(await fai(() => base.testo()), /F#5 100 1 /); return JSON.stringify(await segni());
+});
+await prova('chiave e armatura nello stesso punto, e chiave a metà misura', async () => {
+  await apri(T.replace('[ keys', '[ clefs G ] [ keys')); assert.ok((await fai(() => base.cambiaChiave({ voce: 1, misura: 2, posizione: 0 }, 'F'))).ok); await cambia([2, 'E']); assert.ok((await fai(() => base.cambiaChiave({ voce: 1, misura: 2, posizione: [1, 2] }, 'G'))).ok); await quiete(); await cambia([3, 'Ab']); assert.deepEqual(await nomi(), NOTE); await scoperti();
+  const xml = await fai(async () => new TextDecoder().decode(await base.chiavi.musicxml())); const m2 = /<measure[^>]*number="2"[\s\S]*?<\/measure>/.exec(xml)[0]; assert.match(m2, /<fifths>4</); assert.equal((m2.match(/<sign>/g) ?? []).length, 2); return `${(await armature()).join(', ')} · ${JSON.stringify(await segni())}`;
+});
 await prova('voci sullo stesso rigo', async () => {
   await apri(`score [ numparts 2 ] [ clefs G G ] [ ${M('E5 F5 G5 A5', '1/4')} ${M('B5 r F5 C6', '1/4')} ] [ ${M('C4 D4 E4 F4', '1/4')} ${M('F4 C5 F#4 G4', '1/4')} ]`);
   await cambia([2, 'D']); await scoperti(); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/stesso_rigo.png` }); return JSON.stringify([await segni(1), await segni(2), await armature()]);
