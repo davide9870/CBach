@@ -125,7 +125,7 @@ export function attacca(base) {
       const suo = rigo(x.v, x.m), primo = elenco.find((a) => a.q === x && a.v === x.v); if (!suo) continue;
       // Sta subito prima della prima nota che segue; se quella apre una misura, prima della stanghetta.
       let destra;
-      if (primo && primo.t < 1e-9 && !primo.grazia) destra = primo.m > 1 ? rigo(x.v, primo.m).x0 : -Infinity;
+      if (primo && primo.t < 1e-9 && !primo.grazia) destra = primo.m > 1 ? rigo(x.v, primo.m).x0 - .3 * suo.sp : -Infinity;
       else if (primo?.punti) destra = Math.min(...primo.punti.alterazioni.map((r) => r[0]), ...primo.punti.note.map((n) => n[0] - n[2] / 2));
       else if (primo) destra = primo.x;
       else destra = base.posto({ voce: x.v, misura: x.m, posizione: x.p })?.x ?? Infinity;

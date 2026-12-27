@@ -158,9 +158,10 @@ export function conSpazio(nota, quanto) {
 // ---- Avanti e indietro
 export function vera(testo) {
   if (!/\bchiave-/.test(testo)) return testo;
-  const score = leggi(testo);
-  for (const [x, q] of conCambio(score)) for (const n of x.note) { if (q?.base) sposta(n, -scarto(q.chiave, q.base)); senzaSpazio(n); }
-  for (const q of cambi(score)) q.marker[1] = `clef-${q.chiave}`;
+  const score = leggi(testo), tutti = cambi(score), fatti = tutti.filter((q) => q.base), rigo = righi(score), k = parte(score, 'markers');
+  for (const [x, q] of conCambio(score, fatti)) for (const n of x.note) { if (q) sposta(n, -scarto(q.chiave, q.base)); senzaSpazio(n); }
+  // Un cambio nuovo nello stesso punto prende il posto di quello che c'era.
+  for (const q of fatti) { if (tutti.some((z) => !z.base && rigo[z.v - 1] === rigo[q.v - 1] && z.m === q.m && Math.abs(z.t - q.t) < PARI)) k.splice(k.indexOf(q.marker), 1); else q.marker[1] = `clef-${q.chiave}`; }
   return scrivi(score);
 }
 // spazio: quanti spazi fissi mettere davanti alla prima nota dopo un cambio a metà misura.
