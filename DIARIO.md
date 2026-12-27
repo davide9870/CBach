@@ -699,7 +699,7 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 
 **Provato:** nella pagina vera con la base del filo A (`prove/editor-popover/prova.mjs`): ogni voce scrive il suo dato e un solo annulla lo toglie; errori e Esc non cambiano nulla. Con la base completa del filo A passano tutte, comprese le chiavi all'ottava.
 
-**Non provato:** tastiera e Mac veri; MusicXML; gruppi, e le funzioni di B, F, E, H. `showmarkers 0` è un'impostazione: con un testo di tempo si nascondono tutti i marker, anche quelli non di tempo.
+**Non provato:** tastiera e Mac veri; MusicXML; gruppi, e le funzioni di B, F, E, H. `showmarkers 0` nasconde in bach tutti i marker: quelli messi dalla persona li ridisegna la pagina (si vedono ma non si trascinano). Shift+C dal punto scelto usa `cambiaChiave` del filo E, provato copiando `chiavi.js` e `mostrato.js` sopra il ramo.
 
 **Appunti su bach:** nello slot 20 una forcella senza segno si scrive `[auto | <]` e finisce con `[auto |]`; `[auto <]` da solo disegna il carattere «<». Stanghette: n semplice, t doppia, f finale, d tratteggiata, p punteggiata, s spessa, k tacca, h nascosta. `insertmeasures N` aggiunge in tutte le voci, `appendmeasures` solo nella prima. Per togliere battute: `sel measure if …` e `delete`.
 

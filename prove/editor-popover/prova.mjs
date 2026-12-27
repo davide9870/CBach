@@ -25,6 +25,7 @@ async function voce(nome, tasto, testo, verifica, punto) {
   if (dopo !== prima) { await annulla(); attendi(await corpo() === prima, `${nome}: un solo annulla`); }
 }
 const inizio = await corpo();
+const conChiavi = await p.evaluate(() => base.offerto('cambiaChiave'));
 const conSegni = await p.evaluate(() => import('/editor/segni.js').then(() => true, () => false));
 attendi(/metro|not fit/.test(await scrivi('Shift+M', '3/4')) && await corpo() === inizio, 'metro che taglierebbe note: avvisa, nulla cambia');
 attendi((await scrivi('Shift+M', '7/9')) !== '' && await corpo() === inizio, 'testo sbagliato: errore, nulla cambia');
@@ -50,8 +51,13 @@ for (const [nome, tasto, testo, a, atteso] of [['chiave', 'Shift+C', 'alto', 'cl
   if (!errore) { await annulla(); attendi(await attributo(a) === prima, `${nome}: un solo annulla`); }
 }
 await voce('testo di tempo', 'Shift+T', 'poco rit.', (t) => /tempotext "poco rit\."/.test(t), [1, 1, [1, 2]]);
+if (conChiavi) {
+  await voce('chiave dal punto scelto', 'Shift+C', 'bass', (t) => /chiave-F|clef-F/.test(t), [1, 2, [0, 1]]);
+} else console.log('-- chiave dal punto: chiavi.js (parte E) non c’è, non provata');
+await p.evaluate(() => { base.motore.invia(base.oggetto, 0, 'addmarker [2 0] mio'); });
 await scrivi('Shift+T', 'Lento'); await scrivi('Shift+D', 'p'); await scrivi('Shift+O', 'turn', [1, 1, [1, 4]]); await scrivi('Shift+P', 'pizz.', [1, 1, [1, 2]]);
 await foto('dopo');
+attendi(await p.evaluate(async () => (await import('/editor/popover.js')).altriMarker(base.motore.chiedi(base.oggetto, 'dump markers')[0][1]).map((m) => m.testo).join()) === 'mio', 'il marker della persona si ridisegna, quelli dell’editor no');
 await p.evaluate(() => base.accendi(false));
 await p.keyboard.press('Shift+M');
 attendi(await campi() === 0, 'editor spento: il tasto non apre nulla');
