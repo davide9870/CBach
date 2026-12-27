@@ -44,8 +44,8 @@ function vista(motore, o, sistema) {
   const chiedi = (m) => leggi(motore.chiedi(o, m)?.[0]?.[1] ?? ''), misure = () => (chiedi('dumpmeasurepixelpos')[1] ?? []).map((m) => Number(m[0][0])), x = misure(), [a, b] = chiedi('getdomainpixels').slice(1).map(Number);
   if (!x.length || !(b > a)) return () => {};
   const i = Math.max(0, x.findLastIndex((q) => q <= a + .5));
-  // inscreenpos sbaglia di una frazione di punto: la seconda volta si corregge.
-  return () => { let dove = x[i]; for (let n = 0; n < 2; n++) { motore.invia(o, 0, `inscreenpos ${((dove - a) / (b - a)).toFixed(9)} [${i + 1}]`); sistema(); dove += x[i] - misure()[i]; } };
+  // inscreenpos sbaglia di una frazione di punto: si ripete finché torna, perché può cambiare anche il posto dell'armatura.
+  return () => { let dove = x[i]; for (let n = 0; n < 8 && (!n || Math.abs(x[i] - misure()[i]) > .001); n++) { motore.invia(o, 0, `inscreenpos ${((dove - a) / (b - a)).toFixed(9)} [${i + 1}]`); sistema(); dove += x[i] - misure()[i]; } };
 }
 
 const attaccate = new WeakSet();
