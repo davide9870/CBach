@@ -31,7 +31,10 @@ export function creaPopover(editor) {
       const r = definizione.leggi(testo, editor.contesto());
       if (r.errore) return r.errore;
       fatto = r.chiama ? editor.chiama(...r.chiama) : editor.esegui(r.messaggi);
-      if (fatto?.ok !== false && r.tuttoIlBrano) editor.avviso?.('Applied to the whole piece');
+      if (fatto?.ok !== false) {
+        if (r.tuttoIlBrano) editor.avviso?.('Applied to the whole piece');
+        else if (r.chiama && fatto?.avvisi?.length) editor.avviso?.(fatto.avvisi.join(' '));   // fatto, ma qualcosa si è perso
+      }
     } catch (e) { return e.message || 'It did not work'; }
     return fatto?.ok === false ? fatto.errore || 'bach refused it: nothing changed' : '';
   }
