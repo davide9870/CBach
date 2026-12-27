@@ -8,7 +8,7 @@ const f = (t) => C.leggiFr(t), corpo = (o) => motore.chiedi(o, 'dump body').find
 // Lettura breve: 1/4:C5~ (nota legata), -1/4, «!22» per uno slot, «g» davanti a chi ha acciaccature; | fra le misure.
 export function breve(voci) {
   return voci.map((v) => v.misure.map((m) => v.eventi.filter((e) => C.cfr(e.da, m.da) >= 0 && C.cfr(e.da, C.piu(m.da, m.durata)) < 0).map((e) => {
-    const d = e.d[1] === 1 ? String(e.d[0]) : C.testo(e.d); if (e.pausa) return `-${d}`;
+    const d = e.d[1] === 1 ? String(e.d[0]) : C.testo(e.d); if (e.pausa) return `${'g'.repeat(e.grazie.length)}-${d}`;
     return 'g'.repeat(e.grazie.length) + `${d}:` + e.resto.filter(Array.isArray).filter((n) => n[0] !== 'slots').map((n) => { const s = n.find((x) => Array.isArray(x) && x[0] === 'slots'); return nomi(n[0]) + (n[2] === '1' ? '~' : '') + (s ? s.slice(1).map((x) => `!${x[0]}`).join('') : ''); }).join('+');
   }).join(' ')).join(' | ')).join(' // ');
 }
@@ -28,20 +28,20 @@ const ins = (voce, da, scritta, ...altezze) => (c) => C.inserisci(c, { voce, da:
 const Q = [n('1/4', 'C5'), n('1/4', 'D5'), n('1/4', 'E5'), n('1/4', 'F5')].join(' ; '), A = mus([`4 4 ; ${Q}`, `4 4 ; ${n('1/1', 'G5')}`]);
 
 caso('nota al posto di un quarto', A, ins(1, '1/4', '1/4', 'A5'), '1/4:C5 1/4:A5 1/4:E5 1/4:F5 | 1:G5');
-caso('nota dentro una nota lunga: il resto è pausa', A, ins(1, '5/4', '1/4', 'C6'), '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 1/4:G5 1/4:C6 -1/2');
-caso('nota sull’attacco di una lunga: il resto è pausa', A, ins(1, '1', '1/8', 'C6'), '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 1/8:C6 -1/8 -3/4');
-caso('nota oltre la stanghetta', A, ins(1, '3/4', '1/2', 'C6'), '1/4:C5 1/4:D5 1/4:E5 1/4:C6~ | 1/4:C6 -3/4');
+caso('nota dentro una nota lunga: il resto rimane nota', A, ins(1, '5/4', '1/4', 'C6'), '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 1/4:G5 1/4:C6 1/2:G5');
+caso('nota sull’attacco di una lunga: il resto rimane nota', A, ins(1, '1', '1/8', 'C6'), '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 1/8:C6 1/8:G5~ 3/4:G5');
+caso('nota oltre la stanghetta', A, ins(1, '3/4', '1/2', 'C6'), '1/4:C5 1/4:D5 1/4:E5 1/4:C6~ | 1/4:C6 3/4:G5');
 caso('nota oltre l’ultima misura: se ne aggiunge una', A, ins(1, '7/4', '1/2', 'C6'), '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 3/4:G5 1/4:C6~ | 1/4:C6 -3/4');
 caso('nota subito dopo la fine', A, ins(1, '2', '1/4', 'C6'), '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 1:G5 | 1/4:C6 -3/4');
 caso('pausa', A, ins(1, '1/4', '1/2'), '1/4:C5 -1/2 1/4:F5 | 1:G5');
-caso('stessa altezza della nota tagliata: non si legano', A, ins(1, '5/4', '1/4', 'G5'), '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 1/4:G5 1/4:G5 -1/2');
-caso('sulla seconda metà di una nota legata', mus([`4 4 ; ${n('1/2', 'C5')} ; ${n('1/2', 'E5', ' 1')}`, `4 4 ; ${n('1/2', 'E5')} ; ${n('1/2', 'F5')}`]), ins(1, '1', '1/4', 'E5'), '1/2:C5 1/2:E5 | 1/4:E5 -1/4 1/2:F5');
+caso('stessa altezza della nota tagliata: non si legano', A, ins(1, '5/4', '1/4', 'G5'), '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 1/4:G5 1/4:G5 1/2:G5');
+caso('sulla seconda metà di una nota legata', mus([`4 4 ; ${n('1/2', 'C5')} ; ${n('1/2', 'E5', ' 1')}`, `4 4 ; ${n('1/2', 'E5')} ; ${n('1/2', 'F5')}`]), ins(1, '1', '1/4', 'E5'), '1/2:C5 1/2:E5 | 1/4:E5 1/4:E5 1/2:F5');
 caso('prima di una nota con acciaccatura: l’acciaccatura resta', mus([`4 4 ; ${n('1/4', 'C5')} ; [g ${n('1/8', 'B5')}] ; ${n('1/4', 'D5')} ; ${n('1/2', 'E5')}`]), ins(1, '0', '1/4', 'G5'), '1/4:G5 g1/4:D5 1/2:E5');
-caso('5/8, seconda voce', mus([`5 8 ; ${n('5/8', 'C6')}`, `5 8 ; ${n('5/8', 'D6')}`], [`5 8 ; ${n('5/8', 'C5')}`, `5 8 ; ${n('5/8', 'D5')}`]), ins(2, '3/8', '1/2', 'E5'), '3/8:C6~ 1/4:C6 | 3/8:D6~ 1/4:D6 // 3/8:C5 1/4:E5~ | 1/4:E5 -1/8 -1/4');
+caso('5/8, seconda voce', mus([`5 8 ; ${n('5/8', 'C6')}`, `5 8 ; ${n('5/8', 'D6')}`], [`5 8 ; ${n('5/8', 'C5')}`, `5 8 ; ${n('5/8', 'D5')}`]), ins(2, '3/8', '1/2', 'E5'), '3/8:C6~ 1/4:C6 | 3/8:D6~ 1/4:D6 // 3/8:C5 1/4:E5~ | 1/4:E5 1/8:D5~ 1/4:D5');
 caso('due voci: la misura nuova va a tutte', mus([`3 4 ; ${n('3/4', 'C6')}`], [`3 4 ; ${n('3/4', 'C5')}`]), ins(2, '1/2', '1/2', 'E5'), '3/4:C6 | -3/4 // 1/2:C5 1/4:E5~ | 1/4:E5 -1/2');
 const T3 = `[${n('1/12', 'C5')} ${n('1/12', 'D5')} ${n('1/12', 'E5')}]`, T = mus([`4 4 ; ${T3} ; ${n('1/4', 'F5')} ; ${n('1/2', 'G5')}`]);
 caso('ottavo dentro una terzina: diventa di terzina', T, ins(1, '1/12', '1/8', 'A5'), '1/12:C5 1/12:A5 1/12:E5 1/4:F5 1/2:G5');
-caso('quarto a metà terzina: esce dal gruppo senza romperlo', T, ins(1, '1/6', '1/4', 'A5'), '1/12:C5 1/12:D5 1/12:A5~ 1/8:A5 -1/8 1/2:G5');
+caso('quarto a metà terzina: esce dal gruppo senza romperlo', T, ins(1, '1/6', '1/4', 'A5'), '1/12:C5 1/12:D5 1/12:A5~ 1/8:A5 1/8:F5 1/2:G5');
 caso('quarto prima di una terzina', mus([`4 4 ; ${n('1/8', 'B4')} ; ${n('1/8', 'C5')} ; ${T3} ; ${n('1/2', 'G5')}`]), ins(1, '1/8', '1/4', 'A5'), '1/8:B4 1/8:A5~ 1/12:A5 1/12:D5 1/12:E5 1/2:G5');
 
 const agg = (voce, da, a) => (c) => C.aggiungiAltezza(c, { voce, da: f(da) }, a);
@@ -77,20 +77,55 @@ caso('Alt → sopra una terzina', mus([`4 4 ; ${n('1/4', 'C5')} ; ${T3} ; ${r('1
 caso('Alt → terzina intera', mus([`4 4 ; ${T3} ; ${r('3/4')}`]), mosse('1/4', 1, [1, '0'], [1, '1/12'], [1, '1/6']), '-1/4 1/12:C5 1/12:D5 1/12:E5 -1/2');
 caso('Alt ← all’inizio del brano', A, mosse('1/8', -1, [1, '0']), '', { errore: true });
 
-const G = [n('1/8', 'C5', sl('[22 stacc]')), n('1/8', 'Eb5'), n('1/4', 'F5'), n('1/16', 'G5'), n('1/16', 'A5'), n('1/8', 'Bb5'), n('1/4', 'C6')].join(' ; '), g = (da, t, voce = 1) => (c) => C.gruppoDaNota(c, { voce, da: f(da) }, C.leggiRapporto(t));
+const G = [n('1/8', 'C5', sl('[22 stacc]')), n('1/8', 'Eb5'), n('1/4', 'F5'), n('1/16', 'G5'), n('1/16', 'A5'), n('1/8', 'Bb5'), n('1/4', 'C6')].join(' ; '), g = (da, t, voce = 1) => (c) => C.gruppi(c, [].concat(da).map((q) => ({ voce, da: f(q) })), C.leggiRapporto(t));
 const coda = '1/16:G5 1/16:A5 1/8:Bb5 1/4:C6';
 caso('3:2 sul primo ottavo', mus([`4 4 ; ${G}`]), g('0', '3:2'), `1/12:C5!22 1/12:Eb5 -1/12 1/4:F5 ${coda}`);
-caso('5:4 sul primo ottavo', mus([`4 4 ; ${G}`]), g('0', '5:4'), `1/10:C5!22 1/10:Eb5 1/5:F5 -1/10 ${coda}`);
+caso('5:4 sul primo ottavo', mus([`4 4 ; ${G}`]), g('0', '5:4'), `1/10:C5!22 1/10:Eb5 1/5:F5 1/20:G5 1/20:A5 -1/8 1/8:Bb5 1/4:C6`);
 caso('6:4 sul primo sedicesimo', mus([`4 4 ; ${G}`]), g('1/2', '6:4'), '1/8:C5!22 1/8:Eb5 1/4:F5 1/24:G5 1/24:A5 1/24:Bb5~ 1/24:Bb5 -1/12 1/4:C6');
-caso('7:4 sul primo ottavo', mus([`4 4 ; ${G}`]), g('0', '7:4'), `1/14:C5!22 1/14:Eb5 1/7:F5 -3/14 ${coda}`);
-caso('3:2 sul quarto', mus([`4 4 ; ${G}`]), g('1/4', '3:2'), '1/8:C5!22 1/8:Eb5 1/6:F5 1/24:G5 1/24:A5 1/12:Bb5 -1/6 1/4:C6');
+caso('7:4 sul primo ottavo', mus([`4 4 ; ${G}`]), g('0', '7:4'), `1/14:C5!22 1/14:Eb5 1/7:F5 1/28:G5 1/28:A5 1/14:Bb5 -1/14 -1/4 1/4:C6`);
+caso('3:2 sul quarto', mus([`4 4 ; ${G}`]), g('1/4', '3:2'), '1/8:C5!22 1/8:Eb5 1/6:F5 1/24:G5 1/24:A5 1/12:Bb5 1/6:C6 -1/4');
 caso('3:2 che esce dalla misura', mus([`4 4 ; ${G}`]), g('3/4', '3:2'), '', { errore: true });
 caso('2:3 su un ottavo', mus([`4 4 ; ${n('1/8', 'C5')} ; ${n('1/8', 'D5')} ; ${r('3/4')}`]), g('0', '2:3'), '3/16:C5 1/16:D5~ 1/8:D5 -1/8 -1/2');
 caso('2:3 quando le note non ci stanno', mus([`4 4 ; ${G}`]), g('0', '2:3'), '', { errore: true });
 caso('5:4 di sedicesimi in 5/8, seconda voce', mus([`5 8 ; ${n('5/8', 'C6')}`], [`5 8 ; ${n('1/8', 'C5')} ; ${n('1/16', 'D5')} ; ${n('1/16', 'E5')} ; ${n('1/8', 'F5')} ; ${n('1/4', 'G5')}`]), g('1/8', '5:4', 2), '3/8:C6~ 1/4:C6 // 1/8:C5 1/20:D5 1/20:E5 1/10:F5 -1/20 1/4:G5');
 caso('gruppo che taglia una nota', A, g('3/4', '5:4'), '', { errore: true });
 const Q5 = mus([`4 4 ; [${['C5', 'D5', 'E5', 'F5', 'G5'].map((a) => n('1/10', a)).join(' ')}] ; ${n('1/2', 'A5')}`]);
-caso('3:2 dentro una quintina', Q5, g('1/5', '3:2'), '1/10:C5 1/10:D5 1/15:E5 1/15:F5 -1/15 1/10:G5 1/2:A5');
+caso('3:2 dentro una quintina', Q5, g('1/5', '3:2'), '1/10:C5 1/10:D5 1/15:E5 1/15:F5 1/15:G5 -1/10 1/2:A5');
+
+const OTTO = mus([`4 4 ; ${['C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6'].map((a) => n('1/8', a)).join(' ; ')}`]), tutte = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => `${k}/8`);
+caso('5:4 su otto crome: entrano cinque note, poi una pausa', OTTO, g('0', '5:4'), '1/10:C5 1/10:D5 1/10:E5 1/10:F5 1/10:G5 -1/8 1/8:A5 1/8:B5 1/8:C6');
+{ const a = caso('3:2 su otto crome scelte: due terzine, le due che avanzano stanno ferme', OTTO, g(tutte, '3:2'), '1/12:C5 1/12:D5 1/12:E5 1/12:F5 1/12:G5 1/12:A5 -1/4 1/8:B5 1/8:C6'); vero(a.scelti?.map((q) => C.testo(q.da)).join(' ') === '0 1/12 1/6 1/4 1/3 5/12 3/4 7/8', '  restano scelte le stesse note', JSON.stringify(a.scelti)); }
+caso('3:2 su cinque crome scelte: una terzina', OTTO, g(tutte.slice(0, 5), '3:2'), '1/12:C5 1/12:D5 1/12:E5 -1/8 1/8:F5 1/8:G5 1/8:A5 1/8:B5 1/8:C6');
+caso('3:2 su due note lontane: ognuna al suo posto', OTTO, g(['0', '1/2'], '3:2'), '1/12:C5 1/12:D5 1/12:E5 -1/8 1/8:F5 1/12:G5 1/12:A5 1/12:B5 -1/8 1/8:C6');
+caso('5:4 su due note, il secondo gruppo esce dalla misura', OTTO, g(['0', '3/4'], '5:4'), '', { errore: true });
+caso('3:2 che prende note dalla misura dopo', mus([`4 4 ; ${r('3/4')} ; ${n('1/8', 'C5')} ; ${n('1/8', 'D5')}`, `4 4 ; ${n('1/8', 'E5')} ; ${n('7/8', 'F5')}`]), g('3/4', '3:2'), '-3/4 1/12:C5 1/12:D5 1/12:E5 | -1/8 1/8:F5~ 3/4:F5');
+caso('3:2 su una nota legata a pezzi: entra intera', mus([`4 4 ; ${n('1/8', 'C5')} ; ${n('1/8', 'D5', ' 1')} ; ${n('1/8', 'D5')} ; ${n('5/8', 'E5')}`]), g('0', '3:2'), '1/12:C5 1/6:D5 -1/8 1/8:E5~ 1/2:E5');
+caso('3:2 e una nota lunga dopo: resta fuori', mus([`4 4 ; ${n('1/8', 'C5')} ; ${n('1/8', 'D5')} ; ${n('3/4', 'E5')}`]), g('0', '3:2'), '1/12:C5 1/12:D5 -1/12 3/4:E5');
+caso('5:4 davanti a una terzina: non la apre', mus([`4 4 ; ${['C5', 'D5', 'E5', 'F5'].map((a) => n('1/8', a)).join(' ; ')} ; ${T3} ; ${n('1/4', 'G5')}`]), g('0', '5:4'), '1/10:C5 1/10:D5 1/10:E5 1/10:F5 -1/10 1/12:C5 1/12:D5 1/12:E5 1/4:G5');
+caso('2:3 su quattro crome scelte, poi pausa', mus([`6 8 ; ${['C5', 'D5', 'E5', 'F5'].map((a) => n('1/8', a)).join(' ; ')} ; ${r('1/4')}`]), g(tutte.slice(0, 4), '2:3'), '3/16:C5 3/16:D5 3/16:E5 3/16:F5');
+caso('3:2 con slot e acciaccature', mus([`4 4 ; ${n('1/8', 'C5')} ; ${n('1/8', 'D5')} ; [g ${n('1/8', 'B5')}] ; ${n('1/8', 'E5', sl('[22 stacc]'))} ; ${r('5/8')}`]), g('0', '3:2'), '1/12:C5 1/12:D5 g1/12:E5!22 -3/4');
+
+// Alt e frecce su altre note
+caso('Alt → copre in parte la nota dopo: resta più corta', A, mosse('1/8', 1, [1, '0']), '-1/8 1/4:C5 1/8:D5 1/4:E5 1/4:F5 | 1:G5');
+caso('Alt → copre tutta la nota dopo: è persa', A, mosse('1/4', 1, [1, '0']), '-1/4 1/4:C5 1/4:E5 1/4:F5 | 1:G5');
+caso('Alt → coperta in parte, con slot: li tiene', mus([`4 4 ; ${n('1/4', 'C5')} ; ${n('1/4', 'D5', sl('[22 stacc]'))} ; ${r('1/2')}`]), mosse('1/8', 1, [1, '0']), '-1/8 1/4:C5 1/8:D5!22 -1/2');
+caso('nota dentro una nota con slot: il seguito non li ripete', mus([`4 4 ; ${n('1/1', 'G5', sl('[22 stacc]'))}`]), ins(1, '1/4', '1/4', 'C6'), '1/4:G5!22 1/4:C6 1/2:G5');
+
+// Acciaccature
+const acc = (da, altezza, scritta = '1/8', insieme = false, voce = 1) => (c) => C.acciaccatura(c, { voce, da: f(da) }, { altezza, scritta: f(scritta), insieme });
+caso('acciaccatura davanti a una nota', A, acc('1/4', 'B5'), '1/4:C5 g1/4:D5 1/4:E5 1/4:F5 | 1:G5');
+caso('acciaccatura davanti a una pausa, a metà', mus([`4 4 ; ${n('1/4', 'C5')} ; ${r('3/4')}`]), acc('1/2', 'B5'), '1/4:C5 -1/4 g-1/2');
+caso('acciaccatura dentro una nota lunga', A, acc('5/4', 'B5'), '', { errore: true });
+caso('acciaccatura dopo la fine: una misura in più', A, acc('2', 'B5'), '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 1:G5 | g-1');
+caso('acciaccatura dentro una terzina', T, acc('1/12', 'B5'), '1/12:C5 g1/12:D5 1/12:E5 1/4:F5 1/2:G5');
+{ const s = score(A), tutto = () => s.base.musica()[0][0].accordi.map((a) => (a.grazia ? 'g' : '') + C.testo(a.durata) + ':' + a.note.map((x) => nomi(String(x.cents))).join('+')).join(' '), leggi = () => C.daMusica(s.base.musica()), fa = (a) => { const e = s.base.azione(a({ voci: leggi() }).messaggi); if (!e.ok) vero(false, '  azione', e.errore); };
+  fa(acc('1/4', 'B5')); fa(acc('1/4', 'C6', '1/16')); fa(acc('1/4', 'E6', '1/16', true)); vero(tutto() === '1/4:C5 g1/8:B5 g1/16:C6+E6 1/4:D5 1/4:E5 1/4:F5', 'due acciaccature, la seconda un accordo', tutto());
+  fa(ins(1, '1/4', '1/4', 'A5')); vero(tutto() === '1/4:C5 g1/8:B5 g1/16:C6+E6 1/4:A5 1/4:E5 1/4:F5', 'una nota nuova al loro posto le tiene', tutto()); s.base.chiudi(); }
+
+// Un'alterazione vale fino a fine misura
+{ const v = C.leggiVoci(corpo(score(mus([`4 4 ; ${n('1/4', 'F#5')} ; ${n('1/4', 'Bb5')} ; [g ${n('1/8', 'C#6')}] ; ${n('1/4', 'F5')} ; ${r('1/4')}`, `4 4 ; ${r('1/1')}`])).oggetto))[0], g = { F5: 38, F6: 45, B5: 41, C6: 42, D5: 36 }, a = (da, x, si) => C.alterazionePrima(v, f(da), g[x], si);
+  vero(C.daGrado(38) === 'F5' && a('0', 'F5') === null && a('0', 'F5', true) === '#' && a('1/4', 'F5') === '#' && a('1/2', 'F5') === '#' && a('3/4', 'F5') === 'n' && a('1/2', 'F6') === null && a('3/4', 'B5') === 'b' && a('1/2', 'C6') === '#' && a('3/4', 'D5') === null && a('1', 'F5') === null, 'alterazione scritta prima nella misura: stessa riga, anche da un’acciaccatura; non passa la stanghetta',
+    JSON.stringify([a('0', 'F5'), a('0', 'F5', true), a('1/4', 'F5'), a('3/4', 'F5'), a('1/2', 'F6'), a('3/4', 'B5'), a('1/2', 'C6'), a('1', 'F5')])); }
 
 // In inserimento: gruppo dal cursore, più note di fila, la griglia lo segue.
 { const s = score(mus([`4 4 ; ${r('1/1')}`])); let attivo = null, da = f('1/4'); const leggi = () => C.leggiVoci(corpo(s.oggetto));
