@@ -1,0 +1,17 @@
+# Prove per l'editor in stile Dorico (solo indagine)
+
+Non è l'editor e non cambia cbach. Le prove usano il motore già compilato della alpha v0.0.1.
+
+    CBACH=/percorso/della/skill/cbach USCITA=/tmp/out node note.mjs
+
+| File | Che cosa prova |
+|---|---|
+| `note.mjs` | `overtype`, `slice`, figure, breve, durate forzate, nomi delle alterazioni |
+| `scorrimento.mjs` | modo inserimento e cambio di metro con la musica che scorre |
+| `posizioni.mjs` | da ritmo a pixel, selezione, inserimento lineare di bach |
+| `annulla.mjs`, `annulla-casi.mjs` | più messaggi in un solo annulla, e quando va male |
+| `errori.mjs` | che cosa fa bach con valori sbagliati |
+| `musicxml.mjs` | che cosa finisce nel MusicXML, che cosa resta riaprendo |
+| `disegni.mjs`, `gesti.mjs` | immagini, griglia, clic, Alt frecce, popover (Playwright, tasti simulati) |
+
+`banco.mjs` e `immagini.mjs` sono gli attrezzi comuni; `pagina-prova.js` è il minimo per provare nella pagina.

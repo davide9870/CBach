@@ -659,3 +659,22 @@ Attributi usati: `tonedivision 8`, `showdurations 1`, `showvelocity 4`, `duratio
 Provato: in Chromium su Linux la pagina esegue i messaggi, salva e si riapre uguale; la legenda del breakpoint selezionato coincide con quella dell'immagine (5.183s, 53%, 10750, +1950, velocity 100). Ricostruito a occhio il resto: velocity e inviluppi sono stimati. Non provato: in Max, nell'app Claude, l'ascolto.
 
 **Unione finale e skill `cbach`** (25 dicembre, Davide: «procedi a unire tutti e a creare la skill»). Preso `main` con griglia, snap e warp. Aggiunto: i marker del warp si salvano con il roll nella pagina della skill (`condividi.js`, campo `warp`; `Warp.riprendi` in `script/warp.js`), prima si perdevano alla riapertura. Skill aggiornata su warp e griglia. Poi `filo-5` unito a `main`. Provato: condividi, pagina, pannelli, giro, warp, griglia, legature, skill. Non provato: la pagina nell'app Claude, il caricamento del pacchetto. Prossimo passo: Davide carica `cbach.zip`.
+
+## 27 dicembre 2026 — Indagine: editor in stile Dorico per lo score (ramo `claude/project-thread-s9xa5i`)
+
+Solo prove, in `prove/editor-dorico/`. Nessuna modifica a cbach, al ponte o a bach. Motore: alpha v0.0.1 (PR 3, non unita).
+
+**Provato, da riga di comando e nella pagina (Chromium, tasti simulati):**
+- Forbici: `slice [voce misura posizione]`, nativo, anche in posizione di terzina. Articolazione, dinamica e testo si ripetono sulle due metà.
+- Durata forzata: attributi ritmici spenti, poi albero ritmico della misura bloccato (Cmd Shift T, il numero 8 in fondo alla misura). Resta anche dopo altri `overtype` e riaprendo il file. Vale per tutta la misura, non per una nota.
+- Modo inserimento e cambio di metro: non c'è un messaggio nativo. Si ottiene riscrivendo la voce con un `overtype` e `appendmeasure`. L'inserimento lineare di bach non fa scorrere: lascia misure troppo piene.
+- Un solo annulla: `droplastundo` dopo ogni messaggio tranne il primo, in 9 azioni su 10. `inhibitundo` no. Se il messaggio non ha fatto un passo (rifiutato, `sel`, `goto`), `droplastundo` toglie il passo precedente della persona.
+- Chiavi, armature, `numparts` e gli altri attributi non entrano nell'annulla di bach; non si cambiano a metà brano.
+- `goto timepoint` sceglie in tutte le voci: per una sola serve `sel chord if voice == …`.
+- `timetopixel [v m 0]` dà la stanghetta, non la prima nota: serve una posizione appena dopo lo zero.
+- bach accetta in silenzio chiavi, dinamiche, articolazioni e stanghette inventate; `[2 4]` da solo in un punto vuol dire misura 2 dopo 4 interi, non voce 2 misura 4.
+- MusicXML: mancano marker, accelerando e ritornelli; il glissando esce solo con `@glissandi 1`; «mart» diventa `spiccato`.
+
+**Non provato:** tasti su un Mac vero e tastiera italiana, apertura del MusicXML in Dorico, bach dentro Max.
+
+**Prossimo passo:** le decisioni di Davide elencate nel rapporto.
