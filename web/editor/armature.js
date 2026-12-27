@@ -82,17 +82,20 @@ export function attacca(base) {
   via.push(base.offri('cambiaArmatura', cambiaArmatura));
 
   // ---- Che cosa c'è sullo schermo: per ogni accordo, l'alterazione vera delle note
-  let testoVisto = null, elenco = [];
-  function musicaMostrata() {
+  // Mentre si scorre o si ascolta la musica non cambia: si usa quella già letta, e appena ci si ferma si ricontrolla.
+  let testoVisto = null, elenco = [], suoniVisti = 0, dominio = null, firmaVista = null, ferma = 0;
+  function musicaMostrata(quanti) {
+    const d = chiedi('getdomain'), f = firma(), scorre = d !== dominio || base.ascolto?.staSuonando?.(o), uguali = f === firmaVista && quanti === suoniVisti; dominio = d; firmaVista = f;
+    if (scorre && uguali) { clearTimeout(ferma); ferma = setTimeout(() => riquadro.livello?.chiedi(), 150); return elenco; }
     const t = unisci(leggiBrano(motore, o)); if (t === testoVisto) return elenco;
     // Senza lo spostamento delle chiavi restano le lettere vere, con l'alterazione dello score mostrato.
-    const score = leggi(senzaChiavi(t)), aMeta = new Set(); testoVisto = t; elenco = [];
+    const score = leggi(senzaChiavi(t)), aMeta = new Set(); testoVisto = t; elenco = []; suoniVisti = 0;
     for (const m of (score.find((e) => Array.isArray(e) && e[0] === 'markers') ?? []).slice(1)) if (/^clef-/.test(m[1]) && numero(m[0][2] ?? 0) > 0) aMeta.add(`${m[0][0]} ${m[0][1]}`);
-    let voce = 0, misura = 0, scritte = new Map(), legate = [];
+    let voce = 0, misura = 0, tono = null, scritte = new Map(), legate = [];
     for (const [x, a] of conArmatura(score)) {
       if (x.v !== voce) { voce = x.v; misura = 0; legate = []; }
-      if (x.m !== misura) { misura = x.m; scritte = new Map(); }
-      const conta = aMeta.has(`${voce} ${misura}`), tono = armatura(armaturaA({ voce, misura }));
+      if (x.m !== misura) { misura = x.m; scritte = new Map(); tono = armatura(armaturaA({ voce, misura })); }
+      const conta = aMeta.has(`${voce} ${misura}`);
       const note = x.note.map((n) => {
         const s = spezza(spezza(n[0]) ? n[0] : nomeDi(Number(n[0]), undefined, opzioni().divisione)), finta = s.alterazione, alterazione = finta + (a ? segno(s.lettera, a) : 0), riga = s.lettera + s.ottava;
         // In una misura con un cambio di chiave a metà bach conta le righe del rigo, non le note: lì si guarda la nota vera.
@@ -101,7 +104,7 @@ export function attacca(base) {
         return { finta, alterazione, serve, legata: n[2] === '1' ? riga + alterazione : null };
       });
       if (!x.grazia) legate = note.map((n) => n.legata).filter(Boolean);
-      elenco.push({ v: voce, m: misura, a: x.a, t: x.t, grazia: x.grazia, note });
+      suoniVisti += note.length ? 1 : 0; elenco.push({ v: voce, m: misura, a: x.a, t: x.t, grazia: x.grazia, note });
     }
     return elenco;
   }
@@ -120,17 +123,21 @@ export function attacca(base) {
     for (const s of segni) { x += LARGO[s.segno] * rigo.sp; scriviSegno(c, s.segno, x, rigo.y1 - s.passo * rigo.sp / 2, rigo.sp); }
     return x;
   }
-  function disegna(c, W) {
-    disegnate = []; scoperti = 0; if (!attive()) return;
+  function disegna(c, W, H) {
+    disegnate = []; scoperti = 0; if (!attive()) return; if (!primaDi) aspetto();
     c.save(); c.textBaseline = 'alphabetic';
     try {
       const s = leggiStato(), misure = leggi(chiedi('dumpmeasurepixelpos')).slice(1), sinistra = Number(leggi(chiedi('getdomainpixels'))[1]);
       const rigo = (v, m) => { const r = misure[v - 1]?.[m - 1]; if (!r) return null; const [[x0, x1], [y0, y1]] = numeri(r); return { x0, x1, y0, y1, sp: (y1 - y0) / 4 }; };
-      const tutti = musicaMostrata(), id = motore.accordi(o, 0), punti = new Map(), perVoce = Map.groupBy(id, (a) => a.voce);
-      for (const l of perVoce.values()) for (const a of motore.posizioni(o, l[0].id, l.at(-1).id).accordi) punti.set(a.id, a);
-      const suoni = tutti.filter((x) => x.note.length); suoni.forEach((x, i) => { x.punti = punti.get(id[i]?.id); x.scelto = id[i]?.scelto; });
+      // Le posizioni si chiedono solo per le misure che si vedono: chiederle tutte, in un brano lungo, si sente scorrendo.
+      const id = motore.accordi(o, 0), suoni = musicaMostrata(id.length).filter((x) => x.note.length), visti = new Map();
+      suoni.forEach((x, i) => {
+        x.punti = null; x.id = id[i]?.id; x.scelto = id[i]?.scelto; const r = misure[x.v - 1]?.[x.m - 1]; if (!r || Number(r[0][1]) < sinistra - 1 || Number(r[0][0]) > W) return;
+        if (!visti.has(x.v)) visti.set(x.v, []); visti.get(x.v).push(x);
+      });
+      for (const l of visti.values()) { const q = new Map(motore.posizioni(o, l[0].id, l.at(-1).id).accordi.map((a) => [a.id, a])); for (const x of l) x.punti = q.get(x.id) ?? null; }
       alterazioni(c, suoni, (x) => rigo(x.v, x.m), sinistra, W);
-      cambiSulRigo(c, s, suoni, rigo, sinistra, W);
+      cambiSulRigo(c, s, suoni, rigo, sinistra, W, H);
     } finally { c.restore(); }
   }
 
@@ -163,8 +170,8 @@ export function attacca(base) {
     c.restore();
   }
 
-  function cambiSulRigo(c, s, suoni, rigo, sinistra, W) {
-    const pixel = leggi(chiedi('dumpnotepixelpos')).slice(1), tutti = musicaMostrata(), inizio = new Map(), tela = riquadro.tela, d = tela.width / (tela.clientWidth || W), col = colore('keysigcolor', '#000'), righeFatte = new Set();
+  function cambiSulRigo(c, s, suoni, rigo, sinistra, W, H) {
+    let pixel = null; const tutti = elenco, inizio = new Map(), tela = riquadro.tela, d = tela.width / (tela.clientWidth || W), col = colore('keysigcolor', '#000'), righeFatte = new Set();
     for (const v of s.mie) { const r = rigo(v, 1); if (r) inizio.set(v, { r, nome: s.partenza[v - 1] }); }
     for (const q of s.lista) {
       const r = rigo(q.voce, q.misura); if (!r || r.y0 === undefined) continue;
@@ -175,7 +182,7 @@ export function attacca(base) {
       const largo = (larghezza(segni) + MARGINE + VUOTO) * r.sp, inMisura = suoni.filter((x) => x.m === q.misura && x.punti), t0 = Math.min(...inMisura.map((x) => x.t));
       // Il vuoto aperto da bach sta davanti alla prima nota. Ciò che c'è prima (metro, pause) si sposta a destra di altrettanto; una
       // pausa di tutta la misura, che bach mette in mezzo, si sposta della metà. Si ricopia dal disegno di bach, su un rigo pulito.
-      const righe = tutti.filter((x) => x.m === q.misura && rigo(x.v, x.m)?.y0 === r.y0), pausa = righe.every((x) => !x.note.length) ? Number(pixel[q.voce - 1]?.[q.misura - 1]?.[0]?.[0]) : NaN;
+      const righe = tutti.filter((x) => x.m === q.misura && rigo(x.v, x.m)?.y0 === r.y0), pausa = righe.every((x) => !x.note.length) ? Number((pixel ??= leggi(chiedi('dumpnotepixelpos')).slice(1))[q.voce - 1]?.[q.misura - 1]?.[0]?.[0]) : NaN;
       const destra = Math.min(...inMisura.filter((x) => Math.abs(x.t - t0) < 1e-9).map((x) => Math.min(...x.punti.note.map((n) => n[0] - n[2] / 2), ...x.punti.alterazioni.map((a) => a[0]))), r.x1);
       const x0 = r.x0 + .3 * r.sp, y = r.y0 - .4 * r.sp, h = r.y1 - r.y0 + .8 * r.sp, pezzi = pausa ? [[x0, pausa - 1.5 * r.sp, largo], [pausa - 1.5 * r.sp, pausa + 1.5 * r.sp, largo / 2]] : [[x0, destra - .15 * r.sp - largo, largo]];
       sposta(c, tela, d, pezzi, pausa ? pausa + 1.5 * r.sp + largo / 2 : destra - .15 * r.sp, y, h);
@@ -184,13 +191,27 @@ export function attacca(base) {
     // A inizio rigo: la chiave e l'armatura del momento. Il posto si chiede a bach con additionalstartpad (punti a vzoom 100, dove
     // uno spazio del rigo è 6): cambia solo quando cambia l'armatura che sta lì.
     let serve = 0; inizioRigo = [...inizio].map(([v, x]) => [v, x.nome]);
+    if (Number(leggi(chiedi('getdomain'))[1]) > 0) pulisciInizio(c, s, rigo, inizio, sinistra, H);
     for (const [v, { r, nome }] of inizio) {
-      const segni = disegno(chiaveA(v, misuraInizio(rigo, v, sinistra)), null, armatura(nome)); serve = Math.max(serve, segni.length ? (larghezza(segni) + DOPO_ARMATURA) * 6 : 0);
+      const segni = disegno(chiaveA(v, misuraInizio(rigo, v, sinistra)), null, armatura(nome)); if (s.mie.has(v)) serve = Math.max(serve, segni.length ? (larghezza(segni) + DOPO_ARMATURA) * 6 : 0);
       const chiave = base.chiavi?.fineChiave?.(v); c.fillStyle = col; scriviArmatura(c, segni, Math.max(DOPO_CHIAVE * r.sp, chiave ? chiave + .4 * r.sp : 0), r);
     }
     // Se un'altra voce ha un'armatura sua, quel posto c'è già.
     const gia = Math.max(0, ...s.keys.map((k, i) => (s.mie.has(i + 1) || !armatura(k)?.quinte ? 0 : (larghezza(disegno('G', null, armatura(k))) + DOPO_ARMATURA) * 6)));
     const nuovo = (primaDi?.posto ?? 0) + Math.max(0, serve - gia); if (Math.abs(nuovo - posto) > .01) { posto = nuovo; motore.cambia(o, 'additionalstartpad', String(Math.round(nuovo * 100) / 100)); }
+  }
+  // Scorrendo, bach sfuma le note solo fino alla fine della propria armatura: nel posto in più si copre ciò che resta sotto,
+  // e si riscrivono le righe e le armature di bach delle altre voci.
+  function pulisciInizio(c, s, rigo, inizio, sinistra, H) {
+    const tutti = s.keys.map((_, i) => rigo(i + 1, misuraInizio(rigo, i + 1, sinistra))).filter(Boolean); if (!posto || !tutti.length) return;
+    const sp = tutti[0].sp, da = Math.max(3.95 * sp, ...tutti.map((_, i) => (base.chiavi?.fineChiave?.(i + 1) ?? 0) + .1 * sp)), fino = sinistra - .1 * sp, sfuma = Math.max(da, fino - sp);
+    const su = tutti[0].y0 - 3.2 * sp /* più su c'è il metronomo del momento, che bach lascia scritto */, giu = Math.min(H - 18, tutti.at(-1).y1 + 8 * sp), sfondo = colore('bgcolor', 'rgba(255,255,255,1)'), g = c.createLinearGradient(sfuma, 0, fino, 0);
+    g.addColorStop(0, sfondo); g.addColorStop(1, sfondo.replace(/,[^,]*\)$/, ',0)')); c.fillStyle = sfondo; c.fillRect(da, su, sfuma - da, giu - su); c.fillStyle = g; c.fillRect(sfuma, su, fino - sfuma, giu - su);
+    c.strokeStyle = colore('staffcolor', '#000'); c.lineWidth = 1; const righe = new Set();
+    tutti.forEach((r, i) => {
+      if (!inizio.has(i + 1)) inizio.set(i + 1, { r, nome: s.keys[i] }); if (righe.has(r.y0)) return; righe.add(r.y0);
+      for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(da, r.y0 + k * sp + .5); c.lineTo(fino, r.y0 + k * sp + .5); c.stroke(); }
+    });
   }
   // La misura che si vede per prima.
   function misuraInizio(rigo, v, sinistra) { let m = 1; for (let r; (r = rigo(v, m + 1)) && r.x0 < sinistra + 1;) m++; return m; }
@@ -230,7 +251,7 @@ export function attacca(base) {
     via.push(riquadro.livello.aggiungi({ disegna, prima: frecce }), motore.su('cambio', (x) => { if (x === o) attesa ||= requestAnimationFrame(dopo); }));
   }
   dopo();
-  return () => { fine.abort(); cancelAnimationFrame(attesa); via.forEach((f) => f?.()); delete base.armature; delete base.armaturaA; };
+  return () => { fine.abort(); clearTimeout(ferma); cancelAnimationFrame(attesa); via.forEach((f) => f?.()); delete base.armature; delete base.armaturaA; };
 }
 // Quanto sta sopra la nota il posto che bach riserva a ogni segno, in spazi del rigo.
 const ALTO = (n) => ({ '-12': 1.75, '-10': 1.75, '-9': 1.75, '-8': 1.75, '-7': 1.75, '-6': 1.75, '-5': 1.75, '-4': 1.75, '-3': 1.75, '-2': 1.75, '-1': 1.75, 0: 1.417, 1: 2.417, 2: 1.383, 3: 2.417, 4: 1.417, 5: 2.417, 6: 1.55, 7: 2.417, 8: .583, 9: 2.417, 10: 1.383, 12: 1.417 }[n] ?? 1.417);

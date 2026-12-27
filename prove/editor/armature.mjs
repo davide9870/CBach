@@ -1,0 +1,81 @@
+// Uso: APP=… node prove/editor/armature.mjs [parte del nome]     (serve il pacchetto di cbach e playwright)
+// I cambi di armatura nella pagina vera: segni, scorrimento, annulla, tasti, mouse, appunti, ascolto, file.
+import assert from 'node:assert/strict';
+import { pagina } from './pagina.mjs';
+const N = (l, d = '1/8') => l.split(' ').map((n) => (n === 'r' ? `[-${d}]` : `[${d} [${n} 100]]`)).join(' '), M = (l, d, ts = '4 4') => `[ [[${ts}] [[1/4 240]]] ${N(l, d)} ]`;
+const solo = process.argv[2], { p, errori, chiudi } = await pagina('', { opzioni: { deviceScaleFactor: 1 } });
+let riuscite = 0, fallite = 0;
+const prova = async (nome, f) => { if (solo && !nome.includes(solo)) return; try { const r = await f(); riuscite++; console.log(`ok      ${nome}${r ? ` · ${r}` : ''}`); } catch (e) { fallite++; console.log(`FALLITA ${nome}\n        ${String(e.message).slice(0, 700)}`); } };
+const fai = (f, a) => p.evaluate(f, a), quiete = () => p.waitForTimeout(150);
+const invia = (m) => fai((m) => cbach.invia('score', m), m), apri = async (t) => { await invia('clear'); await invia(t); await quiete(); };
+const cambia = async (...q) => { for (const x of q) { const r = await fai((x) => base.cambiaArmatura(...x), x); assert.ok(r.ok, r.errore); } await quiete(); };
+// I nomi veri, misura per misura; e i segni disegnati davanti alle note: { 'misura accordo nota': alterazione }.
+const nomi = (v = 1) => fai((v) => base.musica()[v - 1].map((m) => m.accordi.map((a) => a.note.map((n) => n.nome).join('+') || 'r').join(' ')), v);
+const segni = (v = 1) => fai((v) => Object.fromEntries(base.armature.disegnate().filter((x) => x.length === 7 && x[0] === v).map((x) => [x.slice(1, 4).join(' '), x[4]])), v);
+const armature = () => fai(() => base.armature.disegnate().filter((x) => x.length === 5).map((x) => x.slice(0, 3).join(' ')));
+const scoperti = async () => assert.equal(await fai(() => base.armature.scoperti()), 0, 'posti senza segno');
+const T = `score [ keys BbM ] [ ${M('Bb4 F5 Eb5 D5 G5 A5 Bb5 B5')} ${M('F#5 C#5 G5 F5 F#5 C5 C#5 A4')} ${M('Db5 Eb5 Gb5 G5', '1/4')} ${M('C5 E5 G5 C6', '1/4')} ]`, NOTE = ['Bb4 F5 Eb5 D5 G5 A5 Bb5 B5', 'F#5 C#5 G5 F5 F#5 C5 C#5 A4', 'Db5 Eb5 Gb5 G5', 'C5 E5 G5 C6'];
+const TRE = [[2, 'D'], [3, 'Db'], [4, 'C']], punto = (v, m, a, k = 1) => fai(([v, m, a, k]) => { const id = base.motore.accordi(base.oggetto, 0).filter((x) => x.voce === v), musica = base.musica()[v - 1]; let i = 0; for (const mis of musica) for (const x of mis.accordi) { if (x.pausa) continue; if (x.misura === m && x.indice === a) { const q = base.motore.posizioni(base.oggetto, id[i].id, id[i].id).accordi[0].note[k - 1], r = document.querySelector('canvas').getBoundingClientRect(); return [q[0] + r.x, q[1] + r.y]; } i++; } }, [v, m, a, k]);
+
+await prova('tre cambi: segni giusti, note vere intatte', async () => {
+  await apri(T); await cambia(...TRE); await scoperti(); assert.deepEqual(await armature(), ['1 2 DM', '1 3 DbM', '1 4 CM']); assert.deepEqual(await nomi(), NOTE);
+  assert.deepEqual(await segni(), { '1 8 1': 0, '2 4 1': 0, '2 5 1': 4, '2 6 1': 0, '2 7 1': 4, '3 4 1': 0 });
+  assert.deepEqual(await fai(() => [1, 2, 3, 4].map((misura) => base.armaturaA({ voce: 1, misura }))), ['BbM', 'DM', 'DbM', 'CM']);
+});
+await prova('annulla e ripeti: un passo per cambio, fino a com’era', async () => {
+  await apri(T); const a = await fai(() => [base.testo({ mostrato: true }), base.motore.leggi(base.oggetto, 'accidentalsfont')]); await cambia(...TRE); const b = await fai(() => base.testo({ mostrato: true }));
+  await p.mouse.move(700, 90); for (const n of [2, 1, 0]) { await p.keyboard.press('Control+z'); await quiete(); assert.equal((await armature()).length, n); }
+  assert.deepEqual(await fai(() => [base.testo({ mostrato: true }), base.motore.leggi(base.oggetto, 'accidentalsfont')]), a);
+  for (let i = 0; i < 3; i++) { await p.keyboard.press('Control+Shift+z'); await quiete(); } assert.equal(await fai(() => base.testo({ mostrato: true })), b); await scoperti();
+});
+await prova('togliere e cambiare un’armatura; gli errori non cambiano nulla', async () => {
+  await apri(T); await cambia(...TRE); await cambia([3, null]); assert.deepEqual(await armature(), ['1 2 DM', '1 4 CM']); await cambia([4, 'F#m'], [1, 'E']); assert.deepEqual(await fai(() => [1, 3, 4].map((misura) => base.armaturaA({ misura }))), ['EM', 'DM', 'F#m']); assert.deepEqual(await nomi(), NOTE); await scoperti();
+  const prima = await fai(() => base.testo()); for (const q of [[2, 'H'], [9, 'D'], [3, null], [1, null], [2, 'D']]) { const r = await fai((q) => base.cambiaArmatura(...q), q); assert.equal(r.ok, false, String(q)); assert.ok(r.errore); } assert.equal(await fai(() => base.testo()), prima);
+});
+await prova('un marker «key-Eb» scritto a mano, e un brano riaperto a editor spento', async () => {
+  await apri(T); await invia('addmarker [1 3 0] key-EbM'); await quiete(); await quiete(); assert.deepEqual(await armature(), ['1 3 EbM']); assert.deepEqual(await nomi(), NOTE);
+  await cambia([4, 'D']); const t = await fai(() => base.testo()); assert.match(t, /key-EbM/); assert.ok(!/armatura-/.test(t));
+  await fai(async (t) => { const d = document.createElement('div'); document.body.append(d); window.m2 = cbach.crea('score', d, 'altro'); cbach.invia('altro', t); await new Promise((f) => setTimeout(f, 900)); await m2.editor.pronto; }, t); await quiete();
+  assert.deepEqual(await fai(() => [m2.editor.acceso, m2.editor.base.armature.disegnate().filter((x) => x.length === 5).map((x) => x[2]).join(), m2.editor.base.testo()]), [false, 'EbM,DM', t]); await fai(() => cbach.elimina('altro'));
+});
+await prova('scorrendo, a inizio rigo resta l’armatura del momento, con il suo posto', async () => {
+  const lungo = `[ ${Array.from({ length: 24 }, () => M('C5 D5 E5 F5 G5 A5 B5 C6')).join(' ')} ]`; await apri(`score [ clefs G F ] ${lungo} ${lungo}`);
+  await cambia([6, 'C#'], [12, 'Bb', { voci: [1] }], [12, 'A', { voci: [2] }], [18, 'C']); const out = [];
+  for (const [m, a] of [[8, 'C#M C#M'], [15, 'BbM AM'], [21, 'CM CM'], [2, ''], [15, 'BbM AM'], [8, 'C#M C#M']]) {
+    await invia(`inscreenpos 0.05 [${m}]`); await quiete(); await quiete(); await scoperti(); const [i, pad] = await fai(() => [base.armature.inizio().map((x) => x[1]).join(' '), Number(base.motore.leggi(base.oggetto, 'additionalstartpad'))]);
+    out.push(`${m}: ${i} ${pad}`); if (a) assert.equal(i, a); if (/^CM/.test(i)) assert.equal(pad, 0); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/scorri_${out.length}.png` });
+  }
+  return out.join(', ');
+});
+await prova('frecce: la nota nuova prende il nome dall’armatura del momento, le altre restano', async () => {
+  await apri(T); await cambia(...TRE); await p.mouse.move(700, 90); await fai(() => base.scegli([{ voce: 1, misura: 2, indice: 3 }, { voce: 1, misura: 3, indice: 1 }])); await p.keyboard.press('ArrowDown'); await quiete();
+  assert.deepEqual(await nomi(), [NOTE[0], NOTE[1].replace('G5', 'F#5'), NOTE[2].replace('Db5', 'C5'), NOTE[3]]); await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); await quiete(); assert.deepEqual((await nomi()).slice(1, 3), [NOTE[1].replace('G5', 'G#5'), NOTE[2].replace('Db5', 'D5')]);
+  await p.keyboard.press('Shift+ArrowUp'); await quiete(); assert.match((await nomi())[1], /G#6/); await scoperti(); for (let i = 0; i < 4; i++) await p.keyboard.press('Control+z'); await quiete(); assert.deepEqual(await nomi(), NOTE);
+});
+await prova('trascinare una nota dopo il cambio, e annullare', async () => {
+  await apri(T); await cambia(...TRE); const [x, y] = await punto(1, 3, 2), sp = 7; await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 6; i++) await p.mouse.move(x, y - i * sp / 4); await p.mouse.up(); await quiete();
+  const n = (await nomi())[2].split(' ')[1]; assert.equal(n, 'Ab5'); await scoperti(); await p.keyboard.press('Control+z'); await quiete(); assert.deepEqual(await nomi(), NOTE); return `Eb5 → ${n}`;
+});
+await prova('copia e incolla di misure fra armature diverse: restano le note vere', async () => {
+  await apri(T); await cambia(...TRE); await p.mouse.move(700, 90); await invia('sel measure 1 2'); await p.keyboard.press('Control+c'); await invia('unsel all'); await invia('sel measure 1 4'); await p.keyboard.press('Control+v'); await quiete();
+  const n = await nomi(); assert.equal(n[3], NOTE[1]); assert.deepEqual(n.slice(0, 3), NOTE.slice(0, 3)); await scoperti(); return (await armature()).join(', ');
+});
+await prova('copia e incolla di note fra armature diverse', async () => {
+  await apri(T); await cambia(...TRE); await p.mouse.move(700, 90); await fai(() => base.scegli([{ voce: 1, misura: 2, indice: 1 }])); await p.keyboard.press('Control+c'); await fai(() => base.scegli([{ voce: 1, misura: 4, indice: 2 }])); await p.keyboard.press('Control+v'); await quiete();
+  return (await nomi()).join(' | ');
+});
+await prova('ascolto e file: altezze vere, armature nel MusicXML', async () => {
+  await apri(T); await cambia(...TRE); const c = await fai(() => { let n = base.motore.note(base.oggetto).filter(([n, t]) => n === 7 && /^(note|chord) /.test(t)); return n.length; });
+  const xml = await fai(async () => { const t = new TextDecoder().decode(await base.chiavi.musicxml()); return /<fifths>2</.test(t) ? t : base.armature.musicxml(t); }); const k = [...xml.matchAll(/<measure[^>]*number="(\d+)"[\s\S]*?<\/measure>/g)].map((m) => `${m[1]}:${/<fifths>(-?\d+)/.exec(m[0])?.[1] ?? ''}`);
+  assert.equal(k.join(' '), '1:-2 2:2 3:-5 4:0'); const passi = [...xml.matchAll(/<step>(\w)<\/step>\s*(?:<alter>(-?[\d.]+)<\/alter>)?/g)].map((m) => m[1] + ({ 1: '#', '-1': 'b' }[Number(m[2])] ?? '')).join(' '); assert.equal(passi, NOTE.join(' ').replace(/\d/g, '')); return `note suonate ${c}`;
+});
+await prova('voci sullo stesso rigo', async () => {
+  await apri(`score [ numparts 2 ] [ clefs G G ] [ ${M('E5 F5 G5 A5', '1/4')} ${M('B5 r F5 C6', '1/4')} ] [ ${M('C4 D4 E4 F4', '1/4')} ${M('F4 C5 F#4 G4', '1/4')} ]`);
+  await cambia([2, 'D']); await scoperti(); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/stesso_rigo.png` }); return JSON.stringify([await segni(1), await segni(2), await armature()]);
+});
+await prova('brano lungo: 4 voci, 120 misure', async () => {
+  const v = `[ ${Array.from({ length: 120 }, () => M('C5 D5 E5 F5 G5 A5 B5 C6')).join(' ')} ]`; await apri(`score ${[v, v, v, v].join(' ')}`); const t0 = Date.now(); await cambia([60, 'Eb'], [90, 'A']); const t1 = Date.now(); await invia('inscreenpos 0.05 [60]'); await quiete();
+  const ms = await fai(async () => { const quadro = () => new Promise((f) => requestAnimationFrame(f)), l = []; for (let i = 0; i < 12; i++) { await quadro(); const t = performance.now(); base.ridisegna(); await quadro(); await new Promise((f) => setTimeout(f)); l.push(performance.now() - t); } return l; }); await scoperti(); return `due cambi ${t1 - t0 - 150} ms; un disegno della pagina ${Math.round(ms.sort((a, b) => a - b)[6])} ms`;
+});
+await prova('nessun errore nella pagina', () => assert.deepEqual(errori.filter((x) => !/key signature|there is no|can be changed/.test(x)), []));
+await chiudi(); console.log(`${riuscite} riuscite, ${fallite} fallite`); process.exitCode = fallite ? 1 : 0;
