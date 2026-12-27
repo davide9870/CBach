@@ -137,7 +137,7 @@ export async function creaCbach({ fianco: casa, tasti: barraTasti, db, interfacc
     for (const { nome: formato, etichetta, estensione } of esportazioniPer(tipo).filter((e) => e.nome !== 'musicxml')) documento.aggiungiEsportazione({ etichetta, estensione, crea: () => esporta(motore, oggetto, formato) });
     legature.aggiungi(nome, riquadro, documento);
     let warp = null, griglia = null;
-    const editor = tipo === 'score' ? creaEditor({ motore, oggetto, riquadro, ascolto }) : null;   // spento finché non lo si accende (cbach.editor 1)
+    const editor = tipo === 'score' ? creaEditor({ motore, oggetto, riquadro, ascolto, documento, pannello, legature: legature.legature[nome] }) : null;   // spento finché non lo si accende (cbach.editor 1)
     if (tipo === 'roll') {
       warp = creaWarpPagina({ motore, riquadro, barra: comandi, documento });
       griglia = creaGrigliaPagina({ motore, riquadro, barra: comandi, dove: sezione.griglia });
