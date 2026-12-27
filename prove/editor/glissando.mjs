@@ -94,6 +94,13 @@ await prova('due voci: ognuna il suo glissando, l’altra voce non cambia', asyn
 await prova('con una voce senza misure dopo quella del glissando', async () => {
   await invia(`${BASE} [ ]`); await quiete(); const n = await fai(() => base.musica().map((v) => v.length)); assert.deepEqual(n, [2, 0]); assert.ok((await collega([[1, 1, 1], [1, 2, 1]])).ok); await quiete(); await inOrdine(1); return nomi();
 });
+await prova('le code valgono la distanza vera fra le note, anche se lo score mostrato ne ha un’altra', async () => {
+  // Una traduzione finta, come quella delle chiavi: ciò che si vede è due gradi sopra la musica vera.
+  const code = () => fai(() => base.musica().flat().flatMap((m) => m.accordi).slice(0, 5).map((a, i, l) => { const b = a.note[0].llll.find((e) => e[0] === 'breakpoints'); return i < 4 ? [Number(b.at(-1)[1]), l[i + 1].note[0].cents - a.note[0].cents] : null; }).filter(Boolean));
+  await carica(BASE); await collega([[1, 1, 1], [1, 2, 1]]); await quiete(); for (const [x, y] of await code()) assert.equal(x, y);
+  await fai(() => { const L = 'CDEFGAB', sposta = (t, d) => t.replace(/\[ ([A-G])([#b]?)(\d) (?=\d)/g, (_, n, s, o) => { const g = Number(o) * 7 + L.indexOf(n) + d; return `[ ${L[g % 7]}${s}${Math.floor(g / 7)} `; }); window.via = base.traduci({ mostrata: (t) => sposta(t, 2), vera: (t) => sposta(t, -2) }); });
+  try { await invia('unsel all'); await invia('sel chord 1 2 1'); await invia('pitch = F6'); await quiete(); const c = await code(); for (const [x, y] of c) assert.equal(x, y, JSON.stringify(c)); return JSON.stringify(c); } finally { await fai(() => via()); }
+});
 await prova('il file salvato riaperto è uguale, e i glissandi si ritrovano', async () => {
   await carica(BASE); await collega([[1, 1, 1], [1, 2, 1]]); await quiete(); const a = await altezze(), t = await fai(() => base.testo()); await invia('clear'); await invia(t); await quiete(); assert.equal(await altezze(), a); await inOrdine(1);
 });

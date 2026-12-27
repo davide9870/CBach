@@ -218,28 +218,36 @@ export function creaGlissando(base) {
   function daCorreggere(tutti) {
     const m = [];
     for (const t of tutti) {
-      const g = misura(t); if (!g) continue; const k = g.linee.length, nuovi = [];
+      const g = misura(t); if (!g) continue; const k = g.linee.length;
       t.mezzo.forEach((a, i) => {
         const p = g.mezzo[i], xg = p.gambo ? p.x : p.note[0][0], segnato = p.alterazioni.length > 0;
-        nuovi.push(a.note.map((n, j) => {
-          const d = (p.note[j][1] - g.linee[lineaDi(j, k)](xg)) / g.passo, ora = { nome: n.nome, cents: n.cents }, g0 = grado(n.nome, n.cents);
+        a.note.forEach((n, j) => {
+          const d = (p.note[j][1] - g.linee[lineaDi(j, k)](xg)) / g.passo, g0 = grado(n.nome, n.cents);
           // Il gambo deve finire sulla linea o poco prima; dopo qualche giro ci si accontenta, perché girando può cambiare verso.
           const largo = giri >= 3 ? 1.05 : 0, bene = p.gambo > 0 ? d <= Math.max(.35, largo) && d >= -1.4 : p.gambo < 0 ? d >= -Math.max(.35, largo) && d <= 1.4 : Math.abs(d) <= .75;
           const g1 = bene ? g0 : g0 + (p.gambo > 0 ? Math.ceil(d - .05) : p.gambo < 0 ? Math.floor(d + .05) : Math.round(d));
           const chi = `${sigla(a)} ${j}`, gia = provati.get(chi);
-          if (g1 === g0 && !segnato) return ora;
+          if (g1 === g0 && !segnato) return;
           // Un'altezza che non fa comparire alterazioni: con l'armatura, o dopo un diesis nella misura, può non essere quella naturale.
           const visti = gia?.g === g1 ? gia.visti : new Set(g1 === g0 ? [n.nome] : []), s = ['', '#', 'b'].find((x) => !visti.has(nomeDi(g1, x)));
-          if (s === undefined) return ora;
+          if (s === undefined) return;
           const nome = nomeDi(g1, s); visti.add(nome); provati.set(chi, { g: g1, visti });
-          m.push('unsel all', `sel note ${sigla(a)} ${j + 1}`, `pitch = ${nome}`); return { nome, cents: centsDi(g1, s) };
-        }));
+          m.push('unsel all', `sel note ${sigla(a)} ${j + 1}`, `pitch = ${nome}`);
+        });
       });
-      const giro = [t.da, ...t.mezzo], alt = [t.da.note, ...nuovi, t.a.note];
-      giro.forEach((a, i) => a.note.forEach((n, j) => {
-        if (i === 0 && j >= k) return; const poi = alt[i + 1], fino = poi[Math.min(lineaDi(j, k), poi.length - 1)].cents;
-        const b = n.llll.find((e) => Array.isArray(e) && e[0] === 'breakpoints'), ultima = b ? Number(b.at(-1)[1]) : 0, voluta = fino - alt[i][j].cents;
-        if (Math.abs(ultima - voluta) > .5) m.push(...codaA(a, j + 1, fino));
+    }
+    return m;
+  }
+  // Le code, quando le altezze sono a posto. Dopo un cambio di chiave o d'armatura lo score mostrato ha altri
+  // intervalli: la distanza giusta è quella della musica vera, e bach vuole il punto d'arrivo sullo score mostrato.
+  function codeDaCorreggere(tutti) {
+    const m = [], vera = base.musica(), suoni = (a) => vera[a.voce - 1][a.misura - 1].accordi[a.indice - 1].note.map((n) => n.cents);
+    for (const t of tutti) {
+      const giro = [t.da, ...t.mezzo, t.a], alt = giro.map(suoni), k = quante(t);
+      giro.slice(0, -1).forEach((a, i) => a.note.forEach((n, j) => {
+        if (i === 0 && j >= k) return;
+        const b = n.llll.find((e) => Array.isArray(e) && e[0] === 'breakpoints'), ultima = b ? Number(b.at(-1)[1]) : 0, voluta = alt[i + 1][Math.min(lineaDi(j, k), alt[i + 1].length - 1)] - alt[i][j];
+        if (Math.abs(ultima - voluta) > .5) m.push(...codaA(a, j + 1, n.cents + voluta));
       }));
     }
     return m;
@@ -250,8 +258,8 @@ export function creaGlissando(base) {
     const s = leggiStato(true); if (!s.tratti.length) return;
     const ora = s.tratti.map((t) => [t.da, t.a].map((a) => `${a.id}:${a.note.map((n) => n.nome)}`).join('>')).join(' ') + motore.leggi(oggetto, 'zoom') + motore.leggi(oggetto, 'vzoom') + motore.leggi(oggetto, 'keys') + motore.leggi(oggetto, 'clefs');
     if (ora !== estremi) { estremi = ora; giri = 0; provati = new Map(); }
-    if (giri >= 8) return;
-    const m = daCorreggere(s.tratti); if (!m.length) return;
+    if (giri >= 10) return;
+    let m = giri < 8 ? daCorreggere(s.tratti) : []; if (!m.length) m = codeDaCorreggere(s.tratti); if (!m.length) return;
     giri++;
     const scelti = base.scelta(); motore.invia(oggetto, 0, 'inhibitundo 1');
     try { for (const x of m) motore.invia(oggetto, 0, x); motore.avanza(0); } finally { motore.invia(oggetto, 0, 'inhibitundo 0'); }
