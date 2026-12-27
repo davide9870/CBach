@@ -12,6 +12,10 @@ Non è l'editor e non cambia cbach. Le prove usano il motore già compilato dell
 | `annulla.mjs`, `annulla-casi.mjs` | più messaggi in un solo annulla, e quando va male |
 | `errori.mjs` | che cosa fa bach con valori sbagliati |
 | `musicxml.mjs` | che cosa finisce nel MusicXML, che cosa resta riaprendo |
+| `copia.mjs` | azione preparata su una copia nascosta: un solo annulla anche per chiavi e armature |
+| `chiave-sopra.mjs` | chiave e armatura diverse da una misura in poi, con due score e la stessa llll (`/tmp/chiave1.png`) |
+| `testo-tempo.mjs` | «Lento» e «rit.» come marker nascosti, disegnati dalla pagina |
+| `filtro-prova.mjs` | secondo filtro: ferma i valori che bach accetta in silenzio |
 | `disegni.mjs`, `gesti.mjs` | immagini, griglia, clic, Alt frecce, popover (Playwright, tasti simulati) |
 
 `banco.mjs` e `immagini.mjs` sono gli attrezzi comuni; `pagina-prova.js` è il minimo per provare nella pagina.

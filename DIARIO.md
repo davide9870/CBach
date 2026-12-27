@@ -679,3 +679,11 @@ Solo prove, in `prove/editor-dorico/`. Nessuna modifica a cbach, al ponte o a ba
 **Non provato:** tasti su un Mac vero e tastiera italiana, apertura del MusicXML in Dorico, bach dentro Max.
 
 **Prossimo passo:** le decisioni di Davide elencate nel rapporto.
+
+**Dopo le domande di Davide (stesso giorno), altre prove piccole, sempre senza toccare cbach:**
+- Annulla: l'azione si prepara su uno score nascosto e si consegna con un solo messaggio «score …». Un undo riporta tutto, anche `clefs`, `keys` e `numparts`; se un messaggio è sbagliato lo score vero non cambia. 60 misure, 4 voci, 3840 note: circa 0,6 s. Non provato: selezione e scorrimento dopo la consegna.
+- Chiave e armatura a metà brano: due score con la stessa llll, il secondo nascosto e con altre chiavi; la pagina mostra il secondo dalla misura del cambio. Provato solo il disegno, con un cambio e una voce. Le altezze restano vere. Non provati: clic e trascinamento nella parte cambiata, scorrimento, più cambi, MusicXML.
+- `graphic` non serve a questo: cambia l'altezza della nota, non solo il disegno.
+- «Lento» e «rit.»: marker nascosti con `showmarkers 0`, che restano nella llll e si annullano; li disegna la pagina.
+- Secondo filtro: su 12 messaggi di prova ferma i 6 sbagliati (che bach accetta) e lascia passare i 6 giusti.
+- Davide: i ritornelli non servono.
