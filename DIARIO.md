@@ -729,3 +729,13 @@ Respiro e cesura usano `definizioni` di `segni.js` (filo C), provati copiando qu
 **Trappole.** Nel testo di uno score una pausa va scritta fra parentesi, `[-1/1]`: senza, bach avvisa «wrong input list» e poi le note di tutto il brano mancano da `dumpselection`. Gli indirizzi della selezione si hanno con `playoutfullpath 1` e `playtiedelementsseparately 1`. bach scrive anche liste `tupletinfo` fra gli accordi.
 
 **Prossimo passo.** Il filo G unisce questo ramo e poi le altre parti; Davide prova prima di `main`.
+
+## 27 dicembre 2026 — Editor in stile Dorico, filo G: unione e prova finale (ramo `claude/project-thread-mnlyqw`)
+
+**Fatto:** uniti la base (A) e i popover (D). Struttura della pagina di prova in `prove/editor/finale/` (`monta.mjs` mette insieme la pagina in una cartella vuota; il brano e l'elenco dei tasti sono in `prova.js`).
+
+**Provato:** `prove/editor/base.mjs` 15 su 15, `base-pagina.mjs` 8 su 8, `prove/editor-popover/prova.mjs` tutte (respiro e cesura saltati: manca `segni.js`). La pagina di prova si apre in Chromium e Shift+M apre il campo del metro.
+
+**Non provato:** Mac, Safari, app di Claude; artifact non ancora pubblicato.
+
+**Prossimo passo:** unire le parti B, C, E, F, H quando sono finite, provare gli incroci, pubblicare la pagina e scrivere l'elenco per Davide con la verifica dei tasti.

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>cbach editor test</title>
+<style>
+  body { margin: 0; padding: 12px; font: 13px/1.4 Arial, Helvetica, sans-serif; background: #dcdcdc; color: #1a1a1a; }
+  .barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .barra small { margin-right: auto; color: #555; }
+  .pagina { display: flex; gap: 12px; align-items: flex-start; }
+  .notazione { flex: 1; min-width: 0; }
+  .fianco { top: 8px; height: calc(100vh - 24px); }
+  details { margin-top: 8px; }
+  td { padding: 1px 12px 1px 0; }
+  #status:empty { display: none; }
+</style>
+<p id="status">Loading…</p>
+<div class="barra"><small>cbach · Dorico-style editor, test page</small>
+  <button type="button" id="editor" aria-pressed="true">Editor on</button>
+  <button type="button" id="ancora">Start again</button>
+</div>
+<div class="pagina"><div class="notazione"></div><aside class="fianco" aria-label="Inspector or console"></aside></div>
+<details open><summary>Keys (provisional)</summary><table id="tasti"></table></details>
+<script type="module">
+  import { creaCbach } from './cbach.js';
+  import { BRANO, TASTI } from './prova.js';
+  const stato = document.getElementById('status'), bottone = document.getElementById('editor');
+  try {
+    const cbach = await creaCbach({ fianco: document.querySelector('.fianco'), tasti: document.querySelector('.barra'), interfaccia: false });
+    const casa = document.createElement('div'); document.querySelector('.notazione').append(casa);
+    const modulo = cbach.crea('score', casa);
+    const scrivi = () => BRANO.forEach((m) => cbach.invia('score', m));
+    const accendi = (si) => { cbach.invia('score', `cbach.editor ${si ? 1 : 0}`); bottone.setAttribute('aria-pressed', si); bottone.textContent = si ? 'Editor on' : 'Editor off'; };
+    scrivi(); accendi(true); await modulo.editor.pronto;
+    bottone.onclick = () => accendi(bottone.getAttribute('aria-pressed') !== 'true');
+    document.getElementById('ancora').onclick = () => { scrivi(); };
+    for (const [tasto, che] of TASTI) { const riga = document.getElementById('tasti').insertRow(); riga.insertCell().textContent = tasto; riga.insertCell().textContent = che; }
+    Object.assign(window, { cbach, modulo });
+    stato.textContent = modulo.editor.mancanti.length ? `Parts not included yet: ${modulo.editor.mancanti.join(', ')}` : '';
+  } catch (e) { stato.textContent = `Could not start: ${e.message}`; throw e; }
+</script>
+</html>
