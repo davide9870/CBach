@@ -29,19 +29,19 @@ Costruiamo la prima alpha dell'editor per `bach.score` in cbach. L'indagine è f
 
 ## Fase 1: quattro fili insieme
 
-**A. Base** (`base.js`, limite 40 milioni di token in totale)
+**A. Base** (`base.js`, limite 30 milioni di token in totale, cache compresa)
 Annulla, filtro, lettura della musica, selezione, accensione dell'editor.
 - Per le azioni composte e per chiavi, armature e `numparts`: si preparano su uno score nascosto e si consegnano con un solo messaggio `score …`. Attenzione: `droplastundo` dopo un messaggio che non ha creato un passo cancella un'azione mia.
 - Da verificare subito: selezione e scorrimento restano dopo la consegna?
 - Prove: `copia.mjs`, `annulla-casi.mjs`, `filtro-prova.mjs`.
 
-**B. Inserimento e griglia** (`inserimento.js`, limite 60 milioni)
+**B. Inserimento e griglia** (`inserimento.js`, limite 45 milioni)
 Griglia da 1/4 a 1/32 e terzine, clic agganciato, durate con i numeri, accordi, pause, punto, legatura di valore, Alt + ← → di un'unità, forbici.
 - Numeri e lettere cambiano significato solo in modalità di inserimento.
 - Il resto di una nota lunga dopo un inserimento diventa pausa. Oltre l'ultima misura si aggiunge una misura.
 - Prove: `note.mjs`, `posizioni.mjs`, `gesti.mjs`, `pagina-prova.js`.
 
-**C. Glissandi, teste e articolazioni** (`glissando.js`, `segni.js`, limite 40 milioni)
+**C. Glissandi, teste e articolazioni** (`glissando.js`, `segni.js`, limite 30 milioni)
 - La linea è sempre dritta fra la nota di partenza e quella di arrivo, e si ferma poco prima dell'arrivo.
 - Le note in mezzo hanno la testa nascosta (slot 23 `none`), non sono legate e la loro altezza si ricalcola per stare sulla linea, senza alterazioni. Il gambo arriva alla linea.
 - Nell'ascolto le note nascoste sono ignorate: un suono solo fino alla fine della nota di arrivo, che continua se da lì parte un altro glissando. L'anticipo è regolabile (60 ms nella prova).
@@ -50,7 +50,7 @@ Griglia da 1/4 a 1/32 e terzine, clic agganciato, durate con i numeri, accordi, 
 - Teste delle note con lo slot 23. Articolazioni con lo slot 22, più stress, respiro e cesura con `articulationinfo`.
 - Prove: `glissando-linea.mjs`, `gliss-suono.mjs`, `glissando.mjs`.
 
-**D. Popover e testi** (`popover.js`, limite 45 milioni, adatto a Sonnet)
+**D. Popover e testi** (`popover.js`, limite 35 milioni, adatto a Sonnet)
 Campo sul punto: Invio conferma, Esc annulla, l'errore si vede. Shift+M metri, T tempo, D dinamiche, O ornamenti, H corone e respiri, P tecniche, B stanghette e battute, C chiave e K armatura per tutto il brano.
 - Tecniche nello slot 24. «Lento» e «rit.» sono marker nascosti, disegnati dalla pagina.
 - In questa fase un metro nuovo non fa scorrere la musica: se taglierebbe note, avvisa e non cambia nulla.
