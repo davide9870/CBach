@@ -1,7 +1,7 @@
 // gesti.mjs — inserimento e griglia nella pagina vera: mouse e tasti simulati in Chromium.
 //   APP=/percorso/app USCITA=/tmp node prove/editor-inserimento/gesti.mjs     (immagini in USCITA)
 import { pagina } from '../editor/pagina.mjs';
-// Con un numero (0-6) fa solo quella parte: le parti non dipendono l'una dall'altra.
+// Con un numero (0-7) fa solo quella parte: le parti non dipendono l'una dall'altra.
 const PARTE = process.argv[2], USCITA = process.env.USCITA ?? '/tmp';
 let fatte = 0, guaste = 0; const vero = (v, nome, x = '') => { fatte++; if (!v) guaste++; console.log(v ? 'ok    ' : 'ERRORE', nome, v ? '' : `\n         ${x}`); };
 const N = 'C C# D Eb E F F# G Ab A Bb B'.split(' ');
@@ -103,6 +103,20 @@ if (PARTE === undefined || PARTE === '6') { console.log('— Con la musica che s
     await s.clic(1, 1, '1/4', 4); vero(/^1\/4:C5!22 1\/4:B5 1\/4:D5 1\/4:E5 \| /.test(await c()), 'anche con il clic il seguito scorre', await c()); await s.tasti('Control+z');
     await s.tasti('5'); await s.p.evaluate(() => { base.mettiPunto({ voce: 1, misura: 1, posizione: [1, 4] }); base.inserimento.gruppo('3:2'); }); await passo('una terzina nota per nota: il seguito scorre una volta sola', '1/4:C5!22 1/12:C5 1/12:D5 1/12:E5 1/4:D5 1/4:E5 | 1/4:F5 3/4:G5~ | 1/4:G5 -3/4', '1 1 1/2', 'c', 'd', 'e'); await s.foto('ins-10');
     await s.tasti('i', 'Escape'); }
+  await fine(s); }
+
+if (PARTE === undefined || PARTE === '7') { console.log('— Con le chiavi a metà brano (chiavi.js)');
+  const T = 'score [ [ [[4 4] [[1/4 60]]] [1/4 [C5 100]] [1/4 [D5 100]] [1/4 [E5 100]] [1/4 [F5 100]] ] [ [[4 4]] [1/4 [C4 100 0 [slots [22 stacc]]]] [1/4 [D4 100]] [-1/2] ] ]';
+  const s = await apri(T);
+  if (!await s.p.evaluate(() => !!base.chiaveA)) console.log('saltata: chiavi.js non c’è in questa copia');
+  else {
+    const e = await s.p.evaluate(() => base.cambiaChiave({ voce: 1, misura: 2, posizione: [0, 1] }, 'F')); await s.p.waitForTimeout(200); vero(e.ok, 'cambio di chiave alla misura 2', e.errore); const inizio = await s.dice();
+    await s.tasti('Shift+N', '6'); await s.clic(1, 2, '1/2', 0, 3); await uguale(s, '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 1/4:C4!22 1/4:D4 1/4:G3 -1/4', 'clic sul rigo in basso dopo il cambio: Sol della chiave di Fa'); await s.foto('ins-11');
+    await s.tasti('a'); await uguale(s, '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 1/4:C4!22 1/4:D4 1/4:G3 1/4:A3', 'poi una lettera');
+    await s.tasti('Control+z', 'Control+z'); vero(await s.dice() === inizio, 'due Cmd Z', await s.dice());
+    await s.clic(1, 1, '1/4', 0, 3); await uguale(s, '1/4:C5 1/4:E5 1/4:E5 1/4:F5 | 1/4:C4!22 1/4:D4 -1/2', 'prima del cambio vale la chiave di Sol'); await s.tasti('Control+z', 'Escape');
+    await s.scegli([1, 1, 4]); await s.tasti('Alt+ArrowRight', 'Alt+ArrowRight'); await uguale(s, '1/4:C5 1/4:D5 1/4:E5 -1/4 | 1/4:F5 1/4:D4 -1/2', 'Alt → oltre il cambio: stessa altezza'); await s.tasti('Control+z', 'Control+z');
+    await s.scegli([1, 2, 1]); await s.p.evaluate(() => base.gruppo('3:2')); await uguale(s, '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 1/6:C4!22 1/6:D4 -1/6 -1/2', '3:2 dopo il cambio'); vero(await s.p.evaluate(() => base.chiaveA({ voce: 1, misura: 2, posizione: [0, 1] })) === 'F', 'la chiave resta'); }
   await fine(s); }
 
 console.log(`\n${fatte} prove, ${guaste} errori`); process.exit(guaste ? 1 : 0);
