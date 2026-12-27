@@ -1,0 +1,236 @@
+// testi.js — ciò che si scrive nei popover, controllato e tradotto in messaggi di bach.
+// Niente DOM e niente motore: riceve il testo e il contesto, risponde con
+//   { errore }            il testo non va: nulla deve cambiare
+//   { messaggi: [...] }   da eseguire come un solo passo (base.azione)
+//   { chiama: [nome, ...argomenti] }   funzione di un'altra parte dell'editor
+//
+// Contesto:
+//   punto:   { voce, misura, pos: [n, d] }                       (voce e misura da 1)
+//   scelta:  [{ voce, misura, indice }]                          accordi scelti, può essere vuoto
+//   voci:    [ [ { metro: { sopra: n | [n…], sotto }, accordi: [
+//                { indice, pos: [n, d], dur: [n, d], pausa, acciaccatura, slot: { 20, 22 } } ] } ] ]
+//   chiavi, armature: un nome per voce
+//   pronte:  le funzioni delle altre parti che esistono già (un Set di nomi)
+// I testi per chi usa il programma sono in inglese.
+
+const no = (errore) => ({ errore });
+const mcd = (a, b) => (b ? mcd(b, a % b) : Math.abs(a));
+const fr = (n, d = 1) => { const g = mcd(n, d) || 1; return [n / g, d / g]; };
+const piu = ([a, b], [c, d]) => fr(a * d + c * b, b * d);
+const confronta = ([a, b], [c, d]) => Math.sign(a * d - c * b);
+export const testoFr = ([a, b]) => (a === 0 ? '0' : b === 1 ? `${a}/1` : `${a}/${b}`);
+const stringa = (t) => `"${t.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+
+export const durataMetro = ({ sopra, sotto }) => fr(Array.isArray(sopra) ? sopra.reduce((a, x) => a + Number(x), 0) : Number(sopra), Number(sotto));
+export const testoMetro = ({ sopra, sotto }) => `[${Array.isArray(sopra) ? `[${sopra.join(' ')}]` : sopra} ${sotto}]`;
+
+const misuraDi = (c, voce, misura) => c.voci[voce - 1]?.[misura - 1];
+// L'accordo (o la pausa) che contiene il punto; le acciaccature non contano.
+function accordoAlPunto(c) {
+  const { voce, misura, pos } = c.punto, m = misuraDi(c, voce, misura);
+  const a = m?.accordi.find((x) => !x.acciaccatura && confronta(x.pos, pos) <= 0 && confronta(pos, piu(x.pos, x.dur)) < 0);
+  return a ? { voce, misura, ...a } : null;
+}
+// Gli accordi su cui agire: quelli scelti, altrimenti quello sotto il cursore.
+function bersagli(c, { pause = false } = {}) {
+  let l = c.scelta.map((s) => { const a = misuraDi(c, s.voce, s.misura)?.accordi.find((x) => x.indice === s.indice); return a && { voce: s.voce, misura: s.misura, ...a }; }).filter(Boolean);
+  if (!l.length) { const a = accordoAlPunto(c); if (a) l = [a]; }
+  if (!pause) l = l.filter((a) => !a.pausa);
+  return l.sort((a, b) => a.voce - b.voce || a.misura - b.misura || confronta(a.pos, b.pos));
+}
+const su = (a, ...messaggi) => ['unsel all', `sel chord ${a.voce} ${a.misura} ${a.indice}`, ...messaggi];
+const chiudiScelta = (messaggi) => ({ messaggi: [...messaggi, 'unsel all'] });
+const NESSUNA = 'No note at the cursor';
+
+// ---- Metri
+export function leggiMetro(t) {
+  const s = t.replaceAll(' ', '').toLowerCase();
+  if (s === 'c') return { sopra: 4, sotto: 4 };
+  if (s === 'c|' || s === 'cut') return { sopra: 2, sotto: 2 };
+  const m = /^(\d+(?:\+\d+)*)\/(\d+)$/.exec(s);
+  if (!m) return null;
+  const n = m[1].split('+').map(Number), sotto = Number(m[2]);
+  if (![1, 2, 4, 8, 16, 32, 64].includes(sotto) || n.some((x) => x < 1) || n.reduce((a, x) => a + x, 0) > 64) return null;
+  return { sopra: n.length > 1 ? n : n[0], sotto };
+}
+function metro(t, c) {
+  const nuovo = leggiMetro(t);
+  if (!nuovo) return no('Not a time signature. Try 3/4, 5/8 or 2+2+3/8');
+  const { misura } = c.punto;
+  if (c.pronte.has('cambiaMetro')) return { chiama: ['cambiaMetro', misura, testoMetro(nuovo)] };
+  // Come in Dorico il metro vale fino al cambio seguente: le misure di fila con il metro di partenza.
+  const vecchio = testoMetro(c.voci[0][misura - 1].metro), lungo = durataMetro(nuovo);
+  let ultima = misura;
+  while (c.voci.every((v) => v[ultima] && testoMetro(v[ultima].metro) === vecchio)) ultima++;
+  for (const v of c.voci) for (let k = misura; k <= ultima; k++) {
+    const taglia = v[k - 1]?.accordi.some((a) => !a.pausa && confronta(piu(a.pos, a.dur), lungo) > 0);
+    if (taglia) return no(`Bar ${k} has notes that do not fit: nothing changed`);
+  }
+  return chiudiScelta(['unsel all', `sel measure if measure >= ${misura} && measure <= ${ultima}`, `measureinfo ${testoMetro(nuovo)}`]);
+}
+
+// ---- Tempo: «q=72», «q.=60», «1/8=120», un testo («rit.», «Lento») o tutti e due («Lento q=50»)
+const FIGURE = { w: [1, 1], h: [1, 2], q: [1, 4], e: [1, 8], s: [1, 16] };
+function tempo(t, c) {
+  let s = t.trim(), cifra = null;
+  const m = /(?:^|\s)(?:([whqes])|(\d+)\/(\d+))(\.?)\s*=\s*(\S+)\s*$/i.exec(s);
+  if (m) {
+    const bpm = Number(m[5].replace(',', '.'));
+    if (!(bpm > 0 && bpm <= 1000)) return no('The speed must be a number from 1 to 1000');
+    let figura = m[1] ? FIGURE[m[1].toLowerCase()] : fr(Number(m[2]), Number(m[3]));
+    if (!(figura[0] > 0 && figura[1] > 0)) return no('Unknown note value');
+    if (m[4]) figura = fr(figura[0] * 3, figura[1] * 2);
+    cifra = { figura, bpm }; s = s.slice(0, m.index).trim();
+  } else if (s.includes('=')) return no('Write it as q=72, q.=60 or 1/8=120');
+  if (!cifra && !s) return no('Empty field');
+  if (!cifra && /^[\d.,]+$/.test(s)) return no('Write it as q=72');
+  const { misura, pos } = c.punto, messaggi = [];
+  if (cifra) messaggi.push(`addtempo ${misura} [${testoFr(cifra.figura)} ${cifra.bpm} ${testoFr(pos)}]`);
+  if (s) messaggi.push(`addmarker [${misura} ${testoFr(pos)}] [tempotext ${stringa(s)}]`, 'showmarkers 0');
+  return { messaggi };
+}
+
+// ---- Dinamiche: «p», «mf<f», «<», «p<f>p» (slot 20). «|» chiude una forcella senza segno.
+const DINAMICA = /^(p{1,6}|f{1,6}|mp|mf|n|o|sf|sfz|sffz|fz|fp|sfp|sfpp|rf|rfz)$/;
+export function leggiDinamiche(t) {
+  const pezzi = t.replaceAll(' ', '').split(/([<>])/);
+  const segni = pezzi.filter((_, i) => i % 2 === 0), forcelle = pezzi.filter((_, i) => i % 2);
+  if (segni.some((x) => x && !DINAMICA.test(x))) return null;
+  if (segni.slice(1, -1).some((x) => !x)) return null;          // «p<>f»
+  if (!forcelle.length && !segni[0]) return null;
+  return { segni, forcelle };
+}
+function seguente(c, a) {
+  const v = c.voci[a.voce - 1];
+  for (let m = a.misura; m <= v.length; m++) for (const x of v[m - 1].accordi)
+    if (!x.pausa && !x.acciaccatura && (m > a.misura || confronta(x.pos, a.pos) > 0)) return { voce: a.voce, misura: m, ...x };
+  return null;
+}
+function dinamiche(t, c) {
+  if (/^(none|-)$/i.test(t.trim())) {
+    const l = bersagli(c); if (!l.length) return no(NESSUNA);
+    return chiudiScelta(l.flatMap((a) => su(a, 'eraseslot 20')));
+  }
+  const d = leggiDinamiche(t);
+  if (!d) return no('Not a dynamic. Try p, mf, sfz, mf<f, < or p<f>p');
+  const tutti = bersagli(c);
+  if (!tutti.length) return no(NESSUNA);
+  const messaggi = [];
+  for (const voce of new Set(tutti.map((a) => a.voce))) {
+    let l = tutti.filter((a) => a.voce === voce);
+    const scrivi = (a, segno, forcella) => messaggi.push(...su(a, `setslot [20 [auto ${segno}${forcella ? ` ${forcella}` : ''}]]`));
+    if (!d.forcelle.length) { scrivi(l[0], d.segni[0]); continue; }
+    // Una nota sola: la forcella arriva a quella che segue.
+    if (l.length === 1) { const dopo = seguente(c, l[0]); if (dopo) l = [l[0], dopo]; }
+    if (l.length < d.segni.length) return no(`A hairpin like this needs ${d.segni.length} notes: select more`);
+    d.segni.forEach((segno, i) => {
+      const a = l[Math.round((i * (l.length - 1)) / (d.segni.length - 1))];
+      const forcella = d.forcelle[i] ?? '';
+      scrivi(a, segno || '|', forcella);
+    });
+  }
+  return chiudiScelta(messaggi);
+}
+
+// ---- Ornamenti, corone e respiri (slot 22)
+export const ORNAMENTI = { tr: 'tr', trill: 'tr', turn: 'grupp', gruppetto: 'grupp', grupp: 'grupp', mordent: 'dmord', 'lower mordent': 'dmord', dmord: 'dmord', 'upper mordent': 'umord', 'short trill': 'umord', umord: 'umord', 'double mordent': 'mmord', mmord: 'mmord', trem1: 'trem1', trem2: 'trem2', trem3: 'trem3' };
+// Respiro e cesura sono articolazioni che definisce la parte C con «articulationinfo».
+export const PAUSE_EXTRA = { breath: 'breath', caesura: 'caesura' };
+export const CORONE = { fermata: 'ferm', ferm: 'ferm', breath: PAUSE_EXTRA.breath, comma: PAUSE_EXTRA.breath, caesura: PAUSE_EXTRA.caesura };
+function articola(t, c, nomi, errore, opzioni) {
+  const s = t.trim().toLowerCase().replace(/\s+/g, ' '), togli = s === 'none' || s === '-';
+  const segno = togli ? null : Object.hasOwn(nomi, s) ? nomi[s] : null;
+  if (!togli && !segno) return no(errore);
+  if (segno && Object.values(PAUSE_EXTRA).includes(segno) && !c.articolazioni?.has(segno)) return no('Breath marks and caesuras are not available yet');
+  const l = bersagli(c, opzioni); if (!l.length) return no(NESSUNA);
+  const gruppo = new Set(Object.values(nomi));
+  return chiudiScelta(l.flatMap((a) => {
+    const lista = (a.slot?.[22] ?? []).filter((x) => !gruppo.has(x));
+    if (segno) lista.push(segno);
+    return su(a, lista.length ? `setslot [22 ${lista.join(' ')}]` : 'eraseslot 22');
+  }));
+}
+
+// ---- Tecniche esecutive (slot 24)
+function tecnica(t, c) {
+  const s = t.trim().replace(/\s+/g, ' ');
+  if (!s) return no('Empty field');
+  if (s.length > 80) return no('Too long: at most 80 characters');
+  const l = bersagli(c); if (!l.length) return no(NESSUNA);
+  // Senza scelta di più note il testo va sulla prima; con più voci, sulla prima di ciascuna.
+  const prime = [...new Set(l.map((a) => a.voce))].map((v) => l.find((a) => a.voce === v));
+  return chiudiScelta(prime.flatMap((a) => su(a, /^(none|-)$/i.test(s) ? 'eraseslot 24' : `setslot [24 ${stringa(s)}]`)));
+}
+
+// ---- Stanghette e battute: «4» o «+4» aggiunge dopo, «-2» toglie da qui, «double», «final»…
+export const STANGHETTE = { single: 'n', normal: 'n', double: 't', final: 'f', dashed: 'd', dotted: 'p', heavy: 's', tick: 'k', none: 'h', hidden: 'h' };
+function battute(t, c) {
+  const s = t.trim().toLowerCase(), { misura } = c.punto, quante = Math.max(...c.voci.map((v) => v.length));
+  const m = /^([+-]?)\s*(\d+)$/.exec(s);
+  if (m) {
+    const n = Number(m[2]);
+    if (n < 1 || n > 200) return no('From 1 to 200 bars');
+    if (m[1] === '-') {
+      const ultima = Math.min(quante, misura + n - 1);
+      if (misura === 1 && ultima === quante) return no('The score needs at least one bar');
+      return { messaggi: ['unsel all', `sel measure if measure >= ${misura} && measure <= ${ultima}`, 'delete'] };
+    }
+    const nuova = `[${testoMetro(c.voci[0][misura - 1].metro)}]`;
+    return { messaggi: [`insertmeasures ${misura + 1} [${Array(n).fill(nuova).join(' ')}]`] };
+  }
+  const barra = STANGHETTE[s.replace(/\s*(barline|bar)$/, '')];
+  if (!barra) return no('Try 4, -2, single, double, final, dashed, dotted or none');
+  return { messaggi: [`setmeasureparameters ${misura} [barline ${barra}]`] };
+}
+
+// ---- Gruppi irregolari: «5:4», oppure «5» (come in Dorico: 3:2, 5:4, 6:4, 7:4, 9:8)
+function gruppo(t, c) {
+  const m = /^\s*(\d+)\s*(?::\s*(\d+)\s*)?$/.exec(t);
+  if (!m) return no('Write it as 3, 5 or 7:4');
+  const n = Number(m[1]), su2 = m[2] ? Number(m[2]) : n === 2 ? 3 : 2 ** Math.floor(Math.log2(n - 1 || 1));
+  if (n < 2 || n > 64 || su2 < 1 || su2 > 64 || n === su2) return no('Not a tuplet ratio');
+  if (!c.pronte.has('gruppo')) return no('Tuplets are not available yet');
+  return { chiama: ['gruppo', `${n}:${su2}`] };
+}
+
+// ---- Chiavi e armature
+export const CHIAVI = { g: 'G', treble: 'G', violin: 'G', f: 'F', bass: 'F', alto: 'Alto', tenor: 'Tenor', soprano: 'Soprano', mezzo: 'Mezzo', 'mezzo soprano': 'Mezzo', baritone: 'Barytone', barytone: 'Barytone', percussion: 'Percussion', perc: 'Percussion', g8va: 'G8va', g8vb: 'G8vb', g15ma: 'G15ma', g15mb: 'G15mb', f8va: 'F8va', f8vb: 'F8vb', f15ma: 'F15ma', f15mb: 'F15mb', 'treble 8va': 'G8va', 'treble 8vb': 'G8vb', 'bass 8va': 'F8va', 'bass 8vb': 'F8vb', grand: 'FG', fg: 'FG' };
+const aInizio = (c) => c.punto.misura === 1 && c.punto.pos[0] === 0;
+function chiave(t, c) {
+  const nome = CHIAVI[t.trim().toLowerCase().replace(/\s*clef$/, '').replace(/\s+/g, ' ')];
+  if (!nome) return no('Unknown clef. Try treble, bass, alto, tenor, G8vb…');
+  if (!aInizio(c) && c.pronte.has('cambiaChiave')) return { chiama: ['cambiaChiave', c.punto, nome] };
+  const lista = c.voci.map((_, i) => c.chiavi[i] ?? c.chiavi.at(-1) ?? 'G');
+  lista[c.punto.voce - 1] = nome;
+  return { messaggi: [`clefs ${lista.join(' ')}`], tuttoIlBrano: !aInizio(c) };
+}
+const MAGGIORI = 'Cb Gb Db Ab Eb Bb F C G D A E B F# C#'.split(' '), MINORI = 'Ab Eb Bb F C G D A E B F# C# G# D# A#'.split(' ');
+// «D» o «D major» è maggiore; «d», «Dm» o «D minor» è minore.
+export function leggiArmatura(t) {
+  const m = /^\s*([a-gA-G])\s*(#|b|♯|♭|-?sharp|-?flat)?\s*(major|minor|maj|min|M|m)?\s*$/.exec(t);
+  if (!m) return null;
+  const alt = !m[2] ? '' : /#|♯|sharp/.test(m[2]) ? '#' : 'b', modo = m[3] ?? '';
+  const minore = modo === 'm' || /^min/.test(modo) || (!modo && m[1] === m[1].toLowerCase());
+  const nota = m[1].toUpperCase() + alt;
+  return (minore ? MINORI : MAGGIORI).includes(nota) ? nota + (minore ? 'm' : 'M') : null;
+}
+function armatura(t, c) {
+  const nome = leggiArmatura(t);
+  if (!nome) return no('Unknown key. Try D, Bm, Eb major or f# minor');
+  if (c.punto.misura > 1 && c.pronte.has('cambiaArmatura')) return { chiama: ['cambiaArmatura', c.punto.misura, nome] };
+  return { messaggi: [`keys ${c.voci.map(() => nome).join(' ')}`], tuttoIlBrano: c.punto.misura > 1 };
+}
+
+// Il solo elenco dei tasti (provvisori: si verificano tutti insieme alla fine) e dei popover.
+export const POPOVER = [
+  { tasto: 'Shift+M', nome: 'Time signature', esempio: '3/4, 2+2+3/8', leggi: metro },
+  { tasto: 'Shift+T', nome: 'Tempo', esempio: 'q=72, Lento, rit.', leggi: tempo },
+  { tasto: 'Shift+D', nome: 'Dynamics', esempio: 'p, mf<f, >', leggi: dinamiche },
+  { tasto: 'Shift+O', nome: 'Ornaments', esempio: 'tr, mordent, turn', leggi: (t, c) => articola(t, c, ORNAMENTI, 'Unknown ornament. Try tr, turn, mordent, upper mordent, trem2') },
+  { tasto: 'Shift+H', nome: 'Holds and pauses', esempio: 'fermata, breath', leggi: (t, c) => articola(t, c, CORONE, 'Try fermata, breath or caesura', { pause: true }) },
+  { tasto: 'Shift+P', nome: 'Playing techniques', esempio: 'pizz., sul pont.', leggi: tecnica },
+  { tasto: 'Shift+B', nome: 'Bars and barlines', esempio: '4, -2, double', leggi: battute },
+  { tasto: 'Shift+G', nome: 'Tuplet', esempio: '3, 5:4', leggi: gruppo },
+  { tasto: 'Shift+C', nome: 'Clef', esempio: 'treble, alto', leggi: chiave },
+  { tasto: 'Shift+K', nome: 'Key signature', esempio: 'D, Bm', leggi: armatura },
+];

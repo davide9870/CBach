@@ -692,3 +692,15 @@ Provato in Chromium (con Ctrl al posto di Cmd): moduli 15, pagina 13, pannelli 8
 Chiesto da Davide: scritto nella skill che con più roll e score si usa una pagina e un motore solo, un riquadro per modulo, per artifact e per applicazioni. Controllando, in una pagina ospite senza `tasti` restavano visibili «Inspector» e «Console» anche senza interfaccia: corretto in `web/cbach.js`. Provato in Chromium con una pagina ospite (prove/moduli.mjs). Non provato: un'interfaccia così pubblicata come artifact, o un'applicazione vera.
 
 Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; dalla parte dei decimali cambiano i decimali (la cifra sotto il puntatore, centesimi oltre l'ultima). Corretta anche una prova che a volte falliva già prima (controllava lo stop dell'ascolto troppo presto). moduli 15 su 15, quattro volte; pannelli 83, pagina 13. Non provato su Mac.
+
+## 27 dicembre 2026 — Editor in stile Dorico, filo D: popover e testi (ramo `claude/project-thread-rmx8ct`)
+
+**Fatto:** `web/editor/testi.js` (controllo di ciò che si scrive e traduzione in messaggi di bach; l'elenco dei tasti provvisori è in fondo, `POPOVER`) e `web/editor/popover.js` (il campo: Invio, Esc, errore visibile; disegno dei testi di tempo). Nessun file esistente cambiato. Il respiro e la cesura aspettano le definizioni del filo C; gruppi, scorrimento, chiavi e armature dal punto aspettano le funzioni di B, F, E, H (finché mancano: chiave e armatura per tutto il brano, metro solo se non taglia note).
+
+**Provato:** i messaggi nel motore della alpha v0.0.1; il campo nella pagina vera con un collegamento di prova al posto di `base.js` (`prove/editor-popover/prova.mjs`, tutte le voci passano).
+
+**Non provato:** il collegamento con `base.js` (non ancora pubblicato), quindi il Cmd Z unico; tastiera e Mac veri; MusicXML.
+
+**Appunti su bach:** nello slot 20 una forcella senza segno si scrive `[auto | <]` e finisce con `[auto |]`; `[auto <]` da solo disegna il carattere «<». Stanghette: n semplice, t doppia, f finale, d tratteggiata, p punteggiata, s spessa, k tacca, h nascosta. `insertmeasures N` aggiunge in tutte le voci, `appendmeasures` solo nella prima. Per togliere battute: `sel measure if …` e `delete`.
+
+**Prossimo passo:** agganciare il popover a `base.js`.
