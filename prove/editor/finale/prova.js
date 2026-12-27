@@ -13,6 +13,10 @@ export const TASTI = [
   ['Shift+M', 'Time signature'], ['Shift+T', 'Tempo'], ['Shift+D', 'Dynamics'], ['Shift+O', 'Ornaments'],
   ['Shift+H', 'Holds and pauses'], ['Shift+P', 'Playing techniques'], ['Shift+B', 'Bars and barlines'],
   ['Shift+G', 'Tuplet'], ['Shift+C', 'Clef'], ['Shift+K', 'Key signature'],
+  ['Shift+N (Esc to leave)', 'Note input'], ['A … G', 'In note input: write a note (Alt: octave down)'],
+  ['1 … 9', 'In note input: note value, 1/128 to breve (6 = quarter)'], ['. , T Q U', 'In note input: dot, rest, tie, chord, scissors'],
+  ['= - 0', 'In note input: sharp, flat, natural'], ['[ ]', 'In note input: finer or wider grid'],
+  ['Arrows, Space', 'In note input: move the caret'], ['Alt+Left / Alt+Right', 'Move the selected notes by one grid unit'],
   ['I', 'Insert mode: the music after moves along'], ['Delete / Backspace', 'In insert mode: remove notes and close the gap'],
   ['Cmd+Z / Cmd+Shift+Z', 'Undo / redo'],
 ];

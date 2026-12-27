@@ -11,11 +11,12 @@ const invia = (m) => fai((m) => cbach.invia('score', m), m);
 await p.mouse.move(300, 90);
 
 await prova('da spento: aspetto e tasti di cbach uguali; da acceso e rispento ancora uguali', async () => {
+  // Con la barra dell'inserimento (parte B) lo score si sposta: il puntatore va mosso, perché bach rilegga l'altezza sotto di lui.
   const intero = () => p.screenshot(), a = await intero();
   assert.match((await invia('cbach.help')).testo, /cbach\.editor/); assert.equal((await invia('cbach.editor')).testo, 'cbach.editor 0');
   await invia('cbach.editor 1'); await fai(async () => { await modulo.editor.pronto; window.base = modulo.editor.base; window.visti = []; base.aggiungiTasto('Shift+M', () => { visti.push('M'); }); base.aggiungiDisegno({ disegna(c) { c.fillStyle = 'red'; c.fillRect(200, 5, 30, 30); }, giu: (x, y) => { visti.push('giu'); return true; } }); });
   await quiete(); assert.ok(!a.equals(await intero())); await p.keyboard.press('Shift+M'); await p.mouse.click(300, 90); assert.deepEqual(await fai(() => visti), ['M', 'giu']);
-  await invia('cbach.editor 0'); await quiete(); assert.ok(a.equals(await intero()), 'il disegno resta'); await p.keyboard.press('Shift+M'); assert.deepEqual(await fai(() => visti), ['M', 'giu']);
+  await invia('cbach.editor 0'); await quiete(); await p.mouse.move(301, 90); await p.mouse.move(300, 90); await quiete(); assert.ok(a.equals(await intero()), 'il disegno resta'); await p.keyboard.press('Shift+M'); assert.deepEqual(await fai(() => visti), ['M', 'giu']);
   await invia('cbach.editor 1'); await fai(() => { modulo.editor.base.aggiungiDisegno({ giu: () => false }); });
   assert.equal((await fai(() => cbach.invia('score', 'cbach.editor 5'))).ok, false);
 });
