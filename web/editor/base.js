@@ -16,7 +16,7 @@
 //       slot: Map numero -> contenuto (llll già letto, come elenchi di testi); nell'accordo, quelli della prima nota
 //       o della pausa. llll: il testo com'è in bach, letto in elenchi, senza leveltype e tupletinfo.
 //   base.scelta()                 [ { voce, misura, indice, posizione, durata, pausa, grazia, note: [1, 2], accordo } ]; note da 1
-//   base.scegli([ { voce, misura, indice, note } ])     note facoltative: tutto l'accordo
+//   base.scegli([ { voce, misura, indice, note } ])     come li dà scelta(); senza note, o con un accordo di musica(), tutto l'accordo
 //   base.punto()                  { voce, misura, posizione } o null
 //   base.mettiPunto({ voce, misura, posizione })        null lo toglie
 //   base.gruppo('5:4')  base.cambiaMetro(misura, '5/8')  base.cambiaChiave(punto, 'F')  base.cambiaArmatura(misura, 'DM')
@@ -149,7 +149,7 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
     }
     return [...trovati.values()].sort((a, b) => a.voce - b.voce || a.misura - b.misura || a.indice - b.indice);
   }
-  const scegli = (l) => rimetti(oggetto, { marker: [], accordi: l.flatMap((a) => (a.note?.length ? a.note.map((n) => [a.voce, a.misura, a.indice, n]) : [[a.voce, a.misura, a.indice]])) });
+  const scegli = (l) => rimetti(oggetto, { marker: [], accordi: l.flatMap((a) => (Number.isInteger(a.note?.[0]) ? a.note.map((n) => [a.voce, a.misura, a.indice, n]) : [[a.voce, a.misura, a.indice]])) });
 
   // ---- Vista: «score …», e il suo annulla, riportano bach all'inizio del brano.
   const misurePx = () => (leggi(chiedi(oggetto, 'dumpmeasurepixelpos')[0] ?? '')[1] ?? []).map((m) => Number(m[0][0]));
