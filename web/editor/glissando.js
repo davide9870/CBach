@@ -1,0 +1,403 @@
+// glissando.js — glissandi dell'editor: una linea dritta fra due note, anche lontane, e un suono solo.
+//
+// Il dato sta tutto in bach:
+//   - la nota di partenza ha «gliss» nello slot «glissando» (tipo llll, il primo libero dal 30 in giù);
+//     [ gliss 120 ] se l'arrivo è anticipato di 120 ms e non della misura solita;
+//   - le note in mezzo hanno la testa «none» (slot 23), non sono legate e stanno sulla linea;
+//   - la coda di ogni nota (breakpoints) va all'altezza della seguente: bach da solo, in Max, suona così.
+// L'arrivo è la prima nota con la testa visibile. Se è anche una partenza, il glissando continua.
+// La linea, i gambi fino alla linea e i punti spostati li disegna la pagina.
+//
+//   const g = glissandoDi(base);
+//   g.comanda()          sulle note scelte: ognuna con la seguente scelta (se è una sola, con la nota dopo);
+//                        se ci sono già tutti, li toglie. { ok, errore }
+//   g.anticipo(ms)       per i glissandi che partono dalle note scelte, e per i prossimi
+//   g.stato()            { slot, tratti } come sono letti adesso
+import { leggi } from '../script/llll.js';
+import { valore } from '../ascolto/note.js';
+import { leggiMusica } from './base.js';
+import { barraDi, pulsante } from './segni.js';
+
+// ---- Tasti provvisori
+const TASTI = { 'Shift+G': (g) => g.comanda() };
+
+export const ANTICIPO = 60;            // ms: il glissando arriva un poco prima della nota d'arrivo
+const NOME = 'glissando', ULTIMO = 30, TESTE = 23, LETTERE = 'CDEFGAB';
+const fatti = new WeakMap();
+export const glissandoDi = (base) => fatti.get(base);
+
+// ---- Lettura
+
+export function trovaSlot(testo) {
+  const info = (leggi(testo).find((e) => Array.isArray(e) && e[0] === 'slotinfo') ?? []).slice(1).filter(Array.isArray).map(([n, ...c]) => ({ n: Number(n), ...Object.fromEntries(c.map(([k, ...v]) => [k, v.join(' ')])) }));
+  const mio = info.find((s) => s.name === NOME && s.type === 'llll')?.n ?? 0, tipo = new Map(info.map((s) => [s.n, s.type]));
+  let libero = 0; for (let n = ULTIMO; n > 0 && !libero; n--) if ((tipo.get(n) ?? 'none') === 'none') libero = n;
+  return { mio, libero };
+}
+// Il segno di partenza, comunque bach lo metta fra parentesi: i ms dell'anticipo, o null.
+export function segno(contenuto) {
+  const p = (contenuto ?? []).flat(9).map(String); if (p[0] !== 'gliss') return null;
+  const n = Number(p[1]); return p[1] !== undefined && n >= 0 ? n : ANTICIPO;
+}
+export const nascosto = (a) => a.note.length > 0 && a.note.every((n) => (n.slot.get(TESTE) ?? [])[0] === 'none');
+
+// I punti di valore di ogni accordo. In un gruppo irregolare la figura è la durata per il numero del gruppo.
+const dispari = (n) => { while (n && n % 2 === 0) n /= 2; return n; }, mcd = (a, b) => (b ? mcd(b, a % b) : a);
+export function punti(misura) {
+  const out = [];
+  const giu = (l, q) => {
+    const figli = l.filter(Array.isArray).filter((e) => e[0] !== 'leveltype'), eAccordo = (e) => typeof e[0] === 'string' && /^-?\d/.test(e[0]);
+    const mio = figli.filter(eAccordo).map((e) => dispari(Number(e[0].split('/')[1] ?? 1))).reduce((a, b) => (a * b) / mcd(a, b), q);
+    for (const e of figli) {
+      if (!eAccordo(e)) { giu(e, mio); continue; }
+      const [a, b = 1] = e[0].replace('-', '').split('/').map(Number), n = a * mio, s = dispari(n / mcd(n, b));
+      out.push(s > 1 && Number.isInteger(Math.log2(s + 1)) ? Math.log2(s + 1) - 1 : 0);
+    }
+  };
+  giu(misura.slice(1).filter((e) => Array.isArray(e)), 1); return out;
+}
+
+// Gli accordi di una voce in fila, pause comprese. a: accordo legato di valore con tutte le note.
+function fila(musica, corpo, accordi) {
+  const grezze = corpo ? leggi(corpo).slice(1).filter(Array.isArray) : null, per = Map.groupBy(accordi ?? [], (a) => a.voce);
+  return musica.map((v, iv) => {
+    const mie = per.get(iv + 1) ?? []; let k = 0;
+    return v.flatMap((m, im) => {
+      const p = grezze ? punti(grezze[iv].filter(Array.isArray)[im]) : [];
+      return m.accordi.map((a, i) => ({ ...a, punti: p[i] ?? 0, ...(a.pausa ? {} : mie[k++] ?? {}) }));
+    });
+  });
+}
+const legato = (a) => a.note.length > 0 && a.note.every((n) => n.legata);
+// Lungo le legature di valore: il posto del primo e dell'ultimo accordo.
+const capo = (f, i) => { while (i > 0 && !f[i - 1].pausa && legato(f[i - 1])) i--; return i; };
+const coda = (f, i) => { while (f[i + 1] && !f[i + 1].pausa && legato(f[i])) i++; return i; };
+
+// I tratti di una voce: { testa, da, mezzo: […], a, fine, anticipo }. da è l'ultimo accordo della nota di
+// partenza, a il primo di quella d'arrivo, testa e fine i loro capi opposti.
+export function tratti(f, slot) {
+  const out = [];
+  for (let i = 0; i < f.length; i++) {
+    if (f[i].pausa || nascosto(f[i]) || capo(f, i) !== i) continue;
+    const u = coda(f, i); let s = null; for (let k = i; k <= u && s === null; k++) for (const n of f[k].note) s ??= segno(n.slot.get(slot));
+    if (s === null) continue;
+    let j = u + 1; while (f[j] && !f[j].pausa && nascosto(f[j])) j++;
+    if (!f[j] || f[j].pausa) continue;            // interrotto da una pausa, o dalla fine
+    out.push({ testa: f[i], da: f[u], mezzo: f.slice(u + 1, j), a: f[j], fine: f[coda(f, j)], anticipo: s });
+  }
+  return out;
+}
+// La linea a cui appartiene la nota j di un accordo nascosto, quando le linee sono k.
+export const lineaDi = (j, k) => Math.min(j, k - 1);
+const quante = (t) => Math.min(t.da.note.length, t.a.note.length);
+
+const corpoDi = (testo) => { const l = leggi(testo), i = l.findLastIndex((e) => Array.isArray(e) && typeof e[0] === 'string'); return l.slice(i + 1); };
+const riscrivi = (l) => l.map((e) => (Array.isArray(e) ? `[ ${riscrivi(e)} ]` : e)).join(' ');
+
+// ---- Altezze: il grado del rigo, senza alterazioni
+const grado = (nome, cents) => {
+  const m = /^([A-Ga-g])[^\d-]*(-?\d+)/.exec(nome); if (m) return Number(m[2]) * 7 + LETTERE.indexOf(m[1].toUpperCase());
+  const o = Math.floor(cents / 1200), r = cents - o * 1200; return o * 7 + [0, 200, 400, 500, 700, 900, 1100].findLastIndex((c) => c <= r + 50);
+};
+const nomeDi = (g, segno = '') => LETTERE[((g % 7) + 7) % 7] + segno + Math.floor(g / 7);
+const NATURALI = [0, 200, 400, 500, 700, 900, 1100], centsDi = (g, s) => Math.floor(g / 7) * 1200 + NATURALI[((g % 7) + 7) % 7] + (s === '#' ? 100 : s === 'b' ? -100 : 0);
+
+export function creaGlissando(base) {
+  const { motore, oggetto } = base;
+  let ms = ANTICIPO, letto = { firma: null, forma: null, slot: 0, voci: [], tratti: [] };
+
+  // Come lo score è mostrato: è su quello che si disegna.
+  function leggiStato(forza = false) {
+    const firma = motore.firma(oggetto, letto.slot); if (!forza && firma === letto.firma) return letto;
+    const testo = base.testo({ mostrato: true }), { mio } = trovaSlot(testo);
+    if (!mio) return letto = { firma: motore.firma(oggetto, 0), forma: null, slot: 0, voci: [], tratti: [] };
+    const corpo = `score ${riscrivi(corpoDi(testo))}`, voci = fila(leggiMusica(corpo), corpo, motore.accordi(oggetto, mio));
+    return letto = { firma: motore.firma(oggetto, mio), forma: null, slot: mio, voci, tratti: voci.flatMap((f) => tratti(f, mio)) };
+  }
+
+  // ---- Comando
+
+  const sigla = (a) => `${a.voce} ${a.misura} ${a.indice}`;
+  const no = (errore) => { base.avvisa(errore); return { ok: false, errore }; };
+  const codaA = (a, n, cents) => [`unsel all`, `sel tail if voice == ${a.voce} && measure == ${a.misura} && chordindex == ${a.indice} && noteindex == ${n}`, `cents = ${cents}`];
+  // Le coppie di note da collegare: [ fila, posto della partenza (ultimo accordo), posto dell'arrivo ].
+  function coppie(voci) {
+    const scelti = base.scelta().filter((a) => !a.pausa), out = [];
+    for (const [v, suoi] of Map.groupBy(scelti, (a) => a.voce)) {
+      const f = voci[v - 1], posti = [...new Set(suoi.map((a) => capo(f, f.findIndex((b) => b.misura === a.misura && b.indice === a.indice))))];
+      if (posti.length === 1) {
+        const u = coda(f, posti[0]); let j = u + 1; while (f[j] && !f[j].pausa && nascosto(f[j])) j++;
+        if (!f[j]) return 'There is no note after the selected one'; if (f[j].pausa) return 'The next note comes after a rest: a glissando cannot cross it';
+        out.push([f, u, j]);
+      } else for (let k = 1; k < posti.length; k++) out.push([f, coda(f, posti[k - 1]), posti[k]]);
+    }
+    if (!out.length) return 'Select the first note, or the first and the last note, of the glissando';
+    if (out.some(([f, u, j]) => f.slice(u + 1, j).some((a) => a.pausa))) return 'There is a rest between the two notes: a glissando cannot cross it';
+    return out;
+  }
+  function comanda() {
+    const voci = fila(base.musica()), c = coppie(voci); if (typeof c === 'string') return no(c);
+    const { mio, libero } = trovaSlot(base.testo()), slot = mio || libero; if (!slot) return no('No free slot for the glissando: free one of the 30 slots');
+    const scelti = base.scelta();
+    const ce = ([f, u, j]) => { const t = tratti(f, slot).find((x) => x.da === f[u]); return t && t.a === f[j]; };
+    const m = c.every(ce) ? togli(c, slot) : metti(c, slot, mio);
+    const r = base.azione(m); if (r.ok) base.scegli(scelti); return r;
+  }
+  const scioltoDa = (a) => ['unsel all', `sel chord ${sigla(a)}`];
+  function togli(c, slot) {
+    const m = [];
+    for (const [f, u, j] of c) {
+      for (let k = capo(f, u); k <= u; k++) m.push(...scioltoDa(f[k]), `eraseslot ${slot}`, 'erasebreakpoints');
+      for (const a of f.slice(u + 1, j)) m.push(...scioltoDa(a), `eraseslot ${TESTE}`, 'erasebreakpoints');
+    }
+    return m;
+  }
+  function metti(c, slot, definito) {
+    const m = definito ? [] : [`score [slotinfo [${slot} [name ${NOME}] [type llll]]]`], linee = posizioniDi(c);
+    for (const [q, [f, u, j]] of c.entries()) {
+      const mezzo = f.slice(u + 1, j), k = Math.min(f[u].note.length, f[j].note.length), nomi = linee[q];
+      for (const a of mezzo) m.push(...scioltoDa(a), 'tie 0');
+      for (const a of mezzo) m.push(...scioltoDa(a), `eraseslot ${slot}`, `setslot [${TESTE} none]`);
+      for (const [i, a] of mezzo.entries()) for (const [n] of a.note.entries()) m.push('unsel all', `sel note ${sigla(a)} ${n + 1}`, `pitch = ${nomeDi(nomi[i][n])}`);
+      if (nascosto(f[j])) for (let i = j; i <= coda(f, j); i++) m.push(...scioltoDa(f[i]), `eraseslot ${TESTE}`);
+      m.push(...scioltoDa(f[capo(f, u)]), `setslot [${slot} [gliss${ms === ANTICIPO ? '' : ` ${ms}`}]]`);
+      // Le code: ognuna all'altezza che segue.
+      const giro = [f[u], ...mezzo];
+      giro.forEach((a, i) => a.note.forEach((_, n) => { if (i === 0 && n >= k) return; const l = lineaDi(n, k); m.push(...codaA(a, n + 1, i + 1 < giro.length ? centsDi(nomi[i][Math.min(l, nomi[i].length - 1)]) : f[j].note[l].cents)); }));
+    }
+    return m;
+  }
+  // Il grado sulla linea per ogni nota nascosta: dalla pagina se si vede, altrimenti in proporzione al tempo.
+  function posizioniDi(c) {
+    const vere = motore.accordi(oggetto, 0), per = Map.groupBy(vere, (a) => a.voce);
+    return c.map(([f, u, j]) => {
+      const suoni = f.filter((a) => !a.pausa), mie = per.get(f[u].voce), io = suoni.indexOf(f[u]), k = Math.min(f[u].note.length, f[j].note.length);
+      const p = motore.posizioni(oggetto, mie[io].id, mie[io + j - u].id).accordi;
+      return f.slice(u + 1, j).map((a, i) => a.note.map((_, n) => {
+        const l = lineaDi(n, k), g0 = grado(f[u].note[l].nome, f[u].note[l].cents), g1 = grado(f[j].note[l].nome, f[j].note[l].cents);
+        const A = p[0], Z = p.at(-1), Q = p[i + 1], x = Q ? (Q.x - A.note[l][0]) / (Z.note[l][0] - A.note[l][0]) : (mie[io + i + 1].onset - mie[io].onset) / (mie[io + j - u].onset - mie[io].onset);
+        return Math.round(g0 + (g1 - g0) * Math.max(0, Math.min(1, x)));
+      }));
+    });
+  }
+  function anticipo(v) {
+    if (!(v >= 0 && v <= 1000)) return no('The early arrival takes a number from 0 to 1000 ms');
+    ms = v; const { mio } = trovaSlot(base.testo()); if (!mio) return { ok: true };
+    const voci = fila(base.musica()), scelti = base.scelta(), m = [];
+    for (const t of voci.flatMap((f) => tratti(f, mio))) if (scelti.some((a) => a.voce === t.testa.voce && a.misura === t.testa.misura && a.indice === t.testa.indice)) m.push(...scioltoDa(t.testa), `setslot [${mio} [gliss${v === ANTICIPO ? '' : ` ${v}`}]]`);
+    if (!m.length) return { ok: true };
+    const r = base.azione(m); if (r.ok) base.scegli(scelti); return r;
+  }
+
+  // ---- Dove passano le linee
+
+  const semplici = /^(G|F|Alto|Tenor|Soprano|Mezzo|Bass|Treble|Perc|G8|G15|F8|F15|8G|15G|8F|15F)$/i;
+  // I righi di una voce: { passo: mezzo spazio, righi: [[riga in alto, riga in basso], …] }
+  function righi(voce, pos) {
+    const m = leggi(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '')[voce]?.[0]?.[1]?.map(Number); if (!m) return null;
+    const [y0, y1] = m, chiave = (motore.leggi(oggetto, 'clefs') ?? '').split(/\s+/)[voce - 1] ?? 'G', n = Number((motore.leggi(oggetto, 'stafflines') ?? '5').split(/\s+/)[voce - 1] ?? 5);
+    // Senza articolazioni, fra la testa e il bordo dell'accordo c'è un mezzo spazio.
+    const visto = Math.min(...pos.map((q) => (q.gambo > 0 ? q.basso - q.note[0][1] : q.note.at(-1)[1] - q.alto)).filter((v) => v > 0));
+    const passo = semplici.test(chiave) && n > 1 ? (y1 - y0) / (n - 1) / 2 : visto;
+    return { passo, righi: semplici.test(chiave) ? [[y0, y1]] : [[y0, y0 + 8 * passo], [y1 - 8 * passo, y1]] };
+  }
+  const misura = (t) => {
+    const pos = motore.posizioni(oggetto, t.da.id, t.a.id), q = new Map(pos.accordi.map((p) => [p.id, p])), A = q.get(t.da.id), Z = q.get(t.a.id);
+    if (!A || !Z || t.mezzo.some((a) => !q.has(a.id))) return null;
+    const r = righi(t.da.voce, pos.accordi); if (!r) return null;
+    const linee = Array.from({ length: quante(t) }, (_, l) => { const [ax, ay] = A.note[l], [zx, zy] = Z.note[l]; return (x) => ay + (zy - ay) * (x - ax) / (zx - ax || 1); });
+    return { ...r, sinistra: pos.sinistra, A, Z, mezzo: t.mezzo.map((a) => q.get(a.id)), linee };
+  };
+
+  // ---- Correzione: se si è spostata una nota o è cambiata la spaziatura, le note nascoste tornano sulla
+  // linea. Non è un passo di annulla: dopo un annulla si rifà da sola.
+  let attesa = 0, giri = 0, estremi = '', provati = new Map();
+  function daCorreggere(tutti) {
+    const m = [];
+    for (const t of tutti) {
+      const g = misura(t); if (!g) continue; const k = g.linee.length, nuovi = [];
+      t.mezzo.forEach((a, i) => {
+        const p = g.mezzo[i], xg = p.gambo ? p.x : p.note[0][0], segnato = p.alterazioni.length > 0;
+        nuovi.push(a.note.map((n, j) => {
+          const d = (p.note[j][1] - g.linee[lineaDi(j, k)](xg)) / g.passo, ora = { nome: n.nome, cents: n.cents }, g0 = grado(n.nome, n.cents);
+          // Il gambo deve finire sulla linea o poco prima; dopo qualche giro ci si accontenta, perché girando può cambiare verso.
+          const largo = giri >= 3 ? 1.05 : 0, bene = p.gambo > 0 ? d <= Math.max(.35, largo) && d >= -1.4 : p.gambo < 0 ? d >= -Math.max(.35, largo) && d <= 1.4 : Math.abs(d) <= .75;
+          const g1 = bene ? g0 : g0 + (p.gambo > 0 ? Math.ceil(d - .05) : p.gambo < 0 ? Math.floor(d + .05) : Math.round(d));
+          const chi = `${sigla(a)} ${j}`, gia = provati.get(chi);
+          if (g1 === g0 && !segnato) return ora;
+          // Un'altezza che non fa comparire alterazioni: con l'armatura, o dopo un diesis nella misura, può non essere quella naturale.
+          const visti = gia?.g === g1 ? gia.visti : new Set(g1 === g0 ? [n.nome] : []), s = ['', '#', 'b'].find((x) => !visti.has(nomeDi(g1, x)));
+          if (s === undefined) return ora;
+          const nome = nomeDi(g1, s); visti.add(nome); provati.set(chi, { g: g1, visti });
+          m.push('unsel all', `sel note ${sigla(a)} ${j + 1}`, `pitch = ${nome}`); return { nome, cents: centsDi(g1, s) };
+        }));
+      });
+      const giro = [t.da, ...t.mezzo], alt = [t.da.note, ...nuovi, t.a.note];
+      giro.forEach((a, i) => a.note.forEach((n, j) => {
+        if (i === 0 && j >= k) return; const poi = alt[i + 1], fino = poi[Math.min(lineaDi(j, k), poi.length - 1)].cents;
+        const b = n.llll.find((e) => Array.isArray(e) && e[0] === 'breakpoints'), ultima = b ? Number(b.at(-1)[1]) : 0, voluta = fino - alt[i][j].cents;
+        if (Math.abs(ultima - voluta) > .5) m.push(...codaA(a, j + 1, fino));
+      }));
+    }
+    return m;
+  }
+  function correggi() {
+    attesa = 0; if (!base.acceso) return;
+    if (motore.occupato(oggetto)) { attesa = setTimeout(correggi, 120); return; }   // durante un gesto del mouse bach non si tocca
+    const s = leggiStato(true); if (!s.tratti.length) return;
+    const ora = s.tratti.map((t) => [t.da, t.a].map((a) => `${a.id}:${a.note.map((n) => n.nome)}`).join('>')).join(' ') + motore.leggi(oggetto, 'zoom') + motore.leggi(oggetto, 'vzoom') + motore.leggi(oggetto, 'keys') + motore.leggi(oggetto, 'clefs');
+    if (ora !== estremi) { estremi = ora; giri = 0; provati = new Map(); }
+    if (giri >= 8) return;
+    const m = daCorreggere(s.tratti); if (!m.length) return;
+    giri++;
+    const scelti = base.scelta(); motore.invia(oggetto, 0, 'inhibitundo 1');
+    try { for (const x of m) motore.invia(oggetto, 0, x); motore.avanza(0); } finally { motore.invia(oggetto, 0, 'inhibitundo 0'); }
+    base.scegli(scelti); motore.disegna(oggetto); base.riquadro?.chiedi(); letto.firma = null;
+    attesa = setTimeout(correggi, 0);   // bach ha rifatto la spaziatura: si ricontrolla
+  }
+
+  // ---- Disegno
+
+  const rgba = (t, altro) => { const v = (t ?? '').split(' ').map(Number); return v.length >= 3 && v.every(Number.isFinite) ? `rgba(${v.slice(0, 3).map((c) => Math.round(c * 255))},${v[3] ?? 1})` : altro; };
+  function disegna(c, w, h) {
+    const s = leggiStato(); if (!s.tratti.length) return;
+    const visti = s.tratti.map((t) => [t, misura(t)]).filter(([, g]) => g);
+    // Altezze, teste e spaziatura non sono nella firma: si vedono dalle posizioni.
+    const forma = visti.map(([, g]) => [g.A, ...g.mezzo, g.Z].map((p) => `${p.id},${p.note},${p.gambo},${p.alterazioni.length},${(p.x - g.A.x).toFixed(1)}`)).join('|');
+    if (forma !== s.forma) { if (s.forma !== null) { leggiStato(true); } letto.forma = forma; attesa ||= setTimeout(correggi, 0); }
+    const nero = rgba(motore.leggi(oggetto, 'notecolor'), '#000'), rosso = rgba(motore.leggi(oggetto, 'selectioncolor'), '#c00'), sfondo = rgba(motore.leggi(oggetto, 'bgcolor'), '#fff');
+    const scelti = new Set(motore.accordi(oggetto, 0).filter((a) => a.scelto).map((a) => a.id));
+    c.save(); c.beginPath(); c.rect((visti[0]?.[1].sinistra ?? 0) - 2, 0, w, h); c.clip();
+    // Prima si copre ciò che bach ha disegnato per le note nascoste, poi si disegna: così nulla copre una linea.
+    const segni = [];
+    for (const [t, g] of visti) t.mezzo.forEach((a, i) => copri(c, g, a, g.mezzo[i], sfondo, nero, scelti.has(a.id) ? rosso : nero, segni));
+    for (const f of segni) f();
+    for (const [t, g] of visti) linea(c, t, g, scelti.has(t.da.id) ? rosso : nero);
+    c.restore();
+  }
+  const fuori = (g, y) => { const r = g.righi; if (y < r[0][0] - 1.5 * g.passo) return -1; if (y > r.at(-1)[1] + 1.5 * g.passo) return 1; return 0; };
+  function copri(c, g, a, p, sfondo, nero, colore, segni) {
+    const sp = 2 * g.passo, X = p.note[0][0], xg = p.gambo ? p.x : X, y = g.linee.map((f) => f(xg)), alto = Math.min(...y), basso = Math.max(...y); let coperto = false;
+    c.fillStyle = sfondo;
+    for (const [nx, ny] of p.note) {
+      // Tagli addizionali: stanno a uno spazio l'uno dall'altro, fuori dal rigo.
+      const lato = fuori(g, ny), riga = lato < 0 ? g.righi[0][0] : g.righi.at(-1)[1];
+      if (lato) for (let q = riga + lato * sp; lato * (ny - q) > -.3 * g.passo; q += lato * sp) { c.fillRect(nx - 1.2 * sp, q - 1.1, 2.5 * sp, 2.2); coperto = true; }
+      if (a.punti) {
+        const [, y1] = g.righi.reduce((m, r) => (Math.abs((r[0] + r[1]) / 2 - ny) < Math.abs((m[0] + m[1]) / 2 - ny) ? r : m)), su = Math.round((y1 - ny) / g.passo) % 2 === 0 ? g.passo : 0;
+        c.fillRect(nx + .34 * sp, ny - su - .26 * sp, (.62 + .55 * (a.punti - 1)) * sp, .64 * sp);
+      }
+    }
+    for (const [x0, y0, x1, y1] of p.alterazioni) {   // solo se nessuna altezza le evitava
+      c.fillStyle = sfondo; c.fillRect(x0 - .5, y0 - .5, x1 - x0 + 1, y1 - y0 + 1); c.fillStyle = nero;
+      for (const r of g.righi) for (let q = r[0]; q <= r[1] + .1; q += sp) if (q > y0 - 1 && q < y1 + 1) c.fillRect(x0 - .5, q - .5, x1 - x0 + 1, 1);
+    }
+    segni.push(() => {
+      if (p.gambo) {   // il gambo arriva alla linea più lontana dalla punta
+        const fino = p.gambo > 0 ? basso : alto, da = coperto ? p.punta : p.gambo > 0 ? p.note[0][1] : p.note.at(-1)[1];
+        if (coperto || p.gambo * (fino - da) > 0) { c.strokeStyle = colore; c.lineWidth = 1; c.beginPath(); c.moveTo(p.x, da); c.lineTo(p.x, fino); c.stroke(); }
+      }
+      if (!a.punti) return;
+      // Il punto sta dalla parte del gambo, nello spazio libero più vicino alla linea.
+      const verso = p.gambo < 0 ? 1 : -1, xs = Array.from({ length: a.punti }, (_, n) => X + (.65 + .55 * n) * sp), y1 = g.righi.at(-1)[1];
+      const limite = xs.map((x) => Math[verso < 0 ? 'min' : 'max'](...g.linee.map((f) => f(x)))).reduce((m, v) => (verso < 0 ? Math.min(m, v) : Math.max(m, v))) + verso * .5 * sp;
+      const n = (y1 - g.passo - limite) / sp, yp = y1 - g.passo - (verso < 0 ? Math.ceil(n) : Math.floor(n)) * sp;
+      c.fillStyle = colore; for (const x of xs) { c.beginPath(); c.arc(x, yp, .19 * sp, 0, 7); c.fill(); }
+    });
+  }
+  function linea(c, t, g, colore) {
+    const sp = 2 * g.passo; c.strokeStyle = colore; c.lineWidth = Math.max(1, .17 * sp);
+    g.linee.forEach((f, l) => {
+      const [ax, ay, aw] = g.A.note[l], [zx, zy, zw] = g.Z.note[l];
+      // Oltre la testa, i suoi tagli addizionali e il suo punto; prima delle alterazioni e dei tagli dell'arrivo.
+      let x0 = Math.max(ax + aw / 2, ...(fuori(g, ay) ? [ax + 1.1 * sp] : []), ...(t.da.punti ? [ax + aw / 2 + (.85 + .55 * (t.da.punti - 1)) * sp] : [])) + .3 * sp;
+      let x1 = Math.min(zx - zw / 2, ...(fuori(g, zy) ? [zx - .95 * sp] : []), ...g.Z.alterazioni.map((r) => r[0])) - .3 * sp;
+      if (x1 - x0 < .6 * sp) { x0 = ax + aw / 2 + 1; x1 = Math.max(x0 + 1, Math.min(zx - zw / 2, ...g.Z.alterazioni.map((r) => r[0])) - 1); }   // note molto vicine
+      c.beginPath(); c.moveTo(x0, f(x0)); c.lineTo(x1, f(x1)); c.stroke();
+    });
+  }
+
+  // ---- Suono
+
+  const suono = creaSuono(base, () => leggiStato(true));
+  if (base.ascolto) base.ascolto.modificatori.push(suono.modifica);
+  const via = [() => { const m = base.ascolto?.modificatori, i = m?.indexOf(suono.modifica) ?? -1; if (i >= 0) m.splice(i, 1); }, motore.su('uscita', (o, n, t) => { if (o === oggetto && t.startsWith('play')) suono.daCapo(); }), base.aggiungiDisegno(disegna)];
+
+  const g = { comanda, anticipo, stato: () => leggiStato(true), correggi, modifica: suono.modifica, get ms() { return ms; }, chiudi() { clearTimeout(attesa); via.forEach((f) => f()); fatti.delete(base); } };
+  fatti.set(base, g); return g;
+}
+
+// ---- Un suono solo dalla nota di partenza alla fine di quella d'arrivo.
+// La nota di partenza suona tutta la catena; le altre tacciono, perché sono già dentro quel suono. Se invece Play
+// comincia a metà, la prima nota che bach manda suona ciò che resta. Si decide quando la nota sta per
+// suonare: per questo durata, forza e curva sono scritte come funzioni.
+function creaSuono(base, stato) {
+  const { motore, oggetto, ascolto } = base; let catene = [];
+  const PARI = 1;
+  function modifica(note, o) {
+    if (o !== oggetto) return note; catene = []; if (!base.acceso) return note;
+    const { tratti: tutti } = stato(); if (!tutti.length) return note;
+    const esito = [...note], accordi = new Map();
+    note.forEach((n, i) => { const k = `${n.voce} ${n.onset.toFixed(1)}`; if (!accordi.has(k)) accordi.set(k, []); accordi.get(k).push(i); });
+    for (const l of accordi.values()) l.sort((a, b) => note[a].cents - note[b].cents);
+    const trova = (a) => accordi.get(`${a.voce} ${a.onset.toFixed(1)}`) ?? [];
+    // Tratti uno dopo l'altro sulla stessa linea fanno una catena sola.
+    const aperte = new Map();   // id dell'accordo d'arrivo e linea -> catena
+    for (const t of tutti) {
+      const A = trova(t.testa), Z = trova(t.a), M = t.mezzo.map(trova), k = Math.min(A.length, Z.length);
+      for (let l = 0; l < k; l++) {
+        const chiave = `${t.testa.id} ${l}`, catena = aperte.get(chiave) ?? { membri: [A[l]], passi: [], muti: new Set() }; aperte.delete(chiave);
+        catena.passi.push({ parte: t.da.onset, arriva: t.a.onset, anticipo: t.anticipo, da: note[A[l]], a: note[Z[l]] });
+        for (const m of M) m.forEach((i, j) => { if (lineaDi(j, k) !== l) return; if (j === l) catena.membri.push(i); else catena.muti.add(i); });
+        catena.membri.push(Z[l]); aperte.set(`${t.a.id} ${l}`, catena); catene.push(catena);
+      }
+    }
+    catene = [...new Set(catene)];
+    for (const c of catene) {
+      const da = note[c.membri[0]], z = note[c.membri.at(-1)], p = [[da.onset, da.cents]];
+      for (const s of c.passi) {
+        const prima = Math.min(s.anticipo, (s.arriva - s.parte) / 2);   // note brevi: metà del tempo resta al glissando
+        if (s.parte > p.at(-1)[0]) p.push([s.parte, s.da.cents]);
+        p.push([s.arriva - prima, s.a.cents]); if (prima) p.push([s.arriva, s.a.cents]);
+      }
+      const fine = Math.max(p.at(-1)[0] + 1, z.onset + z.durata); p.push([fine, z.cents]);
+      Object.assign(c, { punti: p, fine, copre: -Infinity, chi: null, quando: null, ultimo: -Infinity });
+      c.membri.forEach((i, n) => { esito[i] = membro(c, note[i], z, n); }); for (const i of c.muti) esito[i] = { ...note[i], vel: 0 };
+    }
+    return esito;
+  }
+  // Una nota della catena suona da sola se nessuna di prima la copre.
+  function tocca(c, n, primo) {
+    const ora = motore.adesso(); if (c.chi === n && c.quando === ora) return true;
+    if (!primo && n.onset > c.ultimo && ora < c.copre - PARI) { c.ultimo = n.onset; return false; }
+    const da = Math.max(0, (ascolto?.oggetti.get(oggetto)?.partenza ?? 0) - n.onset);
+    Object.assign(c, { chi: n, quando: ora, ultimo: n.onset, copre: ora + c.fine - n.onset - (da < n.durata ? da : 0) }); return true;
+  }
+  function membro(c, n, z, posto) {
+    const testa = posto === 0, suona = () => ascolto?.staSuonando(oggetto) ?? true, piano = () => ascolto?.oggetti.get(oggetto)?.suono === 'piano';
+    // Il pianoforte non fa glissandi: tiene ogni nota visibile fino alla seguente.
+    const visibile = testa || c.passi.some((s) => s.a === n), dopo = c.passi.find((s) => s.arriva > n.onset + PARI)?.arriva ?? n.onset + n.durata;
+    const resta = [[n.onset, valore(c.punti, n.onset)], ...c.punti.filter(([t]) => t > n.onset + 1e-6)], D = c.fine - n.onset;
+    const curva = resta.map(([t, y]) => [Math.min(1, (t - n.onset) / D), y - resta[0][1], 0]);
+    return {
+      ...n, cents: testa ? n.cents : resta[0][1],
+      get vel() { return !suona() ? n.vel : piano() ? (visibile ? n.vel : 0) : tocca(c, n, testa) ? n.vel : 0; },
+      get durata() { return !suona() ? n.durata : piano() ? dopo - n.onset : tocca(c, n, testa) ? D : n.durata; },
+      get breakpoints() { return !suona() || piano() ? [] : curva; },
+      get prolunga() { return suona() && !piano() ? z.prolunga : n.prolunga; }, get scende() { return suona() && !piano() ? z.scende : n.scende; },
+    };
+  }
+  return { modifica, daCapo() { for (const c of catene) Object.assign(c, { copre: -Infinity, chi: null, quando: null, ultimo: -Infinity }); } };
+}
+
+export function attacca(base) {
+  const g = creaGlissando(base), via = Object.entries(TASTI).map(([t, f]) => base.aggiungiTasto(t, () => { f(g); })), b = barraDi(base);
+  if (b) {
+    const gruppo = document.createElement('span'); gruppo.style.cssText = 'display:inline-flex;gap:6px;align-items:center';
+    const l = document.createElement('label'), i = document.createElement('input'); l.title = 'How long before the arrival note the glissando reaches its pitch';
+    Object.assign(i, { type: 'number', min: 0, max: 1000, step: 10, value: g.ms }); i.style.width = '56px';
+    i.addEventListener('change', () => { if (!g.anticipo(i.valueAsNumber).ok) i.value = g.ms; });
+    l.append('Arrive early ', i, ' ms'); gruppo.append(pulsante('Glissando', 'Glissando between the selected notes', () => g.comanda()), l); b.prepend(gruppo); via.push(() => gruppo.remove());
+  }
+  return () => { via.forEach((f) => f()); g.chiudi(); };
+}
