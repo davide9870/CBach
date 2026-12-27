@@ -91,6 +91,9 @@ await prova('due voci: ognuna il suo glissando, l’altra voce non cambia', asyn
   const altra = () => fai(() => JSON.stringify(base.musica()[0].map((m) => m.accordi.map((a) => a.llll)))), a = await altra(); assert.ok((await collega([[2, 1, 1], [2, 1, 3]])).ok); await quiete(); assert.equal(await altra(), a); await inOrdine(1);
   assert.ok((await collega([[1, 1, 1], [1, 1, 4]])).ok); await quiete(); await inOrdine(2); await invia('unsel all'); await foto('due-voci'); return nomi();
 });
+await prova('con una voce senza misure dopo quella del glissando', async () => {
+  await invia(`${BASE} [ ]`); await quiete(); const n = await fai(() => base.musica().map((v) => v.length)); assert.deepEqual(n, [2, 0]); assert.ok((await collega([[1, 1, 1], [1, 2, 1]])).ok); await quiete(); await inOrdine(1); return nomi();
+});
 await prova('il file salvato riaperto è uguale, e i glissandi si ritrovano', async () => {
   await carica(BASE); await collega([[1, 1, 1], [1, 2, 1]]); await quiete(); const a = await altezze(), t = await fai(() => base.testo()); await invia('clear'); await invia(t); await quiete(); assert.equal(await altezze(), a); await inOrdine(1);
 });

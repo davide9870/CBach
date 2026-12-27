@@ -706,7 +706,7 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 - Un'azione che non cambia nulla non crea un passo di annulla.
 - A editor acceso Cmd Z e Cmd Shift Z passano dalla base, che li manda a bach e rimette la vista. Un `undo` mandato come messaggio torna invece all'inizio del brano, come in bach.
 - Un'azione durante l'ascolto lo ferma.
-- Un brano con marker `chiave-`, `clef-`, `armatura-` o `key-` fa caricare le parti anche a editor spento: altrimenti si vedrebbero note spostate senza la loro chiave. Gli altri brani, da spento, sono come prima.
+- Un brano con marker `chiave-`, `clef-`, `armatura-` o `key-`, oppure con lo slot «glissando», fa caricare le parti anche a editor spento: altrimenti si vedrebbero note spostate senza la loro chiave. Gli altri brani, da spento, sono come prima.
 
 **Provato** in Node (`prove/editor/base.mjs`, 15 prove) e in Chromium con mouse e tasti simulati (`prove/editor/base-pagina.mjs`, 8 prove): due voci, acciaccature, terzine, quintine, sestupletti, 2+2+3/8, quarti di tono, legature di portamento dopo azioni, annulla e ripeti; finestra dello slot e inspector aperti; ascolto in corso; due score insieme. Gli esempi del kit restano identici dopo una consegna. Tempi: 240 note circa 40 ms, 3840 note circa 0,6 s. Le prove di prima passano ancora: moduli 15, pagina 13, pannelli 83, condivisione 15, legature 5.
 
@@ -715,6 +715,8 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 **Trappole.** Nel testo di uno score una pausa va scritta fra parentesi, `[-1/1]`: senza, bach avvisa «wrong input list» e poi le note di tutto il brano mancano da `dumpselection`. Gli indirizzi della selezione si hanno con `playoutfullpath 1` e `playtiedelementsseparately 1`. bach scrive anche liste `tupletinfo` fra gli accordi.
 
 **Prossimo passo.** Il filo G unisce questo ramo e poi le altre parti; Davide prova prima di `main`.
+
+**Correzione (stesso giorno, segnalata dal filo delle armature).** Una voce senza misure, che bach scrive `[ 0 ]` dopo `insertvoice`, non era contata da `base.musica()`: le voci dopo avevano il numero sbagliato. Corretto; anche lo scorrimento ora resta se la prima voce è vuota. Provato con la voce vuota in cima, in mezzo e in fondo (base 16 prove, pagina 9).
 
 ## 27 dicembre 2026 — Editor in stile Dorico, filo C: glissandi, teste e articolazioni (ramo `claude/project-thread-bjv4mg`)
 
@@ -728,14 +730,14 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 
 **Teste** nello slot 23, **articolazioni** nello slot 22; `stress`, `breath` e `caesura` sono definiti con `articulationinfo` (messaggio di sola testata `score [articulationinfo …]`), in Bravura.
 
-**Provato** in Chromium su Linux con mouse e tasti simulati: `prove/editor/glissando.mjs` (22 prove) e `prove/editor/segni.mjs` (13). Due voci, 5/8 e 5/4, terzina e quintina, note con slot, accordi, armatura, chiave FG, tagli sopra e sotto, zoom, scorrimento, trascinamento, annulla e ripeti, salvataggio e riapertura, 3840 note (circa 50-75 ms per rileggere). Suono registrato: nessun buco, altezze entro 25 cents.
+**Provato** in Chromium su Linux con mouse e tasti simulati: `prove/editor/glissando.mjs` (23 prove) e `prove/editor/segni.mjs` (13). Due voci, 5/8 e 5/4, terzina e quintina, note con slot, accordi, armatura, chiave FG, tagli sopra e sotto, zoom, scorrimento, trascinamento, annulla e ripeti, salvataggio e riapertura, 3840 note (circa 50-75 ms per rileggere). Suono registrato: nessun buco, altezze entro 25 cents.
 
 **Non provato.** Max, Mac, Safari, Firefox, app di Claude; loop e pausa dentro un glissando; glissando insieme a una legatura di portamento; MusicXML dei segni nuovi e dei glissandi.
 
-**A editor spento** linea, correzione e suono unico restano attivi (comandi e pulsanti no). Per un brano aperto senza mai accendere l'editor serve una riga in `web/editor/editor.js` (file di A), che carichi le parti quando c'è lo slot `glissando`: senza, la prova «a editor spento» fallisce.
+**A editor spento** linea, correzione e suono unico restano attivi (comandi e pulsanti no). La base (filo A) carica le parti anche a editor mai acceso, se il brano ha lo slot `glissando`.
 
 **Limiti.** Le linee non sono nell'immagine esportata da bach. Un glissando non attraversa le pause.
 
-**Trappole.** `sel chords [..]` e `sel notes [..]` scelgono tutto: serve un `sel chord v m i` per volta. `glissando` ignora `inhibitundo`. Le code si scelgono con `sel tail if voice == … && measure == … && chordindex == …`. In `base-pagina.mjs` la prima prova confronta due foto con la legenda «Cents» del mouse: ora che c'è una riga di pulsanti la legenda cambia e la prova fallisce (e trascina la seconda); muovendo il mouse dopo lo spegnimento passano tutte e 8. File di A, non modificato.
+**Trappole.** `sel chords [..]` e `sel notes [..]` scelgono tutto: serve un `sel chord v m i` per volta. `glissando` ignora `inhibitundo`. Le code si scelgono con `sel tail if voice == … && measure == … && chordindex == …`.
 
 **Prossimo passo.** Il filo G unisce questo ramo; Davide prova prima di `main`.

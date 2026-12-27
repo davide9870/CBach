@@ -93,7 +93,8 @@ export function tratti(f, slot) {
 export const lineaDi = (j, k) => Math.min(j, k - 1);
 const quante = (t) => Math.min(t.da.note.length, t.a.note.length);
 
-const corpoDi = (testo) => { const l = leggi(testo), i = l.findLastIndex((e) => Array.isArray(e) && typeof e[0] === 'string'); return l.slice(i + 1); };
+// Una voce senza misure è «[ 0 ]»: non è un campo dell'intestazione.
+const corpoDi = (testo) => { const l = leggi(testo), i = l.findLastIndex((e) => Array.isArray(e) && /^[a-z]/i.test(e[0])); return l.slice(i + 1); };
 const riscrivi = (l) => l.map((e) => (Array.isArray(e) ? `[ ${riscrivi(e)} ]` : e)).join(' ');
 
 // ---- Altezze: il grado del rigo, senza alterazioni
