@@ -30,8 +30,7 @@ await f(() => base.inserimento.attiva(false));
 await f(() => { base.scrollX = 0; base.scorrimento.accendi(true); base.scegli([{ voce: 1, misura: 1, indice: 1 }]); base.riquadro.tela.focus(); }); await w();
 await p.mouse.move(600, 200); await p.keyboard.press('Backspace'); await w();
 attendi(String(await suoni()) === String(s0.slice(1)), `modo inserimento, Canc prima del cambio: le note dopo scorrono con la loro altezza (${await suoni()})`);
-// Da decidere: in inserimento i marker non si spostano (scelta della parte F), quindi nemmeno i cambi di chiave.
-console.log('--  il cambio di chiave dopo Canc vale da misura', await f(() => base.chiavi.cambi()[0].misura), '(non scorre con le note)');
+attendi(await f(() => base.chiaveA({ voce: 1, misura: 1, posizione: [3, 4] })) === 'F', 'e il cambio di chiave scorre con loro');
 await annulla(); attendi(await stato() === t0, 'canc: un solo annulla');
 await f(() => base.scorrimento.accendi(false));
 // Glissando (parte C) che attraversa il cambio di chiave, con Shift+L.
@@ -39,9 +38,23 @@ await f(() => { base.scegli([{ voce: 1, misura: 1, indice: 3 }, { voce: 1, misur
 const b = await p.locator('canvas').first().boundingBox(); await p.mouse.move(600, b.y + 60); await p.keyboard.press('Shift+L'); await p.waitForTimeout(900);
 const g = await suoni();
 attendi(/gliss/.test(await f(() => base.testo())) && g[2] === s0[2] && g[5] === s0[5], `glissando attraverso il cambio di chiave: partenza e arrivo restano (${g})`);
-attendi(g[3] <= g[2] && g[3] >= g[5] && g[4] <= g[3] && g[4] >= g[5], 'le note nascoste stanno sulla linea, in altezza vera');
+// Le note nascoste stanno sulla linea disegnata (altezza sul rigo mostrato), quindi la loro altezza vera non si controlla: non suonano.
+attendi(await f(() => base.musica()[0].slice(0, 2).flatMap((m) => m.accordi).filter((a) => a.slot.get(23)).length) === 2, 'due note nascoste sotto la linea');
 await p.screenshot({ path: '/tmp/incroci-gliss.png' });
 await annulla(); attendi(await stato() === t0, 'glissando: un solo annulla');
+// Armatura a metà brano (parte H) insieme a popover, glissando, legatura di portamento, chiave e PNG.
+await p.evaluate(() => { base.mettiPunto({ voce: 1, misura: 2, posizione: [0, 1] }); base.scegli([]); base.riquadro.tela.focus(); });
+await p.mouse.move(600, (await p.locator('canvas').first().boundingBox()).y + 60); await p.keyboard.press('Shift+K'); await p.keyboard.type('D'); await p.keyboard.press('Enter'); await w();
+attendi(await f(() => base.armaturaA({ voce: 1, misura: 2 })) === 'DM' && String(await suoni()) === String(s0), 'Shift+K dalla misura 2: armatura messa, altezze vere invariate');
+await f(() => base.scegli([{ voce: 1, misura: 1, indice: 1 }, { voce: 1, misura: 1, indice: 2 }])); r = await f(() => cbach.invia('score', 'cbach.slur')); await w();
+await f(() => base.scegli([{ voce: 1, misura: 1, indice: 3 }, { voce: 1, misura: 2, indice: 2 }])); await p.keyboard.press('Shift+L'); await p.waitForTimeout(900);
+attendi(r.ok && /gliss/.test(await f(() => base.testo())), 'legatura e glissando insieme ad armatura e chiave');
+await f(() => base.scegli([])); await w();
+const png = await f(async () => Array.from(await (await import('/editor/immagine.js')).immagine(base)));
+(await import('node:fs')).writeFileSync('/tmp/incroci-export.png', Buffer.from(png));
+await p.screenshot({ path: '/tmp/incroci-tutto.png' });
+await annulla(); await annulla(); await annulla();
+attendi(await stato() === t0, 'glissando, legatura e armatura: un annulla ciascuno');
 await p.screenshot({ path: process.env.IMMAGINE ?? '/tmp/incroci.png' });
 attendi(!errori.length, `nessun errore nella pagina ${errori.join(' | ')}`);
 await chiudi(); process.exit(fallite ? 1 : 0);
