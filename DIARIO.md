@@ -866,6 +866,14 @@ Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri 
 
 **Prossimo passo.** Il filo G unisce questo ramo; Davide prova prima di `main`.
 **Correzione (stesso giorno, segnalata dal filo delle armature).** Una voce senza misure, che bach scrive `[ 0 ]` dopo `insertvoice`, non era contata da `base.musica()`: le voci dopo avevano il numero sbagliato. Corretto; anche lo scorrimento ora resta se la prima voce è vuota. Provato con la voce vuota in cima, in mezzo e in fondo (base 16 prove, pagina 9).
+**Aggiunta (stesso giorno, punto 6 del report su Dorico, approvato da Davide): un segno solo sulle note legate di valore.** Parte dal ramo unito del filo G (a687588); cambia solo `web/editor/segni.js`.
+- Ovunque si scelga lungo le note legate, il segno è uno: accento, marcato e stress sulla prima; staccato, staccatissimo, tenuto, tenuto-staccato, respiro e cesura sull'ultima. Per tenuto e stress vale il manuale di Dorico; respiro e cesura sull'ultima è una scelta mia.
+- Mettendo un segno, quelli della stessa famiglia ripetuti sulle altre note legate spariscono; lo stesso comando lo toglie da qualunque nota della catena. Ornamenti e corone restano dove sono.
+- Un accordo legato solo in parte (una nota si ripete, o ne entra una nuova) conta come suono nuovo.
+- I tasti di bach (Alt S, Alt A, Alt Z… e la Z al posto di Alt) passano dall'editor solo se fra le note scelte ce n'è una legata; altrimenti, e a editor spento, li esegue bach come prima.
+- **Provato** in Chromium con tasti simulati: `segni.mjs` 28 prove (15 nuove), `glissando.mjs` 24, `base-pagina.mjs` 10, `finale/incroci.mjs`. **Non provato:** Max, Mac, app di Claude.
+- **Limiti.** Il segno si sistema quando si mette: se la legatura nasce dopo, resta dov'era. Respiro e corona scritti nel campo di testo (filo D) vanno ancora su ogni accordo scelto.
+
 ## 27 dicembre 2026 — Editor in stile Dorico, filo H: armature a metà brano (ramo `claude/project-thread-ah594z`)
 
 **Fatto.** `web/editor/tonalita.js` (calcoli, senza browser) e `web/editor/armature.js` (comando, disegno, frecce, MusicXML, custode). bach, ponte, finto Max e file esistenti non sono cambiati; il ramo contiene i fili A ed E.
@@ -935,3 +943,13 @@ Provato in Node (`prove/editor/forza.mjs`): casi a mano e 750 casi a caso, music
 Non provato: Mac, app Claude, ascolto, MusicXML di una misura forzata, copia e incolla di misure forzate. Le modifiche fatte da bach senza l'editor non rimpaginano la misura.
 
 Prossimo passo: prova di Davide; un pulsante nella barra dell'inserimento (filo B).
+
+## 27 dicembre 2026 — Filo G: frecce per scegliere le note
+
+**Detto da Davide:** fuori dall'inserimento non si scelgono le note come in Dorico.
+
+**Fatto:** nuovo file `web/editor/frecce.js`: sinistra e destra scelgono la nota o pausa precedente e seguente (è il Cmd freccia di bach, mandato al posto della freccia sola, che nello score non faceva nulla). Su e giù restano l'altezza, come in bach. In inserimento le frecce non cambiano. Unita anche la chiave ferma del filo F.
+
+**Provato:** `prove/editor/frecce.mjs` in Chromium, con tasti simulati. Alla prima freccia di scelta bach scrive in console «wrong input list», anche con il suo Cmd freccia: la scelta riesce lo stesso.
+
+**Non provato:** Mac.
