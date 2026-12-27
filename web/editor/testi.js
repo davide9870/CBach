@@ -120,13 +120,20 @@ function dinamiche(t, c) {
     let l = tutti.filter((a) => a.voce === voce);
     const scrivi = (a, segno, forcella) => messaggi.push(...su(a, `setslot [20 [auto ${segno}${forcella ? ` ${forcella}` : ''}]]`));
     if (!d.forcelle.length) { scrivi(l[0], d.segni[0]); continue; }
-    // Una nota sola: la forcella arriva a quella che segue.
-    if (l.length === 1) { const dopo = seguente(c, l[0]); if (dopo) l = [l[0], dopo]; }
-    if (l.length < d.segni.length) return no(`A hairpin like this needs ${d.segni.length} notes: select more`);
+    // Come in Dorico la forcella copre le note scelte e il segno d'arrivo sta sulla nota
+    // che segue; se non ce n'è, resta sull'ultima scelta.
+    const dopo = seguente(c, l.at(-1)), coperte = l.length;
+    if (dopo) l = [...l, dopo];
+    if (l.length < d.segni.length) return no(`A hairpin like this needs ${d.segni.length - (dopo ? 1 : 0)} notes: select more`);
+    const n = d.segni.length - 1;
     d.segni.forEach((segno, i) => {
-      const a = l[Math.round((i * (l.length - 1)) / (d.segni.length - 1))];
-      const forcella = d.forcelle[i] ?? '';
-      scrivi(a, segno || '|', forcella);
+      // I segni di mezzo si spartiscono le note scelte.
+      const a = i === n ? l.at(-1) : l[Math.floor((i * Math.min(coperte, l.length - 1)) / n)];
+      if (a !== dopo) return scrivi(a, segno || '|', d.forcelle[i] ?? '');
+      // La nota d'arrivo non è fra le scelte: ciò che ha di suo resta.
+      const [, , suo] = a.slot?.[20]?.[0] ?? [];
+      if (!segno && a.slot?.[20]) return undefined;
+      return scrivi(a, segno || '|', suo === '<' || suo === '>' ? suo : '');
     });
   }
   return chiudiScelta(messaggi);

@@ -907,3 +907,13 @@ Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri 
 **Non provato:** Mac, Safari, app di Claude, Max, Dorico.
 
 **Prossimo passo:** Davide prova funzione per funzione; ciò che non va torna al suo filo. In `main` solo ciò che approva. Tasti definitivi da decidere.
+
+## 27 dicembre 2026 — Editor, filo D: l'arrivo di «p<f» come in Dorico (ramo `claude/project-thread-rmx8ct`)
+
+**Fatto:** con più note scelte la forcella le copre tutte e il segno d'arrivo sta sulla nota dopo l'ultima scelta (se non ce n'è, resta sull'ultima). Sulla nota d'arrivo la forcella che già parte da lì non si perde; con «<» senza segno d'arrivo, una dinamica già scritta lì non si tocca. Cambiati `web/editor/testi.js` e la sua prova, sopra il ramo unito `claude/project-thread-mnlyqw`.
+
+**Provato:** `prove/editor-popover/prova.mjs` nella pagina con tutte le parti unite: passa tutta.
+
+**Non provato:** tastiera e Mac veri.
+
+**Prossimo passo:** il filo G riprende questo ramo.

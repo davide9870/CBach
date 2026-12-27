@@ -35,6 +35,20 @@ attendi((await scrivi('Shift+M', '7/9')) !== '' && await corpo() === inizio, 'te
 await voce('metro 5/4', 'Shift+M', '5/4', (t) => /\[ ?5 4 ?\]/.test(t));
 await voce('tempo q=72', 'Shift+T', 'q=72', (t) => /\[ ?1\/4 72\b/.test(t));
 await voce('dinamiche mf<f', 'Shift+D', 'mf<f', (t) => /auto mf </.test(t) && /auto f =/.test(t));
+// Come in Dorico: con note scelte il segno d'arrivo sta sulla nota dopo l'ultima scelta.
+const forcella = async (testo, scelte) => {
+  const prima = await corpo();
+  await p.evaluate((l) => { base.scegli(l.map(([misura, indice]) => ({ voce: 1, misura, indice }))); base.riquadro.tela.focus(); }, scelte);
+  await p.keyboard.press('Shift+D'); await p.keyboard.type(testo); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+  const segni = await p.evaluate(() => base.musica()[0].flatMap((m) => m.accordi.map((a) => (a.slot.get(20)?.flat(3).slice(1).filter((x) => x !== '=').join('') ?? ''))));
+  if (await corpo() !== prima) await annulla();
+  return JSON.stringify(segni);
+};
+for (const [nome, testo, scelte, atteso] of [
+  ['p<f su due note scelte: f sulla terza', 'p<f', [[1, 1], [1, 2]], ['p<', '', 'f', '', '']],
+  ['p<f fino a fine battuta: f sulla battuta dopo', 'p<f', [[1, 2], [1, 3]], ['', 'p<', '', '', 'f']],
+  ['p<f sull’ultima nota del brano: f resta lì', 'p<f', [[1, 3], [2, 1]], ['', '', 'p<', '', 'f']],
+]) { const avuto = await forcella(testo, scelte); attendi(avuto === JSON.stringify(atteso), `${nome}${avuto === JSON.stringify(atteso) ? '' : ` ${avuto}`}`); }
 await voce('trillo, con l’accento che resta', 'Shift+O', 'tr', (t) => /22 acc tr/.test(t));
 await voce('corona sulla pausa', 'Shift+H', 'fermata', (t) => /22 ferm/.test(t), [1, 1, [3, 4]]);
 if (conSegni) {
