@@ -57,8 +57,11 @@ Annulla, filtro, lettura della musica, selezione, accensione dell'editor.
 Griglia da 1/4 a 1/32 e gruppi irregolari, clic agganciato, durate con i numeri, accordi, pause, punto, legatura di valore, Alt + ← → di un'unità, forbici.
 - Numeri e lettere cambiano significato solo in modalità di inserimento.
 - Gruppi irregolari come in Dorico: 3, 5, 6, 7, 9 e rapporti scritti a mano (`5:4`, `7:4`), con valori misti, pause e un gruppo dentro l'altro. Si scrivono con `overtype` e durate come `1/20` o `1/28`; la griglia segue il gruppo. Per un gruppo dentro l'altro serve `autoparserhythm 0`, altrimenti bach lo spezza sul quarto: verificare gli effetti sul resto del brano.
+- Pulsante dei gruppi irregolari come in Dorico, con l'elenco 2:3, 3:2, 4:3, 5:4, 6:4, 7:8 e x:y. Premendo un rapporto il gruppo nasce subito sulla nota scelta, e **la figura di quella nota è l'unità**: con un ottavo scelto, 5:4 fa cinque ottavi nel tempo di quattro. In inserimento, senza una nota scelta, l'unità è la durata attiva.
+  - Le note coperte dal gruppo entrano nel gruppo in ordine, con slot e articolazioni; il posto che resta diventa pausa. Se non ci stanno o il gruppo esce dalla misura, avvisa e non cambia nulla (provato in `gruppo-da-nota.mjs`, solo in 4/4).
+  - Limiti di grafia di bach, con durate comunque esatte: 2:3 e 4:3 diventano figure puntate senza numero, 7:8 diventa 7:4 con figure doppie. 6:4 di ottavi si divide in due terzine, salvo `autoparserhythm 0`. In 6:4 una nota lunga può dividersi in due note legate.
 - Il resto di una nota lunga dopo un inserimento diventa pausa. Oltre l'ultima misura si aggiunge una misura.
-- Prove: `note.mjs`, `posizioni.mjs`, `gesti.mjs`, `irregolari.mjs`, `pagina-prova.js`.
+- Prove: `note.mjs`, `posizioni.mjs`, `gesti.mjs`, `irregolari.mjs`, `gruppo-da-nota.mjs`, `pagina-prova.js`.
 
 **C. Glissandi, teste e articolazioni** (`glissando.js`, `segni.js`, limite 30 milioni)
 - La linea è sempre dritta fra la nota di partenza e quella di arrivo, e si ferma poco prima dell'arrivo.

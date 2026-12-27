@@ -722,4 +722,6 @@ Davide ha poi scelto «fai tutto subito»: una fase sola, con i fili da A a F in
 
 **Gruppi irregolari (stesso giorno):** 5, 6, 7 e 9 sono nativi in bach.score: scritti con `overtype`, un solo annulla, numero e travature giusti, uguali dopo salva e riapri, nel MusicXML come 5:4, 6:4 e 7:4 (non aperto in Dorico). Riescono anche valori misti e pause. Una terzina dentro una quintina viene spezzata sul quarto; con `autoparserhythm 0` resta intera. Non provati: clic e griglia nella pagina, tasti Alt+3, 5, 6, 7, 9 di bach, effetti di `autoparserhythm 0` su un brano intero.
 
+**Pulsante x:y (richiesta di Davide):** il gruppo nasce sulla nota scelta e la sua figura è l'unità. Provato con un `overtype` solo: 5 casi riusciti (3:2, 5:4, 6:4, 7:4), tre rifiutati senza cambiare nulla, un solo annulla, articolazione conservata. bach scrive a modo suo alcuni rapporti, con durate esatte: 2:3 e 4:3 come figure puntate, 7:8 come 7:4 con figure doppie; `tupletinfo` scritto a mano non lo cambia. Con `autoparserhythm 0` anche 6:4 di ottavi resta un gruppo solo. Non provati: il pulsante nella pagina, più voci, altri metri, note legate.
+
 **Prossimo passo:** il via di Davide.
