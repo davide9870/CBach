@@ -39,9 +39,9 @@ export const scrivi = (l) => l.map((x) => (Array.isArray(x) ? `[ ${scrivi(x)} ]`
 export const numero = (s) => { const [a, b = 1] = String(s).split('/').map(Number); return a / b; };
 const PARI = 1e-9;
 
-// Le parti dell'intestazione hanno una parola in testa, le voci no.
+// Le parti dell'intestazione hanno una parola in testa, le voci no; una voce senza misure bach la scrive «[ 0 ]».
 const parte = (score, nome) => score.find((x) => Array.isArray(x) && x[0] === nome);
-export const voci = (score) => score.filter((x) => Array.isArray(x) && typeof x[0] !== 'string');
+export const voci = (score) => score.filter((x) => Array.isArray(x) && !(typeof x[0] === 'string' && /^[a-z]/i.test(x[0])));
 
 // ---- Altezze: «F#4», «C^5+1/40t», «-Eb0» (sotto lo zero bach scrive il contrario), oppure cents
 const NOMI = 'CDEFGAB', NATURALI = [0, 200, 400, 500, 700, 900, 1100];
@@ -236,7 +236,7 @@ function quantoLarga(score, v, m) {
 }
 function allarga(score, q, quanto) {
   if (!q.largo) return;
-  const m = q.m0 ?? decorrenze(score, [q]).get(q)?.m, info = voci(score)[q.v - 1].filter(Array.isArray)[m - 2]?.[0]; if (!info) return;
+  const m = q.m0 ?? decorrenze(score, [q]).get(q)?.m, info = voci(score)[q.v - 1]?.filter(Array.isArray)[m - 2]?.[0]; if (!info) return;
   let w = info.find((x) => Array.isArray(x) && x[0] === 'widthfactor'); const nuovo = Math.round((w ? Number(w[1]) : 1) * quanto * 1e6) / 1e6;
   if (nuovo === 1) { if (w) info.splice(info.indexOf(w), 1); return; }
   if (!w) { while (info.length < 2) info.push([]); info.push(w = ['widthfactor', '1']); } w[1] = String(nuovo);

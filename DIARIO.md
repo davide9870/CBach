@@ -718,29 +718,31 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 
 ## 27 dicembre 2026 — Editor in stile Dorico, filo E: chiavi a metà brano (ramo `claude/project-thread-xvv7xm`)
 
-**Fatto.** `web/editor/mostrato.js` (passaggio fra musica vera e score mostrato, senza browser) e `web/editor/chiavi.js` (comando, disegno, trascinamento, tasti, ascolto, file). bach, ponte, finto Max e file esistenti non sono cambiati; il ramo contiene la base del filo A.
+**Fatto.** `web/editor/mostrato.js` (passaggio fra musica vera e score mostrato, senza browser), `web/editor/chiavi.js` (comando, disegno, trascinamento, tasti, ascolto, file), `web/editor/chiavi-bach.js` (inspector e menu del tasto destro sulle altezze vere) e `web/editor/immagine.js` (PNG con tutto ciò che disegna la pagina, non solo le chiavi). bach, ponte, finto Max e file esistenti non sono cambiati; il ramo contiene la base del filo A.
 
 **Come funziona.** Il dato è un marker di bach: `clef-F` nella musica vera. Sullo schermo le note dopo il cambio sono spostate di gradi interi, così cadono sul rigo dove le vuole la chiave nuova, e il marker diventa `chiave-F-G` (chiave nuova, chiave di partenza). La musica vera si ricava da lì ed è quella che si suona e si esporta. Comando: `base.cambiaChiave({ voce, misura, posizione }, 'F')`, `null` per togliere; oppure il messaggio di bach `addmarker [1 2 1/2] clef-F`. Quindici chiavi su rigo singolo.
 
 **Problemi segnalati e soluzioni.**
 - *Il trascinamento saltava alterazioni*: lo fa la pagina, sui semitoni veri (o sui quarti e ottavi di tono di `tonedivision`).
-- *Nomi e cents falsi di bach*: la sua legenda si spegne finché ci sono cambi; il nome vero si legge in basso a destra sotto il puntatore e in cima all'inspector.
+- *Nomi e cents falsi di bach*: la sua legenda si spegne finché ci sono cambi; il nome vero si legge in basso a destra sotto il puntatore. Al posto dell'inspector dello score mostrato si vede quello, sempre di bach, dello score nascosto con le altezze vere: ogni modifica torna sullo score con un solo annulla. Nel menu del tasto destro Enharmonicity, Snap Pitch To Grid e Retranscribe Pitches lavorano sull'altezza vera.
+- *Immagine PNG senza le chiavi*: è quella di bach, con sopra il foglio della pagina alla stessa misura.
 - *Chiave a inizio rigo scorrendo*: ridisegnata con quella del momento.
 - *Poco spazio davanti a note fitte*: testo invisibile nello slot 21 (un testo vero resta); per un cambio a inizio misura si allarga la misura prima.
 - *Trovato adesso*: con un cambio a metà misura bach può tacere un'alterazione che serve, perché conta le righe del rigo e non le note. La scrive la pagina.
 
 **Scelte tecniche, reversibili.** Frecce, Ctrl A…G, Cmd R e copia, incolla, taglia, duplica di misure li esegue bach sulla musica vera. Un cambio dentro una nota legata comincia dopo la legatura, per tutte le voci del rigo: bach toglierebbe la legatura. I marker sono nascosti finché ci sono cambi.
 
-**Provato.** In Node, `prove/editor/chiavi.mjs`, 6 prove (3780 altezze: 15 chiavi, semitoni, quarti e ottavi, cents). In Chromium su Linux con mouse e tasti simulati, `prove/editor/chiavi-pagina.mjs`, 15 prove: trascinamento, accordi, annulla, frecce, misure, esportazione, legature di portamento, editor spento. A parte: ascolto registrato con la sinusoide (9 altezze su 9 giuste); due voci con sedicesimi, due voci sullo stesso rigo, 24 cambi con scorrimento, guardati nelle immagini. Con 3840 note e 233 cambi: un passo di trascinamento circa 0,07 s, una freccia circa 1,6 s, un cambio in più circa 1 s.
+**Provato.** In Node, `prove/editor/chiavi.mjs`, 6 prove (3780 altezze: 15 chiavi, semitoni, quarti e ottavi, cents). In Chromium su Linux con mouse e tasti simulati, `prove/editor/chiavi-pagina.mjs`, 18 prove: trascinamento, accordi, annulla, frecce, misure, inspector, menu, esportazione, immagine, legature di portamento, editor spento. Con il ramo del filo C (`claude/project-thread-bjv4mg`), a parte: glissandi dopo un cambio e a cavallo di un cambio, linea e annulla giusti, stesse altezze suonate che senza chiavi (dai dati passati all'ascolto, non da una registrazione). A parte: ascolto registrato con la sinusoide (9 altezze su 9 giuste); due voci con sedicesimi, due voci sullo stesso rigo, 24 cambi con scorrimento, guardati nelle immagini. Con 3840 note e 233 cambi: un passo di trascinamento circa 0,07 s, una freccia circa 1,6 s, un cambio in più circa 1 s.
 
-**Non provato.** I glissandi dopo un cambio di chiave (il file del filo C non c'è ancora); Mac, Safari, Firefox, app di Claude; il file `.txt` aperto in Max; il MusicXML aperto in Dorico.
+**Non provato.** La registrazione del suono dei glissandi dopo un cambio; Mac, Safari, Firefox, app di Claude; il file `.txt` aperto in Max; il MusicXML aperto in Dorico.
 
 **Limiti.**
 - Voci su due o più righi (`FG`…): il cambio è rifiutato con un avviso.
 - Con un'armatura di partenza diversa da Do serve la parte del filo H, altrimenti le alterazioni dopo il cambio sono sbagliate.
 - A metà misura può comparire un bequadro in più, di bach.
-- Agiscono sulle altezze mostrate, non su quelle vere: i messaggi di altezza mandati direttamente a bach, il suo menu del tasto destro, l'inserimento di note proprio di bach, Alt e trascinamento. Anche `pitch` nell'inspector.
-- L'immagine PNG esportata da bach non ha le chiavi disegnate dalla pagina.
+- Agiscono sulle altezze mostrate, non su quelle vere: i messaggi di altezza mandati direttamente a bach, l'inserimento di note proprio di bach, Alt e trascinamento.
+- Glissandi dopo un cambio: nella musica salvata le code delle note nascoste possono finire un semitono fuori, perché il filo C le calcola sulle note mostrate. Linea e ascolto nella pagina sono giusti; in Max si sentirebbe. Segnalato al filo C.
+- Dopo un annulla l'inspector torna dalla nota all'accordo.
 - Con note fuori dalla griglia di `tonedivision` la console riceve molti avvisi innocui.
 
-**Prossimo passo.** Provare con i glissandi quando il filo C pubblica; il filo G unisce; Davide prova prima di `main`.
+**Prossimo passo.** Il filo C corregge le code; il filo G unisce; Davide prova prima di `main`.
