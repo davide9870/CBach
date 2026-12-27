@@ -55,15 +55,36 @@ await prova('addmarker di bach, togliere, chiave inventata', async () => {
   assert.equal(await ev(() => K(1, 2, '1/4', null).ok), true); assert.equal(await chiavi(), 'F,G'); assert.equal(await vere(), v0); await tasto('Control+z');
   assert.match(await ev(() => K(1, 2, '1/4', 'Pippo').errore), /unknown clef/); assert.equal(await mostrato(), s0);
 });
-await prova('nome vero sotto il puntatore e nell\'inspector', async () => {
+await prova('nome vero sotto il puntatore', async () => {
   const [x, y] = await ev(() => testa(2)); await p.mouse.move(x, y); await w(); assert.equal(await ev(() => B.chiavi.nomeSotto()), 'C4');
-  await ev(() => B.scegli([{ voce: 1, misura: 1, indice: 3 }])); await w(400); assert.match(await ev(() => document.querySelector('.editor-nome-vero').textContent), /^Real pitch: C3 \(4800 cents\)/);
+});
+await prova('inspector: mostra e cambia l\'altezza vera, con un annulla', async () => {
+  await ev(() => cbach.invia('score', 'cbach.interface 1')); await w(); await p.getByRole('button', { name: 'Inspector' }).click(); await p.getByText('Selection', { exact: true }).click(); await ev(() => B.scegli([{ voce: 1, misura: 1, indice: 5 }])); await w(500);
+  const i = p.locator('.editor-inspector-vero canvas').first(); await i.click({ position: { x: 200, y: 300 } }); await p.keyboard.press('Enter'); await w(300); await i.dblclick({ position: { x: 235, y: 117 } }); await w(300);
+  const c = p.locator('[data-bach-testo]'); assert.equal(await c.inputValue(), 'G3'); await c.fill('A3'); await p.keyboard.press('Enter'); await w(400); assert.equal(await vere(), v0.replace('F#4 G3', 'F#4 A3')); assert.equal((await ev(() => B.scelta()))[0].indice, 5);
+  await p.keyboard.press('Control+z'); await w(400); assert.equal(await vere(), v0); assert.equal(await mostrato(), s0);
+});
+await prova('menu del tasto destro: enarmonia, griglia e riscrittura sull\'altezza vera', async () => {
+  const apri = async () => { const [x, y] = await ev(() => testa(3)); await p.mouse.click(x, y, { button: 'right' }); await w(); }, voce = (t) => p.locator('[role=menu]').getByText(t, { exact: true });
+  await apri(); await voce('Enharmonicity').hover(); await w(); assert.deepEqual(await p.locator('[role=menu]').last().locator('span:not([aria-hidden])').allTextContents(), ['F#3', 'Gb3', 'Ex3']);
+  await voce('Gb3').click(); await w(300); assert.equal(await vere(), v0.replace('F#4', 'Gb4')); assert.equal(await ev(() => B.musica()[0][0].accordi[3].note[0].cents), 5400);
+  await apri(); await voce('Snap Pitch To Grid').click(); await w(300); assert.equal(await vere(), v0.replace('F#4', 'Gb4')); await apri(); await voce('Retranscribe Pitches').click(); await w(300); assert.equal(await vere(), v0);
+  await p.mouse.move(700, 60); while ((await mostrato()) !== s0) { await tasto('Control+z'); assert.equal(await chiavi(), 'F,Alto,G'); }
 });
 let salvato;
 await prova('Export: .txt con le altezze vere e i cambi, MusicXML con le chiavi', async () => {
   const esporta = async (che) => { const [d] = await Promise.all([p.waitForEvent('download'), ev((che) => { const s = modulo.documento.elemento.querySelector('select'); s.value = [...s.options].find((o) => !o.hidden && o.textContent.includes(che)).value; s.dispatchEvent(new Event('change', { bubbles: true })); }, che)]); return readFile(await d.path(), 'utf8'); };
   salvato = await esporta('.txt'); assert.match(salvato, /clef-F/); assert.doesNotMatch(salvato, /chiave-|\u00a0/);
   const x = await esporta('MusicXML'), r = [...x.matchAll(/<sign>(\w)|<step>(\w)<\/step>\s*(?:<alter>[^<]*<\/alter>)?\s*<octave>(\d)/g)].map((m) => (m[1] ? `<${m[1]}>` : m[2] + m[3])).join(' '); assert.equal(r, '<G> E4 B3 <F> C3 F3 G2 A2 <C> A3 C4 D4 <G> B4 C5');
+});
+await prova('Export: immagine PNG con le chiavi, e la vista resta com\'era', async () => {
+  const r = await ev(async () => {
+    const { esporta } = await import('/esporta.js'), prima = B.riquadro.tela.toDataURL(), leggiPng = async (b) => { const i = await createImageBitmap(new Blob([b])), c = new OffscreenCanvas(i.width, i.height).getContext('2d'); c.drawImage(i, 0, 0); return c.getImageData(0, 0, i.width, i.height); };
+    const a = await leggiPng(esporta(B.motore, B.oggetto, 'png')), b = await leggiPng(await (await import('/editor/immagine.js')).immagine(B)); await new Promise((f) => setTimeout(f, 300));
+    const x = new Set(); for (let i = 0; i < a.data.length; i += 4) if (a.data[i] - b.data[i] > 100) x.add(Math.floor((i / 4) % a.width / 12)); let zone = 0, q = -9; for (const n of [...x].sort((m, n) => m - n)) { if (n > q + 1) zone++; q = n; }
+    return { misura: [a.width === b.width, a.height === b.height], zone, vista: prima === B.riquadro.tela.toDataURL() };
+  });
+  assert.deepEqual(r, { misura: [true, true], zone: 3, vista: true });
 });
 await prova('tolti i cambi, tutto torna come in bach', async () => {
   await ev(() => { K(1, 1, '1/2', null); K(1, 2, '1/4', null); K(1, 3, 0, null); }); await w(400); assert.equal(await vere(), v0); assert.doesNotMatch(await mostrato(), /chiave-|\u00a0/);
