@@ -14,7 +14,7 @@
 //       nome è quello di bach, da usare nei messaggi (Do centrale = C5); mostrato è per la persona (C4).
 //       indice (da 1) è quello di «sel chord voce misura indice»: conta anche pause e acciaccature.
 //       slot: Map numero -> contenuto (llll già letto, come elenchi di testi); nell'accordo, quelli della prima nota
-//       o della pausa. llll: il testo com'è in bach, letto in elenchi, senza i leveltype.
+//       o della pausa. llll: il testo com'è in bach, letto in elenchi, senza leveltype e tupletinfo.
 //   base.scelta()                 [ { voce, misura, indice, posizione, durata, pausa, grazia, note: [1, 2], accordo } ]; note da 1
 //   base.scegli([ { voce, misura, indice, note } ])     note facoltative: tutto l'accordo
 //   base.punto()                  { voce, misura, posizione } o null
@@ -29,16 +29,19 @@
 //   base.ridisegna()              ridipinge solo il disegno della pagina
 //   base.traduci({ vera, mostrata })     due funzioni da testo «score …» intero a testo: lo score mostrato
 //       non è la musica vera (chiavi e armature a metà brano). azione, musica e controllo lavorano su quella vera.
+//       Più coppie: mostrata nell'ordine in cui sono state aggiunte, vera al contrario; con { prima: true } va in testa.
 //   base.testo()                  tutto il brano vero, «score …»; base.testo({ mostrato: true }) quello mostrato
 //   base.avvisa(testo)            un avviso sullo score, in inglese
 //   base.su('punto' | 'acceso' | 'azione', f)
+//   base.motore  base.oggetto  base.riquadro  base.ascolto  base.documento  base.pannello  base.legature
+//       quelli di cbach.js per questo score (null in Node)
 //   base.accendi(si)  base.acceso  base.chiudi()
 // traduci, offri, aggiungiTasto, aggiungiDisegno e su restituiscono la funzione per smettere.
 // Posizioni e durate sono frazioni [numeratore, denominatore]: vedi raz, testoRaz, piu, meno, per, confronta.
 import { leggiBrano, unisci, proteggi, creaAttributi } from '../condividi.js';
 import { creaLivello } from '../livello.js';
 import { leggi, scrivi } from '../script/llll.js';
-import { controlla, TRASPORTATI } from './filtro.js';
+import { controlla as filtra, TRASPORTATI } from './filtro.js';
 
 // ---- Frazioni
 const mcd = (a, b) => (b ? mcd(b, a % b) : Math.abs(a));
@@ -62,7 +65,7 @@ export const mostrato = (nome) => { const m = NOME.exec(nome); return m ? m[1] +
 
 // ---- Lettura di «score …»
 const parola = (e) => Array.isArray(e) && typeof e[0] === 'string';
-const senzaLivelli = (l) => l.filter((e) => !(Array.isArray(e) && e[0] === 'leveltype')).map((e) => (Array.isArray(e) ? senzaLivelli(e) : e));
+const senzaLivelli = (l) => l.filter((e) => !(Array.isArray(e) && /^(leveltype|tupletinfo)$/.test(e[0]))).map((e) => (Array.isArray(e) ? senzaLivelli(e) : e));
 const eNota = (e) => parola(e) && e.length > 1 && (/^-?[\d.]/.test(e[0]) || NOME.test(e[0]));
 const slotDi = (l) => new Map((l.find((e) => parola(e) && e[0] === 'slots') ?? []).slice(1).filter(Array.isArray).map(([n, ...c]) => [Number(n), c]));
 export function leggiMusica(corpo) {
@@ -73,6 +76,7 @@ export function leggiMusica(corpo) {
       grazia ||= l[0] === 'g';
       for (const e of l) if (Array.isArray(e)) {
         if (!parola(e) || e[0] === 'g') { giu(e, grazia); continue; }
+        if (!/^-?\d/.test(e[0])) continue;   // altre note di bach sul ritmo: non sono accordi
         const pausa = e[0][0] === '-', durata = raz(e[0].replace('-', ''));
         const note = e.slice(1).filter(eNota).map((n) => ({ cents: NOME.test(n[0]) ? centsDi(n[0]) : Number(n[0]), nome: n[0], mostrato: mostrato(n[0]), velocita: Number(n[1]), legata: n[2] === '1', slot: slotDi(n), llll: n }));
         accordi.push({ voce: iv + 1, misura: im + 1, indice: accordi.length + 1, posizione: t, durata, pausa, grazia, note, slot: note.length ? note[0].slot : slotDi(e), llll: e });
@@ -87,7 +91,7 @@ export function leggiMusica(corpo) {
 const VIETATI = /^(undo|redo|droplastundo|inhibitundo|play|stop|pause|read|write|writetxt)$/;
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
 
-export function creaBase({ motore, oggetto, riquadro = null, ascolto = null }) {
+export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, documento = null, pannello = null, legature = null }) {
   const coppie = [], ascoltatori = new Map(), offerte = new Map(), tasti = [], via = [];
   const chiama = (cosa, ...a) => { for (const f of [...ascoltatori.get(cosa) ?? []]) f(...a); };
   const su = (cosa, f) => { if (!ascoltatori.has(cosa)) ascoltatori.set(cosa, new Set()); ascoltatori.get(cosa).add(f); return () => ascoltatori.get(cosa).delete(f); };
@@ -174,6 +178,12 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null }) {
     const avvisi = [], errori = [], smetti = motore.su('console', (x, livello, t) => { if (x === o || !x) { if (livello === 2) errori.push(t); else if (livello) avvisi.push(t); } });
     try { const r = motore.invia(o, 0, m); motore.avanza(0); motore.disegna(o); return { errore: r.esito ? r.errore || errori[0] || 'bach refused the message' : errori[0] ?? '', avvisi }; } finally { smetti(); }
   }
+  // Le articolazioni che il brano definisce da sé («articulationinfo») sono buone anche loro.
+  function controlla(m) {
+    const no = filtra(m); if (!no?.startsWith('unknown articulation')) return no;
+    const info = leggi(chiedi(oggetto, 'dump header')[0] ?? '').find((e) => parola(e) && e[0] === 'articulationinfo') ?? [];
+    return filtra(m, new Set(info.flat(9)));
+  }
   let nomiAttributi = null;
   function vieta(m) {
     const capo = /^\s*([^\s[\]]+)/.exec(m)?.[1] ?? '';
@@ -209,6 +219,8 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null }) {
   }
   // Annulla e ripeti di bach, senza perdere il punto della pagina e la selezione.
   function annulla(ripeti = false) {
+    if (motore.occupato(oggetto)) return { ok: false, errore: 'finish the mouse gesture first' };
+    ascolto?.ferma(oggetto);
     const torna = vista(), scelti = indirizzi(oggetto), r = manda(oggetto, ripeti ? 'redo' : 'undo'), m = musica();
     torna(); rimetti(oggetto, { marker: scelti.marker, accordi: scelti.accordi.filter(([v, b, i, n]) => { const a = m[v - 1]?.[b - 1]?.accordi[i - 1]; return a && (!n || a.note[n - 1]); }) });
     chiama('azione', [ripeti ? 'redo' : 'undo'], true); return { ok: !r.errore, errore: r.errore };
@@ -266,11 +278,11 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null }) {
     chiama('acceso', acceso); ridisegna(); return acceso;
   }
   return {
-    motore, oggetto, riquadro, ascolto,
+    motore, oggetto, riquadro, ascolto, documento, pannello, legature,
     azione, annulla, controlla, musica, testo, scelta, scegli, punto: () => cursore, mettiPunto, posto,
     offri, offerto: (nome) => offerte.has(nome), gruppo: offerta('gruppo'), cambiaMetro: offerta('cambiaMetro'), cambiaChiave: offerta('cambiaChiave'), cambiaArmatura: offerta('cambiaArmatura'),
     aggiungiTasto, aggiungiDisegno, ridisegna, avvisa, su, accendi,
-    traduci(c) { coppie.push(c); return () => { const i = coppie.indexOf(c); if (i >= 0) coppie.splice(i, 1); }; },
+    traduci(c, { prima = false } = {}) { if (prima) coppie.unshift(c); else coppie.push(c); return () => { const i = coppie.indexOf(c); if (i >= 0) coppie.splice(i, 1); }; },
     get acceso() { return acceso; },
     chiudi() { accendi(false); via.forEach((f) => f()); clearTimeout(scade); cartello?.remove(); if (copia) motore.distruggi(copia); copia = 0; },
   };
