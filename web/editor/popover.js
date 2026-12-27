@@ -31,7 +31,10 @@ export function creaPopover(editor) {
       const r = definizione.leggi(testo, editor.contesto());
       if (r.errore) return r.errore;
       fatto = r.chiama ? editor.chiama(...r.chiama) : editor.esegui(r.messaggi);
-      if (fatto?.ok !== false && r.tuttoIlBrano) editor.avviso?.('Applied to the whole piece');
+      if (fatto?.ok !== false) {
+        if (r.tuttoIlBrano) editor.avviso?.('Applied to the whole piece');
+        else if (r.chiama && fatto?.avvisi?.length) editor.avviso?.(fatto.avvisi.join(' '));   // fatto, ma qualcosa si è perso
+      }
     } catch (e) { return e.message || 'It did not work'; }
     return fatto?.ok === false ? fatto.errore || 'bach refused it: nothing changed' : '';
   }
@@ -158,7 +161,7 @@ export function attacca(base) {
       base.ridisegna();
       return r;
     },
-    chiama: (nome, primo, ...altri) => base[nome](nome === 'cambiaChiave' ? punto() : primo, ...altri),
+    chiama: (nome, primo, ...altri) => base[nome](nome === 'cambiaChiave' ? punto() : primo, ...altri, { muto: true }),   // l'errore lo mostra il campo
     posizione() { const q = base.posto(punto()); return q && { x: q.x, y: q.y0 }; },
     avviso: (t) => base.avvisa(t),
   };
