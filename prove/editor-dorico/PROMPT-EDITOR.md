@@ -39,6 +39,7 @@ Il modello lo scegli tu, filo per filo, in base alla difficoltà: Sonnet per le 
 - `musica()`: voci, misure e accordi con posizione, durata, altezze a nome e slot.
 - `scelta()`: gli accordi scelti, con voce, misura e posizione.
 - `punto()` e `mettiPunto(...)`: la posizione del cursore di inserimento.
+- `gruppo(rapporto)`, per esempio `gruppo('5:4')`: la scrive B in `inserimento.js`, la usa D.
 - `cambiaMetro(misura, metro)`: la scrive F in `scorrimento.js`, la usa D.
 - `cambiaChiave(punto, chiave)`: la scrive E in `chiavi.js`, la usa D.
 - `cambiaArmatura(misura, armatura)`: la scrive H in `armature.js`, la usa D.
@@ -53,10 +54,11 @@ Annulla, filtro, lettura della musica, selezione, accensione dell'editor.
 - Prove: `copia.mjs`, `annulla-casi.mjs`, `filtro-prova.mjs`.
 
 **B. Inserimento e griglia** (`inserimento.js`, limite 45 milioni)
-Griglia da 1/4 a 1/32 e terzine, clic agganciato, durate con i numeri, accordi, pause, punto, legatura di valore, Alt + ← → di un'unità, forbici.
+Griglia da 1/4 a 1/32 e gruppi irregolari, clic agganciato, durate con i numeri, accordi, pause, punto, legatura di valore, Alt + ← → di un'unità, forbici.
 - Numeri e lettere cambiano significato solo in modalità di inserimento.
+- Gruppi irregolari come in Dorico: 3, 5, 6, 7, 9 e rapporti scritti a mano (`5:4`, `7:4`), con valori misti, pause e un gruppo dentro l'altro. Si scrivono con `overtype` e durate come `1/20` o `1/28`; la griglia segue il gruppo. Per un gruppo dentro l'altro serve `autoparserhythm 0`, altrimenti bach lo spezza sul quarto: verificare gli effetti sul resto del brano.
 - Il resto di una nota lunga dopo un inserimento diventa pausa. Oltre l'ultima misura si aggiunge una misura.
-- Prove: `note.mjs`, `posizioni.mjs`, `gesti.mjs`, `pagina-prova.js`.
+- Prove: `note.mjs`, `posizioni.mjs`, `gesti.mjs`, `irregolari.mjs`, `pagina-prova.js`.
 
 **C. Glissandi, teste e articolazioni** (`glissando.js`, `segni.js`, limite 30 milioni)
 - La linea è sempre dritta fra la nota di partenza e quella di arrivo, e si ferma poco prima dell'arrivo.
@@ -69,7 +71,7 @@ Griglia da 1/4 a 1/32 e terzine, clic agganciato, durate con i numeri, accordi, 
 - Prove: `glissando-linea.mjs`, `gliss-suono.mjs`, `glissando.mjs`.
 
 **D. Popover e testi** (`popover.js`, limite 35 milioni, adatto a Sonnet)
-Campo sul punto: Invio conferma, Esc annulla, l'errore si vede. Shift+M metri, T tempo, D dinamiche, O ornamenti, H corone e respiri, P tecniche, B stanghette e battute, C chiave e K armatura, per tutto il brano o dal punto scelto (con le funzioni di E e H; finché non sono pronte, solo per tutto il brano).
+Campo sul punto: Invio conferma, Esc annulla, l'errore si vede. Shift+M metri, T tempo, D dinamiche, O ornamenti, H corone e respiri, P tecniche, B stanghette e battute, un campo per i gruppi irregolari (`5:4`, con la funzione di B), C chiave e K armatura, per tutto il brano o dal punto scelto (con le funzioni di E e H; finché non sono pronte, solo per tutto il brano).
 - Tecniche nello slot 24. «Lento» e «rit.» sono marker nascosti, disegnati dalla pagina.
 - Metri: il popover chiama la funzione di F per far scorrere la musica. Finché F non è pronto, se il metro taglierebbe note avvisa e non cambia nulla.
 - Prove: `gesti.mjs`, `errori.mjs`, `testo-tempo.mjs`.
@@ -84,7 +86,7 @@ Da provare: copia e incolla, più voci, glissandi dopo un cambio di chiave (con 
 Prove: `chiavi-pagina.mjs`, `chiavi-mostrate.js`.
 
 **F. Musica che scorre** (`scorrimento.js`, limite 50 milioni)
-Modo inserimento (I) e cambio di metro con tutte le voci allineate. Gli spostamenti che spezzano le terzine non sono permessi.
+Modo inserimento (I) e cambio di metro con tutte le voci allineate. Gli spostamenti che spezzano terzine e altri gruppi irregolari non sono permessi.
 Prova: `scorrimento.mjs`.
 
 **H. Armature a metà brano** (`armature.js`, limite 45 milioni)

@@ -720,4 +720,6 @@ Davide ha poi scelto «fai tutto subito»: una fase sola, con i fili da A a F in
 
 **Aggiunte di Davide al prompt (stesso giorno):** si parte solo al suo via; ogni funzione la prova lui prima di `main`; shortcut verificati alla fine; modello scelto dal coordinatore; armature a metà brano in un filo H, con una ricerca prima della costruzione. Il punto di valore nei glissandi segue il gambo (in su: sopra la linea, in giù: sotto): provato nel disegno, 5 punti su 5 giusti in `glissando-linea.mjs`. Le soluzioni per le armature non sono ancora provate.
 
+**Gruppi irregolari (stesso giorno):** 5, 6, 7 e 9 sono nativi in bach.score: scritti con `overtype`, un solo annulla, numero e travature giusti, uguali dopo salva e riapri, nel MusicXML come 5:4, 6:4 e 7:4 (non aperto in Dorico). Riescono anche valori misti e pause. Una terzina dentro una quintina viene spezzata sul quarto; con `autoparserhythm 0` resta intera. Non provati: clic e griglia nella pagina, tasti Alt+3, 5, 6, 7, 9 di bach, effetti di `autoparserhythm 0` su un brano intero.
+
 **Prossimo passo:** il via di Davide.
