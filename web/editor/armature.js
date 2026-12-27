@@ -213,7 +213,7 @@ export function attacca(base) {
   }
 
   function cambiSulRigo(c, s, suoni, rigo, sinistra, W, H) {
-    let pixel = null; const tutti = elenco, inizio = new Map(), tela = riquadro.tela, d = tela.width / (tela.clientWidth || W), col = colore('keysigcolor', '#000'), righeFatte = new Set();
+    let pixel = null; const tutti = elenco, inizio = new Map(), tela = riquadro.tela, d = tela.width / W, col = colore('keysigcolor', '#000'), righeFatte = new Set();
     for (const v of s.mie) { const r = rigo(v, 1); if (r) inizio.set(v, { r, nome: s.partenza[v - 1] }); }
     for (const q of s.lista) {
       const r = rigo(q.voce, q.misura); if (!r || r.y0 === undefined) continue;

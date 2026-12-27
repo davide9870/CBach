@@ -23,6 +23,8 @@ import { esporta } from '../esporta.js';
 import { scriviLlll, testoLlll } from '../llll.js';
 import { musicxml as conArchi } from '../legature-pagina.js';
 import { creaLegature } from '../script/legature.js';
+import { attaccaBach } from './chiavi-bach.js';
+import { attaccaImmagine } from './immagine.js';
 
 // ---- Tasti e misure
 // I tasti che cambiano l'altezza delle note scelte: dopo un cambio li esegue bach sulla musica vera.
@@ -54,6 +56,7 @@ export function attacca(base) {
     if (testo !== contenuto) { copiaAttributi(nascosto); contenuto = ''; manda(nascosto, proteggi(testo)); motore.avanza(0); contenuto = testo; } else copiaAttributi(nascosto);
     return nascosto;
   }
+  Object.assign(musicaVera, { nascosto: () => nascosto, scorda: () => { contenuto = ''; } });
   // Lo stesso testo come bach lo scrive, con un nome per ogni nota. Un altro oggetto: qui passano testi di ogni tipo.
   function conNomi(testo) {
     nomi ||= copia(); copiaAttributi(nomi); motore.cambia(nomi, 'outputpitchesgathered', '2');
@@ -265,7 +268,10 @@ export function attacca(base) {
       }
       presa.ora = quanto; for (const n of presa.note) manda(o, `sel note ${n.d.v} ${n.d.m} ${n.d.a} ${n.k}`); motore.avanza(0);
     },
-    su() { if (presa?.passi && !presa.ora) manda(o, 'undo'); presa = null; brano = {}; mappa = null; aggiornaNome(); },
+    su() { if (presa?.passi && !presa.ora) manda(o, 'undo'); const fermo = presa && !presa.passi; presa = null; brano = {}; mappa = null;
+      // Un clic senza spostare è anche un clic per l'inspector, che si apre da sé quando il pulsante si alza.
+      if (fermo) setTimeout(() => riquadro.tela.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })), 0);
+      parti?.segui(); },
     muove(x, y) { if (!attivo()) return false; const n = sotto(x, y), t = n ? nomeVero(n.v, n.m, n.a, n.k) : null; if (t !== detto) { detto = t; riquadro.livello.chiedi(); } return false; },
   };
 
@@ -306,23 +312,14 @@ export function attacca(base) {
   gesti.prima = (e) => {
     const { cmd, ctrl, codice, mod } = tastoBach(e), l = e.key.toLowerCase();
     if (!attivo()) { if (cmd && /^[cx]$/.test(l)) appunti = null; return false; }
-    if (ALTEZZE(e, cmd, ctrl)) { if (!base.scelta().some((a) => !a.pausa)) return false; sullaVera((x) => motore.tasto(x, codice, mod, 0)); aggiornaNome(); return true; }
+    if (ALTEZZE(e, cmd, ctrl)) { if (!base.scelta().some((a) => !a.pausa)) return false; sullaVera((x) => motore.tasto(x, codice, mod, 0)); parti?.segui(); return true; }
     if (cmd && !ctrl && !e.altKey && !e.shiftKey && /^[cxvd]$/.test(l)) return misure(l);
     return false;
   };
 
-  // ---- Il nome vero: in basso a destra sotto il puntatore, e in cima all'inspector di bach
-  const scritta = globalThis.document?.createElement('p');
-  if (scritta) { scritta.className = 'editor-nome-vero'; scritta.style.cssText = 'margin:0 0 6px;padding:4px 6px;font:12px/1.4 Arial,Helvetica,sans-serif;background:#fff8d6;color:#1a1a1a;border:1px solid #d8c778'; scritta.hidden = true; }
-  function aggiornaNome() {
-    const casa = base.pannello?.selezione; if (!scritta || !casa) return;
-    const scelti = attivo() ? base.scelta().filter((a) => !a.pausa) : [], note = scelti.flatMap((a) => a.accordo.note.filter((_, i) => !a.note.length || a.note.includes(i + 1)));
-    scritta.hidden = !note.length; if (!note.length) return;
-    if (casa.firstChild !== scritta) casa.prepend(scritta);
-    scritta.textContent = `Real pitch: ${note.slice(0, 8).map((n) => `${nomeMostrato(n.nome)} (${Math.round(n.cents * 100) / 100} cents)`).join(', ')}${note.length > 8 ? '…' : ''}. The pitch below only places the note on the staff.`;
-  }
+  // ---- Il nome vero, in basso a destra sotto il puntatore
   function scriviNome(c, W, H) {
-    if (!detto || !attivo()) return;
+    if (!detto || base.perImmagine || !attivo()) return;
     c.font = '12px Arial, Helvetica, sans-serif'; c.textAlign = 'right'; c.fillStyle = '#777'; c.fillText(nomeMostrato(detto), W - 10, H - 22);
   }
 
@@ -355,12 +352,20 @@ export function attacca(base) {
   // ---- Collegamenti
   base.chiaveA = ({ voce, misura, posizione }) => { const [n, d] = raz(posizione); return alPunto(voce, misura, n / d); };
   base.chiavi = { cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, attivi, xml, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto };
+  // Un altro nome per la stessa altezza, dal menu del tasto destro.
+  function altroNome(n, nome) { manda(o, 'unsel all'); manda(o, `sel note ${n.v} ${n.m} ${n.a} ${n.k}`); manda(o, `pitch = ${daMostrare(nome, n)}`); motore.avanza(0); }
+  let parti = null;
+  if (riquadro) {
+    parti = attaccaBach({ base, attivo, musicaVera, consegnata: () => { contenuto = base.testo(); }, manda, indirizzi, sullaVera, sotto, nomeVero, scriviNome: altroNome }); via.push(parti.smetti);
+    const occhio = new ResizeObserver(() => parti.segui()); if (base.pannello?.selezione) { occhio.observe(base.pannello.selezione); via.push(() => occhio.disconnect()); }
+  }
+  via.push(attaccaImmagine(base));
   let attesa = 0, calma = 0, visti = '';
   function dopo() {
     attesa = 0; if (fine.signal.aborted) return;
     const t = marker(); if (t !== visti) { visti = t; try { rimetti(); } catch (e) { base.avvisa(e.message); } aspetto(); }
-    // Il nome nell'inspector chiede di rileggere il brano: si scrive quando la mano si ferma.
-    if (!presa) { clearTimeout(calma); calma = setTimeout(aggiornaNome, 120); }
+    // L'inspector chiede di rileggere il brano: si rimette in pari quando la mano si ferma.
+    if (!presa) { clearTimeout(calma); calma = setTimeout(() => { if (!fine.signal.aborted) parti?.segui(); }, 120); }
   }
   if (riquadro) {
     if (globalThis.document) document.fonts.load('28px Bravura', '\uE050').then(() => riquadro.livello?.chiedi());
@@ -368,5 +373,5 @@ export function attacca(base) {
     via.push(motore.su('cambio', (x) => { if (x === o) attesa ||= requestAnimationFrame(dopo); }));
   }
   dopo();
-  return () => { fine.abort(); cancelAnimationFrame(attesa); clearTimeout(calma); via.forEach((f) => f?.()); scritta?.remove(); if (nascosto) motore.distruggi(nascosto); if (nomi) motore.distruggi(nomi); delete base.chiavi; delete base.chiaveA; };
+  return () => { fine.abort(); cancelAnimationFrame(attesa); clearTimeout(calma); via.forEach((f) => f?.()); if (nascosto) motore.distruggi(nascosto); if (nomi) motore.distruggi(nomi); delete base.chiavi; delete base.chiaveA; };
 }
