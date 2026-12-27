@@ -724,4 +724,6 @@ Davide ha poi scelto «fai tutto subito»: una fase sola, con i fili da A a F in
 
 **Pulsante x:y (richiesta di Davide):** il gruppo nasce sulla nota scelta e la sua figura è l'unità. Provato con un `overtype` solo: 5 casi riusciti (3:2, 5:4, 6:4, 7:4), tre rifiutati senza cambiare nulla, un solo annulla, articolazione conservata. bach scrive a modo suo alcuni rapporti, con durate esatte: 2:3 e 4:3 come figure puntate, 7:8 come 7:4 con figure doppie; `tupletinfo` scritto a mano non lo cambia. Con `autoparserhythm 0` anche 6:4 di ottavi resta un gruppo solo. Non provati: il pulsante nella pagina, più voci, altri metri, note legate.
 
+Davide ha tolto i limiti di token dei fili; resta la stima di circa 230 milioni.
+
 **Prossimo passo:** il via di Davide.

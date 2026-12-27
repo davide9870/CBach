@@ -30,7 +30,7 @@ Il modello lo scegli tu, filo per filo, in base alla difficoltà: Sonnet per le 
 7. Gli shortcut si verificano alla fine, tutti insieme, nella prova finale. Intanto ogni filo usa tasti provvisori, scritti in un elenco solo all'inizio del proprio file, e non spende token in ricerche sui conflitti.
 8. Esclusi: ritornelli, durata forzata, pitch before duration, lock durations, editor grafici.
 9. Ogni filo scrive solo nei propri file e nella propria voce di `DIARIO.md`: fatto, provato, non provato, prossimo passo.
-10. Token: fili brevi, un compito solo, niente ricerche già fatte. Se un filo supera il limite indicato, si ferma e mi scrive.
+10. Token: fili brevi, un compito solo, niente ricerche già fatte. Non c'è un limite di token: nessun filo si ferma per il consumo.
 
 ## Accordo fra i fili (così possono partire insieme)
 `web/editor/base.js` offre queste funzioni. Il filo A pubblica subito, come primo commit, una versione minima con questi nomi; gli altri la usano da lì e non la modificano.
@@ -47,13 +47,13 @@ Il modello lo scegli tu, filo per filo, in base alla difficoltà: Sonnet per le 
 
 ## I fili
 
-**A. Base** (`base.js`, limite 30 milioni di token in totale, cache compresa)
+**A. Base** (`base.js`)
 Annulla, filtro, lettura della musica, selezione, accensione dell'editor.
 - Per le azioni composte e per chiavi, armature e `numparts`: si preparano su uno score nascosto e si consegnano con un solo messaggio `score …`. Attenzione: `droplastundo` dopo un messaggio che non ha creato un passo cancella un'azione mia.
 - Da verificare subito: selezione e scorrimento restano dopo la consegna?
 - Prove: `copia.mjs`, `annulla-casi.mjs`, `filtro-prova.mjs`.
 
-**B. Inserimento e griglia** (`inserimento.js`, limite 45 milioni)
+**B. Inserimento e griglia** (`inserimento.js`)
 Griglia da 1/4 a 1/32 e gruppi irregolari, clic agganciato, durate con i numeri, accordi, pause, punto, legatura di valore, Alt + ← → di un'unità, forbici.
 - Numeri e lettere cambiano significato solo in modalità di inserimento.
 - Gruppi irregolari come in Dorico: 3, 5, 6, 7, 9 e rapporti scritti a mano (`5:4`, `7:4`), con valori misti, pause e un gruppo dentro l'altro. Si scrivono con `overtype` e durate come `1/20` o `1/28`; la griglia segue il gruppo. Per un gruppo dentro l'altro serve `autoparserhythm 0`, altrimenti bach lo spezza sul quarto: verificare gli effetti sul resto del brano.
@@ -63,7 +63,7 @@ Griglia da 1/4 a 1/32 e gruppi irregolari, clic agganciato, durate con i numeri,
 - Il resto di una nota lunga dopo un inserimento diventa pausa. Oltre l'ultima misura si aggiunge una misura.
 - Prove: `note.mjs`, `posizioni.mjs`, `gesti.mjs`, `irregolari.mjs`, `gruppo-da-nota.mjs`, `pagina-prova.js`.
 
-**C. Glissandi, teste e articolazioni** (`glissando.js`, `segni.js`, limite 30 milioni)
+**C. Glissandi, teste e articolazioni** (`glissando.js`, `segni.js`)
 - La linea è sempre dritta fra la nota di partenza e quella di arrivo, e si ferma poco prima dell'arrivo.
 - Le note in mezzo hanno la testa nascosta (slot 23 `none`), non sono legate e la loro altezza si ricalcola per stare sulla linea, senza alterazioni. Il gambo arriva alla linea.
 - Nell'ascolto le note nascoste sono ignorate: un suono solo fino alla fine della nota di arrivo, che continua se da lì parte un altro glissando. L'anticipo è regolabile (60 ms nella prova).
@@ -73,13 +73,13 @@ Griglia da 1/4 a 1/32 e gruppi irregolari, clic agganciato, durate con i numeri,
 - Teste delle note con lo slot 23. Articolazioni con lo slot 22, più stress, respiro e cesura con `articulationinfo`.
 - Prove: `glissando-linea.mjs`, `gliss-suono.mjs`, `glissando.mjs`.
 
-**D. Popover e testi** (`popover.js`, limite 35 milioni, adatto a Sonnet)
+**D. Popover e testi** (`popover.js`, adatto a Sonnet)
 Campo sul punto: Invio conferma, Esc annulla, l'errore si vede. Shift+M metri, T tempo, D dinamiche, O ornamenti, H corone e respiri, P tecniche, B stanghette e battute, un campo per i gruppi irregolari (`5:4`, con la funzione di B), C chiave e K armatura, per tutto il brano o dal punto scelto (con le funzioni di E e H; finché non sono pronte, solo per tutto il brano).
 - Tecniche nello slot 24. «Lento» e «rit.» sono marker nascosti, disegnati dalla pagina.
 - Metri: il popover chiama la funzione di F per far scorrere la musica. Finché F non è pronto, se il metro taglierebbe note avvisa e non cambia nulla.
 - Prove: `gesti.mjs`, `errori.mjs`, `testo-tempo.mjs`.
 
-**E. Cambi di chiave a metà brano** (`chiavi.js`, limite 50 milioni)
+**E. Cambi di chiave a metà brano** (`chiavi.js`)
 Lo score mostrato ha le note spostate sul rigo; la musica vera si ricava da lì ed è quella che si suona, si salva per Max e si esporta. I cambi sono marker. Soluzioni già provate:
 - alterazioni saltate: il trascinamento lo fa la pagina, contando i semitoni sulla nota vera;
 - nomi sbagliati: legenda di bach spenta, nome vero scritto dalla pagina; anche nell'inspector serve un'indicazione nostra, ancora da fare;
@@ -88,14 +88,14 @@ Lo score mostrato ha le note spostate sul rigo; la musica vera si ricava da lì 
 Da provare: copia e incolla, più voci, glissandi dopo un cambio di chiave (con C). Pubblica presto lo score mostrato, perché serve a H.
 Prove: `chiavi-pagina.mjs`, `chiavi-mostrate.js`.
 
-**F. Musica che scorre** (`scorrimento.js`, limite 50 milioni)
+**F. Musica che scorre** (`scorrimento.js`)
 Modo inserimento (I) e cambio di metro con tutte le voci allineate. Gli spostamenti che spezzano terzine e altri gruppi irregolari non sono permessi.
 Prova: `scorrimento.mjs`.
 
-**H. Armature a metà brano** (`armature.js`, limite 45 milioni)
+**H. Armature a metà brano** (`armature.js`)
 bach ha una sola armatura per voce, per tutto il brano. Finora è provato solo il disegno: un secondo score con altra `keys`, mostrato dalla misura del cambio. Il filo lavora in due tempi.
 
-*Prima la ricerca* (al massimo 15 milioni): per ogni problema prova una o due soluzioni, scegli e annota nel diario che cosa riesce e che cosa no. Le idee qui sotto non sono ancora provate.
+*Prima la ricerca*: per ogni problema prova una o due soluzioni, scegli e annota nel diario che cosa riesce e che cosa no. Le idee qui sotto non sono ancora provate.
 - Più cambi: evitare uno score per ogni armatura. Idea: lo score mostrato di E senza armatura, con l'armatura disegnata dalla pagina.
 - Alterazioni davanti alle note: devono seguire l'armatura del momento, comprese le alterazioni già scritte nella misura e i bequadri. Idea: calcolarle nella pagina e vedere se bach permette di nasconderle o forzarle nota per nota; altrimenti coprirle e ridisegnarle.
 - Spazio per l'armatura nuova, fino a sette segni più i bequadri di quella vecchia. Idea: il testo invisibile delle chiavi, ricordando che con due voci e note fitte non basta.
@@ -108,7 +108,7 @@ bach ha una sola armatura per voce, per tutto il brano. Finora è provato solo i
 Prove: `chiavi-pagina.mjs`, `chiavi-mostrate.js`, `disegni.mjs`.
 
 ## Unione
-**G. Unione e prova finale** (limite 15 milioni): unisce sul proprio ramo prima A, poi gli altri man mano che sono pronti. Poi prepara:
+**G. Unione e prova finale**: unisce sul proprio ramo prima A, poi gli altri man mano che sono pronti. Poi prepara:
 1. un artifact di prova con tutte le funzioni unite;
 2. un elenco breve per il mio Mac: per ogni funzione, che cosa fare e che cosa deve succedere;
 3. la verifica degli shortcut, tutti insieme: conflitti fra editor, bach, app Claude e browser, tastiera italiana, Alt + frecce, e la proposta dei tasti definitivi.
@@ -116,4 +116,4 @@ Prove: `chiavi-pagina.mjs`, `chiavi-mostrate.js`, `disegni.mjs`.
 Io provo e rispondo funzione per funzione. Ciò che non va torna al suo filo e lo riprovo. Si unisce a `main` solo ciò che ho provato e approvato, e solo dopo il mio sì.
 
 ## Come aggiornarmi
-Un messaggio solo quando un filo finisce o ha bisogno di una mia scelta. I limiti dei fili fanno 300 milioni di token in totale, cache compresa; la stima è circa 230.
+Un messaggio solo quando un filo finisce o ha bisogno di una mia scelta. La stima per tutto l'editor è circa 230 milioni di token in totale, cache compresa: è solo un'indicazione, non un limite.
