@@ -732,9 +732,11 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 
 **Limiti di bach, durate comunque esatte.** 2:3 e 4:3 diventano figure puntate senza numero; 7:8 diventa 7:4 con figure doppie; 6:4 può dividere una nota lunga in note legate.
 
-**Provato.** In Node, sul motore di bach (`prove/editor-inserimento/conti.mjs`): 118 controlli, 0 errori. In Chromium su Linux con mouse e tasti simulati (`prove/editor-inserimento/gesti.mjs`): 38 controlli, 0 errori. Unito in prova al ramo del filo F (`claude/project-thread-3wtcju`), altri 13 controlli, 0 errori: con il modo inserimento acceso, note, pause, clic e terzine scritte nota per nota spostano il seguito, l'altra voce resta ferma, un solo Cmd Z annulla. Due voci, 5/8, stanghette attraversate, gruppi annidati, un solo annulla per azione. 60 misure a 2 voci: griglia circa 20 ms, una nota circa 250 ms.
+**Provato.** In Node, sul motore di bach (`prove/editor-inserimento/conti.mjs`): 118 controlli, 0 errori. In Chromium su Linux con mouse e tasti simulati (`prove/editor-inserimento/gesti.mjs`): 39 controlli, 0 errori. Unito in prova al ramo del filo F (`claude/project-thread-3wtcju`), altri 13 controlli, 0 errori: con il modo inserimento acceso, note, pause, clic e terzine scritte nota per nota spostano il seguito, l'altra voce resta ferma, un solo Cmd Z annulla. Due voci, 5/8, stanghette attraversate, gruppi annidati, un solo annulla per azione. 60 misure a 2 voci: griglia circa 20 ms, una nota circa 250 ms.
 
 **Non provato.** Mac, tastiera italiana vera, Safari, Firefox, app di Claude; insieme a chiavi, armature, popover e glissandi; legature di portamento con Alt e frecce; ascolto e MusicXML dopo un inserimento.
+
+**Da decidere con i tasti.** In inserimento Shift+lettera scrive un'ottava sopra, ma Shift C, D, B, G aprono i popover del filo D, che hanno la precedenza.
 
 **Trappole.** `overtype` che finisce subito prima di una nota con acciaccature le cancella: la zona riscritta comprende anche quella nota. `timetopixel` in una misura vuota parte dalla stanghetta. Le risposte in pixel escono dall'uscita 7.
 

@@ -2,7 +2,7 @@
 // accordi, pause, punto, legatura di valore, gruppi irregolari, forbici, Alt e frecce.
 // I conti e i messaggi per bach sono in inserimento-calcoli.js; qui ci sono tasti, disegno e pulsanti.
 //
-// Offre agli altri fili base.gruppo('5:4') -> { ok, errore }.
+// Offre agli altri fili base.gruppo('5:4') -> { ok, errore }; con { muto: true } l'errore lo mostra chi chiama.
 // Usa, se ci sono: base.scorrimento (scorrimento.js), base.chiaveA(punto) e base.armaturaA(punto)
 // (chiavi e armature a metà brano; senza, valgono gli attributi clefs e keys di bach).
 import * as C from './inserimento-calcoli.js';
@@ -48,7 +48,7 @@ export function attacca(base) {
   const parole = (nome) => C.parse(motore.leggi(oggetto, nome) ?? '').filter((x) => typeof x === 'string');
   const chiave = (p) => base.chiaveA?.(p) ?? parole('clefs')[p.voce - 1] ?? 'G';
   const armatura = (p) => base.armaturaA?.(p) ?? parole('keys')[p.voce - 1] ?? 'CM';
-  const no = (errore) => { base.avvisa(errore); return { ok: false, errore }; };
+  const no = (errore, muto = false) => { if (!muto) base.avvisa(errore); return { ok: false, errore }; };
 
   // ---- Cursore. In bach un punto è voce, misura e posizione; nei conti è contato dall'inizio del brano.
   const assoluto = (v, p = base.punto()) => C.daMisura(v[p.voce - 1], p.misura, p.posizione);
@@ -70,9 +70,9 @@ export function attacca(base) {
     const r = C.gruppoAttivo({ voci: v }, { voce, da }, g.scritta, g); stato.gruppo = r.attivo ? { ...r.attivo, voce, scritta: g.scritta } : null;
   }
   const contesto = (v, voce) => ({ voci: v, attivo: stato.gruppo?.voce === voce ? stato.gruppo : null });
-  function fai(r, dopo) {
-    if (r.errore) return no(r.errore);
-    const e = base.azione(r.messaggi); if (e.ok) dopo?.(voci()); aggiorna(); return e;
+  function fai(r, dopo, muto = false) {
+    if (r.errore) return no(r.errore, muto);
+    const e = base.azione(r.messaggi, { muto }); if (e.ok) dopo?.(voci()); aggiorna(); return e;
   }
 
   // ---- Scrivere nel punto. altezze vuoto: una pausa.
@@ -129,17 +129,17 @@ export function attacca(base) {
   }
 
   // ---- Gruppi irregolari
-  function gruppo(testo) {
-    const rapporto = C.leggiRapporto(testo); if (!rapporto) return no(`“${testo}” is not a tuplet: write two different numbers, for example 5:4`);
+  function gruppo(testo, { muto = false } = {}) {
+    const rapporto = C.leggiRapporto(testo); if (!rapporto) return no(`“${testo}” is not a tuplet: write two different numbers, for example 5:4`, muto);
     const s = scelte();
     if (s.length) {
       const v = voci(), voce = s[0].voce, da = assoluto(v, s[0]), i = v[voce - 1].eventi.findIndex((e) => C.cfr(e.da, da) === 0), primo = v[voce - 1].eventi[C.catena(v[voce - 1].eventi, i)[0]].da;
-      return fai(C.gruppoDaNota({ voci: v }, { voce, da }, rapporto), (dopo) => scegliSuoni(dopo, [{ voce, da: primo }]));
+      return fai(C.gruppoDaNota({ voci: v }, { voce, da }, rapporto), (dopo) => scegliSuoni(dopo, [{ voce, da: primo }]), muto);
     }
-    if (!stato.attiva) return no('Select a note first, or start note input');
-    const p = base.punto(), g = stato.gruppo; if (!p) return no('Click on the staff to choose where to write');
+    if (!stato.attiva) return no('Select a note first, or start note input', muto);
+    const p = base.punto(), g = stato.gruppo; if (!p) return no('Click on the staff to choose where to write', muto);
     if (g && g.x === rapporto.x && g.y === rapporto.y) { stato.gruppo = null; aggiorna(); return { ok: true, errore: '' }; }
-    const v = voci(), r = C.gruppoAttivo({ voci: v, attivo: g?.nato && C.cfr(assoluto(v), g.a) < 0 ? g : null }, { voce: p.voce, da: assoluto(v) }, scritta(), rapporto); if (r.errore) return no(r.errore);
+    const v = voci(), r = C.gruppoAttivo({ voci: v, attivo: g?.nato && C.cfr(assoluto(v), g.a) < 0 ? g : null }, { voce: p.voce, da: assoluto(v) }, scritta(), rapporto); if (r.errore) return no(r.errore, muto);
     stato.gruppo = { ...r.attivo, voce: p.voce, scritta: scritta() }; aggiorna(); return { ok: true, errore: '' };
   }
   via.push(base.offri('gruppo', gruppo));

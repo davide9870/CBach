@@ -68,6 +68,7 @@ if (PARTE === undefined || PARTE === '3') { console.log('— Alt e frecce');
 if (PARTE === undefined || PARTE === '4') { console.log('— Gruppi irregolari');
   const T = 'score [ [ [[4 4] [[1/4 60]]] [1/8 [C5 100 0 [slots [22 stacc]]]] [1/8 [Eb5 100]] [1/4 [F5 100]] [1/4 [G5 100]] [1/4 [A5 100]] ] [ [[5 8]] [-5/8] ] ]';
   const s = await apri(T), inizio = await s.dice(), bottone = async (r) => { await s.p.locator('button[aria-label^=Tuplet]').click(); if (r === 'foto') return; await s.p.locator('.elenco button', { hasText: r }).click(); await s.p.waitForTimeout(80); };
+  await s.scegli([1, 1, 5]); const zitti = await s.p.evaluate(() => ['7:4', 'x'].map((t) => base.gruppo(t, { muto: true }))); vero(zitti.every((e) => !e.ok && e.errore) && !await s.avviso() && await s.dice() === inizio, 'con muto l’errore torna a chi chiama, senza avviso', JSON.stringify(zitti) + await s.avviso());
   await s.scegli([1, 1, 1]); await bottone('foto'); await s.foto('ins-4'); await s.p.locator('.elenco button', { hasText: '5:4' }).click(); await s.p.waitForTimeout(80);
   await uguale(s, '1/10:C5!22 1/10:Eb5 1/5:F5 -1/10 1/4:G5 1/4:A5 | -5/8', 'pulsante 5:4 sul primo ottavo'); await s.foto('ins-5');
   await s.tasti('Control+z'); vero(await s.dice() === inizio, 'un solo Cmd Z');
