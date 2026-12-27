@@ -19,6 +19,8 @@ cbach.height [pixels|auto]   (auto follows the staves)
 cbach.sluroverlap [ms]   (all modules)
 cbach.fillgaps [ms]   (all modules)
 cbach.slur   (add or remove a slur on the selected notes)`;
+const AIUTO_SCORE = `
+cbach.editor [0|1]   (Dorico-style editing: more keys and signs on the score)`;
 const AIUTO_ROLL = `
 cbach.grid [0|1]
 cbach.tempo [quarter notes per minute]
@@ -28,7 +30,7 @@ cbach.warpmarkers [0|1]
 cbach.warp list | add <ms> | move <n> <ms> | set <n> <ms> | label <n> <text> | reset <n> | delete <n>`;
 
 // modulo: { nome, tipo }; rinomina(nuovo); cambiato(): dopo una misura, per salvarla e ridisegnare le sezioni.
-export function creaComandi({ modulo, motore, interfaccia, rinomina, elimina, cambiato, comandi, archi, legature, griglia, warp, marker }) {
+export function creaComandi({ modulo, motore, interfaccia, rinomina, elimina, cambiato, comandi, archi, legature, editor, griglia, warp, marker }) {
   const bene = (testo) => ({ ok: true, testo }), male = (testo) => ({ ok: false, testo });
   function scatola(casella, nome, v) {
     if (v === '') return bene(`${nome} ${casella.checked ? 1 : 0}`);
@@ -36,7 +38,7 @@ export function creaComandi({ modulo, motore, interfaccia, rinomina, elimina, ca
     casella.checked = v === '1'; casella.dispatchEvent(new Event('change')); return bene(`${nome} ${v}`);
   }
   function esegui(nome, resto) {
-    if (nome === 'help') return bene(AIUTO + (modulo.tipo === 'roll' ? AIUTO_ROLL : ''));
+    if (nome === 'help') return bene(AIUTO + (modulo.tipo === 'roll' ? AIUTO_ROLL : AIUTO_SCORE));
     if (nome === 'name') {
       if (resto) rinomina(resto);
       return bene(`cbach.name ${modulo.nome}`);
@@ -62,6 +64,10 @@ export function creaComandi({ modulo, motore, interfaccia, rinomina, elimina, ca
     if (nome === 'slur') {
       if (!legature.comanda()) return male('cbach.slur: select the notes first');
       motore.avanza(0); archi.livello?.chiedi(); return bene('cbach.slur done');
+    }
+    if (nome === 'editor' && editor) {
+      if (resto) { if (resto !== '0' && resto !== '1') return male('cbach.editor takes 0 or 1'); editor.accendi(resto === '1'); }
+      return bene(`cbach.editor ${editor.acceso ? 1 : 0}`);
     }
     if (modulo.tipo !== 'roll') return male(`cbach.${nome} is not a message of a score`);
     if (nome === 'grid') return scatola(griglia.mostra, 'cbach.grid', resto);

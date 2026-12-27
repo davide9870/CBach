@@ -35,6 +35,7 @@ import { creaGrigliaPagina } from './griglia-pagina.js';
 import { creaFianco } from './fianco.js';
 import { creaAltezze } from './altezza.js';
 import { trascinabili } from './pannelli/trascina.js';
+import { creaEditor } from './editor/editor.js';
 import { creaComandi, creaSezione, mettiRegola, regole } from './aggiunte.js';
 
 const qui = (file) => new URL(file, import.meta.url).href;
@@ -136,6 +137,7 @@ export async function creaCbach({ fianco: casa, tasti: barraTasti, db, interfacc
     for (const { nome: formato, etichetta, estensione } of esportazioniPer(tipo).filter((e) => e.nome !== 'musicxml')) documento.aggiungiEsportazione({ etichetta, estensione, crea: () => esporta(motore, oggetto, formato) });
     legature.aggiungi(nome, riquadro, documento);
     let warp = null, griglia = null;
+    const editor = tipo === 'score' ? creaEditor({ motore, oggetto, riquadro, ascolto }) : null;   // spento finché non lo si accende (cbach.editor 1)
     if (tipo === 'roll') {
       warp = creaWarpPagina({ motore, riquadro, barra: comandi, documento });
       griglia = creaGrigliaPagina({ motore, riquadro, barra: comandi, dove: sezione.griglia });
@@ -150,13 +152,13 @@ export async function creaCbach({ fianco: casa, tasti: barraTasti, db, interfacc
       if (v !== undefined) { modulo.altezza = v; adatta(); cambiato(); }
       return modulo.altezza ?? 'auto';
     };
-    Object.assign(modulo, { etichetta, barre, riquadro, pannello, documento, warp: warp?.warp, marker: warp?.marker });
+    Object.assign(modulo, { etichetta, barre, riquadro, pannello, documento, editor, warp: warp?.warp, marker: warp?.marker });
     modulo.smonta = () => {
       smettiAltezza(); cancelAnimationFrame(attesa);
-      interazione.chiudi(); warp?.marker.chiudi(); warp?.warp.chiudi(); griglia?.chiudi(); legature.togli(nome); riquadro.livello?.chiudi();
+      interazione.chiudi(); editor?.chiudi(); warp?.marker.chiudi(); warp?.warp.chiudi(); griglia?.chiudi(); legature.togli(nome); riquadro.livello?.chiudi();
       pannello.distruggi(); documento.chiudi(); riquadro.chiudi();
     };
-    modulo.comandi = creaComandi({ modulo, motore, interfaccia: mettiInterfaccia, rinomina: (n) => rinomina(nome, n), elimina: () => elimina(nome), cambiato, comandi, archi: riquadro, legature: legature.legature[nome], griglia, warp: warp?.warp, marker: warp?.marker });
+    modulo.comandi = creaComandi({ modulo, motore, interfaccia: mettiInterfaccia, rinomina: (n) => rinomina(nome, n), elimina: () => elimina(nome), cambiato, comandi, archi: riquadro, legature: legature.legature[nome], editor, griglia, warp: warp?.warp, marker: warp?.marker });
     moduli.set(nome, modulo);
 
     // Un salvataggio mancato si vede anche senza i comandi.
