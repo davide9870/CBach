@@ -9,6 +9,7 @@ const TASTI = {
 };
 //
 //   base.cambiaMetro(misura, '5/8')            anche '2+2+3/8' o [['2','2','3'],'8']
+//   base.cambiaMetro(misura, metro, { muto: true })   errori e avvisi solo nella risposta, senza cartello
 // Per gli altri file dell'editor, base.scorrimento:
 //   .attivo, .accendi(si)                      il modo inserimento
 //   .inserisci(punto, contenuto)               punto { voce, misura, posizione }; contenuto come in overtype:
@@ -45,17 +46,17 @@ export function attacca(base) {
     return { ...esito, score: calcolo.dividiGlissandi(calcolo.leggiScore(rileggi()), esito.voci, (n) => (Number.isNaN(Number(n)) ? centsDi(n) : Number(n))) };
   }
   // f riceve lo score letto e restituisce i passi: funzioni da score a { score, … }.
-  function esegui(f) {
+  function esegui(f, { muto = false } = {}) {
     try {
       const inizio = proteggi(base.testo()); let testo = inizio, u = null; const avvisi = [];
       for (const p of f(calcolo.leggiScore(inizio))) { u = passo(testo, p); testo = calcolo.scriviScore(u.score); avvisi.push(...u.avvisi ?? []); }
       if (!u) throw new calcolo.Errore('Nothing is selected');
-      const r = base.azione([testo]); r.avvisi = [...avvisi, ...r.avvisi];
-      if (r.ok && avvisi.length) base.avvisa(avvisi.join('. '));
+      const r = base.azione([testo], { muto }); r.avvisi = [...avvisi, ...r.avvisi];
+      if (r.ok && avvisi.length && !muto) base.avvisa(avvisi.join('. '));
       return { ...r, punto: u.punto ?? null };
     } catch (e) {
       if (!(e instanceof calcolo.Errore)) console.error(e);
-      base.avvisa(e.message); return { ok: false, errore: e.message, avvisi: [], cambiato: false, punto: null };
+      if (!muto) base.avvisa(e.message); return { ok: false, errore: e.message, avvisi: [], cambiato: false, punto: null };
     }
   }
 
@@ -70,7 +71,7 @@ export function attacca(base) {
     togli: (accordi) => esegui((s) => [...Map.groupBy(accordi, (a) => a.voce)].flatMap(([voce, l]) => calcolo.togli(s, voce, l))),
   };
   base.scorrimento = scorrimento;
-  via.push(base.offri('cambiaMetro', (misura, metro) => esegui(() => [(s) => calcolo.cambiaMetro(s, Number(misura), metro)])));
+  via.push(base.offri('cambiaMetro', (misura, metro, opzioni) => esegui(() => [(s) => calcolo.cambiaMetro(s, Number(misura), metro)], opzioni)));
 
   // ---- Tasti e segno del modo
   via.push(base.aggiungiTasto(TASTI.modo, () => { scorrimento.accendi(!attivo); }));
