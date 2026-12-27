@@ -18,5 +18,5 @@ export const TASTI = [
   ['= - 0', 'In note input: sharp, flat, natural'], ['[ ]', 'In note input: finer or wider grid'],
   ['Arrows, Space', 'In note input: move the caret'], ['Alt+Left / Alt+Right', 'Move the selected notes by one grid unit'],
   ['I', 'Insert mode: the music after moves along'], ['Delete / Backspace', 'In insert mode: remove notes and close the gap'],
-  ['Cmd+Z / Cmd+Shift+Z', 'Undo / redo'],
+  ['Alt+Shift+A', 'Stress accent'], ['Cmd+Z / Cmd+Shift+Z', 'Undo / redo'],
 ];
