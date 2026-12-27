@@ -34,6 +34,14 @@ attendi(String(await suoni()) === String(s0.slice(1)), `modo inserimento, Canc p
 console.log('--  il cambio di chiave dopo Canc vale da misura', await f(() => base.chiavi.cambi()[0].misura), '(non scorre con le note)');
 await annulla(); attendi(await stato() === t0, 'canc: un solo annulla');
 await f(() => base.scorrimento.accendi(false));
+// Glissando (parte C) che attraversa il cambio di chiave, con Shift+L.
+await f(() => { base.scegli([{ voce: 1, misura: 1, indice: 3 }, { voce: 1, misura: 2, indice: 2 }]); base.riquadro.tela.focus(); }); await w();
+const b = await p.locator('canvas').first().boundingBox(); await p.mouse.move(600, b.y + 60); await p.keyboard.press('Shift+L'); await p.waitForTimeout(900);
+const g = await suoni();
+attendi(/gliss/.test(await f(() => base.testo())) && g[2] === s0[2] && g[5] === s0[5], `glissando attraverso il cambio di chiave: partenza e arrivo restano (${g})`);
+attendi(g[3] <= g[2] && g[3] >= g[5] && g[4] <= g[3] && g[4] >= g[5], 'le note nascoste stanno sulla linea, in altezza vera');
+await p.screenshot({ path: '/tmp/incroci-gliss.png' });
+await annulla(); attendi(await stato() === t0, 'glissando: un solo annulla');
 await p.screenshot({ path: process.env.IMMAGINE ?? '/tmp/incroci.png' });
 attendi(!errori.length, `nessun errore nella pagina ${errori.join(' | ')}`);
 await chiudi(); process.exit(fallite ? 1 : 0);

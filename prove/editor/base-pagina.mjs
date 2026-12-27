@@ -7,16 +7,18 @@ const { p, errori, chiudi } = await pagina(T, { acceso: false });
 let riuscite = 0, fallite = 0;
 const prova = async (nome, f) => { try { const r = await f(); riuscite++; console.log(`ok      ${nome}${r ? ` · ${r}` : ''}`); } catch (e) { fallite++; console.log(`FALLITA ${nome}\n        ${e.message.slice(0, 700)}`); } };
 const fai = (f, a) => p.evaluate(f, a), quiete = () => p.waitForTimeout(120), foto = () => p.locator('canvas').first().screenshot();
+// Sopra lo score ci sono le barre delle parti: il punto si misura dalla tela, dovunque stia.
+const sopra = async (dx = 0) => { const b = await p.locator('canvas').first().boundingBox(); await p.mouse.move(300 + dx, b.y + 50); };
 const invia = (m) => fai((m) => cbach.invia('score', m), m);
-await p.mouse.move(300, 90);
+await sopra();
 
 await prova('da spento: aspetto e tasti di cbach uguali; da acceso e rispento ancora uguali', async () => {
   // Con la barra dell'inserimento (parte B) lo score si sposta: il puntatore va mosso, perché bach rilegga l'altezza sotto di lui.
   const intero = () => p.screenshot(), a = await intero();
   assert.match((await invia('cbach.help')).testo, /cbach\.editor/); assert.equal((await invia('cbach.editor')).testo, 'cbach.editor 0');
   await invia('cbach.editor 1'); await fai(async () => { await modulo.editor.pronto; window.base = modulo.editor.base; window.visti = []; base.aggiungiTasto('Shift+M', () => { visti.push('M'); }); base.aggiungiDisegno({ disegna(c) { c.fillStyle = 'red'; c.fillRect(200, 5, 30, 30); }, giu: (x, y) => { visti.push('giu'); return true; } }); });
-  await quiete(); assert.ok(!a.equals(await intero())); await p.keyboard.press('Shift+M'); await p.mouse.click(300, 90); assert.deepEqual(await fai(() => visti), ['M', 'giu']);
-  await invia('cbach.editor 0'); await quiete(); await p.mouse.move(301, 90); await p.mouse.move(300, 90); await quiete(); assert.ok(a.equals(await intero()), 'il disegno resta'); await p.keyboard.press('Shift+M'); assert.deepEqual(await fai(() => visti), ['M', 'giu']);
+  await quiete(); assert.ok(!a.equals(await intero())); await p.keyboard.press('Shift+M'); await sopra(); await p.mouse.down(); await p.mouse.up(); assert.deepEqual(await fai(() => visti), ['M', 'giu']);
+  await invia('cbach.editor 0'); await quiete(); await sopra(1); await sopra(); await quiete(); assert.ok(a.equals(await intero()), 'il disegno resta'); await p.keyboard.press('Shift+M'); assert.deepEqual(await fai(() => visti), ['M', 'giu']);
   await invia('cbach.editor 1'); await fai(() => { modulo.editor.base.aggiungiDisegno({ giu: () => false }); });
   assert.equal((await fai(() => cbach.invia('score', 'cbach.editor 5'))).ok, false);
 });
@@ -42,7 +44,7 @@ await prova('un errore si vede, e l’avviso è dentro lo score', async () => {
 });
 await prova('con la finestra di uno slot aperta, e con l’inspector di bach aperto', async () => {
   await fai(() => base.scegli([{ voce: 1, misura: 12, indice: 2 }])); await invia('openslotwin 20'); await quiete();
-  assert.ok((await fai(() => base.azione('overtype [[1 12 0]] [ [ [-1/1] ] ]'))).ok); await quiete(); await p.keyboard.press('Escape'); await p.mouse.move(420, 100); await p.mouse.move(300, 90);
+  assert.ok((await fai(() => base.azione('overtype [[1 12 0]] [ [ [-1/1] ] ]'))).ok); await quiete(); await p.keyboard.press('Escape'); await p.mouse.move(420, 100); await sopra();
   await p.keyboard.press('Control+z'); await quiete();
   await fai(() => { cbach.interfaccia(true); base.scegli([{ voce: 1, misura: 12, indice: 2 }]); cbach.fianco.mostra('score', 'inspector'); cbach.pannelli.score.apri('selection'); }); await quiete();
   assert.ok((await fai(() => base.azione('overtype [[1 12 0]] [ [ [-1/1] ] ]'))).ok); await quiete(); await p.keyboard.press('Control+z'); await quiete();
