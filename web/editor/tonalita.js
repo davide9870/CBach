@@ -91,6 +91,19 @@ function altera(nota, a, verso, nomina) {
 export const LARGO = { 4: 1.183, '-4': 1.017, 0: 1 }, larghezza = (segni) => segni.reduce((s, x) => s + LARGO[x.segno], 0);
 const SPAZIO = .555, INTORNO = 1.1;   // uno spazio fisso dello slot 21, e il vuoto prima e dopo l'armatura, in spazi del rigo
 
+const DOPO_PAUSA = 3.2;
+
+// Una misura di sole pause non ha note a cui dare il testo invisibile: si allarga con «widthfactor», il fattore di bach (non con
+// «width», che mostrerebbe il lucchetto). bach la disegna larga 110 punti a vzoom 100, dove uno spazio è 6, 83 se scrive il metro.
+// I nostri fattori sono multipli di 1/64 più 1/1024: così al ritorno si riconoscono e si tolgono.
+const eNostro = (x) => Array.isArray(x) && x[0] === 'widthfactor' && (Number(x[1]) * 1024) % 16 === 1;
+const infoDi = (l) => voci(l).map((v) => v.filter(Array.isArray).map((m) => m[0]));
+function allarga(l, m, w) {
+  const tutte = infoDi(l), qui = tutte.map((v) => v[m - 1]).filter(Array.isArray); if (qui.some((i) => i.some((x) => Array.isArray(x) && /^width/.test(x[0])))) return;
+  const metro = String(qui[0]?.[0]) === String(tutte.find((v) => v[m - 1])?.[m - 2]?.[0]), fattore = (Math.ceil((1 + w * 6 / (metro ? 110 : 83)) * 64) + 1 / 16) / 64;
+  for (const i of qui) { if (i.length < 2) i.push([]); i.push(['widthfactor', String(fattore)]); }
+}
+
 export function mostrata(testo, { divisione = 2 } = {}) {
   if (!/\bkey-/.test(testo) && !/\b(clef|chiave)-/.test(testo)) return testo;
   const l = leggi(testo), keys = chiaviDi(l), quante = voci(l).length, tutti = leggiCambi(l, VERO); let lista = [];
@@ -112,7 +125,8 @@ export function mostrata(testo, { divisione = 2 } = {}) {
   }
   const larghe = new Map(); let prima = null;
   for (const c of lista) { if (c.misura > 1) { const da = armatura(prima?.voce === c.voce ? prima.nome : c.base); larghe.set(c.misura, Math.max(larghe.get(c.misura) ?? 0, larghezza(disegno('G', da, armatura(c.nome))))); } prima = c; }
-  for (const [m, w] of larghe) if (w && prime.has(m)) conSpazio(prime.get(m).nota, Math.ceil((w + INTORNO - .55 + segni.get(m)) / SPAZIO));
+  // Con una pausa davanti, lo spazio si conta da lì e non dalla stanghetta.
+  for (const [m, w] of larghe) if (w && prime.has(m)) conSpazio(prime.get(m).nota, Math.ceil((w + INTORNO - .55 + segni.get(m) + (prime.get(m).t > 1e-9 ? DOPO_PAUSA : 0)) / SPAZIO)); else if (w) allarga(l, m, w);
   for (const c of lista) { c.marker[1] = `armatura-${c.nome}-${c.base}`; keys[c.voce] = 'CM'; }
   return scrivi(l);
 }
@@ -121,6 +135,7 @@ export function vera(testo, { divisione = 2 } = {}) {
   const l = leggi(testo), keys = chiaviDi(l), lista = leggiCambi(l, FINTO), mk = parte(l, 'markers');
   // Una nota in cents sullo score mostrato è appena stata scritta lì: il suo posto sul rigo è quello che bach le dà in Do.
   for (const [x, a] of conArmatura(l, lista)) for (const n of x.note) { if (a) altera(n, a, 1, (c) => nomeDi(c, DO, divisione)); senzaSpazio(n); }
+  for (const v of infoDi(l)) for (const i of v) if (Array.isArray(i)) for (let k = i.length - 1; k > 0; k--) if (eNostro(i[k])) i.splice(k, 1);
   for (const c of lista) { keys[c.voce] = armatura(c.base)?.nome ?? 'CM'; if (c.misura > 1) c.marker[1] = `key-${c.nome}`; else mk.splice(mk.indexOf(c.marker), 1); }
   return scrivi(l);
 }

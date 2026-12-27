@@ -11,7 +11,7 @@ import { conArmatura, alteraNome, armatura, cambi as leggiCambi, centsDi, compon
 import { accordi, leggi, mostrata as conChiavi, numero, scrivi, vera as senzaChiavi } from './mostrato.js';
 import { leggiBrano, proteggi, unisci } from '../condividi.js';
 
-const DOPO_CHIAVE = 4.8;     // a inizio rigo l'armatura comincia qui, in spazi, come la scrive bach
+const DOPO_CHIAVE = 4.35, DOPO_ARMATURA = .7;   // a inizio rigo: dove comincia l'armatura e il vuoto che la segue, in spazi, come in bach
 const MARGINE = .6, VUOTO = .5;   // fra stanghetta e armatura, e fra armatura e ciò che segue
 const SPAZI_CHIAVE = 12;     // quelli di chiavi.js
 
@@ -20,9 +20,9 @@ const SPAZI_CHIAVE = 12;     // quelli di chiavi.js
 const FONT = 'Accidentals', SENZA_SEGNI = 'd09GRgABAAAAAALwAAoAAAAABswAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABXAAAADAAAABgZfkPWmNtYXAAAAGUAAAA8wAABLKEzAZCZ2x5ZgAAApAAAAABAAAAAQAAAABoZWFkAAAA9AAAADYAAAA2LcPVHmhoZWEAAAEsAAAAGwAAACQDIgEuaG10eAAAAYwAAAAGAAAABgH0AABsb2NhAAACiAAAAAYAAAAGAAAAAG1heHAAAAFIAAAAEwAAACAAAwACbmFtZQAAApQAAABNAAAAWjkzReRwb3N0AAAC5AAAAAwAAAAgAAMAAAABAAAAAQAA9+gjGF8PPPUAAwPoAAAAAOdWyh8AAAAA51bKHwAAAAAAAAAAAAAAAwACAAAAAAAAeJxjYGRgYFb4b8HAwPiFAQIYGVABIwBAwQJTAHicY2BkYGBgYoABBAsKAACXAAYAeJxjYGb8wjiBgZWBhYEAaGBgWB/AoOAF49sDAZBS+M3ErADiA8kTaFqA4gBNhgbDAfQAAAAAAAB4nGNgYGBiYGBgBmIRIMkIpllY5gFpNwYHBlYGNoZ6hv+MhozBjBWMk5iOM91lXsl8QEFEQUpBTkFJQU3BQMFKwUVhjaKSEpMSmxK/kqCSlJKckraSh1KCUqrqqQ//f/z/zfT/P9A8BYYFQHOCwOYcY7oBNkdYQUJBRkEBbI4lTnNSgOYoAM1hBJvD8O8CEHf+ywex/0T8cWSAgvu3718Eknvvh967f/f/3d93P939cPf53cd3r93deXchA8MtcwYGdpBvGRncGFmA1AGQLsZ9UPoY4wnGM4wXwOwLDDgA4y4IZi4DmzMKR+EopCsEACs4UlgAAAAAAAAAAAAAAAAAeJwtiEEKgCAURJ9mRBEtO0oHceHehbgRPoj//n2jBzPMGyDw4Jg41q8nns1swYXdnoPz356LO6kMiaVqy52EIgxLpFDNGpn+AvtCCo4AAAB4nGNgZsALAAB9AAQ=';
 // Per ogni alterazione (ottavi di tono) i segni di Bravura e la distanza fra l'origine e il bordo destro del posto che
 // bach riserva, in spazi del rigo: misurate sul disegno di bach.
-const A = { bb: [0xE264, 1.55], b: [0xE260, .825], d: [0xE280, .85], v: [0xE273, .845], bbA: [0xE278, 1.61], bv: [0xE271, .907], bA: [0xE270, .675], n: [0xE261, .675], A: [0xE272, .825], q: [0xE282, .717], qA: [0xE275, .8], s: [0xE262, .989], sA: [0xE274, 1.043], sq: [0xE283, 1.198], xv: [0xE277, .958], x: [0xE263, 1.127] };
+const A = { bb: [0xE264, 1.55], b: [0xE260, .825], d: [0xE280, .85], v: [0xE273, .845], bbA: [0xE278, 1.61], db: [0xE281, 1.718], bv: [0xE271, .907], bA: [0xE270, .675], n: [0xE261, .675], A: [0xE272, .825], q: [0xE282, .717], qA: [0xE275, .8], s: [0xE262, .989], sA: [0xE274, 1.043], sq: [0xE283, 1.198], xv: [0xE277, .958], x: [0xE263, 1.127] };
 const con = (k, dx) => [A[k][0], dx];
-const SEGNI = { '-12': [con('bb', 2.27), A.b], '-10': [con('bb', 2.303), A.d], '-9': [con('bb', 2.32), A.v], '-8': [A.bb], '-7': [A.bbA], '-5': [A.bv], '-4': [A.b], '-3': [A.bA], '-2': [A.d], '-1': [A.v], 0: [A.n], 1: [A.A], 2: [A.q], 3: [A.qA], 4: [A.s], 5: [A.sA], 6: [A.sq], 7: [A.xv], 8: [A.x], 9: [con('x', 1.803), A.A], 10: [con('x', 1.823), A.q], 12: [con('x', 2.095), A.s] };
+const SEGNI = { '-12': [con('bb', 2.27), A.b], '-10': [con('bb', 2.303), A.d], '-9': [con('bb', 2.32), A.v], '-8': [A.bb], '-7': [A.bbA], '-6': [A.db], '-5': [A.bv], '-4': [A.b], '-3': [A.bA], '-2': [A.d], '-1': [A.v], 0: [A.n], 1: [A.A], 2: [A.q], 3: [A.qA], 4: [A.s], 5: [A.sA], 6: [A.sq], 7: [A.xv], 8: [A.x], 9: [con('x', 1.803), A.A], 10: [con('x', 1.823), A.q], 12: [con('x', 2.095), A.s] };
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
 
 export function attacca(base) {
@@ -108,7 +108,8 @@ export function attacca(base) {
 
   // ---- Disegno
   const colore = (n, altro) => { const v = (motore.leggi(o, n) ?? '').split(' ').map(Number); return v.length >= 3 && v.every(Number.isFinite) ? `rgba(${v.slice(0, 3).map((c) => Math.round(c * 255))},${v[3] ?? 1})` : altro; };
-  const numeri = (r) => r.map((l) => l.map(Number)), CHIAVE_DI = (v) => leggi(chiedi('dump clefs')).flat()[v] ?? 'G';
+  const numeri = (r) => r.map((l) => l.map(Number)), voceIn = (nome) => leggi(chiedi(`dump ${nome}`))[1]?.slice(1) ?? [];
+  const chiaveA = (v, m) => base.chiavi?.cambi?.().findLast((x) => x.v === v && (x.m < m || (x.m === m && x.t < 1e-9)))?.chiave ?? voceIn('clefs')[v - 1] ?? 'G';
   let disegnate = [], scoperti = 0;   // scoperti: posti riservati da bach e rimasti senza segno, devono essere 0
   // Un'alterazione con il bordo destro in x. Le linee di base sono un punto sotto la nota, come fa bach con Bravura.
   function scriviSegno(c, alt, x, y, sp) {
@@ -151,36 +152,44 @@ export function attacca(base) {
     }
   }
 
+  // Sposta a destra dei pezzi di rigo [da, a, quanto] già disegnati da bach, ripulendo da dove comincia il primo fino a «fino».
+  let foglio = null;
+  function sposta(c, tela, d, pezzi, fino, y, h) {
+    const [x0] = pezzi[0], px = (n) => Math.round(n * d), su = px(y), alto = Math.ceil(h * d), larga = px(fino) - px(x0); if (larga < 1 || pezzi.every(([da, a]) => a - da < 1)) return;
+    foglio ??= document.createElement('canvas'); foglio.width = larga; foglio.height = alto; const f = foglio.getContext('2d'); f.drawImage(tela, -px(x0), -su);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = colore('bgcolor', '#fff'); c.fillRect(px(x0), su, larga, alto);
+    c.drawImage(foglio, 0, 0, 1, alto, px(x0), su, larga, alto);
+    for (const [da, a, quanto] of pezzi) { const w = px(a) - px(da); if (w > 0) c.drawImage(foglio, px(da) - px(x0), 0, w, alto, px(da + quanto), su, w, alto); }
+    c.restore();
+  }
+
   function cambiSulRigo(c, s, suoni, rigo, sinistra, W) {
-    const inizio = new Map(), tela = riquadro.tela, d = tela.width / (tela.clientWidth || W), col = colore('keysigcolor', '#000'), righeFatte = new Set();
+    const pixel = leggi(chiedi('dumpnotepixelpos')).slice(1), tutti = musicaMostrata(), inizio = new Map(), tela = riquadro.tela, d = tela.width / (tela.clientWidth || W), col = colore('keysigcolor', '#000'), righeFatte = new Set();
     for (const v of s.mie) { const r = rigo(v, 1); if (r) inizio.set(v, { r, nome: s.partenza[v - 1] }); }
     for (const q of s.lista) {
       const r = rigo(q.voce, q.misura); if (!r || r.y0 === undefined) continue;
       if (r.x0 < sinistra + 1) { inizio.set(q.voce, { r, nome: q.nome }); continue; }   // uscita a sinistra: vale a inizio rigo
       if (r.x0 > W || righeFatte.has(`${q.misura} ${r.y0}`)) continue;
       righeFatte.add(`${q.misura} ${r.y0}`);
-      const da = armatura(s.lista.findLast((x) => x.voce === q.voce && x.misura < q.misura)?.nome ?? s.partenza[q.voce - 1]), segni = disegno(base.chiavi?.alPunto?.(q.voce, q.misura, 0) ?? CHIAVE_DI(q.voce), da, armatura(q.nome));
+      const da = armatura(s.lista.findLast((x) => x.voce === q.voce && x.misura < q.misura)?.nome ?? s.partenza[q.voce - 1]), segni = disegno(chiaveA(q.voce, q.misura), da, armatura(q.nome));
       const largo = (larghezza(segni) + MARGINE + VUOTO) * r.sp, inMisura = suoni.filter((x) => x.m === q.misura && x.punti), t0 = Math.min(...inMisura.map((x) => x.t));
-      // Il vuoto aperto da bach sta davanti alla prima nota. Ciò che c'è prima (metro, pause) si sposta a destra di altrettanto:
-      // si ricopia dal disegno di bach, e il posto lasciato si riempie con un pezzo di rigo pulito.
+      // Il vuoto aperto da bach sta davanti alla prima nota. Ciò che c'è prima (metro, pause) si sposta a destra di altrettanto; una
+      // pausa di tutta la misura, che bach mette in mezzo, si sposta della metà. Si ricopia dal disegno di bach, su un rigo pulito.
+      const righe = tutti.filter((x) => x.m === q.misura && rigo(x.v, x.m)?.y0 === r.y0), pausa = righe.every((x) => !x.note.length) ? Number(pixel[q.voce - 1]?.[q.misura - 1]?.[0]?.[0]) : NaN;
       const destra = Math.min(...inMisura.filter((x) => Math.abs(x.t - t0) < 1e-9).map((x) => Math.min(...x.punti.note.map((n) => n[0] - n[2] / 2), ...x.punti.alterazioni.map((a) => a[0]))), r.x1);
-      const x0 = r.x0 + .3 * r.sp, quanto = destra - .15 * r.sp - largo - x0, y = r.y0 - 1.2 * r.sp, h = r.y1 - r.y0 + 2.4 * r.sp, su = Math.floor(y * d), alto = Math.ceil(h * d);
-      if (quanto > .8 * r.sp) {
-        const pulito = Math.round(x0 * d), px = Math.ceil(largo * d), w = Math.floor(quanto * d);
-        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = colore('bgcolor', '#fff'); c.fillRect(pulito, su, px + w, alto);
-        c.drawImage(tela, pulito, su, w, alto, pulito + px, su, w, alto); c.drawImage(tela, pulito, su, 1, alto, pulito, su, px, alto); c.restore();
-      }
+      const x0 = r.x0 + .3 * r.sp, y = r.y0 - .4 * r.sp, h = r.y1 - r.y0 + .8 * r.sp, pezzi = pausa ? [[x0, pausa - 1.5 * r.sp, largo], [pausa - 1.5 * r.sp, pausa + 1.5 * r.sp, largo / 2]] : [[x0, destra - .15 * r.sp - largo, largo]];
+      sposta(c, tela, d, pezzi, pausa ? pausa + 1.5 * r.sp + largo / 2 : destra - .15 * r.sp, y, h);
       c.fillStyle = col; const x = r.x0 + MARGINE * r.sp; scriviArmatura(c, segni, x, r); disegnate.push([q.voce, q.misura, q.nome, segni.length, Math.round(r.x0)]);
     }
     // A inizio rigo: la chiave e l'armatura del momento. Il posto si chiede a bach con additionalstartpad (punti a vzoom 100, dove
     // uno spazio del rigo è 6): cambia solo quando cambia l'armatura che sta lì.
     let serve = 0; inizioRigo = [...inizio].map(([v, x]) => [v, x.nome]);
     for (const [v, { r, nome }] of inizio) {
-      const segni = disegno(base.chiavi?.alPunto?.(v, misuraInizio(rigo, v, sinistra), 0) ?? CHIAVE_DI(v), null, armatura(nome)); serve = Math.max(serve, larghezza(segni) * 6);
-      const chiave = base.chiavi?.fineChiave?.(v); c.fillStyle = col; scriviArmatura(c, segni, Math.max((DOPO_CHIAVE - 1) * r.sp, chiave ? chiave + .4 * r.sp : 0), r);
+      const segni = disegno(chiaveA(v, misuraInizio(rigo, v, sinistra)), null, armatura(nome)); serve = Math.max(serve, segni.length ? (larghezza(segni) + DOPO_ARMATURA) * 6 : 0);
+      const chiave = base.chiavi?.fineChiave?.(v); c.fillStyle = col; scriviArmatura(c, segni, Math.max(DOPO_CHIAVE * r.sp, chiave ? chiave + .4 * r.sp : 0), r);
     }
     // Se un'altra voce ha un'armatura sua, quel posto c'è già.
-    const gia = Math.max(0, ...s.keys.map((k, i) => (s.mie.has(i + 1) || !armatura(k) ? 0 : larghezza(disegno('G', null, armatura(k))) * 6)));
+    const gia = Math.max(0, ...s.keys.map((k, i) => (s.mie.has(i + 1) || !armatura(k)?.quinte ? 0 : (larghezza(disegno('G', null, armatura(k))) + DOPO_ARMATURA) * 6)));
     const nuovo = (primaDi?.posto ?? 0) + Math.max(0, serve - gia); if (Math.abs(nuovo - posto) > .01) { posto = nuovo; motore.cambia(o, 'additionalstartpad', String(Math.round(nuovo * 100) / 100)); }
   }
   // La misura che si vede per prima.
@@ -199,7 +208,7 @@ export function attacca(base) {
 
   // ---- MusicXML: bach scrive l'armatura di partenza, qui si aggiungono le altre
   function musicxml(testo) {
-    const parti = leggi(chiedi('dump numparts')).flat(2).slice(1).map(Number); return conArmature(testo, leggiStato().lista, parti);
+    const parti = voceIn('numparts').map(Number); return conArmature(testo, leggiStato().lista, parti);
   }
 
   // ---- Collegamenti
@@ -224,7 +233,7 @@ export function attacca(base) {
   return () => { fine.abort(); cancelAnimationFrame(attesa); via.forEach((f) => f?.()); delete base.armature; delete base.armaturaA; };
 }
 // Quanto sta sopra la nota il posto che bach riserva a ogni segno, in spazi del rigo.
-const ALTO = (n) => ({ '-12': 1.75, '-10': 1.75, '-9': 1.75, '-8': 1.75, '-7': 1.75, '-5': 1.75, '-4': 1.75, '-3': 1.75, '-2': 1.75, '-1': 1.75, 0: 1.417, 1: 2.417, 2: 1.383, 3: 2.417, 4: 1.417, 5: 2.417, 6: 1.55, 7: 2.417, 8: .583, 9: 2.417, 10: 1.383, 12: 1.417 }[n] ?? 1.417);
+const ALTO = (n) => ({ '-12': 1.75, '-10': 1.75, '-9': 1.75, '-8': 1.75, '-7': 1.75, '-6': 1.75, '-5': 1.75, '-4': 1.75, '-3': 1.75, '-2': 1.75, '-1': 1.75, 0: 1.417, 1: 2.417, 2: 1.383, 3: 2.417, 4: 1.417, 5: 2.417, 6: 1.55, 7: 2.417, 8: .583, 9: 2.417, 10: 1.383, 12: 1.417 }[n] ?? 1.417);
 
 // Mette le armature nel MusicXML scritto da bach: parte per parte, in testa alla misura. Voci dello stesso rigo stanno
 // nella stessa <part>: vale quella della prima.
