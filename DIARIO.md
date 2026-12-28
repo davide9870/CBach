@@ -1253,3 +1253,7 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Trovati riprovando e corretti:** un nome doppio nel codice rompeva il salvataggio delle teste personalizzate; con due voci sullo stesso rigo lo spazio automatico rimpiccioliva lo score.
 
 **Provato** in Chromium su Linux, mouse e tasti simulati: 47 prove, tutte passate; pagina di prova aggiornata; lista per il Mac fino alla riga 62. **Non provato:** Mac, Max, tastiera italiana, suono all'orecchio.
+
+### 28 dicembre — Chord e acciaccature
+- Fatto: con «Chord» acceso le note si aggiungono all'acciaccatura che precede il cursore, anche se è stato acceso dopo averla scritta (`web/editor/inserimento.js`).
+- Provato: `finale/acciaccature.mjs` e `editor-inserimento/gesti.mjs` in Chromium, tasti simulati. Non provato: Mac.

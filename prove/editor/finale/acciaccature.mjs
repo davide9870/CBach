@@ -25,5 +25,11 @@ await f(() => { base.inserimento.attiva(true); if (!base.inserimento.stato.grazi
 const m = await f(() => { const c = base.inserimento.calcola(), r = base.riquadro.tela.getBoundingClientRect(), q = c.righi[0], g = c.grazie.values().next().value; return { x: r.x + (g.xs[1] + g.xs[2]) / 2 + 2, y: r.y + (q.y0 + q.y1) / 2 }; });
 const primaM = (await nomi()).split(' '); await p.mouse.click(m.x, m.y); await p.waitForTimeout(500); const dopoM = (await nomi()).split(' ');
 ok('clic fra due acciaccature', dopoM.length === primaM.length + 1 && dopoM[1] === primaM[1] && dopoM[3] === primaM[2] && dopoM[2].startsWith('g'), JSON.stringify([primaM, dopoM]));
+// Chord sulle acciaccature: acceso dopo averne scritta una, la nota seguente va nello stesso accordo.
+await f(() => { base.annulla(); base.inserimento.attiva(false); base.inserimento.attiva(true); base.mettiPunto({ voce: 1, misura: 1, posizione: [1, 2] }); base.inserimento.comandi.acciaccature(); }); await w();
+const conta = async () => (await nomi()).split(' ');
+const c0 = await conta(); await p.keyboard.press('c'); await w(); await p.keyboard.press('q'); await w(); await p.keyboard.press('e'); await w(); const c1 = await conta();
+ok('Chord acceso dopo un’acciaccatura: un solo accordo di acciaccatura', c1.length === c0.length + 1 && c1.some((x) => /^gC\d\+E\d$/.test(x)), JSON.stringify(c1));
+await p.keyboard.press('g'); await w(); const c2 = await conta(); ok('la terza nota si aggiunge', c2.length === c1.length && c2.some((x) => /^gC\d\+E\d\+G\d$/.test(x)), JSON.stringify(c2));
 ok('nessun errore', !errori.some((e) => !/bell|initializing/.test(e)), errori.join(' | '));
 console.log(no ? `${no} no` : 'tutto ok'); await chiudi(); process.exit(no ? 1 : 0);
