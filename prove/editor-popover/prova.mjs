@@ -68,6 +68,20 @@ for (const [nome, testo, scelte, atteso] of [
   attendi(mosso === dopoMosso, `trascinare «p» sotto un’altra nota${mosso === dopoMosso ? '' : ` ${mosso}`}`);
   await annulla(); attendi(await corpo() === prePresa, 'trascinamento: un solo annulla');
   await annulla(); await annulla(); attendi(await corpo() === prima, 'niente: annullato');
+  // Le velocity seguono le dinamiche (funzione di bach), nello stesso annulla.
+  const vel = () => p.evaluate(() => base.musica()[0].flatMap((m) => m.accordi).filter((a) => !a.pausa).map((a) => Math.round(a.note[0].velocita)).join(' '));
+  const all_inizio = await vel();
+  await scegli([[1, 1]]); await dinamica('pp'); await scegli([[1, 3]]); await dinamica('ff');
+  attendi(await vel() === '39 39 103 103', `velocity dopo pp e ff: ${await vel()}`);
+  await annulla(); await annulla(); attendi(await vel() === all_inizio && await corpo() === prima, 'velocity: annullate con la dinamica');
+  await scegli([[1, 1]]); await dinamica('pp'); await scegli([[1, 1]]); await dinamica('none');
+  attendi(await vel() === all_inizio, `tolta la dinamica, velocity di prima: ${await vel()}`);
+  await annulla(); await annulla();
+  // Crescendi dal niente in ordine inverso: nessun segno d'arrivo si perde.
+  await scegli([[1, 2]]); await dinamica('o<mf'); await scegli([[1, 1]]); await dinamica('o<p');
+  const catena = await slot(), voluta = JSON.stringify(['auto o < / 1. p', 'auto o <', 'auto mf', '', '']);
+  attendi(catena === voluta, `o<p e o<mf in ordine inverso${catena === voluta ? '' : ` ${catena}`}`);
+  await annulla(); await annulla(); attendi(await corpo() === prima, 'catena dal niente: annullata');
 }
 await voce('trillo, con l’accento che resta', 'Shift+O', 'tr', (t) => /22 acc tr/.test(t));
 await voce('corona sulla pausa', 'Shift+H', 'fermata', (t) => /22 ferm/.test(t), [1, 1, [3, 4]]);
@@ -111,5 +125,7 @@ attendi(await p.evaluate(async () => (await import('/editor/popover.js')).altriM
 await p.evaluate(() => base.accendi(false));
 await p.keyboard.press('Shift+M');
 attendi(await campi() === 0, 'editor spento: il tasto non apre nulla');
-attendi(!errori.length, `nessun errore nella pagina ${errori.join(' | ')}`);
+// Avvisi di bach su note senza dinamica di partenza o sotto una forcella senza segni: non sono errori.
+const veri = errori.filter((e) => !/no initial dynamics|velocity assignment for dynamic mark/.test(e));
+attendi(!veri.length, `nessun errore nella pagina ${veri.join(' | ')}`);
 await chiudi(); process.exit(fallite ? 1 : 0);

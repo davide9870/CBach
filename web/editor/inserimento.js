@@ -1,8 +1,10 @@
 // inserimento.js — scrivere note come in Dorico: griglia, cursore, clic agganciato, durate con i numeri,
 // accordi, pause, punto, acciaccature, legatura di valore, gruppi irregolari, forbici, Alt e frecce.
+// A inserimento spento, con note scelte: i valori e il punto ne cambiano la figura, T le lega, U le divide.
 // I conti e i messaggi per bach sono in inserimento-calcoli.js; qui ci sono tasti, disegno e pulsanti.
 //
 // Offre agli altri fili base.gruppo('5:4') -> { ok, errore }; con { muto: true } l'errore lo mostra chi chiama.
+//   base.legate(scelta)     una scelta come la dà base.scelta(), con dentro anche le note legate a quelle scelte
 // Usa, se ci sono: base.scorrimento (scorrimento.js), base.chiaveA(punto) e base.armaturaA(punto)
 // (chiavi e armature a metà brano; senza, valgono gli attributi clefs e keys di bach).
 import * as C from './inserimento-calcoli.js';
@@ -22,6 +24,10 @@ const FIGURE = [['2/1', '\uECA0', 'Double whole note'], ['1/1', '\uECA2', 'Whole
 const UNITA = [['1/4', '1/4'], ['1/4 triplet', '1/6'], ['1/8', '1/8'], ['1/8 triplet', '1/12'], ['1/16', '1/16'], ['1/16 triplet', '1/24'], ['1/32', '1/32']];
 const RAPPORTI = ['2:3', '3:2', '4:3', '5:4', '6:4', '7:8'];
 const SEGNI = [['b', '\uE260', 'Flat', '-'], ['n', '\uE261', 'Natural', '0'], ['#', '\uE262', 'Sharp', '=']];
+// Quarti di tono, con i segni di bach: q un quarto sopra, d un quarto sotto. Gli stessi tasti, premuti di nuovo.
+const QUARTI = [['bd', '\uE281', 'Three quarter tones flat', '- three times'], ['d', '\uE280', 'Quarter tone flat', '- twice'], ['q', '\uE282', 'Quarter tone sharp', '= twice'], ['#q', '\uE283', 'Three quarter tones sharp', '= three times']];
+const GIRO = { '#': ['#', 'q', '#q', null], b: ['b', 'd', 'bd', null], n: ['n', null] };
+const ALTEZZA = (e) => /^Arrow(Up|Down)$/.test(e.key) && !e.metaKey && (e.altKey || (e.shiftKey && !e.ctrlKey));   // Alt e freccia, vedi frecce.js; Shift: di bach, l'ottava
 const FORBICI = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="5" cy="5" r="2.6"/><circle cx="5" cy="15" r="2.6"/><path d="M7 6.6 17 14M7 13.4 17 6"/></svg>';
 const BLU = '#2a78d6', CHIARO = '#9cc3ee', ARANCIO = '#d96a00';
 const STILE = `
@@ -44,7 +50,7 @@ export function attacca(base) {
   const { motore, oggetto, riquadro } = base, via = [];
   const stato = { attiva: false, figura: C.leggiFr('1/4'), punto: false, accordo: false, segno: null, forbici: false, unita: C.leggiFr('1/8'), griglia: true, gruppo: null, grado: null, grazia: false, graziaAperta: false };
   const chiedi = (m) => motore.chiedi(oggetto, m)?.[0]?.[1] ?? '';
-  const voci = () => C.daMusica(base.musica());
+  const voci = () => C.daMusica(base.musica(), base.testo());
   const scritta = () => (stato.punto ? C.per(stato.figura, [3, 2]) : stato.figura);
   const parole = (nome) => C.parse(motore.leggi(oggetto, nome) ?? '').filter((x) => typeof x === 'string');
   const chiave = (p) => base.chiaveA?.(p) ?? parole('clefs')[p.voce - 1] ?? 'G';
@@ -115,6 +121,13 @@ export function attacca(base) {
     const v = voci(), r = C.lega(contesto(v, p.voce), { voce: p.voce, da: assoluto(v) }, scritta());
     return fai(r, (dopo) => { if (stato.gruppo) stato.gruppo.nato = true; vaiA(dopo, p.voce, r.da); segui(dopo, p.voce, r.da); });
   }
+  // Su note già scritte, a inserimento spento. Senza note scelte il tasto resta a bach.
+  function suScelte(calcolo, ...altro) {
+    const s = scelte(); if (!s.length) return no('Select a note first');
+    const v = voci(), r = calcolo({ voci: v }, s.map((a) => ({ voce: a.voce, da: assoluto(v, a) })), ...altro);
+    return fai(r, (dopo) => scegliSuoni(dopo, r.scelti));
+  }
+  const figura = (d) => { if (!stato.attiva) return suScelte(C.cambiaFigura, d); stato.figura = d; aggiorna(); };
   function taglia(p = base.punto()) {
     if (!p) return no('No note to cut here');
     const v = voci(); return fai(C.taglia({ voci: v }, { voce: p.voce, da: assoluto(v, p) }));
@@ -133,6 +146,34 @@ export function attacca(base) {
     const s = scelte(); if (!s.length) return no('Select at least one note to move');
     const v = voci(), r = C.sposta({ voci: v }, s.map((a) => ({ voce: a.voce, da: assoluto(v, a) })), stato.unita, verso);
     return fai(r, (dopo) => scegliSuoni(dopo, r.scelti));
+  }
+
+  // Le note legate si muovono insieme: a ogni nota scelta si aggiungono quelle legate alla stessa altezza, prima e dopo.
+  function legate(l) {
+    const m = base.musica(), dentro = new Map(), metti = (a, k) => { const c = `${a.voce} ${a.misura} ${a.indice}`; if (!dentro.has(c)) dentro.set(c, { a, note: new Set() }); const q = dentro.get(c).note; if (q.has(k)) return false; q.add(k); return true; };
+    for (const s of l) {
+      if (s.pausa || s.grazia) { dentro.set(`${s.voce} ${s.misura} ${s.indice}`, { a: s, note: new Set() }); continue; }
+      const fila = m[s.voce - 1].flatMap((x) => x.accordi.filter((a) => !a.grazia)), i = fila.findIndex((a) => a.misura === s.misura && a.indice === s.indice); if (i < 0) continue;
+      for (const k of s.note.length ? s.note : fila[i].note.map((_, n) => n + 1)) {
+        const c = fila[i].note[k - 1].cents, qui = (a) => (a?.note.findIndex((n) => Math.abs(n.cents - c) < 1) ?? -1); metti(fila[i], k);
+        for (let j = i; fila[j].note[qui(fila[j])]?.legata && qui(fila[j + 1]) >= 0 && metti(fila[j + 1], qui(fila[j + 1]) + 1);) j++;
+        for (let j = i - 1; j >= 0 && qui(fila[j]) >= 0 && fila[j].note[qui(fila[j])].legata && metti(fila[j], qui(fila[j]) + 1);) j--;
+      }
+    }
+    return [...dentro.values()].map(({ a, note }) => ({ voce: a.voce, misura: a.misura, indice: a.indice, posizione: a.posizione, durata: a.durata, pausa: a.pausa, grazia: a.grazia, note: [...note].sort((x, y) => x - y) }));
+  }
+  base.legate = legate; via.push(() => { if (base.legate === legate) delete base.legate; });
+  function scegliLegate() { const l = base.scelta(), quante = (x) => x.reduce((n, a) => n + (a.note.length || 1), 0); if (!l.length) return; const t = legate(l); if (quante(t) > quante(l)) base.scegli(t); }
+  if (riquadro) {
+    // Prima di ogni altra parte: sulle frecce, e quando si comincia a trascinare una testa.
+    const fine = new AbortController(), mio = (e) => base.acceso && !stato.attiva && e.target === riquadro.tela; let giu = null;
+    const ascolta = (nome, f) => window.addEventListener(nome, f, { capture: true, signal: fine.signal });
+    ascolta('keydown', (e) => { if (mio(e) && ALTEZZA(e)) scegliLegate(); });
+    // Solo se il puntatore è su una testa scelta: slot, segni e riquadri di selezione restano com'erano.
+    const suTesta = ([x, y]) => { const r = riquadro.tela.getBoundingClientRect(); return motore.accordi(oggetto, 0).filter((a) => a.scelto).some(({ id }) => motore.posizioni(oggetto, id, id).accordi[0]?.note.some(([nx, ny, w]) => Math.abs(x - r.left - nx) < w * .8 && Math.abs(y - r.top - ny) < w * .6)); };
+    ascolta('pointerdown', (e) => { giu = mio(e) && e.button === 0 && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey ? [e.clientX, e.clientY] : null; });
+    ascolta('pointermove', (e) => { if (!giu || Math.hypot(e.clientX - giu[0], e.clientY - giu[1]) === 0) return; const da = giu; giu = null; if (mio(e) && suTesta(da)) scegliLegate(); });
+    ascolta('pointerup', () => { giu = null; }); via.push(() => fine.abort());
   }
 
   // ---- Gruppi irregolari
@@ -294,17 +335,24 @@ export function attacca(base) {
     const da = assoluto(v), m = C.cfr(da, v[n - 1].lunga) > 0 ? v[n - 1].lunga : da; stato.gruppo = null; stato.grado = null; vaiA(v, n, m); aggiorna();
   }
   const cambiaUnita = (n) => { const i = UNITA.findIndex(([, u]) => u === C.testo(stato.unita)); stato.unita = C.leggiFr(UNITA[Math.max(0, Math.min(UNITA.length - 1, i + n))][1]); aggiorna(); };
-  const segno = (s) => { stato.segno = stato.segno === s ? null : s; aggiorna(); };
+  const segno = (s) => { stato.segno = stato.segno === s ? null : s; if (stato.segno) quartiDiTono(stato.segno); aggiorna(); };
+  const prossimo = (s) => { const g = GIRO[s]; stato.segno = g[(g.indexOf(stato.segno) + 1) % g.length]; if (stato.segno) quartiDiTono(stato.segno); aggiorna(); };
+  // Con la divisione in semitoni bach mostrerebbe un'altra alterazione, e la scriverebbe nella nota: serve quella in quarti.
+  function quartiDiTono(s) { if (/[qd]/.test(s) && Number(motore.leggi(oggetto, 'tonedivision')) % 4) motore.cambia(oggetto, 'tonedivision', '4'); }
   const comandi = {
     inserimento: () => attiva(!stato.attiva), esci: () => attiva(false), avanti: () => sposta(1), indietro: () => sposta(-1),
     destra: () => muovi(1), sinistra: () => muovi(-1), su: () => altraVoce(-1), giu: () => altraVoce(1),
     passo: () => { const p = base.punto(); if (!p) return; const v = voci(), voce = v[p.voce - 1], t = C.stendi(C.conAttivo(C.cornici(voce), contesto(v, p.voce).attivo), assoluto(v), scritta()).fine, poi = C.cfr(t, voce.lunga) > 0 ? voce.lunga : t; vaiA(v, p.voce, poi); segui(v, p.voce, poi); aggiorna(); },
-    punto: () => { stato.punto = !stato.punto; aggiorna(); }, pausa: () => scrivi([]), lega, accordo: () => { stato.accordo = !stato.accordo; stato.graziaAperta = false; aggiorna(); },
-    acciaccature: () => { stato.grazia = !stato.grazia; stato.graziaAperta = false; aggiorna(); }, forbici: () => taglia(),
-    diesis: () => segno('#'), bemolle: () => segno('b'), bequadro: () => segno('n'), piuFitta: () => cambiaUnita(1), piuLarga: () => cambiaUnita(-1),
+    punto: () => { if (!stato.attiva) return suScelte(C.cambiaFigura, null); stato.punto = !stato.punto; aggiorna(); }, pausa: () => scrivi([]), lega: () => (stato.attiva ? lega() : suScelte(C.legaScelte)), accordo: () => { stato.accordo = !stato.accordo; stato.graziaAperta = false; aggiorna(); },
+    acciaccature: () => { stato.grazia = !stato.grazia; stato.graziaAperta = false; aggiorna(); }, forbici: () => (stato.attiva ? taglia() : suScelte(C.tagliaScelte)),
+    diesis: () => prossimo('#'), bemolle: () => prossimo('b'), bequadro: () => prossimo('n'), piuFitta: () => cambiaUnita(1), piuLarga: () => cambiaUnita(-1),
   };
   for (const [t, c] of Object.entries(TASTI.sempre)) via.push(base.aggiungiTasto(t, () => { comandi[c](); }));
-  for (const [t, c] of Object.entries(TASTI.inserimento)) via.push(base.aggiungiTasto(t, () => { if (!stato.attiva) return false; if (comandi[c]) comandi[c](); else { stato.figura = C.leggiFr(c); aggiorna(); } }));
+  const SU_SCELTE = new Set([...FIGURE.map(([d]) => d), 'punto', 'lega', 'forbici']);
+  for (const [t, c] of Object.entries(TASTI.inserimento)) via.push(base.aggiungiTasto(t, () => {
+    if (!stato.attiva && !(SU_SCELTE.has(c) && scelte().length)) return false;
+    if (comandi[c]) comandi[c](); else figura(C.leggiFr(c));
+  }));
   for (const l of 'abcdefg') for (const [m, o] of OTTAVE) via.push(base.aggiungiTasto(m + l, () => { if (!stato.attiva) return false; lettera(l, o); }));
 
   // Dopo Cmd Z il cursore torna dov'era prima dell'azione annullata.
@@ -340,9 +388,9 @@ export function attacca(base) {
     const mostra = tasti.griglia = h('input', { type: 'checkbox', checked: true }); mostra.addEventListener('change', () => { stato.griglia = mostra.checked; base.ridisegna(); });
     barra = h('div', { className: 'editor-inserimento', hidden: !base.acceso }); barra.setAttribute('role', 'toolbar'); barra.setAttribute('aria-label', 'Note input');
     barra.append(insieme('Input', pulsante('inserimento', 'Input', 'Note input (Shift+N)', comandi.inserimento)),
-      insieme('Note value', ...FIGURE.map(([d, s, t]) => pulsante(d, s, t + tastoDi(d), () => { stato.figura = C.leggiFr(d); aggiorna(); }, 'segno figura')), pulsante('punto', '\uECB7', 'Dot (.)', comandi.punto, 'segno')),
-      insieme('Accidental', ...SEGNI.map(([s, g, t, k]) => pulsante(`segno${s}`, g, `${t} (${k})`, () => segno(s), 'segno'))),
-      insieme('Notes', pulsante('pausa', '\uE4E5', 'Rest (,)', comandi.pausa, 'segno'), pulsante('lega', 'Tie', 'Tie to the previous note (T)', lega), pulsante('accordo', 'Chord', 'Chord: add notes at the caret (Q)', comandi.accordo), pulsante('acciaccature', '\uE560', 'Grace notes: written before the note at the caret (/)', comandi.acciaccature, 'segno'), pulsante('forbici', FORBICI, 'Scissors: click where to cut a note (U cuts at the caret)', () => { stato.forbici = !stato.forbici; if (stato.forbici && !stato.attiva) { attiva(true); stato.forbici = true; } aggiorna(); })),
+      insieme('Note value', ...FIGURE.map(([d, s, t]) => pulsante(d, s, t + tastoDi(d), () => figura(C.leggiFr(d)), 'segno figura')), pulsante('punto', '\uECB7', 'Dot (.)', comandi.punto, 'segno')),
+      insieme('Accidental', ...[QUARTI[0], SEGNI[0], QUARTI[1], SEGNI[1], QUARTI[2], SEGNI[2], QUARTI[3]].map(([s, g, t, k]) => pulsante(`segno${s}`, g, `${t} (${k})`, () => segno(s), 'segno'))),
+      insieme('Notes', pulsante('pausa', '\uE4E5', 'Rest (,)', comandi.pausa, 'segno'), pulsante('lega', 'Tie', 'Tie to the previous note, or the selected notes (T)', comandi.lega), pulsante('accordo', 'Chord', 'Chord: add notes at the caret (Q)', comandi.accordo), pulsante('acciaccature', '\uE560', 'Grace notes: written before the note at the caret (/)', comandi.acciaccature, 'segno'), pulsante('forbici', FORBICI, 'Scissors: click where to cut a note (U cuts at the caret, or the selected notes)', () => { stato.forbici = !stato.forbici; if (stato.forbici && !stato.attiva) { attiva(true); stato.forbici = true; } aggiorna(); })),
       insieme('Tuplet', apri, elenco),
       h('label', {}, mostra, 'Grid', unita));
     riquadro.tela.parentElement.before(barra);
@@ -352,13 +400,17 @@ export function attacca(base) {
     if (barra) {
       const premi = (n, si) => tasti[n].setAttribute('aria-pressed', String(!!si));
       premi('inserimento', stato.attiva); for (const [d] of FIGURE) premi(d, stato.attiva && d === C.testo(stato.figura)); premi('punto', stato.attiva && stato.punto);
-      for (const [s] of SEGNI) premi(`segno${s}`, stato.segno === s); premi('accordo', stato.accordo); premi('acciaccature', stato.grazia); premi('forbici', stato.forbici);
-      for (const n of [...FIGURE.map(([d]) => d), ...SEGNI.map(([s]) => `segno${s}`), 'punto', 'pausa', 'lega', 'accordo', 'acciaccature']) tasti[n].disabled = !stato.attiva;
+      for (const [s] of [...SEGNI, ...QUARTI]) premi(`segno${s}`, stato.segno === s); premi('accordo', stato.accordo); premi('acciaccature', stato.grazia); premi('forbici', stato.forbici);
+      for (const n of [...[...SEGNI, ...QUARTI].map(([s]) => `segno${s}`), 'pausa', 'accordo', 'acciaccature']) tasti[n].disabled = !stato.attiva;
+      abilita();
       const g = stato.gruppo; tasti.gruppi.textContent = g ? `${g.x}:${g.y}` : '3:2'; premi('gruppi', g); tasti.unita.value = C.testo(stato.unita);
     }
     if (!stato.attiva) fantasma = null; base.ridisegna();
   }
+  // Valori, punto e legatura servono anche alle note scelte.
+  function abilita() { const si = stato.attiva || motore.accordi(oggetto, 0).some((a) => a.scelto); for (const n of [...FIGURE.map(([d]) => d), 'punto', 'lega']) if (tasti[n].disabled === si) tasti[n].disabled = !si; }
   if (riquadro) {
+    via.push(base.aggiungiDisegno({ disegna() { if (barra && !stato.attiva && !base.ascolto?.staSuonando?.(oggetto)) abilita(); } }));
     costruisci(); aggiorna();
     via.push(base.su('acceso', (si) => { barra.hidden = !si; if (!si) attiva(false); }), () => barra.remove());
   }

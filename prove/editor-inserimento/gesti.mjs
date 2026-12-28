@@ -1,7 +1,7 @@
 // gesti.mjs — inserimento e griglia nella pagina vera: mouse e tasti simulati in Chromium.
 //   APP=/percorso/app USCITA=/tmp node prove/editor-inserimento/gesti.mjs     (immagini in USCITA)
 import { pagina } from '../editor/pagina.mjs';
-// Con un numero (0-10) fa solo quella parte: le parti non dipendono l'una dall'altra.
+// Con un numero (0-12) fa solo quella parte: le parti non dipendono l'una dall'altra.
 const PARTE = process.argv[2], USCITA = process.env.USCITA ?? '/tmp';
 let fatte = 0, guaste = 0; const vero = (v, nome, x = '') => { fatte++; if (!v) guaste++; console.log(v ? 'ok    ' : 'ERRORE', nome, v ? '' : `\n         ${x}`); };
 const N = 'C C# D Eb E F F# G Ab A Bb B'.split(' ');
@@ -152,5 +152,34 @@ if (PARTE === undefined || PARTE === '10') { console.log('— Come nelle prove i
   const O = 'score [ [ [[4 4] [[1/4 60]]] ' + ['C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5', 'C6'].map((a) => `[1/8 [${a} 100]]`).join(' ') + ' ] ]', q = await apri(O); await q.scegli(...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => [1, 1, i]));
   await q.p.locator('button[aria-label^=Tuplet]').click(); await q.p.locator('.elenco button', { hasText: '3:2' }).click(); await q.p.waitForTimeout(80); await uguale(q, '1/12:C5 1/12:D5 1/12:E5 1/12:F5 1/12:G5 1/12:A5 -1/4 1/8:B5 1/8:C6', 'otto crome e 3:2: due terzine'); await q.foto('ins-16');
   await q.tasti('Control+z'); await uguale(q, '1/8:C5 1/8:D5 1/8:E5 1/8:F5 1/8:G5 1/8:A5 1/8:B5 1/8:C6', 'un solo Cmd Z'); await fine(q); }
+
+if (PARTE === undefined || PARTE === '11') { console.log('— Note già scritte, a inserimento spento; quarti di tono');
+  const T = 'score [ [ [[4 4] [[1/4 60]]] [1/4 [C5 100]] [3/4 [E5 100 1]] ] [ [[4 4]] [1/4 [E5 100]] [1/4 [F5 100]] [1/2 [G5 100]] ] ]', s = await apri(T), inizio = await s.dice(), slot = () => s.p.evaluate(() => cbach.motore.leggi(modulo.oggetto, 'activeslot'));
+  const testa = (m, i) => s.p.evaluate(([m, i]) => { const { motore } = cbach, o = modulo.oggetto, tutti = motore.accordi(o, 0), n = base.musica()[0].flatMap((x) => x.accordi).filter((a) => !a.pausa).findIndex((a) => a.misura === m && a.indice === i); return motore.posizioni(o, tutti[0].id, tutti.at(-1).id).accordi[n].note[0]; }, [m, i]);
+  const clic = async (m, i) => { const [x, y] = await testa(m, i); await s.p.mouse.click(s.casa.x + x, s.casa.y + y); await s.p.waitForTimeout(80); };
+  for (const [m, i] of [[1, 2], [2, 1]]) {
+    await clic(m, i); await s.tasti('Alt+ArrowUp'); await uguale(s, '1/4:C5 3/4:F5~ | 1/4:F5 1/4:F5 1/2:G5', `Alt e freccia su dalla nota legata ${m}.${i}: si muovono tutte e due`); await s.tasti('Control+z'); vero(await s.dice() === inizio, 'un solo Cmd Z', await s.dice());
+    const [x, y] = await testa(m, i); await s.p.mouse.move(s.casa.x + x, s.casa.y + y); await s.p.mouse.down(); for (let d = 1; d <= 12; d++) await s.p.mouse.move(s.casa.x + x, s.casa.y + y - d); await s.p.mouse.up(); await s.p.waitForTimeout(120);
+    const q = /^1\/4:C5 3\/4:(\S+)~ \| 1\/4:(\S+) 1\/4:F5/.exec(await s.dice()); vero(q && q[1] === q[2] && q[1] !== 'E5', 'trascinata: si muovono tutte e due, ancora legate', await s.dice()); await s.tasti('Control+z'); vero(await s.dice() === inizio, 'un solo Cmd Z', await s.dice()); }
+  await clic(1, 1); await s.tasti('5'); await uguale(s, '1/8:C5 -1/8 3/4:E5~ | 1/4:E5 1/4:F5 1/2:G5', '5 su una nota scelta: croma'); await s.tasti('.'); await uguale(s, '3/16:C5 -1/16 3/4:E5~ | 1/4:E5 1/4:F5 1/2:G5', 'poi il punto: la nota resta scelta');
+  await s.p.locator('button[aria-label^="Half note"]').click(); await s.p.waitForTimeout(60); await uguale(s, '1/2:C5 1/2:E5~ | 1/4:E5 1/4:F5 1/2:G5', 'dal pulsante: metà'); await s.foto('ins-17');
+  await s.tasti('u'); await uguale(s, '1/4:C5 1/4:C5 1/2:E5~ | 1/4:E5 1/4:F5 1/2:G5', 'U la divide a metà'); await s.tasti('t'); await uguale(s, '1/2:C5 1/2:E5~ | 1/4:E5 1/4:F5 1/2:G5', 'T le unisce di nuovo'); vero(await slot() === '0' || !await slot(), 'nessuno slot aperto', await slot());
+  await clic(2, 1); await s.tasti('u'); await uguale(s, '1/2:C5 1/2:E5 | 1/4:E5 1/4:F5 1/2:G5', 'U su una nota legata: la stacca'); await clic(2, 1); await s.tasti('t'); await uguale(s, '1/2:C5 1/2:E5~ | 1/4:E5 1/4:F5 1/2:G5', 'T sulla seconda: la lega di nuovo');
+  await clic(2, 2); await s.tasti('t'); vero(/same pitch/.test(await s.avviso()), 'T fra note diverse: avviso, nessuno slot', await s.avviso() + await slot());
+  await s.p.evaluate(() => base.scegli([])); await s.tasti('Shift+N'); await s.clic(1, 1, '0/1', 8, 0); const v = await s.dice();
+  await s.p.evaluate(() => { base.mettiPunto({ voce: 1, misura: 1, posizione: [0, 1] }); }); await s.tasti('u'); vero((await s.dice()).split(' ').length === v.split(' ').length + 1, 'U al cursore, all’inizio della nota: la divide', `${v}\n         ${await s.dice()}`);
+  // Quarti di tono
+  await s.p.evaluate(() => { base.mettiPunto({ voce: 1, misura: 2, posizione: [0, 1] }); }); await s.tasti('5', '=', '=', 'c', ',', '-', '-', 'd', '=', '=', '=', 'f'); await s.p.locator('button[aria-label^="Three quarter tones flat"]').click(); await s.tasti('b', 'b');
+  const nomi = await s.p.evaluate(() => base.musica()[0][1].accordi.filter((a) => !a.pausa).slice(0, 5).map((a) => a.note[0].nome + (a.note[0].llll.some((x) => x[0] === 'graphic') ? '!' : '')).join(' ')); vero(/^Cq\d Dd\d F#q\d Bbd\d Bbd\d$/.test(nomi), 'quarti di tono con i tasti ripetuti e dal pulsante; il segno vale anche per la nota dopo', nomi);
+  vero(await s.p.evaluate(() => cbach.motore.leggi(modulo.oggetto, 'tonedivision')) === '4', 'bach passa ai quarti di tono'); await s.foto('ins-18'); await fine(s); }
+
+if (PARTE === undefined || PARTE === '12') { console.log('— Note più brevi in un gruppo irregolare; griglia nel gruppo');
+  const n = (d, a) => `[${d} [${a} 100]]`, s = await apri(`score [ [ [[4 4] [[1/4 60]]] [[leveltype 16] ${n('1/6', 'C5')} ${n('1/6', 'D5')} ${n('1/6', 'E5')}] [[leveltype 16] ${['C5', 'D5', 'E5', 'F5', 'G5'].map((a) => n('1/20', a)).join(' ')}] ${n('1/4', 'A5')} ] ]`), inizio = await s.dice();
+  const linee = () => s.p.evaluate(() => base.inserimento.calcola().linee.map((l) => l.p.join('/')).join(' ')), gruppi = () => s.p.evaluate(() => (base.testo().match(/leveltype (1[6-9]|2[0-9]|3[01]|27[2-9]|28\d) /g) ?? []).length);
+  vero(await linee() === '0/1 1/12 1/6 1/4 1/3 5/12 1/2 11/20 3/5 13/20 7/10 3/4 7/8', 'griglia a ottavi: 6 linee nella terzina di quarti, 5 nella quintina', await linee()); await s.foto('ins-19');
+  await s.scegli([1, 1, 1]); await s.tasti('5'); await uguale(s, '1/12:C5 -1/12 1/6:D5 1/6:E5 1/20:C5 1/20:D5 1/20:E5 1/20:F5 1/20:G5 1/4:A5', 'croma sulla prima nota scelta: il gruppo resta'); vero(await gruppi() === 2, 'due gruppi, interi', String(await gruppi())); await s.tasti('Control+z'); vero(await s.dice() === inizio, 'un solo Cmd Z', await s.dice());
+  await s.p.evaluate(() => { base.scegli([]); base.mettiPunto({ voce: 1, misura: 1, posizione: [0, 1] }); }); await s.tasti('Shift+N', '5', 'g', 'a', '4', 'g', 'a', 'g', 'a'); await uguale(s, '1/12:G5 1/12:A5 1/24:G5 1/24:A5 1/24:G5 1/24:A5 1/6:E5 1/20:C5 1/20:D5 1/20:E5 1/20:F5 1/20:G5 1/4:A5', 'crome e semicrome scritte nella terzina di quarti'); vero(await gruppi() === 2, 'due gruppi, interi', String(await gruppi()));
+  await s.clic(1, 1, '3/5', 4, 2); await s.tasti('3'); await s.clic(1, 1, '7/10', 4, 2); await uguale(s, '1/12:G5 1/12:A5 1/24:G5 1/24:A5 1/24:G5 1/24:A5 1/6:E5 1/20:C5 1/20:D5 1/20:B4 1/20:F5 1/40:B4 1/40:G5 1/4:A5'.replaceAll('B4', (await s.dice()).split(' ')[9].split(':')[1]), 'clic nella quintina: semicroma, poi biscroma'); vero(await gruppi() === 2, 'due gruppi, interi', String(await gruppi()));
+  await s.foto('ins-20'); await s.tasti('Escape'); await fine(s); }
 
 console.log(`\n${fatte} prove, ${guaste} errori`); process.exit(guaste ? 1 : 0);

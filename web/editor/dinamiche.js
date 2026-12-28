@@ -3,9 +3,9 @@
 // altro, in un solo annulla. La forcella segue, perché bach la tira fino al segno seguente.
 // Un clic senza trascinare sceglie la nota della dinamica.
 import { piu } from './base.js';
-import { allaFine } from './testi.js';
+import { allaFine, segnoScritto, velocita } from './testi.js';
 
-const SCRITTA = { '|': '', '=': '' };
+const SCRITTA = { '|': '' };
 const chi = (a) => `${a.voce} ${a.misura} ${a.indice}`;
 
 export function trascinaDinamiche(base) {
@@ -15,10 +15,11 @@ export function trascinaDinamiche(base) {
   // Il segno scritto sotto il punto, o null. «sp» è uno spazio del rigo.
   function sotto(x, y) {
     let meglio = null;
-    for (const a of accordi()) for (const segno of a.slot.get(20) ?? []) {
+    for (const a of accordi()) for (const segno of (a.slot.get(20) ?? []).map(segnoScritto)) {
       const fine = allaFine(segno), q = dove(a, fine); if (!q) continue;
       // Il «|» che chiude una forcella non si vede: non si prende.
       if (segno[1] === '|' && (!segno[2] || segno[2] === '=')) continue;
+      if (segno[0] !== 'auto' && !fine) continue;   // il segno a metà nota non si prende
       // Il segno di fine sta subito prima del punto in cui la nota finisce: a sinistra
       // della dinamica della nota dopo, che altrimenti sarebbe sotto lo stesso puntatore.
       const sp = (q.y1 - q.y0) / 4, dx = Math.abs(x - (fine ? q.x - 1.5 * sp : q.x));
@@ -30,13 +31,45 @@ export function trascinaDinamiche(base) {
 
   function sposta(da, segno, verso) {
     if (chi(da) === chi(verso)) return;
-    const fine = allaFine(segno), suoi = (a) => a.slot.get(20) ?? [];
-    if (suoi(verso).some((s) => allaFine(s) === fine && !(s[1] === '|'))) return base.avvisa('That note already has a dynamic');
-    const scrivi = (a, lista) => ['unsel all', `sel chord ${chi(a)}`, lista.length ? `setslot [20 ${lista.map((s) => `[${s.join(' ')}]`).join(' ')}]` : 'eraseslot 20'];
-    const resta = suoi(da).filter((s) => s !== segno);
+    const fine = allaFine(segno), suoi = (a) => (a.slot.get(20) ?? []).map(segnoScritto);
+    const lista = accordi().filter((a) => a.voce === da.voce), posto = (a) => lista.findIndex((x) => chi(x) === chi(a));
+    const i = posto(da), j = posto(verso), aperta = (s) => !!s && !allaFine(s) && (s[2] === '<' || s[2] === '>');
+    // L'accordo da cui parte la forcella che arriva su quello in posizione «k», o -1.
+    const partenza = (k) => {
+      for (let h = k - 1; h >= 0; h--) { const u = suoi(lista[h]).at(-1); if (u) return aperta(u) ? h : -1; }
+      return -1;
+    };
+    // La partenza della forcella che questo segno chiude, o -1.
+    const chiusa = aperta(segno) ? -1 : fine && suoi(da).some(aperta) ? i : partenza(i);
+    if (chiusa >= 0 && j < chiusa) return base.avvisa('The end of a hairpin cannot go before its start');
+    if (aperta(segno)) {
+      const h = lista.findIndex((a, k) => k > i && suoi(a).length);
+      const arrivo = suoi(da).some(allaFine) ? i : h;
+      if (arrivo >= 0 && j > arrivo) return base.avvisa('The start of a hairpin cannot go after its end');
+    }
+    let nuovo = segno;
+    // Un segno messo a metà di una forcella, spostato, non se la porta dietro.
+    const e = partenza(i);
+    if (aperta(segno) && e >= 0 && suoi(lista[e]).at(-1)[2] === segno[2]) nuovo = segno.slice(0, 2);
+    let arrivati = suoi(verso);
+    // Sulla nota dove una forcella finiva col cerchio, il segno nuovo la chiude al posto del cerchio.
+    if (!fine && !arrivati.some((s) => !allaFine(s)) && partenza(j) >= 0) arrivati = arrivati.filter((s) => !(s[1] === 'o' || s[1] === '|'));
+    if (arrivati.some((s) => allaFine(s) === fine && !(s[1] === '|'))) return base.avvisa('That note already has a dynamic');
+    // Portato dentro una forcella, un segno la lascia continuare.
+    const dentro = partenza(j);
+    if (!fine && !aperta(nuovo) && dentro >= 0 && dentro !== i && !suoi(verso).some((s) => !allaFine(s)) && lista.some((a, k) => k > j && k !== i && suoi(a).length))
+      nuovo = [nuovo[0], nuovo[1], suoi(lista[dentro]).at(-1)[2]];
+    const scrivi = (a, l) => ['unsel all', `sel chord ${chi(a)}`, l.length ? `setslot [20 ${l.map((s) => `[${s.join(' ')}]`).join(' ')}]` : 'eraseslot 20'];
+    const resta = suoi(da).filter((s) => s.join(' ') !== segno.join(' '));
     // Il segno d'inizio sta prima di quello di fine.
-    const nuovi = [...suoi(verso).filter((s) => allaFine(s) !== fine), segno].sort((a, b) => Number(allaFine(a)) - Number(allaFine(b)));
-    base.azione([...scrivi(da, resta), ...scrivi(verso, nuovi), 'unsel all']);
+    const nuovi = [...arrivati.filter((s) => allaFine(s) !== fine), nuovo].sort((a, b) => Number(allaFine(a)) - Number(allaFine(b)));
+    let prima = false, dopo = false;
+    const stato = lista.map((a) => {
+      const ha = suoi(a).length > 0;
+      prima ||= ha; dopo ||= chi(a) === chi(da) ? resta.length > 0 : chi(a) === chi(verso) || ha;
+      return { a, prima, dopo };
+    });
+    base.azione([...scrivi(da, resta), ...scrivi(verso, nuovi), 'unsel all', ...velocita([stato])]);
     base.ridisegna();
   }
 
