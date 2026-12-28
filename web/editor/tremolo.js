@@ -51,7 +51,7 @@ function compagna(f, i) {
   if (a.grazia || b.grazia) return 'Grace notes cannot have a tremolo between them';
   if (a.misura !== b.misura) return 'A tremolo between two notes cannot cross a barline';   // come in Dorico
   if (a.durata[0] * b.durata[1] !== b.durata[0] * a.durata[1]) return 'The two notes of a tremolo must have the same duration';
-  if (legata(a) || legata(b) || (i > 0 && !f[i - 1].pausa && legata(f[i - 1]))) return 'A tremolo between two notes needs notes without ties';
+  if (legata(a)) return 'The two notes of a tremolo cannot be tied to each other';
   return b;
 }
 // Le coppie di una voce: { a, b, i, tagli, f }.

@@ -7,6 +7,9 @@
 //   base.legate(scelta)     una scelta come la dà base.scelta(), con dentro anche le note legate a quelle scelte
 // Usa, se ci sono: base.scorrimento (scorrimento.js), base.chiaveA(punto) e base.armaturaA(punto)
 // (chiavi e armature a metà brano; senza, valgono gli attributi clefs e keys di bach).
+import { proteggi } from '../condividi.js';
+import { cambia as cambiaForzate } from './forza-calcolo.js';
+import { figura as figuraTremolo } from './tremolo.js';
 import * as C from './inserimento-calcoli.js';
 
 // Tasti provvisori. SEMPRE vale a editor acceso, INSERIMENTO solo in inserimento.
@@ -116,6 +119,47 @@ export function attacca(base) {
   }
   const lettera = (l, ottava) => scriviGrado(C.piuVicino(l, riferimento(), ottava));
 
+  // Legare da o verso un tremolo: riscrivendo le note bach le unisce in una sola e il tremolo si perde. Qui le due note
+  // prendono la figura forzata (così restano due) e la legatura è quella di bach, «tie = 1»: un solo annulla.
+  const nomi22 = (a) => a.note.flatMap((n) => n.slot.get(22) ?? []).flat(9).map(String);
+  const fila = (voce) => base.musica()[voce - 1].flatMap((m, b) => m.accordi.filter((a) => !a.grazia).map((a) => ({ ...a, voce, misura: b + 1 })));
+  const comuni = (a, b) => a.note.flatMap((n, k) => (b.note.some((q) => Math.abs(q.cents - n.cents) < 1) ? [k + 1] : []));
+  const coinvolto = (f, i) => [i, i + 1].some((k) => f[k] && nomi22(f[k]).some((x) => /^d?trem/.test(x))) || nomi22(f[i - 1] ?? { note: [] }).some((x) => /^dtrem/.test(x));
+  function legaNativa(a, b) {
+    const k = comuni(a, b); if (!k.length || k.every((n) => a.note[n - 1].legata)) return false;
+    let forza = []; try { const r = cambiaForzate(proteggi(base.testo()), [a, b]); if (r.forzata) forza = [r.testo]; } catch { /* in un gruppo irregolare non si forza */ }
+    const messaggi = [...forza];
+    // Il tremolo su una nota sola vale per tutte le note legate, con i tagli adattati alla figura.
+    const singolo = (x) => Number(nomi22(x).map((n) => /^trem(?:olo)?([1-4])$/.exec(n)?.[1]).find(Boolean) ?? 0), code = (x) => figuraTremolo(x.durata).code;
+    for (const [con, senza] of [[a, b], [b, a]]) {
+      if (!singolo(con) || singolo(senza)) continue;
+      const nome = `trem${Math.max(1, Math.min(4, singolo(con) + code(con) - code(senza)))}`;
+      messaggi.push('unsel all', `sel chord ${senza.voce} ${senza.misura} ${senza.indice}`, `addslot [22 ${nome}]`);
+    }
+    for (const n of k) messaggi.push('unsel all', `sel note ${a.voce} ${a.misura} ${a.indice} ${n}`, 'tie = 1');
+    const scelti = base.scelta(), r = base.azione([...messaggi, 'unsel all']); if (r.ok) base.scegli(scelti);
+    return r.ok;
+  }
+  // T su un tremolo. false: non c'è di mezzo un tremolo, si lega come sempre.
+  function legaTremolo() {
+    if (stato.attiva) {
+      const p = base.punto(); if (!p) return false;
+      const f = fila(p.voce), v = voci(), qui = assoluto(v), da = (a) => assoluto(v, a);
+      const i = f.findIndex((a) => !a.pausa && C.cfr(C.piu(da(a), C.fr(a.durata[0], a.durata[1])), qui) === 0); if (i < 0 || !coinvolto(f, i)) return false;
+      let b = f[i + 1];
+      if (!b || b.pausa) {
+        const e = scrivi(f[i].note.map((n) => n.nome)); if (!e?.ok) return true;
+        const g = fila(p.voce); b = g[i + 1]; if (b && legaNativa(g[i], b)) motore.invia(oggetto, 0, 'droplastundo');
+        return true;
+      }
+      return legaNativa(f[i], b);
+    }
+    const s = scelte().filter((a) => !a.pausa && !a.grazia); if (!s.length) return false;
+    const f = fila(s[0].voce), dove = (x) => f.findIndex((a) => a.misura === x.misura && a.indice === x.indice);
+    let i = dove(s[0]); if (s.length === 1 && !(f[i + 1] && comuni(f[i], f[i + 1]).length)) i--;
+    if (i < 0 || !f[i + 1] || f[i].pausa || f[i + 1].pausa || !coinvolto(f, i) || !comuni(f[i], f[i + 1]).length) return false;
+    legaNativa(f[i], f[i + 1]); return true;
+  }
   function lega() {
     const p = base.punto(); if (!p) return no('No note before this point to tie');
     const v = voci(), r = C.lega(contesto(v, p.voce), { voce: p.voce, da: assoluto(v) }, scritta());
@@ -410,7 +454,7 @@ export function attacca(base) {
     inserimento: () => attiva(!stato.attiva), esci: () => attiva(false), avanti: () => sposta(1), indietro: () => sposta(-1),
     destra: () => muovi(1), sinistra: () => muovi(-1), su: () => altraVoce(-1), giu: () => altraVoce(1),
     passo: () => { const p = base.punto(); if (!p) return; const v = voci(), voce = v[p.voce - 1], t = C.stendi(C.conAttivo(C.cornici(voce), contesto(v, p.voce).attivo), assoluto(v), scritta()).fine, poi = C.cfr(t, voce.lunga) > 0 ? voce.lunga : t; vaiA(v, p.voce, poi); segui(v, p.voce, poi); aggiorna(); },
-    punto: () => { if (!stato.attiva) return suScelte(C.cambiaFigura, null); stato.punto = !stato.punto; aggiorna(); }, pausa: () => scrivi([]), lega: () => (stato.attiva ? lega() : suScelte(C.legaScelte)), accordo: () => { stato.accordo = !stato.accordo; stato.graziaAperta = false; aggiorna(); },
+    punto: () => { if (!stato.attiva) return suScelte(C.cambiaFigura, null); stato.punto = !stato.punto; aggiorna(); }, pausa: () => scrivi([]), lega: () => { if (!legaTremolo()) (stato.attiva ? lega() : suScelte(C.legaScelte)); }, accordo: () => { stato.accordo = !stato.accordo; stato.graziaAperta = false; aggiorna(); },
     stanghetta,
     acciaccature: () => { stato.grazia = !stato.grazia; stato.graziaAperta = false; aggiorna(); }, forbici: () => (stato.attiva ? taglia() : suScelte(C.tagliaScelte)),
     diesis: () => prossimo('#'), bemolle: () => prossimo('b'), bequadro: () => prossimo('n'), piuFitta: () => cambiaUnita(1), piuLarga: () => cambiaUnita(-1),

@@ -1,0 +1,20 @@
+// Legare da e verso un tremolo, con la nota scelta e in inserimento: il tremolo resta e un annulla basta.
+import { pagina } from '../pagina.mjs';
+const n = (x) => `[1/4 [${x} 100 0]]`;
+const MUSICA = `score [ [ [[4 4]] ${n('C5')} ${n('C5')} ${n('E5')} [-1/4] ] ]`;
+const { p, errori, chiudi } = await pagina(MUSICA, { opzioni: { viewport: { width: 900, height: 420 } } });
+let male = 0; const vero = (nome, si, x = '') => { if (!si) male++; console.log(`${si ? 'ok ' : 'NO '} ${nome}${si ? '' : ` ${x}`}`); };
+const w = (t = 700) => p.waitForTimeout(t), f = (g, a) => p.evaluate(g, a);
+const d = () => f(() => `${base.musica()[0][0].accordi.map((a) => (a.pausa ? 'r' : `${a.durata.join('/')}${a.note[0].legata ? '~' : ''} ${[...a.note[0].slot.get(22) ?? []].flat(9).join('+')}`).trim()).join(', ')} | ${base.tremolo.coppie().length}`);
+const nuovo = async () => { await f((m) => { cbach.invia('score', m); base.accendi(true); base.inserimento.attiva(false); }, MUSICA); await w(); };
+const scegli = (...i) => f((i) => base.scegli(i.map((k) => ({ voce: 1, misura: 1, indice: k }))), i);
+const coppia = async () => { await scegli(2, 3); await f(() => base.tremolo(3, true)); await w(); };
+const T = async () => { await f(() => base.riquadro.tela.focus()); await p.keyboard.press('t'); await w(); };
+const caso = async (nome, prima, gesto, atteso) => { await nuovo(); await prima(); const era = await d(); await gesto(); const ora = await d(); vero(nome, ora === atteso, ora); await f(() => base.annulla()); await w(); vero(`${nome}: un solo annulla`, (await d()) === era, await d()); };
+await caso('nota legata alla coppia', coppia, async () => { await scegli(1); await T(); }, '1/4~, 1/4 dtrem3, 1/4, r | 1');
+const scrivi = (pos) => async () => { await f((q) => { base.inserimento.attiva(true); base.mettiPunto({ voce: 1, misura: 1, posizione: q }); }, pos); await w(200); await T(); };
+await caso('coppia legata alla pausa dopo, in inserimento', coppia, scrivi([3, 4]), '1/4, 1/4 dtrem3, 1/4~, 1/4 | 1');
+await caso('nota legata alla coppia, in inserimento', coppia, scrivi([1, 4]), '1/4~, 1/4 dtrem3, 1/4, r | 1');
+await caso('nota legata a un tremolo su una nota: vale per tutte e due', async () => { await scegli(2); await f(() => base.tremolo(3)); await w(); }, async () => { await scegli(1); await T(); }, '1/4~ trem3, 1/4 trem3, 1/4, r | 0');
+vero('nessun errore', !errori.filter((e) => !/bell|dynamic|microtonal|hairpin/.test(e)).length, errori.slice(0, 3));
+await chiudi(); console.log(male ? `${male} NO` : 'tutto ok'); process.exit(male ? 1 : 0);
