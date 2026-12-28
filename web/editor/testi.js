@@ -249,7 +249,7 @@ function dinamiche(t, c) {
 export const ORNAMENTI = { tr: 'tr', trill: 'tr', turn: 'grupp', gruppetto: 'grupp', grupp: 'grupp', mordent: 'dmord', 'lower mordent': 'dmord', dmord: 'dmord', 'upper mordent': 'umord', 'short trill': 'umord', umord: 'umord', 'double mordent': 'mmord', mmord: 'mmord', trem1: 'trem1', trem2: 'trem2', trem3: 'trem3' };
 // Respiro e cesura sono articolazioni che definisce la parte C con «articulationinfo».
 export const PAUSE_EXTRA = { breath: 'breath', caesura: 'caesura' };
-export const CORONE = { fermata: 'ferm', ferm: 'ferm', breath: PAUSE_EXTRA.breath, comma: PAUSE_EXTRA.breath, caesura: PAUSE_EXTRA.caesura };
+export const CORONE = { fermata: 'fermup', ferm: 'fermup', 'short fermata': 'fermshort', 'long fermata': 'fermlong', breath: PAUSE_EXTRA.breath, comma: PAUSE_EXTRA.breath, caesura: PAUSE_EXTRA.caesura };
 function articola(t, c, nomi, errore, opzioni, generi = [Object.values(nomi)]) {
   const s = t.trim().toLowerCase().replace(/\s+/g, ' '), togli = s === 'none' || s === '-';
   const segno = togli ? null : Object.hasOwn(nomi, s) ? nomi[s] : null;
@@ -429,7 +429,7 @@ export const POPOVER = [
   { tasto: 'Shift+D', nome: 'Dynamics', voci: proposte('ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff', 'sfz', 'fp', '<', '>', 'p<', 'f>', 'o<', '>o'), esempio: 'p, mf<f, >', leggi: dinamiche },
   { tasto: 'Shift+O', nome: 'Ornaments', voci: () => Object.keys(ORNAMENTI).concat('gliss').map((testo) => ({ testo })), esempio: 'tr, mordent, gliss', leggi: (t, c) => (/^gliss(\.|ando)?$/i.test(t.trim()) && c.pronte.has('glissando') ? { chiama: ['glissando'] } : articola(t, c, ORNAMENTI, 'Unknown ornament. Try tr, turn, mordent, upper mordent, trem2, gliss')) },
   { tasto: 'Shift+R', nome: 'Tremolo', voci: proposte('1', '2', '3', '4', '//', '///', '32', '///2', '0'), esempio: '3, ///, 32, ///2, 0', leggi: tremolo },
-  { tasto: 'Shift+H', nome: 'Holds and pauses', voci: () => Object.keys(CORONE).concat(Object.keys(PAUSE_EXTRA)).map((testo) => ({ testo })), esempio: 'fermata, breath', leggi: (t, c) => articola(t, c, CORONE, 'Try fermata, breath or caesura', { pause: true }, [[CORONE.fermata], Object.values(PAUSE_EXTRA)]) },
+  { tasto: 'Shift+H', nome: 'Holds and pauses', voci: () => Object.keys(CORONE).concat(Object.keys(PAUSE_EXTRA)).map((testo) => ({ testo })), esempio: 'fermata, breath', leggi: (t, c) => articola(t, c, CORONE, 'Try fermata, breath or caesura', { pause: true }, [['ferm', 'fermup', 'fermshort', 'fermlong'], Object.values(PAUSE_EXTRA)]) },
   { tasto: 'Shift+P', nome: 'Playing techniques', voci: (c) => [...(c.tecniche ?? []).map((t) => ({ testo: t.nome, cerca: `${t.nome} ${t.breve}`, dice: t.breve })), ...['pizz.', 'arco', 'sul pont.', 'sul tasto', 'con sord.', 'senza sord.', 'col legno', 'ord.', 'none'].filter((n) => !(c.tecniche ?? []).some((t) => t.nome === n)).map((testo) => ({ testo }))], esempio: 'pizz., sul pont.', leggi: tecnica },
   { tasto: 'Shift+B', nome: 'Bars and barlines', voci: () => ['+1', '-1', ...Object.keys(STANGHETTE)].map((testo) => ({ testo })), esempio: '4, -2, double', leggi: battute },
   { tasto: 'Shift+G', nome: 'Tuplet', voci: proposte('3', '5', '6', '7', '3:2', '5:4', '6:4', '7:4', '7:8', '2:3', '4:3'), esempio: '3, 5:4', leggi: gruppo },

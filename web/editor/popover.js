@@ -195,7 +195,7 @@ export function attacca(base) {
       // «showmarkers» è un'impostazione della vista: sta fuori dal passo di annulla.
       const vista = messaggi.filter((m) => m.startsWith('showmarkers '));
       const resto = messaggi.filter((m) => !vista.includes(m));
-      const prima = resto.some((m) => /^setslot \[22 .*\b(breath|caesura)\b/.test(m)) ? definizioni() : [];
+      const prima = resto.some((m) => /^setslot \[22 .*\b(breath|caesura|fermup|fermshort|fermlong)\b/.test(m)) ? definizioni() : [];
       const r = base.azione([...prima, ...resto], { muto: true });
       if (r.ok) for (const m of vista) motore.cambia(oggetto, 'showmarkers', m.split(' ')[1]);
       base.ridisegna();

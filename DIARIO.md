@@ -1407,3 +1407,16 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 
 **Da fare**: PDF delle varianti da Davide; prova di Play della selezione; il gambo di una voce incrociata può ancora passare vicino a «sul pont.» o a una dinamica; nelle immagini esportate le stanghette non sono spezzate.
 
+## 2026-12-29 (notte) — note di altro rigo in rosso e brano di prova completo
+
+**Fatto**
+- Le note spostate su un altro rigo hanno la testa rossa (`web/editor/altrorigo.js`). È solo disegno sullo schermo: dati e MusicXML non cambiano.
+- I nomi delle corone nei popover Shift+H e Shift+P usano le corone nuove, quelle sopra il rigo (`testi.js`, `popover.js`).
+- La pagina di prova ha ora un brano di 16 battute con le funzioni dell'editor (`prove/editor/finale/prova.js`).
+- Lo scorrimento più fluido è segnato nel documento dei test fra le «Modifiche eventuali».
+- Nessuna modifica al codice di bach, nessun parametro nuovo nel file delle impostazioni.
+
+**Provato** (Chromium): segni 28/0 e le prove finali altrorigo, popover-bach, xml-dorico, correzioni, collisioni, impostazioni, spazio, incroci, voci, linea-tecniche. Brano ricaricato da zero e guardato.
+
+**Non provato**: Mac, Dorico, ascolto a orecchio del brano nuovo. Nel brano non ci sono due voci sullo stesso rigo.
+
