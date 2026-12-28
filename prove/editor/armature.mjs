@@ -51,8 +51,8 @@ await prova('scorrendo, a inizio rigo resta l’armatura del momento, con il suo
   return out.join(', ');
 });
 await prova('frecce: la nota nuova prende il nome dall’armatura del momento, le altre restano', async () => {
-  await apri(T); await cambia(...TRE); await sopra(); await fai(() => base.scegli([{ voce: 1, misura: 2, indice: 3 }, { voce: 1, misura: 3, indice: 1 }])); await p.keyboard.press('ArrowDown'); await quiete();
-  assert.deepEqual(await nomi(), [NOTE[0], NOTE[1].replace('G5', 'F#5'), NOTE[2].replace('Db5', 'C5'), NOTE[3]]); await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); await quiete(); assert.deepEqual((await nomi()).slice(1, 3), [NOTE[1].replace('G5', 'G#5'), NOTE[2].replace('Db5', 'D5')]);
+  await apri(T); await cambia(...TRE); await sopra(); await fai(() => base.scegli([{ voce: 1, misura: 2, indice: 3 }, { voce: 1, misura: 3, indice: 1 }])); await p.keyboard.press('Alt+ArrowDown'); await quiete();
+  assert.deepEqual(await nomi(), [NOTE[0], NOTE[1].replace('G5', 'F#5'), NOTE[2].replace('Db5', 'C5'), NOTE[3]]); await p.keyboard.press('Alt+ArrowUp'); await p.keyboard.press('Alt+ArrowUp'); await quiete(); assert.deepEqual((await nomi()).slice(1, 3), [NOTE[1].replace('G5', 'G#5'), NOTE[2].replace('Db5', 'D5')]);
   await p.keyboard.press('Shift+ArrowUp'); await quiete(); assert.match((await nomi())[1], /G#6/); await scoperti(); for (let i = 0; i < 4; i++) await p.keyboard.press('Control+z'); await quiete(); assert.deepEqual(await nomi(), NOTE);
 });
 await prova('trascinare una nota dopo il cambio, e annullare', async () => {

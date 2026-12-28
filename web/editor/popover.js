@@ -76,7 +76,9 @@ export function creaPopover(editor) {
     campo.focus({ preventScroll: true });
   }
 
-  return { apri: (nome) => apri(POPOVER.find((p) => p.nome === nome || p.tasto === nome)), chiudi, aperto: () => aperto?.definizione.nome ?? null, tasti: POPOVER.map((p) => [p.tasto, () => apri(p)]) };
+  const trova = (nome) => POPOVER.find((p) => p.nome === nome || p.tasto === nome);
+  // esegui: come scrivere nel campo e premere Invio, senza aprirlo; risponde l'errore, o ''.
+  return { apri: (nome) => apri(trova(nome)), esegui: (nome, testo) => conferma(trova(nome), testo), chiudi, aperto: () => aperto?.definizione.nome ?? null, tasti: POPOVER.map((p) => [p.tasto, () => apri(p)]) };
 }
 
 // «Lento», «rit.»: marker di bach nascosti (showmarkers 0) con nome [tempotext "…"],
@@ -165,7 +167,7 @@ export function attacca(base) {
     posizione() { const q = base.posto(punto()); return q && { x: q.x, y: q.y0 }; },
     avviso: (t) => base.avvisa(t),
   };
-  const popover = creaPopover(editor);
+  const popover = base.popover = creaPopover(editor);
   const via = popover.tasti.map(([tasto, apri]) => base.aggiungiTasto(tasto, apri));
   via.push(base.aggiungiDisegno((ctx, larga, alta) => {
     const marker = (motore.chiedi(oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ');
@@ -180,5 +182,5 @@ export function attacca(base) {
     }
   }));
   via.push(base.su('acceso', (si) => { if (!si) popover.chiudi(); }));
-  return () => { popover.chiudi(); via.forEach((f) => f()); };
+  return () => { popover.chiudi(); via.forEach((f) => f()); delete base.popover; };
 }

@@ -73,7 +73,7 @@ await prova('errori: pausa in mezzo, niente dopo, nessuna scelta; il brano non c
 await prova('si sposta la partenza, poi l’arrivo, anche con i tasti e trascinando: le note nascoste seguono; un annulla per passo', async () => {
   await carica(BASE); await collega([[1, 1, 1], [1, 2, 1]]); await quiete(); const uno = await nomi();
   await fai(() => { base.scegli([{ voce: 1, misura: 2, indice: 1 }]); return base.azione('pitch = E6'); }); await quiete(); const due = await nomi(); assert.notEqual(due, uno); await inOrdine(1);
-  await fai(() => base.scegli([{ voce: 1, misura: 1, indice: 1 }])); await p.mouse.move(500, 20); await p.locator('canvas').first().focus(); for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowUp'); await quiete(); const tre = await nomi(); await inOrdine(1); assert.notEqual(tre, due);
+  await fai(() => base.scegli([{ voce: 1, misura: 1, indice: 1 }])); await p.mouse.move(500, 20); await p.locator('canvas').first().focus(); for (let i = 0; i < 4; i++) await p.keyboard.press('Alt+ArrowUp'); await quiete(); const tre = await nomi(); await inOrdine(1); assert.notEqual(tre, due);
   // Trascinando l'arrivo con il mouse: durante il gesto non si tocca nulla, alla fine torna tutto in riga.
   const q = await fai(() => { const s = G.stato().tratti[0], r = base.riquadro.tela.getBoundingClientRect(), z = base.motore.posizioni(base.oggetto, s.a.id, s.a.id).accordi[0].note[0]; return [r.left + z[0], r.top + z[1]]; });
   await p.mouse.move(...q); await p.mouse.down(); await p.mouse.move(q[0], q[1] + 12, { steps: 4 }); await p.mouse.move(q[0], q[1] + 30, { steps: 6 }); await quiete(200); await p.mouse.up(); await quiete(600); const quattro = await nomi(); assert.notEqual(quattro, tre); await inOrdine(1);

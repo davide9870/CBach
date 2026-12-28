@@ -41,7 +41,7 @@ await prova('più note insieme, e andata e ritorno senza passi in più', async (
 });
 await prova('frecce sui semitoni veri, Shift l\'ottava', async () => {
   await ev(() => B.scegli([{ voce: 1, misura: 1, indice: 3 }, { voce: 1, misura: 1, indice: 1 }])); await p.mouse.move(700, 60);
-  for (let i = 0; i < 4; i++) await tasto('ArrowUp'); assert.match(await vere(), /^Ab5 Bb4 E4 /); await tasto('Shift+ArrowDown'); assert.match(await vere(), /^Ab4 Bb4 E3 /);
+  for (let i = 0; i < 4; i++) await tasto('Alt+ArrowUp'); assert.match(await vere(), /^Ab5 Bb4 E4 /); await tasto('Shift+ArrowDown'); assert.match(await vere(), /^Ab4 Bb4 E3 /);
   for (let i = 0; i < 5; i++) await tasto('Control+z'); assert.equal(await vere(), v0);
 });
 const misura = (n) => ev((n) => { manda('unsel all'); manda(`sel measure 1 ${n}`); }, n);
