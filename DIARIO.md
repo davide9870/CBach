@@ -988,3 +988,27 @@ Prossimo passo: prova di Davide; un pulsante nella barra dell'inserimento (filo 
 **Fatto:** in `inserimento.js` l'attributo si mette solo se tutte le voci hanno `keys` senza armatura; altrimenti resta il valore di bach. Con un'armatura di partenza la regola «fino a fine misura» di Davide quindi non vale. Le armature a metà brano non cambiano `keys` nello score mostrato.
 
 **Provato:** glissando (tornano 24 su 24), gesti, armature, incroci, base-pagina, frecce in Chromium.
+
+## 28 dicembre 2026 — Editor, filo D: dinamiche dopo la prova di Davide (ramo `claude/project-thread-rmx8ct`)
+
+**Fatto:** «>o» (e «mf>o», «p<>o») chiude la forcella col cerchio alla fine dell'ultima nota scelta, così la nota dopo prende un'altra dinamica: nello slot 20 il cerchio è `[1. o]` sullo stesso accordo. Le dinamiche si trascinano sotto un'altra nota della stessa voce (`web/editor/dinamiche.js`, un solo annulla); un clic sceglie la nota. Con una sola nota scelta «>o» copre quella nota.
+
+**Provato:** `prove/editor-popover/prova.mjs` nella pagina, con mouse e tasti simulati, con tutte le parti di `claude/project-thread-mnlyqw`: passa tutta.
+
+**Non provato:** Mac e trackpad veri; ascolto e MusicXML del cerchio `[1. o]`; trascinamento con due voci sullo stesso rigo.
+
+**Appunti su bach:** il port non lascia trascinare le dinamiche col mouse, lo fa la pagina.
+
+**Prossimo passo:** il filo G unisce il ramo.
+
+## 28 dicembre 2026 — Filo G: correzioni dopo la prova di Davide sul Mac
+
+**Chiesto da Davide:** su e giù per passare agli altri righi, Alt su e giù per l'altezza, Ctrl Alt per l'ottava, P per l'ascolto, Cmd clic che non cancella le note scelte, comandi visibili per misure e chiavi. Il resto della lista è negli altri fili.
+
+**Fatto.** `frecce.js` (tutte le frecce), `suona.js` (P: dalla nota scelta; con due o più, solo quelle; di nuovo, ferma), `clic.js` (Cmd clic su una testa la aggiunge alla scelta o la toglie; sul vuoto e sulle pause resta bach), `misure-chiavi.js` (Bars, Add, Delete, Clef sopra lo score; passano da `base.popover.esegui`). Unite le dinamiche del filo D.
+
+**Provato.** `prove/editor/frecce.mjs` e le altre prove dell'editor in Chromium, con mouse e tasti simulati. Le prove che cambiavano altezza con la freccia sola ora usano Alt.
+
+**Non provato.** Mac.
+
+**Da sapere.** Due voci sullo stesso rigo: `numparts 2`; bach gira i gambi e in inserimento le frecce su e giù cambiano voce.

@@ -10,7 +10,7 @@ import { creaBase } from './base.js';
 import { leggi } from '../script/llll.js';
 
 // Nell'ordine in cui si attaccano: per tasti e gesti vince l'ultima.
-const PARTI = ['scorrimento', 'forza', 'chiavi', 'armature', 'glissando', 'segni', 'frecce', 'inserimento', 'popover'];
+const PARTI = ['scorrimento', 'forza', 'chiavi', 'armature', 'glissando', 'segni', 'frecce', 'suona', 'clic', 'inserimento', 'popover', 'misure-chiavi'];
 
 // Con questi marker lo score mostrato non è la musica vera (chiavi e armature a metà brano): le parti
 // si attaccano anche a editor spento, altrimenti si vedrebbero note spostate senza la loro chiave.
