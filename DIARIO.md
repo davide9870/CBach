@@ -844,6 +844,17 @@ Cambiano solo `inserimento.js`, `inserimento-calcoli.js` e le loro prove; bach, 
 
 **Prossimo passo:** il filo G unisce il ramo e aggiorna la pagina; Davide prova.
 
+### Filo B, notte del 28 dicembre 2026 (stesso ramo)
+
+**Fatto.**
+- *Alterazioni sulle note già scritte*, quarti di tono compresi: a inserimento spento, con note scelte, i sette pulsanti e i tasti `=`, `-`, `0`. Messaggio di bach `pitch = nome`, un solo annulla. Valgono anche per una nota sola di un accordo e per le acciaccature; le note legate cambiano insieme. `0` con una nota scelta non apre più lo slot 10: torna naturale.
+- *Nota puntata in una terzina*: il gruppo non si accorcia più. Con una nota che da sola è una figura normale si scrive sempre `tupletinfo`. Resta un caso: se tutte le note del gruppo sono figure normali (due crome puntate di terzina = due crome), bach toglie il gruppo; le durate sono giuste.
+- *Serie di test* in `prove/editor-inserimento/casi.mjs` (i casi, con il risultato atteso scritto a mano) e `foglio.mjs` (li esegue nella pagina, `1/3`, `2/3`, `3/3` per farli in tre insieme, `--foglio cartella` per il foglio con le immagini).
+
+**Provato.** 91 casi della serie nella pagina in Chromium su Linux, tutti riusciti; `conti.mjs` 233; `gesti.mjs` parte 13 (nuova); circa 2100 modifiche a caso nei gruppi irregolari. Diverse attese scritte a mano erano sbagliate e sono state corrette dopo averle ricontrollate una per una: nel codice, dopo la serie, non è servita nessuna correzione.
+
+**Non provato.** Mac, tastiera italiana, Safari, app di Claude, ascolto dei quarti di tono.
+
 ## 27 dicembre 2026 — Editor in stile Dorico, filo E: chiavi a metà brano (ramo `claude/project-thread-xvv7xm`)
 
 **Fatto.** `web/editor/mostrato.js` (passaggio fra musica vera e score mostrato, senza browser), `web/editor/chiavi.js` (comando, disegno, trascinamento, tasti, ascolto, file), `web/editor/chiavi-bach.js` (inspector e menu del tasto destro sulle altezze vere) e `web/editor/immagine.js` (PNG con tutto ciò che disegna la pagina, non solo le chiavi). bach, ponte, finto Max e file esistenti non sono cambiati; il ramo contiene la base del filo A.
