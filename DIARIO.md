@@ -1152,3 +1152,11 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Prossimo passo.** Davide guarda il foglio e decide sul «o» muto.
 
 **Prossimo passo.** Filo B: divisione per zero nei gruppi 5:4, 6:4, 7:4 su un quarto. Davide: scegliere le migliorie proposte nel report.
+
+## 28 dicembre 2026 — Editor, filo F: serie di prove finali
+
+**Fatto.** `prove/editor/finale/serie.mjs` e `serie-casi.mjs`: 102 casi con immagini prima e dopo. Corretti: tremolo sui pezzi di una nota divisa, Canc su un tremolo fra due note, legatura dopo il taglio di misure, inserimento all'inizio di una terzina. Report in `/mnt/project-files/editor-dorico/report/filo-f-misure-metri-tremoli.md`.
+
+**Provato.** Chromium con comandi simulati, sul ramo unito 1cc0488. **Non provato.** Mac, Max, orecchio.
+
+**Prossimo passo.** Davide guarda il foglio e sceglie le migliorie.

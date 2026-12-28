@@ -35,7 +35,9 @@ await ev(() => {
   window.ascolta = async (ms) => { const a = base.ascolto, v = a.suoni, prima = v.suona, l = []; v.suona = (_, c, n, q) => l.push([Math.round(n.c[0][1] / 100), q, n.durata]); await v.prepara?.('sine');
     a.suona(base.oggetto, false); await new Promise((f) => setTimeout(f, ms)); a.ferma(base.oggetto); v.suona = prima; const t = Math.min(...l.map((x) => x[1])); return l.map(([c, q, d]) => [c, Math.round((q - t) * 1000), Math.round(d * 1000)]).sort((x, y) => x[1] - y[1] || x[0] - y[0]); };
 });
-const foto = () => ev(() => foto()), testo = () => ev(() => base.testo());
+// L'elenco delle articolazioni definite bach non lo annulla: resta dopo il primo segno nuovo, e nel confronto non conta.
+const foto = () => ev(() => foto()), testo = () => ev(() => base.testo().replace(/\[ articulationinfo [^]*?(?=\[ noteheadinfo)/, ''));
+const intero = () => ev(() => base.testo());
 const scatta = async () => { await p.mouse.move(930, 415); await att(260); const q = await p.locator('canvas').first().boundingBox(), s = await p.locator('.editor-misure').first().boundingBox().catch(() => null); const y = Math.min(q.y, s?.y ?? q.y); return (await p.screenshot({ type: 'png', clip: { x: q.x, y, width: q.width, height: q.y + q.height - y } })).toString('base64'); };
 const avviso = () => ev(() => { const a = document.querySelector('.editor-avviso'), c = document.querySelector('.cbach-popover [role=alert]'); return [a && !a.hidden ? a.textContent : '', c && c.offsetParent ? c.textContent : ''].filter(Boolean).join(' '); });
 const fuoco = () => ev(() => base.riquadro.tela.focus());
@@ -83,7 +85,7 @@ for (const c of CASI) {
       await ev(() => base.scorrimento.accendi(false)); await FA.tasti('Escape'); const passi = c.passi ?? 1;
       for (let i = 0; i < passi; i++) await FA.tasti('Control+z'); await att(); if (await testo() !== t0) male.push(`${passi === 1 ? 'un Cmd Z' : `${passi} Cmd Z`} non riporta com’era`);
       for (let i = 0; i < passi; i++) await FA.tasti('Control+Shift+z'); await att(); if (await testo() !== t1) male.push('ripeti non riporta il risultato');
-      await ev((t) => { cbach.invia('score', t); }, t1); await att(200); const r = await foto(); if (JSON.stringify(r) !== JSON.stringify(dopo)) male.push(`riaperto è diverso: ${JSON.stringify(r)}`);
+      await ev((t) => { cbach.invia('score', t); }, await intero()); await att(200); const r = await foto(); if (JSON.stringify(r) !== JSON.stringify(dopo)) male.push(`riaperto è diverso: ${JSON.stringify(r)}`);
     }
     errori.splice(0, errori.length, ...errori.filter((e) => !/no initial dynamics/.test(e)));
     if (errori.length) male.push(`console: ${errori.slice(0, 2).join(' · ').slice(0, 300)}`);
