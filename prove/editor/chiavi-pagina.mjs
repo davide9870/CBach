@@ -32,6 +32,8 @@ const dove = () => ev(() => B.chiavi.cambi().map((q) => `${q.m}:${q.t}:${q.chiav
 await prova('una chiave si sceglie con un clic, si trascina su un\'altra nota e si toglie; ogni volta un solo annulla', async () => {
   const d0 = await dove(), scelta = () => ev(() => { const q = B.chiavi.scelta(); return q && `${q.misura}:${q.posizione.join('/')}:${q.chiave}`; });
   let [x, y] = await chiave(0); await p.mouse.click(x, y); await w(); assert.equal(await scelta(), '1:1/2:F'); assert.equal(await dove(), d0); assert.equal(await ev(() => B.scelta().length), 0);
+  await p.getByRole('combobox', { name: 'Clef' }).selectOption('alto'); await w(); assert.equal((await dove()).split(' ')[0], d0.split(' ')[0].replace(':F', ':Alto'));   // il menu Clef cambia la chiave scelta
+  await tasto('Control+z'); assert.equal(await dove(), d0); [x, y] = await chiave(0); await p.mouse.click(x, y); await w();
   await tasto('Escape'); assert.equal(await scelta(), null);
   // Fino alla seconda nota (1/4), per piccoli passi.
   const sposta = async (i, verso, fine = 'su') => { const [x, y] = await chiave(i), da = await ev(() => testa(2)), a = await ev((n) => testa(n), verso); await p.mouse.move(x, y); await p.mouse.down(); for (let n = 1; n <= 8; n++) await p.mouse.move(x + (a[0] - da[0]) * n / 8, y + 3); if (fine === 'esc') await p.keyboard.press('Escape'); await p.mouse.up(); await w(400); };
