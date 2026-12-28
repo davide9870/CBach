@@ -20,11 +20,11 @@ await scegli([1, 1, 3]); await preme('o'); ok('O di nuovo: come la scrive bach',
 // Inserimento: Shift+N, O, e poi i tasti di sempre
 await ev(() => { base.scegli([]); base.mettiPunto({ voce: 1, misura: 2, posizione: '0' }); base.inserimento.attiva(true); base.riquadro.tela.focus(); }); await p.waitForTimeout(200);
 await preme('o'); ok('O in inserimento accende il modo', await ev(() => base.forza.attivo));
-await preme('4', 'g', '6', 'a', '5', 'b', 'a', '6', 'g'); const f2 = await figure(2); ok('note scritte con la figura battuta', f2 === '1/16 G4, 1/4 A4, 1/8 B4, 1/8 A4, 1/4 G4, 3/16r', f2); await scatta('3-scritte');
+await preme('3', 'g', '5', 'a', '4', 'b', 'a', '5', 'g'); const f2 = await figure(2); ok('note scritte con la figura battuta', f2 === '1/16 G4, 1/4 A4, 1/8 B4, 1/8 A4, 1/4 G4, 3/16r', f2); await scatta('3-scritte');
 ok('la misura 1 non cambia', await figure(1) === f1, await figure(1));
 await preme(...Array(5).fill('Control+z')); ok('un Cmd Z per nota', await testo() === t1, await figure(2));
-await ev(() => { base.mettiPunto({ voce: 1, misura: 2, posizione: '0' }); }); await preme('5', 'g', 't', 'g'); const f3 = await figure(2); ok('due ottavi legati restano due', f3.startsWith('1/8 G4~, 1/8 G4,'), f3);
-await preme(',', '5', 'a', '6', 'b'); console.log(await figure(2)); await scatta('4-legate');
+await ev(() => { base.mettiPunto({ voce: 1, misura: 2, posizione: '0' }); }); await preme('4', 'g', 't', 'g'); const f3 = await figure(2); ok('due ottavi legati restano due', f3.startsWith('1/8 G4~, 1/8 G4,'), f3);
+await preme(',', '4', 'a', '5', 'b'); console.log(await figure(2)); await scatta('4-legate');
 await preme('o'); ok('O spegne il modo', !(await ev(() => base.forza.attivo))); await preme('Escape');
 // Con le altre parti
 const s1 = await testo(), alt = () => ev(() => base.musica()[0].flatMap((x) => x.accordi).flatMap((a) => a.note.map((y) => y.nome)).join(' ')), a1 = await alt(), g1 = await figure(1);

@@ -19,12 +19,12 @@ const b = await p.locator('canvas').first().boundingBox(); await p.mouse.move(b.
 await scegli([1, 1, 3]); await preme('o'); await scegli([1, 2, 2]); await preme('o');
 ok('due misure con una forzata', (await figure(1)).includes('1/4 B4,') && (await figure(2)).startsWith('1/8 G4, 3/4 A4, 1/8'), await figure(2)); const base0 = await testo();
 await preme('Shift+N');
-await una('nota dentro la lunga forzata: il resto resta nota', async () => { await punto(2, '3/8'); await preme('6', 'c'); }, 2, '1/8 G4, 1/4 A4, 1/8 C5~, 1/8 C5, 1/4 A4, 1/8 G4');
-await una('nota accanto alla forzata', async () => { await punto(1, '0'); await preme('5', 'd'); }, 1, (f) => f.includes('1/4 B4,'));
-await una('acciaccatura davanti alla forzata', async () => { await punto(1, '3/8'); await preme('/', '4', 'c'); }, 1, (f) => /1\/4 B4/.test(f)); await preme('/');
+await una('nota dentro la lunga forzata: il resto resta nota', async () => { await punto(2, '3/8'); await preme('5', 'c'); }, 2, '1/8 G4, 1/4 A4, 1/8 C5~, 1/8 C5, 1/4 A4, 1/8 G4');
+await una('nota accanto alla forzata', async () => { await punto(1, '0'); await preme('4', 'd'); }, 1, (f) => f.includes('1/4 B4,'));
+await una('acciaccatura davanti alla forzata', async () => { await punto(1, '3/8'); await preme('/', '3', 'c'); }, 1, (f) => /1\/4 B4/.test(f)); await preme('/');
 await una('accordo sulla forzata', async () => { await punto(1, '3/8'); await preme('q', 'd'); }, 1, (f) => /1\/4 (B4\+D|D\d\+B)/.test(f)); await preme('q');
-await una('acciaccatura con O acceso', async () => { await punto(3, '0'); await preme('o', '/', '4', 'c'); }, 3, (f) => /r/.test(f)); await preme('/');
-await una('con O: nota oltre la stanghetta', async () => { await punto(2, '7/8'); await preme('6', 'f'); }, 3, (f) => f.startsWith('1/8 F4')); await preme('o', 'Escape');
+await una('acciaccatura con O acceso', async () => { await punto(3, '0'); await preme('o', '/', '3', 'c'); }, 3, (f) => /r/.test(f)); await preme('/');
+await una('con O: nota oltre la stanghetta', async () => { await punto(2, '7/8'); await preme('5', 'f'); }, 3, (f) => f.startsWith('1/8 F4')); await preme('o', 'Escape');
 ok('le misure sono come prima', await testo() === base0);
 for (const [r, i] of [['3:2', 2], ['3:2', 3], ['5:4', 1], ['3:2', 5]]) await una(`gruppo ${r} dalla nota ${i}`, async () => { await scegli([1, 1, i]); const x = await ev((r) => base.gruppo(r), r); console.log('     ', JSON.stringify(x)); }, 1, () => true);
 await una('Alt freccia sulla forzata', async () => { await scegli([1, 1, 3]); await preme('Alt+ArrowRight'); }, 1, () => true);
