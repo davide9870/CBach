@@ -10,6 +10,8 @@ const TASTI = {
 //
 //   base.cambiaMetro(misura, '5/8')            anche '2+2+3/8' o [['2','2','3'],'8']
 //   base.cambiaMetro(misura, metro, { muto: true })   errori e avvisi solo nella risposta, senza cartello
+//       vale fino al prossimo cambio di metro. Come in Dorico, ciò che segue non si sposta e l'ultima misura può
+//       restare più corta; nel modo inserimento invece si completa con pause e il seguito scorre.
 // Per gli altri file dell'editor, base.scorrimento:
 //   .attivo, .accendi(si)                      il modo inserimento
 //   .inserisci(punto, contenuto)               punto { voce, misura, posizione }; contenuto come in overtype:
@@ -17,6 +19,8 @@ const TASTI = {
 //   .sostituisci(punto, quanto, contenuto)     al posto di «quanto» musica (una durata) dopo il punto
 //   .durata(accordo, durata)                   accordo di base.scelta(); il seguito scorre
 //   .togli(accordi)                            accordi di base.scelta(); il buco si chiude
+//   .aggiungiMisure(dopo, quante, { muto })    misure vuote dopo la misura «dopo» (0: all'inizio), con il suo metro
+//   .togliMisure(da, a, { muto })              le misure da «da» ad «a» comprese, in tutte le voci
 // Rispondono { ok, errore, avvisi, cambiato, punto }: punto è dove finisce ciò che si è scritto.
 import { creaAttributi, leggiBrano, proteggi, unisci } from '../condividi.js';
 import { centsDi } from './base.js';
@@ -69,9 +73,11 @@ export function attacca(base) {
     sostituisci,
     durata: (a, durata) => con(a.voce, esegui(() => [(s) => calcolo.cambiaDurata(s, { voce: a.voce, misura: a.misura, posizione: a.posizione, durata })])),
     togli: (accordi) => esegui((s) => [...Map.groupBy(accordi, (a) => a.voce)].flatMap(([voce, l]) => calcolo.togli(s, voce, l))),
+    aggiungiMisure: (dopo, quante = 1, opzioni) => esegui(() => [(s) => calcolo.aggiungiMisure(s, Number(dopo), Number(quante))], opzioni),
+    togliMisure: (da, a = da, opzioni) => esegui(() => [(s) => calcolo.togliMisure(s, Number(da), Number(a))], opzioni),
   };
   base.scorrimento = scorrimento;
-  via.push(base.offri('cambiaMetro', (misura, metro, opzioni) => esegui(() => [(s) => calcolo.cambiaMetro(s, Number(misura), metro)], opzioni)));
+  via.push(base.offri('cambiaMetro', (misura, metro, opzioni) => esegui(() => [(s) => calcolo.cambiaMetro(s, Number(misura), metro, { aggiungi: scorrimento.attivo })], opzioni)));
 
   // ---- Tasti e segno del modo
   via.push(base.aggiungiTasto(TASTI.modo, () => { scorrimento.accendi(!attivo); }));

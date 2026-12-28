@@ -151,7 +151,7 @@ export function attacca(base) {
       return {
         punto: { voce: p.voce, misura: p.misura, pos: p.posizione },
         scelta: base.scelta(), voci: vociDa(base.musica()), chiavi: delBrano('clefs'), armature: delBrano('keys'),
-        pronte: new Set(ALTRE.filter((n) => base.offerto(n))), articolazioni: segni,
+        pronte: new Set([...ALTRE.filter((n) => base.offerto(n)), ...(base.scorrimento?.togliMisure ? ['misure'] : [])]), articolazioni: segni,
       };
     },
     esegui(messaggi) {
@@ -164,7 +164,7 @@ export function attacca(base) {
       base.ridisegna();
       return r;
     },
-    chiama: (nome, primo, ...altri) => base[nome](nome === 'cambiaChiave' ? punto() : primo, ...altri, { muto: true }),   // l'errore lo mostra il campo
+    chiama: (nome, primo, ...altri) => (/Misure$/.test(nome) ? base.scorrimento : base)[nome](nome === 'cambiaChiave' ? punto() : primo, ...altri, { muto: true }),   // l'errore lo mostra il campo
     posizione() { const q = base.posto(punto()); return q && { x: q.x, y: q.y0 }; },
     avviso: (t) => base.avvisa(t),
   };

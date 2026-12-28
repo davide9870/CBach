@@ -2,13 +2,13 @@
 //   APP=/percorso/app node prove/editor/scorrimento.mjs [quanti casi a caso] [seme]
 // Il controllo rilegge lo score da bach e lo confronta con ciò che ci si aspetta, calcolato
 // qui in un altro modo: l'elenco dei suoni con l'istante in cui cominciano e finiscono.
-import { score, modulo } from './banco.mjs';
-const { raz, piu, meno, confronta, testoRaz } = await modulo('editor/base.js');
+import { score, modulo, motore } from './banco.mjs';
+const { raz, piu, meno, per, confronta, testoRaz } = await modulo('editor/base.js');
 const { attacca } = await modulo('editor/scorrimento.js');
 let fatte = 0, fallite = 0;
 const ok = (che, si, altro = '') => { fatte++; if (!si) { fallite++; console.log('NO ', che, altro); } };
 const apri = (testo) => { const s = score(testo); s.via = attacca(s.base); return s; };
-const chiudi = (s) => { s.via(); s.base.chiudi(); };
+const chiudi = (s) => { s.via(); s.base.chiudi(); motore.distruggi(s.oggetto); };
 
 // I suoni di una voce: note legate unite. [inizio, fine, altezza, slot].
 function suoni(voce) {
@@ -116,7 +116,8 @@ ferme('dentro un gruppo irregolare', K(['1 2 1/4', 'clef-F']), ins(1, 1, '0', '[
 // ---- Metri
 const M = `score [markers [[1 2 1/4] Lento none] [[1 4 1/4] dopo none]] [ [ [[4 4] [[1/4 60]]] [1/1 [6000 100 0 [slots [22 acc]]]] ] [ [[4 4] [[1/4 90 1/2]] [barline t]] [1/2 [6200 100]] [1/2 [6400 100]] ] [ [[3 4] []] [3/4 [6500 100]] ] [ [[3 4] []] [3/4 [6600 100]] ] ]
  [ [ [[4 4] [[1/4 60]]] [[1/12 [6000 100]] [1/12 [6000 100]] [1/12 [6000 100]]] [3/4 [5000 100]] ] [ [[4 4]] [1/1 [5500 100]] ] [ [[3 4] []] [3/4 [5500 100]] ] [ [[3 4] []] [3/4 [5600 100]] ] ]`;
-prova('4/4 → 5/8 fino al 3/4', M, (s) => s.base.cambiaMetro(1, '5/8'), (s, r, p) => {
+const inserendo = (s, ...a) => { s.base.accendi(true); s.base.scorrimento.accendi(true); const r = s.base.cambiaMetro(...a); s.base.scorrimento.accendi(false); return r; };
+prova('4/4 → 5/8 fino al 3/4', M, (s) => inserendo(s, 1, '5/8'), (s, r, p) => {
   ok('5/8: ok', r.ok, r.errore); ok('5/8: metri', metri(s).every((x) => x === '5/8 5/8 5/8 5/8 3/4 3/4'), metri(s).join(' ; '));
   ok('5/8: suoni', tutti(s).every((l, i) => uguali(l, sposta(p[i], [2, 1], [1, 2]))), tutti(s)[0].join(' | '));
   const t = s.base.testo(); ok('5/8: marker', /\[ 1 3 0(\/1)? \] Lento/.test(t), t.match(/\[ markers.*?none \] \]/)?.[0]);
@@ -124,6 +125,29 @@ prova('4/4 → 5/8 fino al 3/4', M, (s) => s.base.cambiaMetro(1, '5/8'), (s, r, 
   ok('5/8: tempo a metà', JSON.stringify(s.base.musica()[0][2].info[1]) === '[["1/4","90","1/4"]]', JSON.stringify(s.base.musica()[0].map((m) => m.info[1])));
   ok('5/8: stanghetta doppia', JSON.stringify(s.base.musica()[0][3].info).includes('"barline","t"'));
 });
+prova('come in Dorico: il seguito resta fermo', M, (s) => s.base.cambiaMetro(1, '5/8'), (s, r, p) => {
+  ok('fermo: metri', r.ok && metri(s).every((x) => x === '5/8 5/8 5/8 1/8 3/4 3/4'), r.errore + metri(s).join(' ; ')); ok('fermo: suoni', uguali(tutti(s), p), tutti(s)[0].join(' | '));
+  ok('fermo: avviso', /Measure 4 is shorter \(1\/8\)/.test(r.avvisi.join()), r.avvisi.join()); ok('fermo: marker dopo', /\[ 1 6 1\/4 \] dopo/.test(s.base.testo()));
+  ok('fermo: stanghetta doppia', JSON.stringify(s.base.musica()[0][3].info).includes('"barline","t"'));
+  const q = s.base.cambiaMetro(1, '5/4'); ok('fermo: la misura corta si riprende', q.ok && metri(s)[0] === '5/4 3/4 3/4 3/4' && uguali(tutti(s), p), q.errore + metri(s)[0]); s.base.annulla();
+  const t = s.base.cambiaMetro(1, '4/4'); ok('fermo: ritorno', t.ok && metri(s)[0] === '4/4 4/4 3/4 3/4' && uguali(tutti(s), p) && !/barline n/.test(s.base.testo()), metri(s)[0]); s.base.annulla();
+});
+prova('una misura sola si riempie', M.replace(/\[ \[\[4 4\] \[\[1\/4 90.*?6400 100\]\] \]/, '').replace('[ [[4 4]] [1/1 [5500 100]] ]', ''), (s) => s.base.cambiaMetro(1, '5/4'), (s, r) => ok('una sola: 5/4', r.ok && metri(s)[0] === '5/4 3/4 3/4' && /Rests were added/.test(r.avvisi.join()), r.errore + r.avvisi + metri(s)));
+
+// ---- Misure
+const Q = `score [markers [[1 2 1/4] Lento none] [[1 4 1/4] dopo none]] [loop [1 2 0] [1 3 0]] [ [ [[4 4] [[1/4 72]]] [1/1 [6000 100 1]] ] [ [[4 4]] [1/2 [6000 100 1]] [1/2 [6000 100 1]] ] [ [[3 4]] [3/4 [6000 100]] ] [ [[3 4] [] [barline f]] [3/4 [6600 100]] ] ]
+ [ [ [[4 4]] [1/1 [5000 100]] ] [ [[4 4]] [1/1 [5500 100]] ] [ [[3 4]] [3/4 [5500 100]] ] [ [[3 4] [] [barline f]] [3/4 [5600 100]] ] ]`;
+const agg = (...a) => (s) => s.base.scorrimento.aggiungiMisure(...a), tog = (...a) => (s) => s.base.scorrimento.togliMisure(...a);
+prova('aggiunge due misure', Q, agg(2, 2), (s, r, p) => { ok('aggiunge: metri', r.ok && metri(s).every((x) => x === '4/4 4/4 4/4 4/4 3/4 3/4'), r.errore + metri(s)); ok('aggiunge: suoni', uguali(tutti(s)[1], sposta(p[1], [2, 1], [2, 1])), tutti(s)[1].join(' | ')); ok('aggiunge: la legata si ferma', tutti(s)[0].join('|') === '0/1 2/1 6000 []|19/4 11/2 6600 []|4/1 19/4 6000 []', tutti(s)[0].join('|')); ok('aggiunge: marker', /\[ 1 2 1\/4 \] Lento/.test(s.base.testo()) && /\[ 1 6 1\/4 \] dopo/.test(s.base.testo())); });
+prova('aggiunge in fondo', Q, agg(4, 1), (s, r) => { const m = s.base.musica()[0]; ok('in fondo', r.ok && m.length === 5 && JSON.stringify(m[4].info).includes('"f"') && !JSON.stringify(m[3].info).includes('"f"'), r.errore + JSON.stringify(m.map((x) => x.info))); });
+prova('aggiunge all’inizio', Q, agg(0, 1), (s, r, p) => ok('inizio', r.ok && uguali(tutti(s)[1], sposta(p[1], [0, 1], [1, 1])) && JSON.stringify(s.base.musica()[0][0].info[1]).includes('72'), r.errore + JSON.stringify(s.base.musica()[0].map((x) => x.info))));
+prova('toglie la seconda', Q, tog(2), (s, r) => { ok('toglie: metri', r.ok && metri(s).every((x) => x === '4/4 3/4 3/4'), r.errore + metri(s)); ok('toglie: suoni', tutti(s)[1].join('|') === '0/1 1/1 5000 []|1/1 7/4 5500 []|7/4 5/2 5600 []' && tutti(s)[0][0] === '0/1 7/4 6000 []', tutti(s).join('||')); ok('toglie: marker', !/Lento/.test(s.base.testo()) && /\[ 1 3 1\/4 \] dopo/.test(s.base.testo())); });
+prova('toglie la prima: il tempo resta', Q, tog(1), (s, r) => ok('prima', r.ok && metri(s)[0] === '4/4 3/4 3/4' && JSON.stringify(s.base.musica()[0][0].info[1]).includes('72'), JSON.stringify(s.base.musica()[0].map((x) => x.info))));
+prova('toglie le ultime: la stanghetta finale resta', Q, tog(3, 4), (s, r) => ok('ultime', r.ok && metri(s)[0] === '4/4 4/4' && JSON.stringify(s.base.musica()[0][1].info).includes('"f"') && tutti(s)[0].join() === '0/1 2/1 6000 []', JSON.stringify(s.base.musica()[0].map((x) => x.info)) + tutti(s)[0]));
+vieta('toglie tutto', Q, tog(1, 4), 'at least one bar'); vieta('misure che non ci sono', Q, tog(4, 9), 'no measures');
+prova('chiavi: togliere una misura prima', QUATTRO, tog(1), (s, r) => ok('chiavi e misure tolte', r.ok && uguali(marker(s)[0], ['1/4 clef-Alto']) && uguali(marker(s)[1], ['0/1 clef-Tenor']), r.errore + dice(s)));
+prova('chiavi: aggiungere una misura', QUATTRO, agg(1), (s, r) => ok('chiavi e misure aggiunte', r.ok && uguali(marker(s)[0], ['1/2 clef-F', '9/4 clef-Alto']) && uguali(marker(s)[1], ['2/1 clef-Tenor']), r.errore + dice(s)));
+
 { const s = apri(M), p = tutti(s); s.base.cambiaMetro(1, '3/8'); const r = s.base.cambiaMetro(1, '4/4'); ok('andata e ritorno', r.ok && uguali(tutti(s), p) && metri(s)[0] === '4/4 4/4 3/4 3/4', r.errore + metri(s)); chiudi(s); }
 prova('2+2+3/8 e misura intera', M, (s) => s.base.cambiaMetro(3, '2+2+3/8'), (s, r) => ok('7/8', r.ok && metri(s)[1] === '4/4 4/4 2+2+3/8 2+2+3/8', r.errore + metri(s)[1]));
 vieta('metro 7/9', M, (s) => s.base.cambiaMetro(1, '7/9'), 'time signature');
@@ -149,7 +173,19 @@ for (let k = 0; k < N; k++) {
   const ms = Array.from({ length: 1 + caso(4) }, () => uno(['4/4', '4/4', '3/4', '5/8', '7/8', '2/4'])), chiavi = [['1', 'clef-F'], ['1', 'clef-Alto'], ['2', 'clef-Tenor'], ['2', 'clef-F'], ['1', 'Lento']].map(([v, n]) => { const m = caso(ms.length), [a, b] = raz(ms[m]); return `[[${v} ${m + 1} ${testoRaz(raz([caso(a * 16 / b), 16]))}] ${n} none]`; }), testo = `score [markers ${chiavi.join(' ')}] ${[0, 1].map(() => `[ ${ms.map(misuraACaso).join(' ')} ]`).join(' ')}`;
   const s = apri(testo), p = tutti(s), k0 = marker(s), metriPrima = metri(s), nome = `caso ${k}: ${testo}`;
   let r, atteso, scorre = false;
-  const tipo = caso(3);
+  const tipo = caso(4);
+  if (tipo === 3) {
+    const da = 1 + caso(ms.length), a = da + caso(ms.length - da + 1), togliamo = caso(2) && a - da + 1 < ms.length, dove = (n) => ms.slice(0, n).reduce((x, y) => piu(x, raz(y)), [0, 1]);
+    r = togliamo ? s.base.scorrimento.togliMisure(da, a) : s.base.scorrimento.aggiungiMisure(a, 2);
+    const A = dove(da - 1), B = dove(a), lungo = togliamo ? meno([0, 1], meno(B, A)) : per([2, 1], raz(ms[a - 1])), taglio = togliamo ? A : B;
+    // Suono per suono, in istanti di 1/6720: chi suona prima del taglio resta, il seguito si sposta tutto insieme.
+    const istanti = (l) => l.filter((x) => !x.startsWith('g')).map((x) => x.split(' ')).map(([x, y, c]) => [raz(x), raz(y), c]);
+    const colma = (l) => { const o = new Map(); for (const [x, y, c] of l.sort((q, w) => confronta(q[0], w[0]))) { const u = o.get(c)?.at(-1); if (u && confronta(u[1], x) === 0) u[1] = y; else o.set(c, [...o.get(c) ?? [], [x, y]]); } return JSON.stringify([...o].map(([c, z]) => [c, z.map((i) => i.map(testoRaz))]).sort()); };
+    const pezzi = (l) => istanti(l).flatMap(([x, y, c]) => { const f = []; if (confronta(x, taglio) < 0) f.push([x, confronta(y, taglio) < 0 ? y : taglio, c]); const da2 = confronta(x, B) < 0 ? B : x; if (confronta(y, da2) > 0) f.push([piu(da2, lungo), piu(y, lungo), c]); return f; });
+    const buono = r.ok && tutti(s).every((l, i) => colma(istanti(l)) === colma(pezzi(p[i]))) && piene(s) && metri(s)[0] === metri(s)[1];
+    ok(`${nome} misure ${togliamo ? 'tolte' : 'aggiunte'} ${da}-${a}`, buono, `${r.errore}\n prima ${JSON.stringify(p)}\n avuto ${JSON.stringify(tutti(s))}`); if (r.ok) riusciti++; if (r.cambiato) s.base.annulla();
+    ok(`${nome} annulla misure`, uguali(tutti(s), p) && uguali(metri(s), metriPrima) && uguali(marker(s), k0), corto(s)); chiudi(s); if (fallite > 5) break; continue;
+  }
   if (tipo === 2) {
     const voce = 1 + caso(2), misura = 1 + caso(ms.length), acc = s.base.musica()[voce - 1][misura - 1].accordi.filter((a) => !a.grazia && !a.pausa && !a.note[0].legata && Number.isInteger(Math.log2(a.durata[1]))); if (!acc.length) { chiudi(s); continue; }
     const a = uno(acc); let q = a.posizione; for (let i = 0; i < misura - 1; i++) q = piu(q, raz(ms[i]));
@@ -169,8 +205,8 @@ for (let k = 0; k < N; k++) {
     // «sposta» muove anche le fini uguali al punto solo se l'inizio è dopo: qui basta.
   } else {
     const m = 1 + caso(ms.length), nuovo = uno(['4/4', '3/4', '5/8', '6/8', '2+2+3/8', '9/8']); let f = m; while (f < ms.length && ms[f] === ms[m - 1]) f++;
-    r = s.base.cambiaMetro(m, nuovo);
-    if (r.ok) { const L = raz([nuovo.split('/')[0].split('+').reduce((a, x) => a + Number(x), 0), Number(nuovo.split('/')[1])]); const v = s.base.musica()[0]; let q = [0, 1], z = [0, 1]; for (let i = 0; i < f; i++) q = piu(q, raz(ms[i])); for (let i = 0; i < v.length - (ms.length - f); i++) z = piu(z, v[i].durata); const slittamento = meno(z, q); atteso = p.map((l) => sposta(l, q, slittamento)); ok(`${nome} metro`, v.slice(m - 1, v.length - (ms.length - f)).every((x) => confronta(x.durata, L) === 0), metri(s)[0]); }
+    const aggiungi = caso(2); r = aggiungi ? inserendo(s, m, nuovo) : s.base.cambiaMetro(m, nuovo);
+    if (r.ok) { const L = raz([nuovo.split('/')[0].split('+').reduce((a, x) => a + Number(x), 0), Number(nuovo.split('/')[1])]); const v = s.base.musica()[0]; let q = [0, 1], z = [0, 1]; for (let i = 0; i < f; i++) q = piu(q, raz(ms[i])); for (let i = 0; i < v.length - (ms.length - f); i++) z = piu(z, v[i].durata); const slittamento = meno(z, q); atteso = p.map((l) => sposta(l, q, slittamento)); const lunga = ms.slice(m - 1, f).reduce((x, y) => piu(x, raz(y)), [0, 1]); if (f < ms.length) ok(`${nome} slittamento`, confronta(slittamento, [0, 1]) >= 0 && (aggiungi || confronta(lunga, L) < 0 || !slittamento[0]), testoRaz(slittamento)); ok(`${nome} metro`, v.slice(m - 1, v.length - (ms.length - f)).every((x, i, l) => confronta(x.durata, L) === 0 || (!aggiungi && i && i === l.length - 1 && confronta(x.durata, L) < 0)), metri(s)[0]); }
   }
   if (r.ok && scorre) ok(`${nome} chiavi ferme`, uguali(marker(s), k0), `prima ${JSON.stringify(k0)} dopo ${dice(s)}`);
   if (r.ok) { riusciti++; ok(nome, uguali(tutti(s), atteso) && piene(s) && metri(s)[0] === metri(s)[1], `\n atteso ${JSON.stringify(atteso)}\n avuto  ${JSON.stringify(tutti(s))}\n ${corto(s)}`); if (r.cambiato) s.base.annulla(); }

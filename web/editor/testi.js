@@ -199,8 +199,10 @@ function battute(t, c) {
     if (m[1] === '-') {
       const ultima = Math.min(quante, misura + n - 1);
       if (misura === 1 && ultima === quante) return no('The score needs at least one bar');
+      if (c.pronte.has('misure')) return { chiama: ['togliMisure', misura, ultima] };   // chiavi, tempi e marker seguono la musica
       return { messaggi: ['unsel all', `sel measure if measure >= ${misura} && measure <= ${ultima}`, 'delete'] };
     }
+    if (c.pronte.has('misure')) return { chiama: ['aggiungiMisure', misura, n] };
     const nuova = `[${testoMetro(c.voci[0][misura - 1].metro)}]`;
     return { messaggi: [`insertmeasures ${misura + 1} [${Array(n).fill(nuova).join(' ')}]`] };
   }
