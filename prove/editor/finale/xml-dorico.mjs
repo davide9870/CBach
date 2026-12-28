@@ -1,0 +1,48 @@
+// Un brano con tutto ciò che l'editor sa scrivere, esportato in MusicXML per Dorico. Con un argomento, scrive lì il file.
+import { pagina } from '../pagina.mjs';
+import fs from 'fs';
+const n = (p, d = '1/4') => `[${d} [${p} 100]]`;
+const c = (a, b) => `[0 [${a} 100] [${b} 100]] `;
+const q = (...p) => p.map((x) => n(x)).join(' ');
+const e = (...p) => p.map((x) => n(x, '1/8')).join(' ');
+const sopra = [`[[4 4]] ${q(6000, 6400, 6700, 7200)}`, `[[4 4]] ${e(7200, 7100)} ${q(6900, 6700, 6500)}`, `[[4 4]] ${q(7600, 7600, 7700, 7900)}`, `[[4 4]] [-1/4] ${n(6400, '1/8')} ${n(6500, '1/8')} ${n(6700, '1/2')}`, `[[3 4]] ${e(6700, 6900, 7100, 7200, 7400, 7600)}`, `[[3 4]] ${n(7700, '1/2')} ${n(7200)}`];
+const sotto = [`[[4 4]] [1/1 [4800 100]]`, `[[4 4]] ${n(5300, '1/2')} ${n(5500, '1/2')}`, `[[4 4]] [g ${c(4300, 4000).repeat(2)}] [g ${c(7600, 6700)}] [g ${c(5700, 5300).repeat(2)}] ${n(4800)} [-3/4]`, `[[4 4]] ${q(4800, 5200, 5500, 4800)}`, `[[3 4]] ${n(4800, '1/2')} ${n(3600)}`, `[[3 4]] [3/4 [4800 100] [5500 100]]`];
+const extra = ['[[4 4]] [-1/1]', '[[4 4]] [-1/1]', '[[4 4]] [-1/1]', '[[4 4]] [1/4 [6000 100]] [-3/4]', '[[3 4]] [-3/4]', '[[3 4]] [-3/4]'];
+const { p, errori, chiudi } = await pagina(`score [ ${sopra.map((x) => `[ ${x} ]`).join(' ')} ] [ ${extra.map((x) => `[ ${x} ]`).join(' ')} ] [ ${sotto.map((x) => `[ ${x} ]`).join(' ')} ]`, { opzioni: { deviceScaleFactor: 2, acceptDownloads: true } });
+const w = (t = 900) => p.waitForTimeout(t), f = (h, a) => p.evaluate(h, a);
+p.on('console', (m) => { if (!/SuperSonic|initial dynamics/.test(m.text())) console.log('>', m.text()); });
+await w(); await f(() => base.accendi(true)); await w();
+await f(() => { base.motore.cambia(base.oggetto, 'clefs', 'G G F'); base.motore.cambia(base.oggetto, 'numparts', '2 1'); base.motore.avanza(0); }); await w();
+const s = (voce, misura, ...i) => i.map((indice) => ({ voce, misura, indice }));
+const fa = async (nome, chi, tasto, testo) => { const r = await f(([chi, tasto, testo]) => { base.scegli(chi); const r = base.popover.esegui(tasto, testo); base.scegli([]); return r; }, [chi, tasto, testo]); if (r) console.log(nome, 'NO', r); await w(500); };
+await fa('metronomo', s(1, 1, 1), 'Shift+T', 'q=72');
+await fa('tempo2', s(1, 5, 1), 'Shift+T', 'Lento q=50');
+await fa('rit', [...s(1, 2, 1, 2, 3, 4, 5)], 'Shift+T', 'rit.');
+await fa('dinamica', s(1, 1, 1, 2, 3), 'Shift+D', 'p<f');
+await fa('flared', s(1, 3, 1, 2, 3, 4), 'Shift+D', 'mp<<ff');
+await fa('dim', s(1, 5, 1, 2, 3, 4), 'Shift+D', 'f>p');
+await fa('pizz', s(3, 4, 1), 'Shift+P', 'pizz.');
+await fa('arco', s(3, 4, 3), 'Shift+P', 'arco');
+await f((l) => { base.scegli(l); base.tecniche.unisci(); base.scegli([]); }, s(3, 4, 1, 3)); await w();
+await fa('sulpont', s(1, 6, 1), 'Shift+P', 'sul pont.');
+for (const [l, a] of [[s(1, 1, 1, 2), 'stacc'], [s(1, 4, 2, 3), 'acc']]) { const r = await f(([l, a]) => { base.scegli(l); const r = base.azione([`setslot [22 ${a}]`]); base.scegli([]); return r.ok ? '' : r.errore; }, [l, a]); if (r) console.log('art', r); await w(); }
+await fa('ottava', s(1, 3, 3, 4), 'Shift+C', '8va');
+await fa('chiave', s(3, 4, 3), 'Shift+C', 'G');
+await fa('tremolo', s(3, 5, 1), 'Shift+R', '///');
+for (const [a, b] of [[1, 3], [3, 5]]) { await f((l) => { base.scegli(l); base.glissando(); base.scegli([]); }, s(3, 3, a, b)); await w(); }
+await f((l) => { base.scegli(l); base.altroRigo.sposta(-1); base.scegli([]); }, s(3, 3, 3)); await w();
+await f((l) => { base.scegli(l); base.legature?.comanda(); base.motore.avanza(0); base.scegli([]); }, s(1, 4, 2, 3, 4)); await w();
+await f(() => { base.scegli([{ voce: 2, misura: 4, indice: 1 }]); base.finevoce(); base.scegli([]); }); await w(2000);
+const fermo = await f(() => new Promise((ok) => { let cambi = 0, disegni = 0; const via = base.motore.su('cambio', () => cambi++); const d = base.aggiungiDisegno(() => disegni++); setTimeout(() => { via(); d(); ok({ cambi, disegni }); }, 3000); }));
+console.log('fermo', JSON.stringify(fermo), 'legature', await f(() => !!base.legature));
+const xml = await f(() => new TextDecoder().decode(base.chiavi.musicxml()));
+if (process.argv[2]) fs.writeFileSync(process.argv[2], xml);
+let male = 0; const conta = (nome, re, quanti) => { const n = (xml.match(re) ?? []).length; if (n !== quanti) male++; console.log(`${n === quanti ? 'ok ' : 'NO '} ${nome} ${n}`); };
+conta('una parte sola di pianoforte', /<part id=/g, 1); conta('due righi', /<staves>2</g, 1);
+conta('rit. e Lento', /<words [^>]*italic[^>]*>(rit\.|Lento)</g, 2); conta('linea del rit.', /<dashes /g, 2);
+conta('barrette delle acciaccature', /slash="yes"/g, 2); conta('teste nascoste', /<notehead>none</g, 4);
+conta('due metronomi', /<metronome>/g, 2); conta('legatura', /<slur /g, 2); conta('forcelle', /<wedge /g, 6);
+conta('ottava', /<octave-shift /g, 2); conta('tremolo', /<tremolo/g, 1); conta('glissandi', /<glissando /g, 8);
+conta('pause nascoste della voce aggiunta', /<note print-object="no"/g, 6);
+const rotto = await f((t) => !!new DOMParser().parseFromString(t, 'application/xml').querySelector('parsererror'), xml); if (rotto) male++;
+console.log(errori.filter((x) => !/initial dynamics/.test(x)).join(' ').slice(0, 300)); await chiudi(); console.log(male ? `${male} NO` : 'tutto ok'); process.exit(male ? 1 : 0);

@@ -101,6 +101,6 @@ export function attacca(base) {
     }
     base.ridisegna(); return e;
   }
-  comando.stato = stato; base.finevoce = comando; via.push(() => { if (base.finevoce === comando) delete base.finevoce; });
+  comando.stato = stato; comando.slot = () => slot().mio; base.finevoce = comando; via.push(() => { if (base.finevoce === comando) delete base.finevoce; });
   return () => via.forEach((f) => f());
 }

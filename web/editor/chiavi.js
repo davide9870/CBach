@@ -24,6 +24,7 @@
 //   Una chiave disegnata si sceglie con un clic, si trascina su un'altra nota o pausa dello stesso rigo e si
 //   toglie con Backspace; ogni volta un solo annulla. Esc lascia tutto com'era.
 import { CHIAVI, OTTAVE, accordi, cambi as leggiCambi, chiaviIniziali, conCambio, centsDi, conChiavi, conOttava, conOttaveXml, decorrenze, leggi, mettiCambio, mettiOttava, mostrata, nomina, ottave as leggiOttave, righi, scarto, segniMancanti, spostaNome, vera } from './mostrato.js';
+import { completaXml, daCompletare } from './esporta-editor.js';
 import { creaAttributi, leggiBrano, proteggi, unisci } from '../condividi.js';
 import { completa, leggiNote } from '../ascolto/note.js';
 import { testoRaz, raz, mostrato as nomeMostrato } from './base.js';
@@ -556,7 +557,7 @@ export function attacca(base) {
   // bach scrive il MusicXML dalla musica vera, con le legature; qui si aggiungono i segni <clef>.
   function musicxml() {
     const x = musicaVera(), testo = new TextDecoder().decode(conArchi(motore, creaLegature(motore, x, 'score')));
-    return new TextEncoder().encode(xml.reduce((t, f) => f(t), conOttaveXml(conChiavi(testo, cambi(), righiDi()), tratti(), righiDi())));
+    return new TextEncoder().encode(completaXml(base, xml.reduce((t, f) => f(t), conOttaveXml(conChiavi(testo, cambi(), righiDi()), tratti(), righiDi()))));
   }
   // I segni di ottava, dalla prima all'ultima nota di ognuno.
   function tratti() {
@@ -570,7 +571,7 @@ export function attacca(base) {
   if (menu) {
     const mie = {}, di = (v) => /\((\.\w+)\)/.exec(v.textContent)?.[1]?.slice(1) ?? (/^MIDI/.test(v.textContent) ? 'mid' : null);
     for (const [estensione, crea] of Object.entries(file)) { base.documento.aggiungiEsportazione({ etichetta: `real pitches ${estensione}`, estensione, crea }); mie[estensione] = menu.lastElementChild; mie[estensione].hidden = true; }
-    barra.addEventListener('change', (e) => { if (e.target !== menu) return; const v = menu.selectedOptions[0], f = v && !v.hidden && di(v); if (f && mie[f] && (attivo() || (f === 'musicxml' && daCorreggere.some((g) => g())))) menu.value = mie[f].value; }, { capture: true, signal: fine.signal });
+    barra.addEventListener('change', (e) => { if (e.target !== menu) return; const v = menu.selectedOptions[0], f = v && !v.hidden && di(v); if (f && mie[f] && (attivo() || (f === 'musicxml' && (daCorreggere.some((g) => g()) || daCompletare(base))))) menu.value = mie[f].value; }, { capture: true, signal: fine.signal });
     barra.addEventListener('click', (e) => { if (e.target.textContent !== 'Copy llll' || !attivo()) return; e.stopPropagation(); navigator.clipboard.writeText(testoLlll(motore, musicaVera())).then(() => { base.documento.stato.textContent = 'llll copied.'; }, (x) => { base.documento.stato.textContent = `Not copied: ${x.message}`; }); }, { capture: true, signal: fine.signal });
   }
 

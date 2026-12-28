@@ -124,7 +124,7 @@ export function attacca(base) {
     if (m.length === (mio ? 0 : 1)) return { ok: true, errore: '' };
     const r = base.azione(m); if (r.ok) { base.scegli(scelti); base.ridisegna(); } return r;
   }
-  base.altroRigo = { sposta: comando, attive, disegnaPrima: (c) => { disegna(c); gia = true; } };
+  base.altroRigo = { sposta: comando, attive, slot: () => (attive() ? slot(leggi(base.testo({ mostrato: true }))).mio : 0), disegnaPrima: (c) => { disegna(c); gia = true; } };
 
   // ---- Disegno: bach tira i tagli addizionali dal rigo di casa fin sulla nota; fra i due righi si coprono.
   const fondo = () => { const v = (motore.leggi(o, 'bgcolor') ?? '').split(/\s+/).map(Number); return v.length >= 3 && v.every(Number.isFinite) ? `rgb(${v.slice(0, 3).map((x) => Math.round(x * 255))})` : '#fff'; };
