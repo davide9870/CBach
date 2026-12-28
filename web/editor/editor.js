@@ -10,13 +10,13 @@ import { creaBase } from './base.js';
 import { leggi } from '../script/llll.js';
 
 // Nell'ordine in cui si attaccano: per tasti e gesti vince l'ultima.
-const PARTI = ['scorrimento', 'forza', 'chiavi', 'armature', 'glissando', 'segni', 'frecce', 'suona', 'clic', 'inserimento', 'popover', 'misure-chiavi', 'misure', 'tecniche'];
+const PARTI = ['scorrimento', 'forza', 'chiavi', 'armature', 'metro', 'glissando', 'segni', 'frecce', 'suona', 'clic', 'inserimento', 'popover', 'misure-chiavi', 'misure', 'tecniche'];
 
 // Con questi marker lo score mostrato non è la musica vera (chiavi e armature a metà brano): le parti
 // si attaccano anche a editor spento, altrimenti si vedrebbero note spostate senza la loro chiave.
 // Lo stesso con lo slot «glissando» di glissando.js: senza, le note nascoste non avrebbero la linea.
 // E con le playing techniques di tecniche.js: senza, non si vedrebbero i loro simboli.
-const SERVONO = /^(chiave|clef|armatura|key)-/, OGNI = 250;   // ms fra due controlli
+const SERVONO = /^(chiave|clef|armatura|key|timesig)-/, OGNI = 250;   // ms fra due controlli
 
 export function creaEditor({ motore, oggetto, ...altro }) {
   let base = null, caricato = false, chiuso = false, attesa = 0; const via = [], mancanti = [];

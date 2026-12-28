@@ -34,32 +34,44 @@ export const scrivi = (a) => (Array.isArray(a) ? `[${a.map(scrivi).join(' ')}]` 
 
 // Il corpo della llll (dump body) come voci. In ogni voce gli eventi sono in fila, anche oltre le stanghette:
 // { da, d, pausa, resto, grazie, coda }: resto è tutto ciò che segue la durata, com'è scritto.
-const senzaLivelli = (l) => l.filter((e) => !(Array.isArray(e) && /^(leveltype|tupletinfo)$/.test(e[0]))).map((e) => (Array.isArray(e) ? senzaLivelli(e) : e));
+// gruppi: i livelli che bach segna come irregolari (leveltype, bit 16), { da, a, dentro }: le durate da sole non bastano a dire
+// se sei crome di terzina sono un gruppo o due.
+const livello = (e) => Array.isArray(e) && /^(leveltype|tupletinfo)$/.test(e[0]), testata = (e) => /^[a-z]/i.test(e[0]);
+// numero: quello che bach mostra sul gruppo; se non è scritto in «tupletinfo» conta la figura più breve.
+const numeroDi = (c, durate) => { const [n, d] = diviso(meno(c.a, c.da), durate.reduce(mcdFr)); return d === 1 ? n : undefined; };
 export function leggiVoci(corpo) {
-  return senzaLivelli(parse(corpo)).slice(1).filter(Array.isArray).map((voce) => {
-    const misure = [], eventi = []; let qui = ZERO;
+  return parse(corpo).slice(1).filter((v) => Array.isArray(v) && !(typeof v[0] === 'string' && testata(v))).map((voce) => {
+    const misure = [], eventi = [], gruppi = []; let qui = ZERO;
     for (const m of voce.filter(Array.isArray)) {
       const metro = m[0][0], [num, den] = metro, inizio = qui, primo = eventi.length; let grazie = [];
       const durata = fr(Array.isArray(num) ? num.reduce((a, b) => a + Number(b), 0) : Number(num), Number(den));
-      const giu = (l) => l.forEach((c) => {
+      const giu = (l, casa) => l.forEach((c) => {
         if (Array.isArray(c)) {
-          if (c[0] === 'g') { grazie.push(scrivi(c)); return; }
-          if (typeof c[0] !== 'string') { giu(c); return; }
+          if (livello(c)) return;
+          const tipo = Number(c.find((e) => Array.isArray(e) && e[0] === 'leveltype')?.[1] ?? 0), dentro = c.filter((e) => !livello(e));
+          if (dentro[0] === 'g') { grazie.push(scrivi(dentro)); return; }
+          if (typeof c[0] !== 'string') {
+            if (!(tipo & 16)) { giu(dentro, casa); return; }
+            const g = { da: qui, a: qui, dentro: [] }, k = eventi.length, info = c.find((e) => Array.isArray(e) && e[0] === 'tupletinfo'); giu(dentro, g.dentro); g.a = qui;
+            if (cfr(g.da, g.a) < 0) { g.numero = g.dentro.length || casa !== gruppi ? undefined : info ? (Number(info[1].split('/')[1] ?? 1) * Number(info[4])) / Number(info[3]) : numeroDi(g, eventi.slice(k).map((e) => e.d)); casa.push(g); } return;
+          }
           if (!/^-?\d+(\/\d+)?$/.test(c[0])) return;
         } else if (!/^-\d+(\/\d+)?$/.test(c)) return;           // una pausa si può scrivere anche senza parentesi
         const [capo, ...resto] = Array.isArray(c) ? c : [c], d = leggiFr(capo.replace('-', ''));
         eventi.push({ da: qui, d, pausa: capo[0] === '-', resto, grazie }); grazie = []; qui = piu(qui, d);
       });
-      giu(m.slice(1));
+      giu(m.slice(1), gruppi);
       if (grazie.length && eventi.length > primo) eventi.at(-1).coda = grazie;
       misure.push({ da: inizio, durata, metro: scrivi(metro), tempo: fr(1, Number(den)) }); qui = piu(inizio, durata);
     }
-    return { misure, eventi, lunga: qui };
+    return { misure, eventi, lunga: qui, gruppi };
   });
 }
-// Lo stesso da base.musica(), che dà la musica vera anche quando lo score mostrato è un altro.
-export function daMusica(musica) {
-  return musica.map((voce) => {
+// Lo stesso da base.musica(), che dà la musica vera anche quando lo score mostrato è un altro. corpo: il testo con i livelli.
+let letto = { corpo: '', livelli: [] };   // l'ultimo, per non rileggerlo a ogni ridisegno
+export function daMusica(musica, corpo = '') {
+  if (corpo !== letto.corpo) letto = { corpo, livelli: corpo ? leggiVoci(corpo) : [] }; const { livelli } = letto;
+  return musica.map((voce, v) => {
     const misure = [], eventi = []; let inizio = ZERO;
     for (const m of voce) {
       const den = Array.isArray(m.metro[1]) ? 4 : Number(m.metro[1]), primo = eventi.length; let grazie = [];
@@ -70,7 +82,7 @@ export function daMusica(musica) {
       if (grazie.length && eventi.length > primo) eventi.at(-1).coda = [`[g ${grazie.join(' ')}]`];
       misure.push({ da: inizio, durata: m.durata, metro: scrivi(m.metro), tempo: fr(1, den) }); inizio = piu(inizio, m.durata);
     }
-    return { misure, eventi, lunga: inizio };
+    return { misure, eventi, lunga: inizio, gruppi: livelli[v]?.gruppi ?? [] };
   });
 }
 const fine = (e) => piu(e.da, e.d);
@@ -103,7 +115,9 @@ export const aMisura = (voce, da) => {
 };
 export const daMisura = (voce, m, p) => piu(voce.misure[m - 1].da, p);
 
-// ---- Cornici: i gruppi irregolari si riconoscono dalle durate, quindi valgono anche per quelli scritti altrove.
+// ---- Cornici: i gruppi irregolari si riconoscono dalle durate, poi si correggono con i livelli di bach.
+const rapportoDi = (x, q) => { let y = q; while (y * 2 < x) y *= 2; return y; };
+const mcdFr = (p, q) => fr(mcd(p[0] * q[1], q[0] * p[1]), p[1] * q[1]);
 function cerca(eventi, inizio, scala) {
   const out = [];
   for (let i = 0; i < eventi.length; i++) {
@@ -112,15 +126,14 @@ function cerca(eventi, inizio, scala) {
     let j = i; while (j < eventi.length - 1 && !semplice(vera(fine(eventi[j])))) j++;
     const pezzi = eventi.slice(i, j + 1), durate = pezzi.map((e) => per(e.d, scala)), da = pezzi[0].da, a = fine(pezzi.at(-1));
     const x = dispari(durate.reduce((q, [, d]) => (q * d) / mcd(q, d), 1)), q = dispari(durate.reduce((g, [n]) => mcd(g, n), 0));
-    const rapporto = (x, q) => { let y = q; while (y * 2 < x) y *= 2; return y; };
     let scelta = null;                                        // un gruppo dentro l'altro: 15 è 3 dentro 5, o 5 dentro 3
     for (let p = 3; p < x; p += 2) if (x % p === 0) {
-      const y = rapporto(p, 1), dentro = cerca(pezzi, da, per(scala, fr(p, y)));
+      const y = rapportoDi(p, 1), dentro = cerca(pezzi, da, per(scala, fr(p, y)));
       if (dentro.some((c) => cfr(c.da, da) === 0 && cfr(c.a, a) === 0)) continue;
       const lungo = Math.max(...dentro.map((c) => meno(c.a, c.da)).map(([n, d]) => n / d));
       if (!scelta || lungo < scelta.lungo) scelta = { x: p, y, dentro, lungo };
     }
-    out.push(scelta ? { da, a, x: scelta.x, y: scelta.y, dentro: scelta.dentro } : { da, a, x, y: rapporto(x, q), dentro: [] });
+    out.push(scelta ? { da, a, x: scelta.x, y: scelta.y, dentro: scelta.dentro } : { da, a, x, y: rapportoDi(x, q), dentro: [] });
     i = j;
   }
   return out.reduce((l, c) => { const p = l.at(-1); if (p && spezzata(p, c, eventi, scala)) l[l.length - 1] = { ...p, a: c.a, dentro: [...p.dentro, ...c.dentro] }; else l.push(c); return l; }, []);
@@ -135,7 +148,28 @@ function spezzata(p, c, eventi, scala) {
   return vicine.every((e) => cfr(per(e.d, fr(p.x, p.y)), unita) > 0) && semplice(per(meno(c.a, p.da), scala));
 }
 export function cornici(voce) {
-  return voce.misure.flatMap((m) => cerca(voce.eventi.filter((e) => cfr(e.da, m.da) >= 0 && cfr(e.da, piu(m.da, m.durata)) < 0), m.da, UNO));
+  const lette = voce.misure.flatMap((m) => cerca(voce.eventi.filter((e) => cfr(e.da, m.da) >= 0 && cfr(e.da, piu(m.da, m.durata)) < 0), m.da, UNO));
+  const noti = (voce.gruppi ?? []).flatMap((g) => valida(voce.eventi, g, UNO));
+  return [...noti, ...lette.filter((c) => !noti.some((g) => cfr(g.da, c.a) < 0 && cfr(c.da, g.a) < 0))].sort((p, q) => cfr(p.da, q.da));
+}
+// Ciò che sta direttamente in un gruppo, come durate: le sue note e i gruppi interni, interi. null se una nota ne passa il bordo.
+function pezziDi(eventi, da, a, dentro) {
+  const l = eventi.filter((e) => cfr(e.da, a) < 0 && cfr(fine(e), da) > 0); if (l.some((e) => !e.pausa && (cfr(e.da, da) < 0 || cfr(fine(e), a) > 0))) return null;
+  const mie = l.map((e) => ({ da: massimo(e.da, da), a: minimo(fine(e), a) })).filter((e) => !dentro.some((c) => cfr(e.da, c.da) >= 0 && cfr(e.a, c.a) <= 0));
+  return [...mie, ...dentro].map((c) => ({ da: c.da, d: meno(c.a, c.da) }));
+}
+// Un gruppo già noto vale ancora se le note ci stanno dentro e ne seguono la divisione; altrimenti restano quelli interni validi.
+function valida(eventi, g, scala) {
+  const prova = (x, y) => {
+    const s = per(scala, fr(x, y)), dentro = g.dentro.flatMap((c) => valida(eventi, c, s)), pezzi = pezziDi(eventi, g.da, g.a, dentro); if (!pezzi) return null;
+    return pezzi.every((p) => semplice(per(p.d, s))) && pezzi.some((p) => !semplice(per(meno(p.da, g.da), scala)) || !semplice(per(p.d, scala))) ? { da: g.da, a: g.a, x, y, dentro, numero: g.numero } : null;
+  };
+  if (g.x) { const c = prova(g.x, g.y); return c ? [c] : g.dentro.flatMap((q) => valida(eventi, q, scala)); }
+  // Il rapporto si legge dalle durate: il più piccolo che le rende tutte figure normali.
+  const p = pezziDi(eventi, g.da, g.a, g.dentro); if (!p) return g.dentro.flatMap((q) => valida(eventi, q, scala));
+  const d = p.map((q) => per(q.d, scala)), x = dispari(d.reduce((q, [, n]) => (q * n) / mcd(q, n), 1)), q = dispari(d.reduce((k, [n]) => mcd(k, n), 0));
+  for (let k = 3; k <= x; k += 2) if (x % k === 0) { const c = prova(k, rapportoDi(k, k === x ? q : 1)); if (c) return [c]; }
+  return g.dentro.flatMap((c) => valida(eventi, c, scala));
 }
 // Il gruppo che si sta scrivendo vince su ciò che si legge nella musica: tiene il rapporto scelto (7:8 e non 7:4).
 export function conAttivo(elenco, attivo) {
@@ -167,15 +201,17 @@ export function stendi(elenco, da, scritta) {
   return { pezzi, fine: qui };
 }
 
-// ---- Griglia: le linee di una misura, { da, p, forte, gruppo }. Dentro un gruppo irregolare segue il gruppo.
+// ---- Griglia: le linee di una misura, { da, p, forte, gruppo }. Dentro un gruppo irregolare segue la sua divisione: almeno una
+// linea per ogni nota del gruppo (cinque in una quintina), più fitta se la griglia scelta o le note scritte sono più brevi.
 export function linee(voce, m, unita, elenco) {
-  const mis = voce.misure[m - 1], alla = piu(mis.da, mis.durata), out = [];
-  const riempi = (da, a, passo, dentro, origine, gruppo) => {
+  const mis = voce.misure[m - 1], alla = piu(mis.da, mis.durata), tonda = semplice(unita), out = [];
+  const passoDi = (c, u) => [...pezziDi(voce.eventi, c.da, c.a, c.dentro) ?? []].map((p) => p.d).concat(tonda ? [u] : []).reduce(mcdFr, diviso(meno(c.a, c.da), [c.x, 1]));
+  const riempi = (da, a, passo, u, dentro, origine, gruppo) => {
     const k0 = Math.ceil((([n, d]) => n / d)(diviso(meno(da, origine), passo)) - 1e-9);
     for (let k = k0, t = piu(origine, per(passo, [k, 1])); cfr(t, a) < 0; t = piu(origine, per(passo, [++k, 1]))) if (!dentro.some((c) => cfr(c.da, t) <= 0 && cfr(t, c.a) < 0)) out.push({ da: t, p: meno(t, mis.da), gruppo });
-    for (const c of dentro) if (cfr(c.da, a) < 0 && cfr(c.a, da) > 0) riempi(c.da, c.a, per(passo, fr(c.y, c.x)), c.dentro, c.da, true);
+    for (const c of dentro) if (cfr(c.da, a) < 0 && cfr(c.a, da) > 0) { const v = per(u, fr(c.y, c.x)); riempi(c.da, c.a, passoDi(c, v), v, c.dentro, c.da, true); }
   };
-  riempi(mis.da, alla, unita, elenco, mis.da, false);
+  riempi(mis.da, alla, unita, unita, elenco, mis.da, false);
   return out.map((l) => ({ ...l, forte: diviso(l.p, mis.tempo)[1] === 1 })).sort((p, q) => cfr(p.da, q.da));
 }
 
@@ -183,7 +219,7 @@ export function linee(voce, m, unita, elenco) {
 const pausa = (da, d) => ({ da, d, pausa: true, resto: [], grazie: [] });
 const slega = (e) => ({ ...e, resto: e.resto.map((n) => (Array.isArray(n) && legata(n) ? [n[0], n[1], '0', ...n.slice(3)] : n)) });
 class Linea {
-  constructor(voce) { this.voce = voce; this.eventi = voce.eventi.slice(); this.lunga = voce.lunga; this.zone = []; }
+  constructor(voce) { this.voce = voce; this.cornici = cornici(voce); this.eventi = voce.eventi.slice(); this.lunga = voce.lunga; this.zone = []; }
   tocca(da, a) { if (cfr(da, a) < 0) this.zone.push([da, a]); }
   metti(da, a, nuovi) {                                      // al posto di [da, a), che parte e finisce fra due eventi
     const i = this.eventi.findIndex((e) => cfr(e.da, da) >= 0), prima = i < 0 ? this.eventi : this.eventi.slice(0, i);
@@ -216,6 +252,14 @@ class Linea {
 // Un gruppo irregolare toccato si riscrive intero, con le sue parentesi e «leveltype 16»: è il livello che bach dà ai
 // gruppi voluti da chi scrive, e così non lo spezza sul quarto (vale anche per un gruppo dentro l'altro).
 const INTERO = '[leveltype 16]';
+// Il numero mostrato resta quello di prima anche quando entrano note più brevi: bach di suo conterebbe la figura più breve
+// (12 su una terzina di semiminime con una semicroma). «tupletinfo»: rapporto, figura più breve, 1, numero diviso per il rapporto.
+// Nei gruppi uno dentro l'altro bach mette il numero giusto da solo, e «tupletinfo» lì cambia le figure.
+function testaGruppo(c, durate, dentroUnAltro) {
+  const k = mcd(c.x, c.y), x = c.x / k, y = c.y / k, numero = c.numero ?? (c.nato ? c.x : undefined);
+  if (dentroUnAltro || c.dentro.length || !numero || numero % x || numero === numeroDi(c, durate)) return INTERO;
+  return `[leveltype 272] [tupletinfo ${y}/${x} 1/${per(durate.reduce(mcdFr), fr(x, y))[1]} 1 ${numero / x}]`;
+}
 // attivo: il gruppo che si sta scrivendo, o più gruppi appena fatti.
 function consegna(voci, v, linea, attivo) {
   const voce = voci[v - 1], messaggi = [], aggiunte = [];
@@ -226,26 +270,35 @@ function consegna(voci, v, linea, attivo) {
   for (const _ of aggiunte) if (insieme) messaggi.push(`appendmeasure all [[${metri[0]}]]`); else pari.forEach((i, k) => messaggi.push(`appendmeasure ${i} [[${metri[k]}]]`));
   const misure = [...voce.misure]; for (const a of aggiunte) misure.push({ ...ultima, da: meno(a, ultima.durata) });
   const nuova = { misure, eventi: linea.eventi, lunga };
-  const elenco = [attivo ?? []].flat().filter((c) => c.nato).reduce(conAttivo, cornici({ ...nuova, eventi: spezza(nuova) }));
+  const elenco = [attivo ?? []].flat().filter((c) => c.nato).reduce(conAttivo, cornici({ ...nuova, eventi: spezza(nuova), gruppi: linea.cornici }));
   // Zone unite; una nota con acciaccature subito dopo una zona le perderebbe: entra anche lei.
   let zone = linea.zone.map((z) => [...z]);
   for (const z of zone) for (const c of elenco) if (cfr(z[0], c.a) < 0 && cfr(z[1], c.da) > 0) { z[0] = minimo(z[0], c.da); z[1] = massimo(z[1], c.a); }
   for (const z of zone) for (let e; (e = linea.eventi.find((q) => cfr(q.da, z[1]) === 0 && q.grazie.length));) z[1] = fine(e);
+  // Ciò che si scrive subito dopo un gruppo con «tupletinfo» bach lo mette dentro quel gruppo: si riscrivono insieme.
+  for (const z of zone) for (let c; !misure.some((m) => cfr(m.da, z[0]) === 0) && (c = elenco.find((q) => cfr(q.a, z[0]) === 0));) z[0] = c.da;
   zone.sort((p, q) => cfr(p[0], q[0]));
   zone = zone.reduce((l, z) => { const u = l.at(-1); if (u && cfr(z[0], u[1]) <= 0) u[1] = massimo(u[1], z[1]); else l.push(z); return l; }, []);
   for (const [da, a] of zone) {
     const dentro = linea.eventi.flatMap((e) => ritaglia(e, da, a)).flatMap((e) => dividiPausa(e, elenco));
-    const gruppi = (lista, cs) => {
+    // Le parti di un livello, ognuna con la sua durata e il suo testo.
+    const parti = (lista, cs, sotto) => {
       const out = [];
       for (let i = 0; i < lista.length;) {
         const c = cs.find((q) => cfr(q.da, lista[i].da) === 0 && cfr(q.a, a) <= 0);
-        if (c) { const mie = lista.filter((e) => cfr(e.da, c.da) >= 0 && cfr(e.da, c.a) < 0); out.push(`[${INTERO} ${gruppi(mie, c.dentro)}]`); i += mie.length; }
-        else { const e = lista[i++]; out.push(...e.grazie, scrivi([(e.pausa ? '-' : '') + testo(e.d), ...e.resto]), ...(e.coda ?? [])); }
+        if (c) { const mie = lista.filter((e) => cfr(e.da, c.da) >= 0 && cfr(e.da, c.a) < 0); out.push({ a: c.a, t: `[${testaGruppo(c, mie.map((e) => e.d), sotto)} ${unita(c, parti(mie, c.dentro, true))}]` }); i += mie.length; }
+        else { const e = lista[i++]; out.push({ a: fine(e), t: [...e.grazie, scrivi([(e.pausa ? '-' : '') + testo(e.d), ...e.resto]), ...(e.coda ?? [])].join(' ') }); }
       }
-      return out.join(' ');
+      return out;
+    };
+    // In un gruppo le note che dividono una sua unità stanno fra parentesi: senza, bach divide per pulsazioni e spezza il gruppo.
+    const unita = (c, lista) => {
+      const passo = per(meno(c.a, c.da), [mcd(c.x, c.y), c.x]), pezzi = [[]];
+      for (const q of lista) { pezzi.at(-1).push(q.t); if (diviso(meno(q.a, c.da), passo)[1] === 1) pezzi.push([]); }
+      return pezzi.filter((l) => l.length).map((l) => (l.length > 1 ? `[${l.join(' ')}]` : l[0])).join(' ');
     };
     const { m, p } = aMisura(nuova, da);
-    messaggi.push(`overtype [[${v} ${m} ${testo(p)}]] [ [ ${gruppi(dentro, elenco)} ] ]`);
+    messaggi.push(`overtype [[${v} ${m} ${testo(p)}]] [ [ ${parti(dentro, elenco).map((q) => q.t).join(' ')} ] ]`);
   }
   return messaggi;
 }
@@ -335,16 +388,83 @@ export function lega({ voci, attivo = null }, { voce: v, da }, scritta) {
   return { messaggi: consegna(voci, v, linea, attivo && { ...attivo, nato: true }), da: poi };
 }
 
-// Forbici: due suoni al posto di uno. Il taglio è quello di bach.
+// Forbici: due suoni al posto di uno. Il taglio è quello di bach; all'inizio di una nota si divide a metà.
 export function taglia({ voci }, { voce: v, da }) {
   const voce = voci[v - 1], i = eventoIn(voce, da), e = voce.eventi[i];
   if (!e || e.pausa) return { errore: 'No note to cut here' };
   if (cfr(e.da, da) === 0) {
-    const p = voce.eventi[i - 1]; if (!p || !note(e).some((n) => note(p).some((q) => legata(q) && uguali(q[0], n[0])))) return { errore: 'A note already starts here' };
+    const p = voce.eventi[i - 1]; if (!p || !note(e).some((n) => note(p).some((q) => legata(q) && uguali(q[0], n[0])))) return { ...tagliaScelte({ voci }, [{ voce: v, da }]), da };
     const linea = new Linea(voce); linea.eventi[i - 1] = slega(p); linea.tocca(p.da, da);
     return { messaggi: consegna(voci, v, linea, null), da };
   }
   const { m, p } = aMisura(voce, da); return { messaggi: [`slice [${v} ${m} ${testo(p)}]`], da };
+}
+
+// ---- Azioni sulle note scelte, [{ voce, da }]. Rispondono { messaggi, scelti } oppure { errore }.
+// I suoni scelti di una voce, in ordine: { a, b: primo e ultimo evento; da, fino }.
+function suoniScelti(voce, scelti) {
+  const inizi = new Set(scelti.map((s) => eventoIn(voce, s.da)).filter((i) => i >= 0 && !voce.eventi[i].pausa).map((i) => catena(voce.eventi, i)[0]));
+  return [...inizi].sort((x, y) => x - y).map((a) => { const b = catena(voce.eventi, a)[1]; return { a, b, da: voce.eventi[a].da, fino: fine(voce.eventi[b]) }; });
+}
+function perVoce(voci, scelti, fai) {
+  const messaggi = [], poi = []; let errore = '';
+  for (const v of new Set(scelti.map((s) => s.voce))) {
+    const voce = voci[v - 1], linea = new Linea(voce), suoni = suoniScelti(voce, scelti.filter((s) => s.voce === v)); if (!suoni.length) continue;
+    const r = fai(voce, linea, suoni); if (r?.errore) { errore ||= r.errore; if (r.ferma) return { errore }; }
+    poi.push(...(r?.scelti ?? suoni.map((s) => s.da)).map((da) => ({ voce: v, da }))); if (!linea.zone.length) continue;
+    messaggi.push(...consegna(voci, v, linea, null));
+    if (cfr(linea.lunga, voce.lunga) > 0) voci = voci.map((q) => (q.misure.length === voce.misure.length && q !== voce ? allungata(q, linea.lunga, voce) : q));
+  }
+  return messaggi.length ? { messaggi, scelti: poi } : { errore: errore || 'Select a note first' };
+}
+// Le note di seguito a un'altra: stesse altezze, senza i dati della prima.
+const seguito = (e, da, d) => ({ da, d, pausa: false, grazie: [], resto: note(e).map((n) => [n[0], n[1], '0']) });
+const conLegature = (e, si) => ({ ...e, resto: e.resto.map((n) => (note(e).includes(n) ? [n[0], n[1], si ? '1' : '0', ...n.slice(3)] : n)) });
+
+// Una nota legata si stacca in ogni punto di legatura, una nota sola si divide a metà.
+export function tagliaScelte({ voci }, scelti) {
+  return perVoce(voci, scelti, (voce, linea, suoni) => ({ scelti: suoni.flatMap(({ a, b, da, fino }) => {
+    if (b > a) { for (let i = a; i < b; i++) linea.eventi[i] = slega(linea.eventi[i]); linea.tocca(da, fino); return voce.eventi.slice(a, b + 1).map((e) => e.da); }
+    const e = voce.eventi[a], d = per(e.d, [1, 2]), { coda, ...senza } = slega(e);
+    linea.metti(da, fino, [{ ...senza, d }, { ...seguito(e, piu(da, d), d), coda }]); return [da, piu(da, d)];
+  }) }));
+}
+
+// Legatura di valore fra note già scritte. Con più note scelte si legano fra loro quelle vicine e uguali; una sola si lega
+// alla seguente o, se è diversa, alla precedente.
+export function legaScelte({ voci }, scelti) {
+  return perVoce(voci, scelti, (voce, linea, suoni) => {
+    const ev = voce.eventi; let gia = false, fatte = 0;
+    const unisci = (i) => {
+      const e = ev[i], dopo = ev[i + 1]; if (!e || !dopo || e.pausa || dopo.pausa) return false;
+      const u = note(e).filter((n) => note(dopo).some((q) => uguali(q[0], n[0]))); if (!u.length) return false;
+      if (u.every(legata)) { gia = true; return false; }
+      linea.eventi[i] = { ...e, resto: e.resto.map((n) => (u.includes(n) ? [n[0], n[1], '1', ...n.slice(3)] : n)) }; linea.tocca(e.da, fine(dopo)); fatte++; return true;
+    };
+    if (suoni.length === 1) unisci(suoni[0].b) || unisci(suoni[0].a - 1);
+    else suoni.forEach((s, k) => { if (suoni[k + 1]?.a === s.b + 1) unisci(s.b); });
+    if (!fatte) return { errore: gia ? 'These notes are already tied' : 'To tie, two notes next to each other must have the same pitch' };
+  });
+}
+
+// La figura delle note già scritte: una durata scritta, oppure null per mettere o togliere il punto. Una nota più lunga copre ciò
+// che segue, ma si ferma alla prossima nota scelta; una più corta lascia una pausa.
+export function cambiaFigura({ voci }, scelti, figura_) {
+  return perVoce(voci, scelti, (voce, linea, suoni) => {
+    const elenco = cornici(voce); let cambia = false;
+    for (let k = 0; k < suoni.length; k++) {
+      const { a, b, da, fino } = suoni[k], ev = voce.eventi.slice(a, b + 1); let scritta = figura_;
+      if (!scritta) {
+        const ora = ev.reduce((q, e) => piu(q, per(e.d, tratto(elenco, e.da).scala)), ZERO), n = dispari(ora[0]);
+        if (!figura(ora) || n === 7) return { errore: 'This note cannot be dotted', ferma: true }; scritta = per(ora, n === 3 ? [2, 3] : [3, 2]);
+      }
+      const { pezzi } = stendi(elenco, da, scritta), nuovi = [], alt = suoni[k + 1]?.da; let qui = da;
+      for (const d of pezzi) { const p = alt ? minimo(d, meno(alt, qui)) : d; if (cfr(p, ZERO) <= 0) break; nuovi.push(nuovi.length ? seguito(ev[0], qui, p) : { ...ev[0], coda: undefined, d: p }); qui = piu(qui, p); }
+      if (cfr(qui, fino) === 0) continue;
+      cambia = true; linea.libera(da, fino); linea.scrivi(da, nuovi.map((e, i) => conLegature(e, i < nuovi.length - 1)));
+    }
+    if (!cambia) return { errore: 'Nothing to change: the notes already have this value, or the next selected note leaves no room' };
+  });
 }
 
 // Alt e freccia: i suoni scelti ([{ voce, da }]) si spostano di un'unità, avanti (1) o indietro (-1).
@@ -379,16 +499,17 @@ export function sposta({ voci }, scelti, unita, verso) {
     }
     blocchi.sort((p, q) => cfr(p.da, q.da));
     for (const b of blocchi) linea.libera(b.da, b.a);
-    for (const b of blocchi) { linea.scrivi(b.nuovo, unita_(b.eventi, !b.intero).map((e) => ({ ...e, da: piu(e.da, b.passo) }))); nuovi.push({ voce: v, da: b.nuovo, ...(b.intero ? { suoni: suoni.filter((s) => cfr(s.da, b.da) >= 0 && cfr(s.a, b.a) <= 0).map((s) => piu(s.da, b.passo)) } : {}) }); }
+    for (const b of blocchi) { linea.scrivi(b.nuovo, unita_(b.eventi, !b.intero).map((e) => ({ ...e, da: piu(e.da, b.passo) }))); if (b.intero) linea.cornici.push(portata(b.intero, b.passo)); nuovi.push({ voce: v, da: b.nuovo, ...(b.intero ? { suoni: suoni.filter((s) => cfr(s.da, b.da) >= 0 && cfr(s.a, b.a) <= 0).map((s) => piu(s.da, b.passo)) } : {}) }); }
     messaggi.push(...consegna(voci, v, linea, null));
     // Le misure aggiunte per una voce servono già alle altre.
     if (cfr(linea.lunga, voce.lunga) > 0) voci = voci.map((q) => (q.misure.length === voce.misure.length && q !== voce ? allungata(q, linea.lunga, voce) : q));
   }
   return { messaggi, scelti: nuovi.flatMap((n) => (n.suoni ? n.suoni.map((da) => ({ voce: n.voce, da })) : [n])) };
 }
+const portata = (c, passo) => ({ ...c, da: piu(c.da, passo), a: piu(c.a, passo), dentro: c.dentro.map((q) => portata(q, passo)) });
 function allungata(q, fino, prima) {
   const u = prima.misure.at(-1), mia = q.misure.at(-1); let n = 0; for (let l = prima.lunga; cfr(l, fino) < 0; l = piu(l, u.durata)) n++;
-  const r = { misure: [...q.misure], eventi: [...q.eventi], lunga: q.lunga };
+  const r = { misure: [...q.misure], eventi: [...q.eventi], lunga: q.lunga, gruppi: q.gruppi };
   for (; n; n--) { r.misure.push({ ...mia, da: r.lunga }); r.eventi.push(pausa(r.lunga, mia.durata)); r.lunga = piu(r.lunga, mia.durata); }
   return r;
 }

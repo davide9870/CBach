@@ -54,6 +54,7 @@ export function leggiMetro(t) {
   return { sopra: n.length > 1 ? n : n[0], sotto };
 }
 function metro(t, c) {
+  if (/^(none|-)$/i.test(t.trim()) && c.pronte.has('misure')) return { chiama: ['togliMetro', c.punto.misura] };   // toglie il cambio che sta lì
   const nuovo = leggiMetro(t);
   if (!nuovo) return no('Not a time signature. Try 3/4, 5/8 or 2+2+3/8');
   const { misura } = c.punto;
@@ -102,6 +103,32 @@ export function leggiDinamiche(t) {
 }
 // Un segno dello slot 20 messo alla fine della nota, non sotto il suo inizio.
 export const allaFine = (x) => x[0] !== 'auto' && Number(x[0]) >= 0.99;
+// bach restituisce il segno invisibile «|» come lista vuota: scritto così com'è sparirebbe.
+export const segnoScritto = (x) => x.map((y) => (Array.isArray(y) && !y.length ? '|' : y));
+const nomeAccordo = (a) => `${a.voce} ${a.misura} ${a.indice}`;
+const note = (c, voce) => c.voci[voce - 1].flatMap((m, i) => m.accordi.map((x) => ({ voce, misura: i + 1, ...x }))).filter((x) => !x.pausa && !x.acciaccatura);
+const segniDi = (a) => (a.slot?.[20] ?? []).map(segnoScritto);
+const eForcella = (x) => x === '<' || x === '>';
+// La forcella che arriva da prima sotto questo accordo: l'ultima cosa scritta prima è un inizio aperto.
+function entrante(lista, i) {
+  for (let j = i - 1; j >= 0; j--) {
+    const ultimo = segniDi(lista[j]).at(-1);
+    if (ultimo) return !allaFine(ultimo) && eForcella(ultimo[2]) ? { da: lista[j], forcella: ultimo[2] } : null;
+  }
+  return null;
+}
+
+// Le velocity seguono le dinamiche scritte, con la funzione di bach. «voci» ha un elenco per voce di
+// { a, prima, dopo }: se l'accordo aveva e avrà una dinamica sopra di sé. Le note rimaste senza
+// (prima della prima dinamica) tornano a 100, perché bach le lascerebbe com'erano.
+export function velocita(voci) {
+  const libere = voci.flatMap((l) => {
+    const i = l.findIndex((x) => x.prima), j = l.findIndex((x) => x.dopo);
+    return i < 0 || (j >= 0 && j <= i) ? [] : l.slice(i, j < 0 ? l.length : j).map((x) => `sel chord ${nomeAccordo(x.a)}`);
+  });
+  return [...(libere.length ? ['unsel all', ...libere, 'velocity = 100', 'unsel all'] : []), 'dynamics2velocities'];
+}
+
 function seguente(c, a) {
   const v = c.voci[a.voce - 1];
   for (let m = a.misura; m <= v.length; m++) for (const x of v[m - 1].accordi)
@@ -109,30 +136,58 @@ function seguente(c, a) {
   return null;
 }
 function dinamiche(t, c) {
-  if (/^(none|-)$/i.test(t.trim())) {
-    const l = bersagli(c); if (!l.length) return no(NESSUNA);
-    return chiudiScelta(l.flatMap((a) => su(a, 'eraseslot 20')));
-  }
-  const d = leggiDinamiche(t);
-  if (!d) return no('Not a dynamic. Try p, mf, sfz, mf<f, < or p<f>p');
+  const togli = /^(none|-)$/i.test(t.trim()), d = togli ? null : leggiDinamiche(t);
+  if (!togli && !d) return no('Not a dynamic. Try p, mf, sfz, mf<f, < or p<f>p');
   const tutti = bersagli(c);
   if (!tutti.length) return no(NESSUNA);
   const scritte = new Map();   // accordo -> ciò che avrà nello slot 20
-  // In uno slot 20 un accordo può avere un segno all'inizio e uno alla fine ([1. o]).
-  const scrivi = (a, segno, forcella) => {
-    const k = `${a.voce} ${a.misura} ${a.indice}`;
-    if (!scritte.has(k)) scritte.set(k, { a, inizio: null, fine: (a.slot?.[20] ?? []).find(allaFine)?.join(' ') ?? null });
-    scritte.get(k).inizio = `auto ${segno}${forcella ? ` ${forcella}` : ''}`;
+  // In uno slot 20 un accordo può avere segni dall'inizio in poi e uno alla fine ([1. o]).
+  const voce20 = (a) => {
+    if (!scritte.has(nomeAccordo(a))) scritte.set(nomeAccordo(a), { a, inizio: segniDi(a).filter((x) => !allaFine(x)).map((x) => x.join(' ')), fine: segniDi(a).find(allaFine)?.join(' ') ?? null });
+    return scritte.get(nomeAccordo(a));
   };
-  const chiudi = (a, segno) => {
-    const k = `${a.voce} ${a.misura} ${a.indice}`;
-    if (!scritte.has(k)) scritte.set(k, { a, inizio: (a.slot?.[20] ?? []).find((x) => !allaFine(x))?.join(' ') ?? null, fine: null });
-    scritte.get(k).fine = `1. ${segno}`;
-  };
-  for (const voce of new Set(tutti.map((a) => a.voce))) {
+  const scrivi = (a, segno, forcella) => { voce20(a).inizio = [`auto ${segno}${forcella ? ` ${forcella}` : ''}`]; };
+  const chiudi = (a, segno) => { voce20(a).fine = `1. ${segno}`; };
+  const svuota = (a) => { const v = voce20(a); v.inizio = []; v.fine = null; };
+  const voci = [...new Set(tutti.map((a) => a.voce))];
+  for (const voce of voci) {
     let l = tutti.filter((a) => a.voce === voce);
-    if (!d.forcelle.length) { scrivi(l[0], d.segni[0]); continue; }
+    const lista = note(c, voce), posto = (a) => lista.findIndex((x) => nomeAccordo(x) === nomeAccordo(a));
+    const scelto = (a) => l.some((x) => nomeAccordo(x) === nomeAccordo(a));
+    const inizio = (a) => segniDi(a).find((x) => !allaFine(x));
+
+    if (togli) {
+      for (const a of l) {
+        const i = posto(a), e = entrante(lista, i), s = inizio(a);
+        svuota(a);
+        // Togliere solo l'arrivo non deve far correre la forcella fino in fondo al brano.
+        if (e && !scelto(e.da) && segniDi(a).length && !eForcella(s?.[2])) { if (s) scrivi(a, '|'); else chiudi(a, '|'); }
+        // Tolta la partenza, il cerchio (o la chiusura invisibile) che la finiva non resta solo.
+        if (eForcella(s?.[2])) {
+          const b = lista.slice(i + 1).find((x) => segniDi(x).length);
+          if (b && !scelto(b) && segniDi(b).every((x) => allaFine(x) && (x[1] === 'o' || x[1] === '|'))) svuota(b);
+        }
+      }
+      continue;
+    }
+
+    if (!d.forcelle.length) {
+      // Cambiare la partenza, o aggiungere un segno a metà, lascia la forcella che continua.
+      const a = l[0], i = posto(a), s = inizio(a), e = entrante(lista, i);
+      const dentro = !s && e && lista.slice(i + 1).some((x) => segniDi(x).length);
+      scrivi(a, d.segni[0], eForcella(s?.[2]) ? s[2] : dentro ? e.forcella : '');
+      // Sulla nota dove la forcella finiva col cerchio, il segno nuovo prende il posto del cerchio.
+      if (!s && e && !dentro) { const v = voce20(a); if (/^1\. [o|] /.test(`${v.fine} `)) v.fine = null; }
+      continue;
+    }
+
     const n = d.segni.length - 1, coperte = l.length;
+    // «o<f>o» su una nota sola: tutto dentro la nota.
+    if (coperte === 1 && n === 2) {
+      voce20(l[0]).inizio = [`auto ${d.segni[0] || '|'} ${d.forcelle[0]}`, `0.5 ${d.segni[1]} ${d.forcelle[1]}`];
+      chiudi(l[0], d.segni[2] || '|');
+      continue;
+    }
     // Come in Dorico la forcella copre le note scelte. Un segno d'arrivo sta sulla nota che
     // segue (se non c'è, resta sull'ultima scelta); il cerchio del niente invece chiude la
     // forcella alla fine dell'ultima scelta, e la nota dopo resta libera per un'altra dinamica.
@@ -144,14 +199,35 @@ function dinamiche(t, c) {
       if (i === n && niente) return chiudi(l.at(-1), 'o');
       // I segni di mezzo si spartiscono le note scelte.
       const a = i === n ? l.at(-1) : l[Math.floor((i * Math.min(coperte, niente ? coperte : l.length - 1)) / n)];
-      if (a !== dopo) return scrivi(a, segno || '|', d.forcelle[i] ?? '');
-      // La nota d'arrivo non è fra le scelte: ciò che ha di suo resta.
-      const suo = (a.slot?.[20] ?? []).find((x) => !allaFine(x));
-      if (!segno && suo) return undefined;
-      return scrivi(a, segno || '|', suo?.[2] === '<' || suo?.[2] === '>' ? suo[2] : '');
+      const s = inizio(a), suo = s && s[1] !== '|' ? s[1] : '', k = posto(a);
+      if (i === n) {
+        // Sulla nota d'arrivo parte già un «o<»: l'arrivo va alla fine della nota prima.
+        if (segno && s?.[1] === 'o' && eForcella(s[2]) && k > 0) return chiudi(lista[k - 1], segno);
+        // La nota d'arrivo non è fra le scelte: ciò che ha di suo resta.
+        if (a === dopo && !segno && s) return undefined;
+        return scrivi(a, segno || suo || '|', a === dopo && eForcella(s?.[2]) ? s[2] : '');
+      }
+      // Qui arrivava una forcella con il suo segno e ora parte dal niente: il segno di
+      // arrivo passa alla fine della nota prima, invece di andare perso.
+      if (i === 0 && segno === 'o' && suo && suo !== 'o' && entrante(lista, k)) chiudi(lista[k - 1], suo);
+      // Una forcella senza segno di partenza tiene quello che c'è («o<f» e poi «>o»).
+      return scrivi(a, segno || suo || '|', d.forcelle[i] ?? '');
     });
   }
-  return chiudiScelta([...scritte.values()].flatMap(({ a, inizio, fine }) => su(a, `setslot [20 ${[inizio, fine].filter(Boolean).map((x) => `[${x}]`).join(' ')}]`)));
+  const messaggi = [...scritte.values()].flatMap(({ a, inizio, fine }) => {
+    const tutto = [...inizio, fine].filter(Boolean);
+    return su(a, tutto.length ? `setslot [20 ${tutto.map((x) => `[${x}]`).join(' ')}]` : 'eraseslot 20');
+  });
+  const stato = voci.map((voce) => {
+    let prima = false, dopo = false;
+    return note(c, voce).map((a) => {
+      const w = scritte.get(nomeAccordo(a)), ha = segniDi(a).length > 0;
+      prima ||= ha; dopo ||= w ? w.inizio.length > 0 || !!w.fine : ha;
+      return { a, prima, dopo };
+    });
+  });
+  const r = chiudiScelta(messaggi);
+  return { ...r, messaggi: [...r.messaggi, ...velocita(stato)] };
 }
 
 // ---- Ornamenti, corone e respiri (slot 22)

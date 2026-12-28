@@ -2,7 +2,7 @@
 // intere, in tutte le voci, e si tolgono o se ne aggiungono altrettante. Il calcolo è in scorrimento-calcolo.js.
 //
 // Clic su una misura: la sceglie. Maiusc clic, o trascinando: fino a lì. Delete toglie le misure scelte e il
-// seguito viene indietro; Select sceglie le loro note; Add aggiunge dopo altrettante misure vuote.
+// seguito viene indietro. Per aggiungere misure: «Add» in misure-chiavi.js, o Shift+B.
 //
 // Tasti (provvisori, si verificano alla fine tutti insieme):
 const TASTI = {
@@ -47,11 +47,6 @@ export function attacca(base) {
   };
   const elimina = pulsante('Delete', 'Delete the selected bars', () => striscia.togli());
   for (const [e, si] of [['pointerenter', true], ['pointerleave', false]]) elimina.addEventListener(e, () => { toglie = si; riga.classList.toggle('toglie', si); base.ridisegna(); }, su);
-  pulsante('Select', 'Select the notes in these bars', () => {
-    const { da, a } = scelte ?? {}; if (!da) return;
-    const l = base.musica().flatMap((v) => v.slice(da - 1, a).flatMap((m) => m.accordi)); striscia.lascia(); base.scegli(l);
-  });
-  pulsante('Add', 'Add the same number of empty bars after these', () => striscia.aggiungi());
 
   // Una misura per ogni posto: { da, a } in pixel dello score. La voce guida è quella con più misure.
   function leggiPosti() {
@@ -70,8 +65,8 @@ export function attacca(base) {
       e.style.left = `${x + sposta}px`; e.style.width = `${Math.min(p.a, w) - x}px`; e.dataset.misura = p.n; return e;
     }));
     pulsanti.hidden = !scelte; if (!scelte) return;
-    // Dentro la scelta; se è stretta, appena sotto, per non coprire le misure vicine.
-    const da = Math.max(0, posti[scelte.da - 1].da), a = Math.min(w, posti[scelte.a - 1].a), l = pulsanti.offsetWidth, ci = a - da >= l + 60, x = ci ? (da + a - l) / 2 : da;
+    // In fondo all'ultima misura scelta, lontano dal suo centro: un clic sulla misura non deve toglierla. Se è stretta, appena sotto.
+    const da = Math.max(0, posti[scelte.da - 1].da), a = Math.min(w, posti[scelte.a - 1].a), l = pulsanti.offsetWidth, ci = a - Math.max(0, posti[scelte.a - 1].da) >= 2 * l + 24, x = ci ? a - l - 4 : da;
     pulsanti.className = ci ? '' : 'sotto';
     pulsanti.style.left = `${Math.max(0, Math.min(w - l, x)) + sposta}px`;
   }
