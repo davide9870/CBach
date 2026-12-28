@@ -14,7 +14,10 @@ const stato = () => p.evaluate(async () => {
   const { vociDa, altriMarker } = await import('/editor/popover.js'), leggi = (a) => String(base.motore.leggi(base.oggetto, a));
   const m = base.musica(), v = vociDa(m);
   const righe = v.map((voce, i) => voce.map((b, k) => {
-    const s = b.metro.sopra, accordi = m[i][k].accordi.map((a) => `${a.pausa ? 'r' : ''}${a.durata.join('/')}${[20, 22, 24].flatMap((n) => (a.slot.get(n) ? [`{${n} ${a.slot.get(n).flat(9).join(' ')}}`] : [])).join('')}`);
+    const s = b.metro.sopra, accordi = m[i][k].accordi.map((a, j) => `${a.pausa ? 'r' : ''}${a.durata.join('/')}${[20, 22, 24].flatMap((n) => {
+      const x = n === 22 ? b.accordi[j].slot[22] : a.slot.get(n);   // le articolazioni stanno sulla nota più alta
+      return x?.length ? [`{${n} ${x.flat(9).join(' ')}}`] : [];
+    }).join('')}`);
     return `${[s].flat().join('+')}/${b.metro.sotto}: ${accordi.join(' ')}`;
   }).join(' | '));
   return { musica: righe.join(' || '), chiavi: leggi('clefs'), armature: leggi('keys'), testo: base.testo(),

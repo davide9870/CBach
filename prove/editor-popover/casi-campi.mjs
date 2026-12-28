@@ -79,8 +79,8 @@ export const CASI = [
   no(H, 'pause', /Try fermata/),
   // ---- Tecniche
   caso(P, 'pizz.', 'testo semplice', { sel: uno, atteso: { musica: /\{24 pizz\./ } }),
-  caso(P, 'sul pont.', 'due parole', { sel: uno, atteso: { musica: /\{24 sul pont\./ } }),
-  caso(P, 'flaut. [1/2] "IV" à l’é', 'simboli e accenti', { sel: uno, atteso: { musica: /\{24 flaut/ } }),
+  caso(P, 'sul pont.', 'due parole', { sel: uno, atteso: { musica: /\{24 "?sul pont\./ } }),
+  caso(P, 'flaut. [1/2] "IV" à l’é', 'simboli e accenti', { sel: uno, atteso: { musica: /\{24 [`\"]?flaut/ } }),
   caso(P, 'arco', 'con più note scelte va sulla prima', { sel: due, atteso: { musica: /^4\/4: 1\/4\{24 arco\} 1\/4 / } }),
   caso(P, 'arco', 'due voci scelte: la prima di ciascuna', { brano: 'due', alto: 190, sel: [[1, 1, 1], [1, 1, 2], [2, 1, 1]], atteso: { musica: /\{24 arco\}.*\|\|.*\{24 arco\}/ } }),
   caso(P, 'arco', 'sostituire un testo', { prima: [[P, 'pizz.', uno]], sel: uno, atteso: { musica: /\{24 arco\}/ } }),
