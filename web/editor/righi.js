@@ -36,8 +36,9 @@ export function attacca(base) {
   const chiedi = (m) => (motore.chiedi(oggetto, m) ?? []).map(([, t]) => t).join(' ');
   const elenco = () => gruppi(chiedi('dump markers'));
   // Le voci di ogni rigo (numparts), e il rigo di una voce.
-  function parti() {
-    const n = (motore.leggi(oggetto, 'numparts') ?? '').split(/\s+/).map(Number).filter((q) => q > 0), quante = base.musica().length;
+  // Nel disegno il numero delle voci si passa da fuori: base.musica() dà un avviso «cambio» e la pagina non si fermerebbe.
+  function parti(quante = base.musica().length) {
+    const n = (motore.leggi(oggetto, 'numparts') ?? '').split(/\s+/).map(Number).filter((q) => q > 0);
     while (n.reduce((a, b) => a + b, 0) < quante) n.push(1);
     let v = 1; return n.map((q) => { const p = { da: v, a: v + q - 1 }; v += q; return p; }).filter((p) => p.da <= quante);
   }
@@ -214,7 +215,8 @@ export function attacca(base) {
   function disegna(ctx) {
     const lista = elenco();
     const righe = leggi(chiedi('dumpmeasurepixelpos')).slice(1).filter((v) => Array.isArray(v?.[0])).map((v) => v[0][1].map(Number));
-    const p = parti(); if (!righe.length) return;
+    if (!righe.length) return;
+    const p = parti(righe.length);
     stanghette(righe, p, lista);
     if (righe.length < 2 && !lista.length) return;
     const sp = Math.min(...righe.map(([a, b]) => (b - a) / 4)), x = inizio(ctx, righe[0][0]); if (!Number.isFinite(x)) return;

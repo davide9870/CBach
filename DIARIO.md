@@ -1380,3 +1380,22 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Provato**: in Chromium, con schermate e controllo del MusicXML; prove trillo, gliss-xml, voci, correzioni, segni, impostazioni, xml-dorico, popover-bach, spazio, collisioni passate. In Dorico guardato solo il comportamento di parentesi e linee.
 **Non provato**: Mac, ascolto a orecchio, apertura dell'XML in Dorico.
 **Da fare**: `glissando.mjs` ha 1 prova su 39 fallita («Play da metà glissando e Play della selezione»), causa non ancora cercata; nel brano le dinamiche del rigo di sopra finiscono sul rigo di sotto e «Lento» si sovrappone alla cifra di metronomo.
+
+## 2026-12-28 (notte) — pianoforte, stanghette, ordine dei righi, collisioni, Dorico
+
+**Fatto**
+- Pianoforte, arpa e marimba sono due righi veri (due parti unite da una graffa), ognuno con le sue pause; nel MusicXML restano uno strumento solo.
+- Stanghette spezzate fra un gruppo e l'altro (`web/schermo.js`) e linea d'inizio sistema.
+- «Staff order…» per spostare i righi e «Blank staff» in «Add instrument».
+- Scorrimento con molti righi: i canvas di bach si riusano e i pixel non si rileggono a ogni disegno (in Chromium 6,7 s → 4,2 s per 30 passi con 11 righi).
+- Collisioni: lo spazio fra i righi si adatta anche con note sull'altro rigo; «Lento» sta prima del metronomo; le dinamiche non allargano più lo spazio fra le note (`dynamicsaffectspacing 0`, ora salvato nel file delle impostazioni).
+- Dorico: teste nascoste con `color="#00000000"`, «Lento» unito al metronomo, nome dello strumento al posto di «Grand Piano».
+
+**Imparato su Dorico 6.2.30**: non legge `<notehead>none</notehead>`; il suo stesso MusicXML non porta la svasatura delle forcelle né il collegamento fra tecniche, e la linea ondulata è diventata un glissando dritto. Un file `.dorico` non si può scrivere (binario non documentato).
+
+**Provato (Chromium)**: collisioni, spazio, altrorigo, incroci, ascolto-incroci, tempi-note, rall-coda, tecniche, linea-tecniche, impostazioni, xml-dorico, popover-bach, gliss-xml, gliss-incrocio, forcelle, dinamiche-grazie, correzioni, voci, mischiati, fine-voce. In `glissando.mjs` 38 passate e 1 fallita («Play da metà glissando e Play della selezione»), come prima di oggi.
+
+**Non provato**: Mac, ascolto a orecchio, il nuovo XML in Dorico (teste trasparenti), il file di varianti.
+
+**Da fare**: PDF delle varianti da Davide; prova di Play della selezione; il gambo di una voce incrociata può ancora passare vicino a «sul pont.» o a una dinamica; nelle immagini esportate le stanghette non sono spezzate.
+

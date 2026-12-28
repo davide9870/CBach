@@ -21,6 +21,14 @@ function fine(misure, { misura, pos, lunga }) {
 }
 
 export function tempi(base) {
+  // Dove c'è anche la cifra di metronomo le parole le stanno prima, come in Dorico («Lento ♩= 50»): di quanto spostarle.
+  const misuratore = globalThis.document?.createElement('canvas').getContext('2d');
+  const scarto = (t) => {
+    if (t.lunga || !cifre().some((u) => u.misura === t.misura && confronta(u.pos, t.pos) === 0)) return 0;
+    misuratore.font = 'italic bold 14px "Times New Roman", serif';
+    return -(misuratore.measureText(t.testo).width + 16);
+  };
+  base.scartoTempo = scarto;
   const { motore, oggetto } = base;
   let tirato = null, letto = { chiave: null };
   const marcatori = () => (motore.chiedi(oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ');
@@ -55,7 +63,7 @@ export function tempi(base) {
         const z = tratto(t).fino, a = dove(z.misura, z.posizione);
         if (a && x >= a.x - 18 && x <= a.x - 2 && y >= a.y0 - 25 - su() && y <= a.y0 - 6 - su()) return { coda: t, x: a.x };
       }
-      const q = dove(t.misura, t.pos); if (q && x >= q.x - 4 && x <= q.x + 8 + 8 * t.testo.length && y >= q.y0 - 32 - su() && y <= q.y0 - 10 - su()) return { marker: t, x: q.x };
+      const q = dove(t.misura, t.pos), z = scarto(t); if (q && x >= q.x + z - 4 && x <= q.x + z + 8 + 8 * t.testo.length && y >= q.y0 - 32 - su() && y <= q.y0 - 10 - su()) return { marker: t, x: q.x };
     }
     for (const [i, t] of cifre().entries()) {
       const q = dove(t.misura, t.pos); if (!q || i === 0) continue;           // il primo tempo non si sposta

@@ -2,7 +2,8 @@
 // e sotto l'ultimo. Conta il punto più stretto: una nota bassa sopra e una alta sotto si danno fastidio solo se sono vicine.
 // Il dato è l'attributo «voicespacing» di bach; il riquadro cresce con lui (altezza.js). Il valore che c'era prima
 // resta il minimo, e ci si torna quando le note rientrano.
-// Con note mostrate sull'altro rigo (altrorigo.js) lo spazio fra i righi non cambia: il loro posto dipende da quello.
+// Con note mostrate sull'altro rigo lo spazio si adatta lo stesso: quelle note non contano (stanno nel rigo vicino
+// apposta) e altrorigo.js le rimette al loro posto dopo ogni cambio.
 // Come in Dorico le dinamiche stanno più in fuori delle note e delle linee di 8vb, tutte su una riga per brano:
 // è l'attributo «dynamicsvadj» di bach (vale per tutti i righi), e conta anche per lo spazio fra i righi.
 //   base.spazio.scostamento   di quanti pixel le dinamiche sono scese sotto il loro posto di partenza
@@ -28,12 +29,25 @@ export function attacca(base) {
       for (const a of motore.posizioni(o, suoi[0].id, suoi.at(-1).id).accordi) {
         const y = a.note.map((n) => n[1]), r = Math.max(4, ...a.note.map((n) => n[2])) / 2; if (!y.length) continue;
         const cime = Number.isFinite(a.punta) ? [...y, a.punta] : y;
-        l.push({ voce, x0: a.x - r, x1: a.x + r, y0: Math.min(...cime) - r * .8, y1: Math.max(...cime) + r * .8 });
+        l.push({ voce, nota: true, x0: a.x - r, x1: a.x + r, y0: Math.min(...cime) - r * .8, y1: Math.max(...cime) + r * .8 });
       }
     for (const f of ingombri) l.push(...f());
     // Le linee di 8va e 8vb (chiavi.js).
     for (const x of base.chiavi?.postoOttave() ?? []) l.push({ voce: x.s.v, x0: x.x0, x1: x.x1, y0: x.y0, y1: x.y1, ottava: true });
     return l;
+  }
+  // Le misure con note sull'altro rigo: lì note, gambi e travature della voce vanno verso il rigo vicino e crescono con
+  // lo spazio, quindi non contano né per lo spazio né per le dinamiche (contarle li allargherebbe senza fine).
+  let incrociate = [];
+  const incrociata = (b) => !!b.nota && incrociate.some((q) => q.voce === b.voce && b.x1 > q.x0 && b.x0 < q.x1);
+  function cercaIncrocio() {
+    incrociate = [];
+    if (!base.altroRigo?.attive()) return;
+    const mio = base.altroRigo.slot(), x = leggi(motore.chiedi(o, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1);
+    base.musica().forEach((voce, i) => voce.forEach((m, j) => {
+      const q = x[i]?.[j]?.[0]?.map(Number);
+      if (q && m.accordi.some((a) => a.note.some((n) => (n.slot.get(mio) ?? []).length))) incrociate.push({ voce: i + 1, x0: q[0], x1: q[1] });
+    }));
   }
   // Scende la riga delle dinamiche sotto tutto ciò che hanno sopra, e la aggiunge alle cose da contare.
   function dinamiche(r, s) {
@@ -53,7 +67,7 @@ export function attacca(base) {
     let serve = 0; const tratti = [];
     for (const [voce, ids] of voci) {
       const x = ids.flatMap((id) => motore.posizioni(o, id, id).accordi.map((q) => q.x)), x0 = Math.min(...x) - sp, x1 = Math.max(...x) + 4 * sp, fondo = r[voce - 1]?.[1]; if (fondo === undefined) continue;
-      for (const b of s) if (b.voce === voce && b.x1 > x0 && b.x0 < x1) serve = Math.max(serve, b.y1 - fondo + mezza + .3 * sp);
+      for (const b of s) if (b.voce === voce && !incrociata(b) && b.x1 > x0 && b.x0 < x1) serve = Math.max(serve, b.y1 - fondo + mezza + .3 * sp);
       tratti.push({ voce, x0, x1, fondo });
     }
     const quanto = Math.max(dinMinima * (1 / u), serve), nuovo = Math.round(quanto * u * 10) / 10;
@@ -103,8 +117,9 @@ export function attacca(base) {
     for (const t of base.tempiScritti()) {
       const x = base.posto({ voce: 1, misura: t.misura, posizione: t.pos })?.x; if (!Number.isFinite(x)) continue;
       const coda = t.fino && base.posto({ voce: 1, misura: t.fino.misura, posizione: t.fino.posizione })?.x;
+      const z = t.testo ? base.scartoTempo?.(t) ?? 0 : 0;
       segni.push(t.testo
-        ? { x0: x, x1: Math.max(x + 8 * t.testo.length + 6, coda ? coda - 8 : 0), y0: cima - 32 - extra, y1: cima - 12 - extra }
+        ? { x0: x + z, x1: Math.max(x + z + 8 * t.testo.length + 6, coda ? coda - 8 : 0), y0: cima - 32 - extra, y1: cima - 12 - extra }
         : { x0: x - .5 * sp, x1: x + 7 * sp, y0: cima - 5.4 * sp - extra, y1: cima - 2.5 * sp - extra });
     }
     let serve = 0;
@@ -117,20 +132,25 @@ export function attacca(base) {
   // Quanto manca (o avanza) in ogni posto, nell'unità di bach.
   function serve(ora) {
     const r = righi(), h = base.riquadro ? motore.altezza(o) : 0; if (!r.length) return null;
-    const s = scatole(); dinamiche(r, s); tempi(r, s);
+    const s = scatole(); cercaIncrocio(); dinamiche(r, s); tempi(r, s);
     const alto = r[0][1] - r[0][0], u = RIGO / alto, m = MARGINE * alto, largo = COLONNA * alto, nuovi = [...ora];
     while (nuovi.length <= r.length) nuovi.push(26);
     nuovi[0] += (m - Math.min(r[0][0] - m, ...s.map((b) => b.y0))) * u;
-    if (!base.altroRigo?.attive()) for (let v = 1; v < r.length; v++) {
+    const incrocio = !!base.altroRigo?.attive();
+    for (let v = 1; v < r.length; v++) {
       // Due voci sullo stesso rigo non hanno uno spazio fra loro: contano insieme con il rigo vicino.
       const stesso = (a, b) => Math.abs(r[a - 1][0] - r[b - 1][0]) < 1; if (stesso(v, v + 1)) continue;
       const giu = new Map(), su = new Map(), stretto = [0];
       for (const b of s) for (let c = Math.floor(b.x0 / largo); c <= Math.floor(b.x1 / largo); c++) {
+        // Una nota che entra nel rigo vicino è lì apposta: non chiede spazio.
+        if (incrociata(b)) continue;
         if (b.voce <= r.length && stesso(b.voce, v)) giu.set(c, Math.max(giu.get(c) ?? 0, b.y1 - r[v - 1][1]));
         if (b.voce <= r.length && stesso(b.voce, v + 1)) su.set(c, Math.max(su.get(c) ?? 0, r[v][0] - b.y0));
       }
       for (const c of new Set([...giu.keys(), ...su.keys()])) stretto.push((giu.get(c) ?? 0) + (su.get(c) ?? 0));
-      nuovi[v] += (Math.max(...stretto) + m - (r[v][0] - r[v - 1][1])) * u;
+      const manca = (Math.max(...stretto) + m - (r[v][0] - r[v - 1][1])) * u;
+      // altrorigo.js allarga di poco per far coincidere i tagli addizionali: con note incrociate quel poco non si toglie.
+      if (!incrocio || manca > 0 || manca < -8) nuovi[v] += manca;
     }
     if (h) nuovi[r.length] += (Math.max(r.at(-1)[1], ...s.map((b) => b.y1)) + m - h) * u;
     return nuovi;
@@ -151,6 +171,8 @@ export function attacca(base) {
   const impronta = () => `${motore.leggi(o, 'voicespacing')} ${motore.leggi(o, 'clefs')} ${motore.leggi(o, 'vzoom')} ${(motore.chiedi(o, 'dump body') ?? []).map(([, t]) => t).join(' ')}`;
   const chiedi = (ms = ATTESA) => { attesa ||= setTimeout(() => { attesa = 0; if (base.acceso && impronta() !== firma) adatta(); }, ms); };
   via.push(motore.su('cambio', (x) => { if (x === o) chiedi(); }), base.su('acceso', (si) => { if (si) { firma = ''; chiedi(); } }), base.su("azione", () => { firma = ""; chiedi(); }));
+  // Come in Dorico le dinamiche non spostano le note: senza questo bach apre un buco dopo la nota che ne ha una.
+  if (motore.leggi(o, 'dynamicsaffectspacing') === '2') motore.cambia(o, 'dynamicsaffectspacing', '0');
   base.spazio = { ingombri, coperta: (...z) => base.acceso && coperta(...z), get scostamento() { return base.acceso ? scostamento : 0; }, get alzataTempi() { return base.acceso ? alzata : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
   chiedi();
   return () => { clearTimeout(attesa); via.forEach((f) => f()); delete base.spazio; };

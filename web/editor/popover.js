@@ -110,7 +110,7 @@ export function disegnaTesti(ctx, testi, posizione, alzata = 0) {
   ctx.font = 'italic bold 14px "Times New Roman", serif';
   ctx.textBaseline = 'bottom';
   for (const t of testi) {
-    const p = posizione({ voce: 1, misura: t.misura, pos: t.pos });
+    const p = posizione({ ...t, voce: 1 });
     if (p) ctx.fillText(t.testo, p.x, p.y - 14 - alzata);
   }
 }
@@ -210,7 +210,7 @@ export function attacca(base) {
   via.push(...velocitaDopoTaglio(base, proteggi));
   via.push(base.aggiungiDisegno((ctx, larga, alta) => {
     const marker = (motore.chiedi(oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ');
-    const dove = (p) => { const q = base.posto({ voce: p.voce, misura: p.misura, posizione: p.pos }); return q && { x: q.x, y: q.y0, y1: q.y1 }; };
+    const dove = (p) => { const q = base.posto({ voce: p.voce, misura: p.misura, posizione: p.pos }); return q && { x: q.x + (p.testo ? base.scartoTempo?.(p) ?? 0 : 0), y: q.y0, y1: q.y1 }; };
     const testi = testiDiTempo(marker);
     if (testi.length) disegnaTesti(ctx, testi, dove, base.spazio?.alzataTempi ?? 0);
     if (motore.leggi(oggetto, 'showmarkers') !== '0' || !/tempotext|chiave-|timesig-/.test(marker)) return;

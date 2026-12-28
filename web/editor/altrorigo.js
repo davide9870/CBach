@@ -44,7 +44,7 @@ export function attacca(base) {
   let attesa = 0, letto = '';
   // Le chiavi con cui sono stati calcolati gli spostamenti: se cambiano, le note sull'altro rigo si rimettono al loro posto.
   let viste = null;
-  const chiavi = () => `${motore.leggi(o, 'clefs') ?? ''} ${(base.chiavi?.cambi?.() ?? []).map((q) => `${q.v},${q.m},${q.p},${q.chiave}`).join(';')}`;
+  const chiavi = () => `${motore.leggi(o, 'clefs') ?? ''} ${motore.leggi(o, 'voicespacing') ?? ''} ${(base.chiavi?.cambi?.() ?? []).map((q) => `${q.v},${q.m},${q.p},${q.chiave}`).join(';')}`;
   function secondoChiavi(testo) {
     const score = leggi(testo), { mio } = slot(score); if (!mio) return testo;
     const distanze = new Map(); let cambiato = false;

@@ -9,7 +9,7 @@ import { barraDi, pulsante } from './segni.js';
 
 const FORMATO = 'cbach-settings', VERSIONE = 1;
 // Attributi di bach che riguardano la vista.
-export const VISTA = ['clefs', 'zoom', 'vzoom', 'voicespacing', 'inset', 'spacingtype', 'notationfont', 'showmeasurenumbers', 'showaccidentalspreferences', 'tonedivision'];
+export const VISTA = ['clefs', 'zoom', 'vzoom', 'voicespacing', 'inset', 'spacingtype', 'notationfont', 'showmeasurenumbers', 'showaccidentalspreferences', 'tonedivision', 'dynamicsaffectspacing'];
 
 export function attacca(base) {
   const { motore, oggetto } = base, via = [];
