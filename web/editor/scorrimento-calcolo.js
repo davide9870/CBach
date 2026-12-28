@@ -418,6 +418,17 @@ export function aggiungiMisure(s, dopo, quante = 1) {
   });
   return { score: { testa: spostaTesta(s.testa, (k) => (k > dopo ? k + quante : k)), voci }, voci: [] };
 }
+// Un segno di ottava che copre note rimaste non se ne va con la misura dove comincia o finisce: riparte da «da».
+const OTTAVA = /^clef-(8va|8vb|15ma|loco)$/;
+function ottaveDopoTaglio(testa, da, a) {
+  const k = testa.find((h) => h[0] === 'markers'); if (!k) return [];
+  const segni = k.slice(1).filter((x) => lista(x) && lista(x[0]) && OTTAVA.test(x[1])).map((x) => ({ v: x[0][0], m: Number(x[0][1]), p: raz(x[0][2] ?? '0'), x }));
+  return [...new Set(segni.map((s) => s.v))].flatMap((v) => {
+    const suoi = segni.filter((s) => s.v === v).sort((s, t) => s.m - t.m || s.p[0] * t.p[1] - t.p[0] * s.p[1]), vale = (m) => suoi.filter((s) => s.m < m).at(-1)?.x[1] ?? 'clef-loco';
+    const qui = suoi.some((s) => s.m === a + 1 && segno(s.p) === 0), ora = vale(a + 1);
+    return qui || ora === vale(da) ? [] : [[[v, String(da), '0'], ora, 'none']];
+  });
+}
 // Toglie le misure da «da» ad «a» comprese, con ciò che contengono; il seguito viene indietro.
 export function togliMisure(s, da, a = da) {
   const c = quanteMisure(s); if (!(Number.isInteger(da) && Number.isInteger(a) && da >= 1 && a >= da && a <= c)) no(`There are no measures ${da}-${a}`);
@@ -436,7 +447,8 @@ export function togliMisure(s, da, a = da) {
     if (f && f[1] === 'f') { const u = misure.at(-1); misure[misure.length - 1] = { ...u, info: [...u.info.filter((x, i) => i < 2 || x[0] !== 'barline'), f] }; }
     return { ...v, misure };
   });
-  const tolte = a - da + 1; return { score: { testa: spostaTesta(s.testa, (k) => (k < da ? k : k > a ? k - tolte : null), Math.min(da, c - tolte)), voci }, voci: [] };
+  const tolte = a - da + 1, resta = a < c ? ottaveDopoTaglio(s.testa, da, a) : [], testa = spostaTesta(s.testa, (k) => (k < da ? k : k > a ? k - tolte : null), Math.min(da, c - tolte));
+  return { score: { testa: resta.length ? testa.map((h) => (h[0] === 'markers' ? [...h, ...resta] : h)) : testa, voci }, voci: [] };
 }
 const tempi = (l) => (!lista(l) || !l.length ? [] : lista(l[0]) ? l : [l]);
 const scriviTempo = ([figura, valore, , verso], p) => [figura, valore, ...(segno(p) || (verso && verso !== '0') ? [testoRaz(p)] : []), ...(verso && verso !== '0' ? [verso] : [])];

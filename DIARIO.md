@@ -1167,6 +1167,23 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 - Non provato: Mac, tastiera italiana, Safari, Firefox, app Claude, ascolto.
 - Prossimo passo: la prova di Davide; le differenze da Dorico restano proposte.
 
+## 28 dicembre 2026 — Filo G: cinque difetti del report corretti
+
+**Fatto** (solo script dell'editor, bach non è toccato):
+- Forbici su una nota con tremolo: il tremolo sta su tutti i pezzi, alla stessa velocità (una semiminima con 3 tagli diventa due crome con 2). `inserimento-calcoli.js`, `tremolo.js`.
+- Cmd V nativo di bach: se la musica ha dinamiche, le velocity si ricalcolano nello stesso annulla. Incolla bach, poi il risultato si riconsegna. `dinamiche.js`.
+- Un glissando che parte da una nota nascosta di un altro non si scrive, con un avviso: prima i due si fondevano. `glissando.js`.
+- Togliendo battute, il segno di ottava resta sulle note che copriva: riparte dalla battuta tolta, o finisce lì. `scorrimento-calcolo.js`.
+- Un tremolo fra due note non sta a cavallo della stanghetta: non si scrive, e se un metro nuovo o una nota tolta ce lo porta si toglie, con le teste. Così fa Dorico (guida, «Rhythmic positions of notes with tremolos»). `tremolo.js`.
+
+**Provato** (Chromium su Linux, comandi simulati): `finale/correzioni.mjs` nuovo; tutte le prove dell'editor; `serie` 102 casi, due con il risultato atteso cambiato di proposito (C21, E15); `coppie` con due segni; sette giri di azioni a caso, circa 500 azioni. «Incoherent hairpin» è un avviso di bach quando una forcella va fra due dinamiche uguali: senza danno.
+
+**Non provato.** Mac, Safari, app Claude, Max, orecchio.
+
+**Restano aperti:** quadratini delle terzine puntate (limite di bach), chiave ripetuta (scelta di Davide), contatti fra segni e chiavi, glissandi nel MusicXML, cambi di chiave su voci a due righi.
+
+**Prossimo passo:** la prova di Davide sul Mac, prima di `main`.
+
 ## 28 dicembre 2026 — Filo G: prove finali fra tutte le parti
 
 **Fatto.** Uniti tremoli, segni di ottava, playing techniques, dinamiche che cambiano le velocity e la correzione dei gruppi 5:4. Tre prove nuove in `prove/editor/finale/`:
@@ -1174,7 +1191,7 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 - `coppie.mjs`: 20 segni per 13 azioni che muovono la musica; con `DUE=1` anche due segni sulle stesse note.
 - `ascolto-incroci.mjs`: altezze, forza e ripetizioni che escono dall'ascolto con più funzioni insieme.
 
-**Provato** (Chromium su Linux, comandi simulati): circa 1300 azioni a caso, 640 coppie, 16 casi di ascolto, e tutte le prove delle singole parti sul ramo unito. Nessun guasto aperto da queste prove. Rileggendo un brano salvato le legature di portamento cambiano numero: è solo il numero.
+**Provato** (Chromium su Linux, comandi simulati): circa 1900 azioni a caso, 640 coppie, 16 casi di ascolto, e tutte le prove delle singole parti sul ramo unito. Nessun guasto aperto da queste prove. Rileggendo un brano salvato le legature di portamento cambiano numero: è solo il numero.
 
 **Rifiuti voluti, con avviso.** Un cambio di metro, o una nota tolta in modo inserimento, che metterebbe un gruppo irregolare a cavallo della stanghetta.
 

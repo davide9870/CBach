@@ -5,6 +5,7 @@
 import { piu } from './base.js';
 import { allaFine, segnoScritto, velocita, CALCOLA } from './testi.js';
 
+const CMD = 2;   // interazione.js
 const SCRITTA = { '|': '' };
 const chi = (a) => `${a.voce} ${a.misura} ${a.indice}`;
 
@@ -134,5 +135,17 @@ export function velocitaDopoTaglio(base, proteggi) {
     base.ridisegna();
     return true;
   }
-  return [dopoAzione, base.aggiungiTasto('Backspace', cancella), base.aggiungiTasto('Delete', cancella)];
+  // Anche Cmd V di bach: lo fa lui, poi il risultato si riconsegna con le velocity ricalcolate, in un passo solo.
+  function incolla() {
+    const { motore, oggetto } = base;
+    if (base.inserimento?.attivo || base.scorrimento?.attivo || base.chiavi?.attivo?.() || motore.leggi(oggetto, 'activeslot')) return false;
+    const prima = base.testo(), usato = motore.tasto(oggetto, 'v'.codePointAt(0), CMD); motore.avanza(0); if (!usato) return false;
+    const dopo = base.testo();
+    if (dopo !== prima && tutti().some(conSegni)) {
+      const scelti = base.scelta(); motore.invia(oggetto, 0, 'undo'); motore.avanza(0);
+      base.azione([proteggi(dopo), ...CALCOLA]); base.scegli(scelti);
+    }
+    base.ridisegna(); return true;
+  }
+  return [dopoAzione, base.aggiungiTasto('Mod+V', incolla), base.aggiungiTasto('Backspace', cancella), base.aggiungiTasto('Delete', cancella)];
 }

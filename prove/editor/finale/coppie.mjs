@@ -51,9 +51,11 @@ for (const [segno, metti] of Object.entries(SEGNI)) {
       const f1 = await firma(), c1 = await contorno(), t1 = await ev(() => base.testo());
       const semplice = (l) => { const o = []; for (const x of l) if (o.at(-1) !== x) o.push(x); return o.join(' '); };
       const nudo = (l) => l.map((x) => x.replace(/\(.*/, '')).filter((x, i, a) => x !== a[i - 1]).join(' '), slot = (l) => l.map((x) => /\((.*)\)/.exec(x)[1]).filter(Boolean).join(' ').split(' ').filter((x, i, a) => x && a.indexOf(x) === i).sort().join(' ');
-      if (nudo(f0) !== nudo(f1)) guai.push(`altezze ${nudo(f0)} → ${nudo(f1)}`); if (slot(f0) !== slot(f1)) guai.push(`slot ${slot(f0)} → ${slot(f1)}`);
+      if (nudo(f0) !== nudo(f1)) guai.push(`altezze ${nudo(f0)} → ${nudo(f1)}`); // Come in Dorico: una nota tolta porta la coppia sulla stanghetta, e il tremolo si toglie.
+      const oltre = segno === 'tremolo fra due' && azione === 'nota tolta in inserimento' && !/dtrem|white/.test(slot(f1));
+      if (!oltre && slot(f0) !== slot(f1)) guai.push(`slot ${slot(f0)} → ${slot(f1)}`);
       if (tipo !== 'metro' && semplice(f0) !== semplice(f1) && !guai.length) guai.push(`segni su altre note ${semplice(f0)} → ${semplice(f1)}`);
-      if (c1.coppie < c0.coppie) guai.push(`tremoli fra due ${c0.coppie} → ${c1.coppie}`); if (c0.chiavi.split(',').some((k) => k && !c1.chiavi.split(',').includes(k))) guai.push(`chiavi ${c0.chiavi} → ${c1.chiavi}`);
+      if (!oltre && c1.coppie < c0.coppie) guai.push(`tremoli fra due ${c0.coppie} → ${c1.coppie}`); if (c0.chiavi.split(',').some((k) => k && !c1.chiavi.split(',').includes(k))) guai.push(`chiavi ${c0.chiavi} → ${c1.chiavi}`);
       const detto = await ev(() => (window.avvisi ?? []).splice(0)); if (t0 === t1 && tipo !== 0 && detto.length) { rifiuti++; righe.push(`    ${segno} + ${azione}: rifiutata, «${detto.at(-1)}»`); continue; }
       if (t0 === t1 && tipo !== 0) guai.push('l’azione non fa nulla');
       if (!/spento|riletto/.test(azione)) { const n = (t) => t.replace(/\[ articulationinfo .*?(?=\[ noteheadinfo)/s, ''); let k = 0; do { await ev(() => base.annulla()); await calma(); } while (++k < 2 && azione === 'x'); if (n(await ev(() => base.testo())) !== n(t0)) guai.push('un annulla non basta'); }

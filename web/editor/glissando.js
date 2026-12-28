@@ -141,6 +141,7 @@ export function creaGlissando(base) {
       } else for (let k = 1; k < posti.length; k++) out.push([f, coda(f, posti[k - 1]), posti[k]]);
     }
     if (!out.length) return 'Select the first note, or the first and the last note, of the glissando';
+    if (out.some(([f, u]) => nascosto(f[u]))) return 'This note is inside another glissando: start from its first note, or remove that glissando';
     if (out.some(([f, u, j]) => f.slice(u + 1, j).some((a) => a.pausa))) return 'There is a rest between the two notes: a glissando cannot cross it';
     return out;
   }

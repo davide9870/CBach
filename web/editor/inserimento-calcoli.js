@@ -427,12 +427,23 @@ function perVoce(voci, scelti, fai) {
 const seguito = (e, da, d) => ({ da, d, pausa: false, grazie: [], resto: note(e).map((n) => [n[0], n[1], '0']) });
 const conLegature = (e, si) => ({ ...e, resto: e.resto.map((n) => (note(e).includes(n) ? [n[0], n[1], si ? '1' : '0', ...n.slice(3)] : n)) });
 
+// Il tremolo su una nota divisa a metà passa anche alla seconda, con un taglio in meno se la metà ha una coda in più.
+const scritta = ([n, d]) => { let q = d; while (q % 2 === 0) q /= 2; return (n / d) * q / 2 ** Math.floor(Math.log2(q)); };   // in un gruppo irregolare non è la durata
+function tremoloDiviso(a, b) {
+  const TREM = /^trem(?:olo)?([1-4])$/, slot22 = (n) => n.find((x) => Array.isArray(x) && x[0] === 'slots')?.find((x) => Array.isArray(x) && x[0] === '22'), nome = (x) => (Array.isArray(x) ? x[0] : x);
+  const k = note(a).findIndex((n) => slot22(n)?.slice(1).some((x) => TREM.test(nome(x)))); if (k < 0) return [a, b];
+  const tagli = Number(TREM.exec(nome(slot22(note(a)[k]).slice(1).find((x) => TREM.test(nome(x)))))[1]), nuovo = `trem${Math.max(1, scritta(a.d) < 1 / 2 ? tagli - 1 : tagli)}`;
+  const prima = note(a)[k], cambiata = prima.map((x) => (Array.isArray(x) && x[0] === 'slots' ? x.map((s) => (Array.isArray(s) && s[0] === '22' ? s.map((y) => (TREM.test(nome(y)) ? nuovo : y)) : s)) : x));
+  return [{ ...a, resto: a.resto.map((n) => (n === prima ? cambiata : n)) }, { ...b, resto: b.resto.map((n, i) => (i === k ? [...n, ['slots', ['22', nuovo]]] : n)) }];
+}
+
 // Una nota legata si stacca in ogni punto di legatura, una nota sola si divide a metà.
 export function tagliaScelte({ voci }, scelti) {
   return perVoce(voci, scelti, (voce, linea, suoni) => ({ scelti: suoni.flatMap(({ a, b, da, fino }) => {
     if (b > a) { for (let i = a; i < b; i++) linea.eventi[i] = slega(linea.eventi[i]); linea.tocca(da, fino); return voce.eventi.slice(a, b + 1).map((e) => e.da); }
     const e = voce.eventi[a], d = per(e.d, [1, 2]), { coda, ...senza } = slega(e);
-    linea.metti(da, fino, [{ ...senza, d }, { ...seguito(e, piu(da, d), d), coda }]); return [da, piu(da, d)];
+    const [uno, due] = tremoloDiviso(senza, seguito(e, piu(da, d), d));
+    linea.metti(da, fino, [{ ...uno, d }, { ...due, coda }]); return [da, piu(da, d)];
   }) }));
 }
 

@@ -49,6 +49,7 @@ function compagna(f, i) {
   const a = f[i], b = f[i + 1];
   if (!b || b.pausa) return 'A tremolo between two notes needs another note right after';
   if (a.grazia || b.grazia) return 'Grace notes cannot have a tremolo between them';
+  if (a.misura !== b.misura) return 'A tremolo between two notes cannot cross a barline';   // come in Dorico
   if (a.durata[0] * b.durata[1] !== b.durata[0] * a.durata[1]) return 'The two notes of a tremolo must have the same duration';
   if (legata(a) || legata(b) || (i > 0 && !f[i - 1].pausa && legata(f[i - 1]))) return 'A tremolo between two notes needs notes without ties';
   return b;
@@ -81,7 +82,8 @@ function mettiSlot(nota, numero, valori) {
   if (s.length === 1) nota.splice(nota.indexOf(s), 1);
 }
 // Le teste seguono la durata; un segno rimasto senza la sua seconda nota si toglie, con le teste.
-export function ordina(prima, dopo) {
+// «tagli»: dove hanno tagliato le forbici, [{ v, m, p }] con p esatta. I due pezzi tengono la velocità della nota intera.
+export function ordina(prima, dopo, tagli = []) {
   if (!QUALCUNO.test(prima) && !QUALCUNO.test(dopo)) return null;
   const fraDue = /dtrem/.test(prima.split('[ 23 ')[0] + dopo) || /\[ 22 [^\][]*dtrem/.test(prima), albero = leggi(dopo), voci = corpo(albero), musica = leggiMusica(scrivi(['score', ...voci])); let cambiato = false;
   musica.forEach((v, iv) => {
@@ -89,6 +91,17 @@ export function ordina(prima, dopo) {
     for (const p of coppieDi(f)) { buoni.add(p.i); testa.set(p.i, testaPer(p.f)); testa.set(p.i + 1, testaPer(p.f)); }
     // Una nota divisa (metro nuovo, forbici, legatura) porta il tremolo su tutti i suoi pezzi, con i tagli adattati.
     const codeDi = (a) => figura(a.durata).code; let velocita = 0;
+    for (const t of tagli.filter((x) => x.v === iv + 1)) {
+      const i = f.findIndex((a) => a.misura === t.m && !a.grazia && a.posizione[0] * t.p[1] === t.p[0] * a.posizione[1]), a = f[i - 1], b = f[i]; if (!a || !b || a.pausa || b.pausa || a.grazia || legata(a)) continue;
+      const suo = tagliDi(a, SINGOLO); if (!suo) continue;
+      const pezzi = [i - 1, i]; while (legata(f[pezzi.at(-1)]) && f[pezzi.at(-1) + 1] && !f[pezzi.at(-1) + 1].pausa) pezzi.push(pezzi.at(-1) + 1);
+      const intera = codeDi({ durata: pezzi.reduce(([n, d], k) => [n * f[k].durata[1] + f[k].durata[0] * d, d * f[k].durata[1]], [0, 1]) }) + suo;
+      for (const [x, g] of pezzi.map((k) => [f[k], grezzi[k]])) {
+        const n = x.note.findIndex((y) => (y.slot.get(22) ?? []).flat(9).some((s) => SINGOLO.test(s))), k = n < 0 ? 0 : n;
+        const suoi = [...(x.note[k].slot.get(22) ?? []).filter((s) => !SINGOLO.test([s].flat(9)[0])), `trem${Math.max(1, Math.min(4, intera - codeDi(x)))}`];
+        mettiSlot(g.slice(1).filter(eNota)[k], '22', suoi); x.note[k].slot.set(22, suoi); cambiato = true;
+      }
+    }
     f.forEach((a, i) => {
       const note = grezzi[i].slice(1).filter(eNota), orfano = !buoni.has(i);
       const suo = a.pausa || a.grazia ? 0 : tagliDi(a, SINGOLO), continua = i > 0 && velocita && !a.pausa && legata(f[i - 1]);
@@ -147,7 +160,10 @@ export function creaTremolo(base) {
     const r = base.azione([...definizioni(base, Object.fromEntries([...nomi].map((n) => [n, DEFINITI[n]]))), ...m], { muto }); if (r.ok) base.scegli(scelti);
     return r;
   }
-  via.push(base.rifinisci(({ prima, dopo, scelti, prova }) => { const t = ordina(prima, dopo); return t ? { testo: prova(t), scelti } : null; }));
+  const FORBICI = /^slice \[(\d+) (\d+) (\d+)(?:\/(\d+))?\]$/;
+  via.push(base.rifinisci(({ prima, dopo, scelti, messaggi, prova }) => {
+    const t = ordina(prima, dopo, messaggi.map((m) => FORBICI.exec(m)).filter(Boolean).map((r) => ({ v: +r[1], m: +r[2], p: [+r[3], +(r[4] ?? 1)] }))); return t ? { testo: prova(t), scelti } : null;
+  }));
 
   // ---- Lettura: solo dopo un cambiamento. «dump body» non ne provoca altri; base.musica() sì.
   let letto = null;

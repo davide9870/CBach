@@ -62,7 +62,7 @@ for (const seme of semi.split(',').map(Number)) {
     if (r.riletto) no.push(`salvato e riletto non è uguale: ${diverso(...r.riletto)}`);
     if (process.env.FERME && !r.cambia && !r.esito && r.ferma && /^(Alt|[tuo.4-7s]$)/.test(nome)) console.log(`--  seme ${seme} azione ${i + 1}: ${detto} non cambia nulla`);
     if (r.storte.length) no.push(`misure non piene: ${r.storte.slice(0, 3).join('; ')}`);
-    for (let k = errori.length; k--;) if (/no initial dynamics|mismatch with current microtonal|velocity assignment for dynamic mark/.test(errori[k])) errori.splice(k, 1);   // avviso di bach, senza danno
+    for (let k = errori.length; k--;) if (/no initial dynamics|Incoherent hairpin|mismatch with current microtonal|velocity assignment for dynamic mark/.test(errori[k])) errori.splice(k, 1);   // avviso di bach, senza danno
     if (errori.length) no.push(`errore di pagina: ${errori.splice(0).slice(0, 2).join(' | ').slice(0, 300)}`);
     if (no.length) { guasti++; console.log(`NO  seme ${seme} azione ${i + 1}: ${detto}\n      ${no.join('\n      ')}\n      prima: ${storia.slice(-4, -1).join(', ')}`); if (r.storte.length || r.annullato !== r.prima) { await p.evaluate((t) => cbach.invia('score', t), BRANO); await p.waitForTimeout(300); storia.length = 0; } }
   }
