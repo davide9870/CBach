@@ -1,9 +1,9 @@
 // esporta-editor.js — ciò che l'editor disegna e bach non scrive nel MusicXML, per impaginare in Dorico:
 //   «rit.», «Lento» (con la linea tratteggiata), la barretta delle acciaccature, le pause nascoste da «End Voice»,
-//   le note mostrate sull'altro rigo (i due righi diventano una parte sola di pianoforte con <staff>).
+//   gli strumenti a due righi e le note mostrate sull'altro rigo (i due righi diventano una parte sola con <staff>).
 // Si applica per ultimo, sul file già corretto da chiavi, ottave, glissandi, tremoli e il resto.
 import { raz, leggiMusica } from './base.js';
-import { gruppi } from './righi.js';
+import { gruppi, secondi } from './righi.js';
 import { testiDiTempo } from './tempi.js';
 
 const figli = (e, nome) => [...e.children].filter((x) => x.tagName === nome);
@@ -46,7 +46,8 @@ function senzaTesta(doc, str, musica) {
     m.accordi.filter((a) => !a.pausa).forEach((a, i) => (scritte[i] ?? []).forEach((n, k) => {
       // «none», o la testa vuota che l'editor definisce per le acciaccature.
       const testa = String((a.note[k]?.slot.get(23) ?? [])[0]).replace(/^[`"]+|"+$/g, ''); if (testa !== 'none' && testa !== 'nascosta') return;
-      figlio(n, 'notehead')?.remove(); prima(n, crea(doc, 'notehead', 'none'), ['notehead-text', 'staff', 'beam', 'notations', 'lyric']);
+      // Dorico non legge «none»: la testa resta, con il colore del tutto trasparente (#AARRGGBB), che è la sua proprietà Color.
+      figlio(n, 'notehead')?.remove(); prima(n, crea(doc, 'notehead', 'normal', { color: '#00000000' }), ['notehead-text', 'staff', 'beam', 'notations', 'lyric']);
     }));
   });
 }
@@ -75,6 +76,13 @@ function testi(doc, str, musica, marcatori) {
     const m = p.misure[j]; if (!m) return;
     const s = segmenti(m)[0], meta = (4 * div[j] * pos[0]) / pos[1]; let t = 0, dove = null;
     for (const a of accordiXml(s)) { if (t >= meta - 1e-6) { dove = a[0]; break; } t += Number(figlio(a[0], 'duration')?.textContent ?? 0); }
+    // Se lì c'è già la cifra di metronomo le parole vanno nella stessa indicazione: separate, Dorico perde le parole.
+    const note = accordiXml(s).map((a) => a[0]), dopo = (x) => note.filter((n) => x.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)[0] ?? null;
+    const cifra = s.find((x) => x.tagName === 'direction' && x.querySelector('metronome') && dopo(x) === dove);
+    if (cifra && tipi[0].tagName === 'words') {
+      const dt = crea(doc, 'direction-type'); dt.append(tipi.shift()); cifra.insertBefore(dt, cifra.firstElementChild);
+      if (!tipi.length) return;
+    }
     const d = crea(doc, 'direction', null, { placement: 'above' });
     for (const x of tipi) { const dt = crea(doc, 'direction-type'); dt.append(x); d.append(dt); }
     m.insertBefore(d, dove ?? figlio(m, 'backup') ?? figlio(m, 'barline'));
@@ -135,7 +143,7 @@ function unisci(doc, sopra, sotto, salto) {
   });
   const id = sotto.parte.getAttribute('id'), elenco = figlio(doc.documentElement, 'part-list');
   elenco?.querySelector(`score-part[id="${id}"]`)?.remove();
-  const nome = elenco?.querySelector(`score-part[id="${sopra.parte.getAttribute('id')}"] part-name`); if (nome) nome.textContent = 'Piano';
+  const nome = elenco?.querySelector(`score-part[id="${sopra.parte.getAttribute('id')}"] part-name`); if (nome && !nome.textContent.trim()) nome.textContent = 'Piano';
   sotto.parte.remove();
 }
 
@@ -146,12 +154,21 @@ export function completaXml(base, testo) {
   const musica = leggiMusica((motore.chiedi(oggetto, 'dump body') ?? []).map(([, t]) => t).join(' '));
   const str = struttura(doc, righi);
   // Parentesi e graffe fra i righi (righi.js).
-  gruppi((motore.chiedi(oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ')).forEach((g, i) => {
+  const tutti = gruppi((motore.chiedi(oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' '));
+  const nomi = String(motore.leggi(oggetto, 'voicenames') ?? '').match(/\[[^\[\]]*\]|"[^"]*"|\S+/g) ?? [];
+  const due = secondi(tutti, (q) => nomi[str[q - 1]?.voci[0].v]?.replace(/[\[\]" ]/g, ''));
+  tutti.forEach((g, i) => {
+    if (g.a === g.da + 1 && due.has(g.a)) return;   // lo strumento a due righi è una parte sola
     const elenco = figlio(doc.documentElement, 'part-list'), voce = (p) => elenco?.querySelector(`score-part[id="${p?.parte.getAttribute('id')}"]`);
     const da = voce(str[g.da - 1]), a = voce(str[Math.min(g.a, str.length) - 1]); if (!da || !a) return;
     const nuovo = (type, ...figli) => { const e = doc.createElement('part-group'); e.setAttribute('type', type); e.setAttribute('number', String(i + 1)); for (const [n, t] of figli) { const f = doc.createElement(n); f.textContent = t; e.append(f); } return e; };
     da.before(nuovo('start', ['group-symbol', g.tipo], ['group-barline', 'yes'])); a.after(nuovo('stop'));
   });
+  // bach chiama ogni strumento «Grand Piano»: Dorico lo sceglie da quel nome, quindi si usa quello del rigo.
+  for (const q of doc.querySelectorAll('score-part')) {
+    const nome = q.querySelector('part-name')?.textContent.trim().replace(/ \d+$/, ''), strumento = q.querySelector('instrument-name');
+    if (nome && strumento) strumento.textContent = nome;
+  }
   acciaccature(doc);
   senzaTesta(doc, str, musica);
   unMetronomo(str);
@@ -160,11 +177,15 @@ export function completaXml(base, testo) {
   testi(doc, str, musica, testiDiTempo((motore.chiedi(oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ')));
   // Le note sull'altro rigo: per parte, quelle senza pause nell'ordine di bach.
   const sposta = base.altroRigo?.slot?.() ?? 0;
-  if (sposta) {
+  if (sposta || due.size) {
     const conNote = musica.map((voce) => voce.map((m) => m.accordi.filter((a) => !a.pausa)));
-    const salto = (v, j, i, k) => Math.sign(Number((conNote[v]?.[j]?.[i]?.note[k]?.slot.get(sposta) ?? [])[0]) || 0);
+    const salto = (v, j, i, k) => !sposta ? 0 : Math.sign(Number((conNote[v]?.[j]?.[i]?.note[k]?.slot.get(sposta) ?? [])[0]) || 0);
     const verso = (p) => p.voci.flatMap((x) => (conNote[x.v] ?? []).flat().flatMap((a) => a.note.map((n) => Math.sign(Number((n.slot.get(sposta) ?? [])[0]) || 0))));
-    for (let i = 0; i + 1 < str.length; i++) if (verso(str[i]).includes(-1) || verso(str[i + 1]).includes(1)) { unisci(doc, str[i], str[i + 1], salto); i++; }
+    for (let i = 0; i + 1 < str.length; i++) {
+      // i è da 0, «due» conta da 1: due.has(i + 2) vuol dire che il rigo dopo è il secondo dello stesso strumento.
+      const stesso = due.has(i + 2), vicini = !due.has(i + 1) && !due.has(i + 3) && (verso(str[i]).includes(-1) || verso(str[i + 1]).includes(1));
+      if (stesso || vicini) { unisci(doc, str[i], str[i + 1], salto); i++; }
+    }
   }
   const out = new XMLSerializer().serializeToString(doc);
   return out.startsWith('<?xml') ? out : `<?xml version="1.0" encoding="utf-8"?>\n${out}`;

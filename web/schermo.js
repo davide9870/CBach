@@ -13,6 +13,12 @@ export class Schermo {
     this.risorse = risorse;      // nome -> immagine già caricata
     this.perRisorsa = new Map();
     this.ultima = 1e6;           // i numeri più bassi li dà adattatore.cpp
+    // bach crea e butta i suoi livelli a ogni disegno: i canvas si tengono da parte e si riusano, perché crearne
+    // di nuovi grandi quanto il riquadro rallenta lo scorrimento (con dieci righi è la parte più grossa).
+    this.libere = [];
+    // Le stanghette da spezzare fra un gruppo di righi e l'altro (editor/righi.js): { da, a, tratti: [[y0, y1]] }, in punti.
+    // Vale solo per le linee verticali che vanno dal primo rigo all'ultimo, cioè le stanghette.
+    this.stanghette = null;
   }
   // Un canvas della pagina: restituisce il numero da dare a motore.disegna.
   registra(tela) { const id = ++this.ultima; this.#metti(id, tela, 1); return id; }
@@ -46,13 +52,29 @@ export class Schermo {
       const cosa = n[i], id = n[i + 1], g = this.tele.get(id)?.g;
       switch (cosa) {
         case 1: {
-          const tela = document.createElement('canvas'), d = n[i + 4];
-          tela.width = Math.max(1, Math.ceil(n[i + 2] * d)); tela.height = Math.max(1, Math.ceil(n[i + 3] * d));
-          this.#metti(id, tela, d); i += 5; break;
+          const d = n[i + 4], w = Math.max(1, Math.ceil(n[i + 2] * d)), h = Math.max(1, Math.ceil(n[i + 3] * d));
+          const k = this.libere.findIndex((t) => t.width === w && t.height === h);
+          const tela = k < 0 ? document.createElement('canvas') : this.libere.splice(k, 1)[0];
+          if (k < 0) { tela.width = w; tela.height = h; }
+          this.#metti(id, tela, d);
+          if (k >= 0) { const g = this.tele.get(id).g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); this.#stato(this.tele.get(id)); }
+          i += 5; break;
         }
-        case 2: this.tele.delete(id); i += 2; break;
+        case 2: {
+          const t = this.tele.get(id); this.tele.delete(id);
+          if (t) { this.libere.push(t.tela); if (this.libere.length > 8) this.libere.shift(); }
+          i += 2; break;
+        }
         case 3: this.#percorso(g, n, i + 7, i + 7 + n[i + 6]); g.fillStyle = colore(n, i + 2); g.fill(); i += 7 + n[i + 6]; break;
-        case 4: this.#percorso(g, n, i + 8, i + 8 + n[i + 7]); g.strokeStyle = colore(n, i + 2); g.lineWidth = n[i + 6]; g.stroke(); i += 8 + n[i + 7]; break;
+        case 4: {
+          const k = i + 8, s = this.stanghette;
+          g.strokeStyle = colore(n, i + 2); g.lineWidth = n[i + 6];
+          if (s && n[i + 7] === 6 && n[k] === 0 && n[k + 3] === 1 && Math.abs(n[k + 1] - n[k + 4]) < .5 &&
+              Math.abs(Math.min(n[k + 2], n[k + 5]) - s.da) < 2 && Math.abs(Math.max(n[k + 2], n[k + 5]) - s.a) < 2) {
+            g.beginPath(); for (const [y0, y1] of s.tratti) { g.moveTo(n[k + 1], y0); g.lineTo(n[k + 1], y1); }
+          } else this.#percorso(g, n, k, k + n[i + 7]);
+          g.stroke(); i += 8 + n[i + 7]; break;
+        }
         case 5: {
           // Come fa Max su Mac, la linea di base cade sul primo pixel intero più in basso.
           // Bravura no: le sue correzioni sono frazioni di pixel (finto-max/disegno.cpp).

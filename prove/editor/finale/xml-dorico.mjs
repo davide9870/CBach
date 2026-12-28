@@ -40,7 +40,7 @@ if (process.argv[2]) fs.writeFileSync(process.argv[2], xml);
 let male = 0; const conta = (nome, re, quanti) => { const n = (xml.match(re) ?? []).length; if (n !== quanti) male++; console.log(`${n === quanti ? 'ok ' : 'NO '} ${nome} ${n}`); };
 conta('una parte sola di pianoforte', /<part id=/g, 1); conta('due righi', /<staves>2</g, 1);
 conta('rit. e Lento', /<words [^>]*italic[^>]*>(rit\.|Lento)</g, 2); conta('linea del rit.', /<dashes /g, 2);
-conta('barrette delle acciaccature', /slash="yes"/g, 2); conta('teste nascoste', /<notehead>none</g, 4);
+conta('barrette delle acciaccature', /slash="yes"/g, 2); conta('teste nascoste', /color="#00000000">normal</g, 4);
 conta('due metronomi', /<metronome>/g, 2); conta('legatura', /<slur /g, 2); conta('forcelle', /<wedge /g, 6);
 conta('ottava', /<octave-shift /g, 2); conta('tremolo', /<tremolo/g, 1); conta('glissandi', /<glissando /g, 8);
 conta('pause nascoste della voce aggiunta', /<note print-object="no"/g, 6);
