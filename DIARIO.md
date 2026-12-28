@@ -1323,3 +1323,5 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Fatto** (nessuna modifica a bach). In inserimento, Shift V apre una voce nuova sul rigo del cursore e V passa fra le voci di quel rigo (frecce su e giù restano). La voce è una voce di bach nella stessa parte (`insertvoice` e `numparts`), con un solo annulla. Una voce del rigo senza note si riusa. Le pause delle due voci si vedono tutte e due: le disegna bach.
 
 **Provato** in Chromium: `prove/editor/finale/voci.mjs`. **Non provato:** Mac, ascolto delle voci nuove.
+
+**Correzione (stesso giorno).** Davide: «shift v mi separa i righi». La voce nuova nasceva senza il tempo delle altre (bach le dava 60): le stanghette non coincidevano più, bach non le univa fra i righi e ripeteva il metronomo sul rigo di sotto. Ora copia metro e tempi della voce accanto. La parentesi `[` sul rigo con due voci la disegna bach. **Provato** in Chromium.

@@ -473,7 +473,9 @@ export function attacca(base) {
     const v = voci(), { n, k, prima, ultima } = parteDi(p.voce);
     // Una voce del rigo ancora senza note si riusa, o si accumulerebbero voci vuote.
     for (let i = prima; i <= ultima; i++) if (i !== p.voce && v[i - 1].eventi.every((e) => e.pausa)) return inVoce(i);
-    const misure = base.musica()[p.voce - 1].map((_, j) => { const m = v[p.voce - 1].misure[j], [a, b] = m.durata; return `[ [ [ ${m.metro} ] ] [ -${a}/${b} ] ]`; });
+    // Metro e tempi della voce accanto, o le stanghette non coincidono e bach non le unisce più fra i righi.
+    const sua = C.parse(chiedi('dump body')).slice(1).filter((q) => Array.isArray(q) && Array.isArray(q[0]?.[0]))[p.voce - 1];
+    const misure = v[p.voce - 1].misure.map(({ durata: [a, b] }, j) => `[ ${C.scrivi(sua.filter(Array.isArray)[j][0])} [ -${a}/${b} ] ]`);
     const quante = [...n]; quante[k]++;
     const e = base.azione([`insertvoice ${ultima + 1} [ ${misure.join(' ')} ]`, `numparts ${quante.join(' ')}`]); if (!e.ok) return;
     inVoce(ultima + 1);
