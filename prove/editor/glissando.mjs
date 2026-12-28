@@ -169,5 +169,30 @@ await prova('brano lungo: 3840 note, tempi', async () => {
   const tempi = () => fai(() => { const t = (f) => { const a = performance.now(); f(); return +(performance.now() - a).toFixed(1); }; const c = document.createElement('canvas').getContext('2d'); return { stato: t(() => G.stato()), correzione: t(() => G.correggi()), firma: t(() => base.motore.firma(base.oggetto, 30)) }; });
   const a = await tempi(); assert.ok((await collega([[1, 1, 1], [1, 2, 1]])).ok); await quiete(1500); const b = await tempi(); return JSON.stringify([a, b]);
 });
+
+// ---- Comando nel campo degli ornamenti, anticipo nell'inspector
+const DUE = 'score [ [ [[4 4]] [1/4 [6000 100]] [1/4 [6200 100]] [1/4 [6400 100]] [1/4 [6700 100]] ] [ [[4 4]] [1/2 [6900 100]] [1/2 [7200 100]] ] ]';
+const scegli = (...l) => fai((l) => base.scegli(l.map(([misura, indice]) => ({ voce: 1, misura, indice }))), l);
+const ornamento = async (t) => { await p.locator('canvas').first().focus(); await p.keyboard.press('Shift+O'); const c = p.getByLabel('Ornaments', { exact: true }); await c.fill(t); await c.press('Enter'); await quiete(200); return c; };
+const anticipi = () => fai(() => G.stato().tratti.map((t) => t.anticipo).join(' '));
+for (const t of ['gliss', 'gliss.', 'Glissando']) await prova(`Shift+O, «${t}»: un annulla, ripeti; di nuovo lo toglie`, async () => {
+  await carica(DUE); await scegli([1, 1], [1, 4]); const a = await altezze(); await ornamento(t);
+  assert.equal(await p.locator('.cbach-popover').count(), 0); const d = visti(await nomi()); assert.equal(d, 'C4 () () G4 A4 C5');
+  await fai(() => base.annulla()); assert.equal(await altezze(), a); await fai(() => base.annulla(true)); await quiete(); assert.equal(visti(await nomi()), d);
+  await scegli([1, 1], [1, 4]); await ornamento(t); assert.equal((await fai(() => G.stato().tratti.length)), 0);
+});
+await prova('Shift+O, «gliss» sull\'ultima nota: il campo resta aperto e dice perché', async () => { await carica(DUE); await scegli([2, 2]); const a = await altezze(), c = await ornamento('gliss'); assert.match(await p.locator('.cbach-popover [role=alert]').textContent(), /no note after/); assert.equal(await altezze(), a); await c.press('Escape'); });
+await prova('gli altri ornamenti restano', async () => { await carica(DUE); await scegli([1, 1]); await ornamento('tr'); assert.match(await altezze(), /tr/); });
+await prova('Shift+L non fa più nulla qui, niente campo dell\'anticipo sopra lo score', async () => { await carica(DUE); await scegli([1, 1], [1, 4]); await p.locator('canvas').first().focus(); await p.keyboard.press('Shift+L'); await quiete(200); assert.equal(await fai(() => G.stato().tratti.length), 0); assert.equal(await p.getByText('Arrive early').count(), 0); });
+const campo = p.locator('[data-misura=glissandoearly]'), scrivi = async (v) => { await campo.evaluate((c, v) => { c.value = v; c.dispatchEvent(new Event('change')); }, v); await quiete(200); }, mostrato = () => campo.evaluate((c) => c.value || c.placeholder);
+await prova('inspector: tutti, solo i scelti, valori diversi, annulla, i prossimi', async () => {
+  await carica(DUE); await invia('unsel all'); await collega([[1, 1, 1], [1, 1, 2]]); await collega([[1, 2, 1], [1, 2, 2]]); await invia('unsel all'); await quiete(200);
+  assert.equal(await mostrato(), '60'); await scrivi('200'); assert.equal(await anticipi(), '200 200'); await fai(() => base.annulla()); await quiete(200); assert.equal(await anticipi(), '60 60'); assert.equal(await mostrato(), '60');
+  await scegli([2, 1]); await scrivi('300'); assert.equal(await anticipi(), '60 300'); await quiete(200); assert.equal(await mostrato(), '300'); await scegli([1, 1]); await quiete(200); assert.equal(await mostrato(), '60'); await invia('unsel all'); await quiete(200); assert.equal(await mostrato(), 'mixed');
+  await scrivi('80'); await collega([[1, 1, 3], [1, 1, 4]]); assert.equal(await anticipi(), '80 80 80');
+});
+await prova('inspector: valore sbagliato rifiutato e detto, messaggio cbach.glissandoearly', async () => { const a = await anticipi(); await scrivi('5000'); assert.match(await p.locator('.cbach-aggiunte [role=alert]').textContent(), /0 to 1000/); assert.equal(await anticipi(), a); assert.equal(await mostrato(), '80'); await invia('unsel all'); await invia('cbach.glissandoearly 120'); assert.equal(await anticipi(), '120 120 120'); await quiete(200); assert.equal(await mostrato(), '120'); await invia('cbach.glissandoearly 60'); });
+await prova('l\'inspector non fa lavorare la pagina da ferma', async () => { await quiete(); const n = await fai(async () => { let n = 0; const via = base.motore.su('cambio', () => { n++; }); await new Promise((f) => setTimeout(f, 700)); via(); return n; }); assert.ok(n < 3, `${n} avvisi`); });
+await carica(DUE); await collega([[1, 1, 1], [1, 1, 4]]); await collega([[1, 2, 1], [1, 2, 2]]); await invia('unsel all'); await quiete(); await foto('spesso');
 await prova('nessun errore nella pagina', () => { assert.deepEqual(errori, []); });
 await chiudi(); console.log(`\n${riuscite} riuscite, ${fallite} fallite`); process.exit(fallite ? 1 : 0);

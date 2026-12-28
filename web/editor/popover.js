@@ -12,7 +12,7 @@ import { segni } from './filtro.js';
 import { leggi } from '../script/llll.js';
 
 // Le funzioni delle altre parti che il popover sa usare.
-const ALTRE = ['gruppo', 'cambiaMetro', 'cambiaChiave', 'cambiaArmatura'];
+const ALTRE = ['gruppo', 'cambiaMetro', 'cambiaChiave', 'cambiaArmatura', 'glissando'];
 
 export function creaPopover(editor) {
   let aperto = null;
