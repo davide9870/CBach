@@ -3,7 +3,7 @@
 // altro, in un solo annulla. La forcella segue, perché bach la tira fino al segno seguente.
 // Un clic senza trascinare sceglie la nota della dinamica.
 import { piu } from './base.js';
-import { allaFine, segnoScritto, velocita } from './testi.js';
+import { allaFine, segnoScritto, velocita, CALCOLA } from './testi.js';
 
 const SCRITTA = { '|': '' };
 const chi = (a) => `${a.voce} ${a.misura} ${a.indice}`;
@@ -112,8 +112,9 @@ export function velocitaDopoTaglio(base, proteggi) {
   // Ciò che passa da un'azione dell'editor (togliere misure, incollarne).
   const dopoAzione = base.rifinisci(({ dopo, scelti, messaggi, prova }) => {
     if (!messaggi.some((m) => /^(delete|cut|paste)\b/.test(m)) || messaggi.includes('dynamics2velocities') || !tutti().some(conSegni)) return null;
-    prova(proteggi(dopo));
-    return { testo: prova('dynamics2velocities'), scelti };
+    let testo = prova(proteggi(dopo));
+    for (const m of CALCOLA) testo = prova(m);
+    return { testo, scelti };
   });
   // Canc e Backspace di bach non passano dall'editor: si prende il tasto solo se si cancella una dinamica.
   function cancella() {
@@ -128,8 +129,8 @@ export function velocitaDopoTaglio(base, proteggi) {
       });
     });
     // Prima di cancellare: dopo, le pause possono cambiare i numeri degli accordi.
-    const tornano = velocita(stato).slice(0, -1);
-    base.azione([...tornano, 'unsel all', ...scelti.map((a) => `sel chord ${chi(a)}`), 'delete', 'dynamics2velocities']);
+    const tornano = velocita(stato).slice(0, -CALCOLA.length);
+    base.azione([...tornano, 'unsel all', ...scelti.map((a) => `sel chord ${chi(a)}`), 'delete', ...CALCOLA]);
     base.ridisegna();
     return true;
   }
