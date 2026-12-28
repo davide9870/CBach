@@ -80,7 +80,7 @@ const G = [n('1/8', 'C5', sl('[22 stacc]')), n('1/8', 'Eb5'), n('1/4', 'F5'), n(
 const coda = '1/16:G5 1/16:A5 1/8:Bb5 1/4:C6';
 caso('3:2 sul primo ottavo', mus([`4 4 ; ${G}`]), g('0', '3:2'), `1/12:C5!22 1/12:Eb5 -1/12 1/4:F5 ${coda}`);
 caso('5:4 sul primo ottavo', mus([`4 4 ; ${G}`]), g('0', '5:4'), `1/10:C5!22 1/10:Eb5 1/5:F5 1/20:G5 1/20:A5 -1/8 1/8:Bb5 1/4:C6`);
-caso('6:4 sul primo sedicesimo', mus([`4 4 ; ${G}`]), g('1/2', '6:4'), '1/8:C5!22 1/8:Eb5 1/4:F5 1/24:G5 1/24:A5 1/24:Bb5~ 1/24:Bb5 -1/12 1/4:C6');
+caso('6:4 sul primo sedicesimo', mus([`4 4 ; ${G}`]), g('1/2', '6:4'), '1/8:C5!22 1/8:Eb5 1/4:F5 1/24:G5 1/24:A5 1/12:Bb5 -1/12 1/4:C6');
 caso('7:4 sul primo ottavo', mus([`4 4 ; ${G}`]), g('0', '7:4'), `1/14:C5!22 1/14:Eb5 1/7:F5 1/28:G5 1/28:A5 1/14:Bb5 -1/14 -1/4 1/4:C6`);
 caso('3:2 sul quarto', mus([`4 4 ; ${G}`]), g('1/4', '3:2'), '1/8:C5!22 1/8:Eb5 1/6:F5 1/24:G5 1/24:A5 1/12:Bb5 1/6:C6 -1/4');
 caso('3:2 che esce dalla misura', mus([`4 4 ; ${G}`]), g('3/4', '3:2'), '', { errore: true });
@@ -149,6 +149,23 @@ caso('in una terzina il valore è scritto: 1/4', T, su('cambiaFigura', [1, '0'],
 caso('valore con acciaccature e slot', mus([`4 4 ; [g ${n('1/8', 'B5')}] ; ${n('1/4', 'C5', sl('[22 stacc]'))} ; ${r('3/4')}`]), su('cambiaFigura', [1, '0'], val('1/2')), 'g1/2:C5!22 -1/2');
 caso('valore in due voci', mus([`4 4 ; ${n('1/1', 'C6')}`], [`4 4 ; ${n('1/1', 'C5')}`]), su('cambiaFigura', [1, '0'], [2, '0'], val('2')), '1:C6~ | 1:C6 // 1:C5~ | 1:C5');
 vero(C.nome(35, 'q', 'CM') === 'Cq5' && C.nome(35, '#q', 'CM') === 'C#q5' && C.nome(35, 'bd', 'CM') === 'Cbd5' && C.nome(35, 'd', 'CM') === 'Cd5', 'nomi in quarti di tono');
+
+// Note più brevi dentro un gruppo irregolare: resta intero, con il suo numero, e la griglia ne segue la divisione
+{ const p = (d, k) => Array(k).fill(n(d, 'C5')).join(' '), int = (x) => `[[leveltype 16] ${x}]`, F = C.testo;
+  const gruppo = (nome, dentro, coda, passi, atteso, righe, unita = '1/8') => { const s = score(mus([`4 4 ; ${dentro} ; ${coda}`])), leggi = () => C.daMusica(s.base.musica(), s.base.testo()), prima = s.base.testo();
+    for (const a of passi) { const r = a({ voci: leggi() }), e = r.errore ? r : s.base.azione(r.messaggi); if (e.errore) vero(false, `  ${nome}`, e.errore); }
+    const v = leggi()[0], c = C.cornici(v).map((q) => `${F(q.da)}-${F(q.a)} ${q.x}:${q.y} n${q.numero}`).join(', '), l = C.linee(v, 1, f(unita), C.cornici(v)).filter((q) => q.gruppo).map((q) => F(q.p)).join(' ');
+    const esce = `${v.eventi.map((e) => (e.pausa ? '-' : '') + F(e.d)).join(' ')} | ${c}`; vero(esce === atteso, nome, `esce   ${esce}\n         atteso ${atteso}`); vero(l === righe, '  griglia', `esce   ${l}\n         atteso ${righe}`);
+    for (const _ of passi) s.manda('undo'); const t = leggi()[0]; vero(C.cornici(t).length === 1 && s.base.testo().replace(/leveltype \d+/g, '') === prima.replace(/leveltype \d+/g, ''), '  annullato, come prima'); s.base.chiudi(); };
+  const T4 = int(p('1/6', 3)), Q = int(p('1/20', 5)), S6 = int(p('1/24', 6));
+  gruppo('ottavi in una terzina di quarti', T4, n('1/2', 'C5'), [ins(1, '0', '1/8', 'D5')], '1/12 1/12 1/6 1/6 1/2 | 0-1/2 3:2 n3', '0 1/12 1/6 1/4 1/3 5/12');
+  gruppo('sedicesimi in una terzina di quarti', T4, n('1/2', 'C5'), [ins(1, '1/6', '1/8', 'D5'), ins(1, '1/4', '1/16', 'E5')], '1/6 1/12 1/24 1/24 1/6 1/2 | 0-1/2 3:2 n3', '0 1/24 1/12 1/8 1/6 5/24 1/4 7/24 1/3 3/8 5/12 11/24');
+  gruppo('quintina di sedicesimi, griglia a ottavi: 5 linee', Q, n('3/4', 'C5'), [], '1/20 1/20 1/20 1/20 1/20 3/4 | 0-1/4 5:4 n5', '0 1/20 1/10 3/20 1/5');
+  gruppo('quintina di sedicesimi, griglia a 1/32: 10 linee', Q, n('3/4', 'C5'), [], '1/20 1/20 1/20 1/20 1/20 3/4 | 0-1/4 5:4 n5', '0 1/40 1/20 3/40 1/10 1/8 3/20 7/40 1/5 9/40', '1/32');
+  gruppo('trentaduesimi in una quintina', Q, n('3/4', 'C5'), [ins(1, '1/20', '1/32', 'D5')], '1/20 1/40 1/40 1/20 1/20 1/20 3/4 | 0-1/4 5:4 n5', '0 1/40 1/20 3/40 1/10 1/8 3/20 7/40 1/5 9/40');
+  gruppo('trentaduesimi in una sestina', S6, n('3/4', 'C5'), [ins(1, '0', '1/32', 'D5')], '1/48 1/48 1/24 1/24 1/24 1/24 1/24 3/4 | 0-1/4 3:2 n6', '0 1/48 1/24 1/16 1/12 5/48 1/8 7/48 1/6 3/16 5/24 11/48');
+  gruppo('forbici in una terzina di quarti', T4, n('1/2', 'C5'), [su('tagliaScelte', [1, '1/6']), su('tagliaScelte', [1, '1/6'])], '1/6 1/24 1/24 1/12 1/6 1/2 | 0-1/2 3:2 n3', '0 1/24 1/12 1/8 1/6 5/24 1/4 7/24 1/3 3/8 5/12 11/24');
+  gruppo('valore più breve in una quintina', Q, n('3/4', 'C5'), [su('cambiaFigura', [1, '1/10'], val('1/32'))], '1/20 1/20 1/40 -1/40 1/20 1/20 3/4 | 0-1/4 5:4 n5', '0 1/40 1/20 3/40 1/10 1/8 3/20 7/40 1/5 9/40'); }
 
 // Un'alterazione vale fino a fine misura
 { const v = C.leggiVoci(corpo(score(mus([`4 4 ; ${n('1/4', 'F#5')} ; ${n('1/4', 'Bb5')} ; [g ${n('1/8', 'C#6')}] ; ${n('1/4', 'F5')} ; ${r('1/4')}`, `4 4 ; ${r('1/1')}`])).oggetto))[0], g = { F5: 38, F6: 45, B5: 41, C6: 42, D5: 36 }, a = (da, x, si) => C.alterazionePrima(v, f(da), g[x], si);

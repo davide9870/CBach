@@ -27,7 +27,7 @@ const SEGNI = [['b', '\uE260', 'Flat', '-'], ['n', '\uE261', 'Natural', '0'], ['
 // Quarti di tono, con i segni di bach: q un quarto sopra, d un quarto sotto. Gli stessi tasti, premuti di nuovo.
 const QUARTI = [['bd', '\uE281', 'Three quarter tones flat', '- three times'], ['d', '\uE280', 'Quarter tone flat', '- twice'], ['q', '\uE282', 'Quarter tone sharp', '= twice'], ['#q', '\uE283', 'Three quarter tones sharp', '= three times']];
 const GIRO = { '#': ['#', 'q', '#q', null], b: ['b', 'd', 'bd', null], n: ['n', null] };
-const ALTEZZA = (e) => /^Arrow(Up|Down)$/.test(e.key) && !e.metaKey && !e.ctrlKey;   // le frecce che cambiano altezza
+const ALTEZZA = (e) => /^Arrow(Up|Down)$/.test(e.key) && !e.metaKey && (e.altKey || (e.shiftKey && !e.ctrlKey));   // Alt e freccia, vedi frecce.js; Shift: di bach, l'ottava
 const FORBICI = '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="5" cy="5" r="2.6"/><circle cx="5" cy="15" r="2.6"/><path d="M7 6.6 17 14M7 13.4 17 6"/></svg>';
 const BLU = '#2a78d6', CHIARO = '#9cc3ee', ARANCIO = '#d96a00';
 const STILE = `
@@ -50,7 +50,7 @@ export function attacca(base) {
   const { motore, oggetto, riquadro } = base, via = [];
   const stato = { attiva: false, figura: C.leggiFr('1/4'), punto: false, accordo: false, segno: null, forbici: false, unita: C.leggiFr('1/8'), griglia: true, gruppo: null, grado: null, grazia: false, graziaAperta: false };
   const chiedi = (m) => motore.chiedi(oggetto, m)?.[0]?.[1] ?? '';
-  const voci = () => C.daMusica(base.musica());
+  const voci = () => C.daMusica(base.musica(), base.testo());
   const scritta = () => (stato.punto ? C.per(stato.figura, [3, 2]) : stato.figura);
   const parole = (nome) => C.parse(motore.leggi(oggetto, nome) ?? '').filter((x) => typeof x === 'string');
   const chiave = (p) => base.chiaveA?.(p) ?? parole('clefs')[p.voce - 1] ?? 'G';
