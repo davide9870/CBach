@@ -1299,3 +1299,11 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Limite.** L'attributo non sta nella musica salvata: riaprendo un file le acciaccature staccate tornano unite, e dopo un distacco le acciaccature nuove possono nascere staccate.
 
 **Provato** in Chromium: `prove/editor/finale/travature-grazie.mjs` e `travature.mjs`. **Non provato:** Mac.
+
+## 28 dicembre 2026: note fra i due righi
+
+**Chiesto da Davide:** scarabocchi spostando le note fra i righi; cambiando chiave al rigo di sotto le note spostate non si aggiornavano.
+
+**Fatto** (nessuna modifica a bach). Le note sull'altro rigo si ricalcolano quando cambia una chiave. Spariscono le ombre dei tagli addizionali e il gambo a trattini sugli schermi Retina; le note nascoste di un glissando non cancellano più le righe dell'altro rigo.
+
+**Provato** in Chromium, anche a schermo doppio (deviceScaleFactor 2): `altrorigo.mjs` e le prove del glissando. **Non provato:** Mac.

@@ -244,12 +244,13 @@ export function creaGlissando(base) {
   const semplici = /^(G|F|Alto|Tenor|Soprano|Mezzo|Bass|Treble|Perc|G8|G15|F8|F15|8G|15G|8F|15F)$/i;
   // I righi di una voce: { passo: mezzo spazio, righi: [[riga in alto, riga in basso], …] }
   function righi(voce, pos) {
-    const m = leggi(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '')[voce]?.[0]?.[1]?.map(Number); if (!m) return null;
+    const tutte = leggi(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? ''), m = tutte[voce]?.[0]?.[1]?.map(Number); if (!m) return null;
+    const altri = tutte.slice(1).flatMap((v, i) => (i + 1 === voce ? [] : [v?.[0]?.[1]?.map(Number)])).filter(Boolean);
     const [y0, y1] = m, chiave = (motore.leggi(oggetto, 'clefs') ?? '').split(/\s+/)[voce - 1] ?? 'G', n = Number((motore.leggi(oggetto, 'stafflines') ?? '5').split(/\s+/)[voce - 1] ?? 5);
     // Senza articolazioni, fra la testa e il bordo dell'accordo c'è un mezzo spazio.
     const visto = Math.min(...pos.map((q) => (q.gambo > 0 ? q.basso - q.note[0][1] : q.note.at(-1)[1] - q.alto)).filter((v) => v > 0));
     const passo = semplici.test(chiave) && n > 1 ? (y1 - y0) / (n - 1) / 2 : visto;
-    return { passo, righi: semplici.test(chiave) ? [[y0, y1]] : [[y0, y0 + 8 * passo], [y1 - 8 * passo, y1]] };
+    return { passo, altri, righi: semplici.test(chiave) ? [[y0, y1]] : [[y0, y0 + 8 * passo], [y1 - 8 * passo, y1]] };
   }
   const misura = (t) => {
     const pos = motore.posizioni(oggetto, t.da.id, t.a.id), q = new Map(pos.accordi.map((p) => [p.id, p])), A = q.get(t.da.id), Z = q.get(t.a.id);
@@ -422,7 +423,7 @@ export function creaGlissando(base) {
     c.fillStyle = sfondo;
     for (const [nx, ny] of p.note) {
       // Tagli addizionali: stanno a uno spazio l'uno dall'altro, fuori dal rigo.
-      const lato = fuori(g, ny), riga = lato < 0 ? g.righi[0][0] : g.righi.at(-1)[1], taglio = (q) => cancella(c, nx - 1.25 * sp, q, 2.6 * sp);
+      const lato = fuori(g, ny), riga = lato < 0 ? g.righi[0][0] : g.righi.at(-1)[1], taglio = (q) => { if (!g.altri.some(([a, b]) => q > a - 2 && q < b + 2)) cancella(c, nx - 1.25 * sp, q, 2.6 * sp); };   // le righe dell'altro rigo restano
       if (lato) for (let q = riga + lato * sp; lato * (ny - q) > -.3 * g.passo; q += lato * sp) taglio(q);
       const q = centrale(g, ny); if (q !== null) taglio(q);
       if (a.punti) {

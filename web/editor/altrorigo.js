@@ -41,9 +41,28 @@ export function attacca(base) {
 
   // Uno score appena arrivato con le altezze vere (un file riaperto) si mostra come si deve.
   let attesa = 0, letto = '';
+  // Le chiavi con cui sono stati calcolati gli spostamenti: se cambiano, le note sull'altro rigo si rimettono al loro posto.
+  let viste = null;
+  const chiavi = () => `${motore.leggi(o, 'clefs') ?? ''} ${(base.chiavi?.cambi?.() ?? []).map((q) => `${q.v},${q.m},${q.p},${q.chiave}`).join(';')}`;
+  function secondoChiavi(testo) {
+    const score = leggi(testo), { mio } = slot(score); if (!mio) return testo;
+    const distanze = new Map(); let cambiato = false;
+    for (const x of accordi(score)) for (const n of x.note) {
+      const v = gradi(n, mio); if (Math.abs(v) < GIA) continue;
+      const d = v - Math.sign(v) * GIA, verso = d > 0 ? -1 : 1, altra = x.v + verso, su = Math.min(x.v, altra);
+      if (!distanze.has(su)) distanze.set(su, allinea(su, Math.max(x.v, altra)));
+      const mia = FONDO[chiave(x.v, x.m, [x.t, 1])], sua = FONDO[chiave(altra, x.m, [x.t, 1])], dist = distanze.get(su);
+      if (dist === null || mia === undefined || sua === undefined) continue;
+      const nuovo = mia - sua - verso * dist; if (nuovo === d) continue;
+      spostaNota(n, nuovo - d); voceSlot(n, mio)[1] = String(nuovo + Math.sign(nuovo) * GIA); cambiato = true;
+    }
+    return cambiato ? scrivi(score) : testo;
+  }
   function rimetti() {
     attesa = 0; if (motore.occupato(o) || base.ascolto?.staSuonando?.(o)) return;
-    const t = base.testo({ mostrato: true }), nuovo = converti(t, 1); if (nuovo === t) return;
+    const t = base.testo({ mostrato: true }), ora = chiavi();
+    let nuovo = converti(t, 1); if (ora !== viste && nuovo.includes(NOME)) nuovo = secondoChiavi(nuovo);
+    viste = ora; if (nuovo === t) return;
     motore.invia(o, 0, 'inhibitundo 1');
     try { motore.invia(o, 0, proteggi(nuovo)); motore.avanza(0); } finally { motore.invia(o, 0, 'inhibitundo 0'); }
     base.ridisegna(); base.riquadro?.chiedi();
@@ -120,6 +139,7 @@ export function attacca(base) {
   }
   function disegna(c) {
     if (!attive()) return;
+    if (chiavi() !== viste) attesa ||= setTimeout(rimetti, 60);
     const { mio } = slot(leggi(base.testo({ mostrato: true }))), r = righe(), ids = motore.accordi(o, mio);
     const musica = base.musica(); let i = 0;
     const perVoce = Map.groupBy(ids, (a) => a.voce);
@@ -139,11 +159,16 @@ export function attacca(base) {
           if ((y < altro[0] && q >= y - .3 * sp && q < altro[0]) || (y > altro[1] && q <= y + .3 * sp && q > altro[1])) continue;   // tagli suoi: si ridisegnano sotto
           // Il taglio si copre per intero; il gambo, se passa di lì, si ridisegna.
           const da = x - w / 2 - sp, a1 = x + w / 2 + sp, gambi = gambiIn(da, a1, q);
-          c.fillStyle = fondo(); c.fillRect(da, q - (Math.abs(q - y) < sp ? .8 : 1.3), a1 - da, Math.abs(q - y) < sp ? 1.6 : 2.6);
-          c.fillStyle = '#000'; for (const [gx, spesso] of gambi) if (p.gambo && Math.abs(gx + spesso / 2 - p.x) < 2.5) gambo ??= [gx, spesso]; else c.fillRect(gx, q - 1.4, spesso, 2.8);
+          // Su pixel interi dello schermo, e un po' più alto della riga: altrimenti ne resta un'ombra (schermi Retina).
+          const k = base.riquadro.tela.width / base.riquadro.tela.clientWidth, alta = Math.abs(q - y) < .4 * sp ? .9 : 1.8, q0 = Math.floor((q - alta) * k) / k;
+          c.fillStyle = fondo(); c.fillRect(da, q0, a1 - da, Math.ceil((q + alta) * k) / k - q0);
+          c.fillStyle = '#000'; for (const [gx, spesso] of gambi) if (p.gambo && Math.abs(gx + spesso / 2 - p.x) < 2.5) gambo ??= [gx, spesso]; else c.fillRect(gx, q0 - .5, spesso, 2 * (q - q0) + 1);
         }
         // Il gambo della nota stessa si ridisegna intero: quello sottile delle acciaccature, letto dalla tela, restava a tratti.
-        if (p.gambo && Number.isFinite(p.punta)) { const [gx, spesso] = gambo ?? [p.x - .5, 1]; c.fillStyle = '#000'; c.fillRect(gx, Math.min(y, p.punta), spesso, Math.abs(p.punta - y)); }
+        if (p.gambo && Number.isFinite(p.punta)) {   // con la sua sfumatura ai lati: ridisegnato stretto restava a trattini
+          const k = base.riquadro.tela.width / base.riquadro.tela.clientWidth, [gx, spesso] = gambo ?? [p.x - .5, 1], g0 = Math.floor(gx * k) / k;
+          c.fillStyle = '#000'; c.fillRect(g0, Math.min(y, p.punta), Math.ceil((gx + spesso) * k + (k > 1 ? 1 : 0)) / k - g0, Math.abs(p.punta - y));
+        }
         // I tagli del rigo d'arrivo, che bach non conosce.
         const [da, a1] = [x - w / 2 - .4 * sp, x + w / 2 + .4 * sp]; c.fillStyle = '#000';
         for (let q = altro[0] - sp; q >= y - .3 * sp; q -= sp) c.fillRect(da, q - .5, a1 - da, 1);
