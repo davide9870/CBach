@@ -20,7 +20,8 @@ cbach.sluroverlap [ms]   (all modules)
 cbach.fillgaps [ms]   (all modules)
 cbach.slur   (add or remove a slur on the selected notes)`;
 const AIUTO_SCORE = `
-cbach.editor [0|1]   (Dorico-style editing: more keys and signs on the score)`;
+cbach.editor [0|1]   (Dorico-style editing: more keys and signs on the score)
+cbach.glissandoearly [ms]   (selected glissandi, or all of them; needs the editor)`;
 const AIUTO_ROLL = `
 cbach.grid [0|1]
 cbach.tempo [quarter notes per minute]
@@ -68,6 +69,11 @@ export function creaComandi({ modulo, motore, interfaccia, rinomina, elimina, ca
     if (nome === 'editor' && editor) {
       if (resto) { if (resto !== '0' && resto !== '1') return male('cbach.editor takes 0 or 1'); editor.accendi(resto === '1'); }
       return bene(`cbach.editor ${editor.acceso ? 1 : 0}`);
+    }
+    if (nome === 'glissandoearly' && editor) {
+      const g = editor.glissando;
+      if (resto) { if (!g) return male('cbach.glissandoearly: turn the editor on first (cbach.editor 1)'); const r = g.anticipo(Number(resto)); if (!r.ok) return male(r.errore); }
+      return bene(`cbach.glissandoearly ${g ? g.anticipo() ?? 'mixed' : ''}`.trim());
     }
     if (modulo.tipo !== 'roll') return male(`cbach.${nome} is not a message of a score`);
     if (nome === 'grid') return scatola(griglia.mostra, 'cbach.grid', resto);
@@ -125,11 +131,17 @@ export function creaSezione({ modulo, esegui }) {
     riga('Height, pixels or auto', 'height', { type: 'text', spellcheck: 'false' }, 'Auto follows the staves.'),
     riga('Slur overlap, ms (all modules)', 'sluroverlap', { type: 'number', min: 0, max: 1000, step: 5 }, 'How long a slurred note goes on after the next one starts.'),
     riga('Fill gaps up to, ms (all modules)', 'fillgaps', { type: 'number', min: 0, max: 1000, step: 5 }, 'Longer silences between slurred notes are kept.')];
+  if (modulo.tipo === 'score') {
+    righe.push(riga('Glissando arrives early, ms', 'glissandoearly', { type: 'number', min: 0, max: 1000, step: 10 }, 'How long before the arrival note a glissando reaches its pitch. For the selected glissandi, or for all of them.'));
+    modulo.elemento.addEventListener('cbach-valore', () => aggiorna());
+  }
   const griglia = modulo.tipo === 'roll' ? h('div', { class: 'cbach-griglia' }) : null;
   const elemento = h('div', { class: 'bp-gruppo cbach-aggiunte' }, h('h3', {}, 'Added by cbach · not in bach'), ...righe.map((r) => r.riga), h('label', { class: 'bp-riga cbach-riga', title: 'Message: cbach.interface' }, h('span', {}, 'Show buttons and menus'), tutto), griglia, errore,
     h('p', { class: 'cbach-nota' }, `Also added: sound, slurs (S)${modulo.tipo === 'roll' ? ', warp markers' : ''}. All have messages: send cbach.help.`));
   function aggiorna() {
     const v = { name: modulo.nome, height: modulo.altezza ?? 'auto', ...regole() };
+    const presto = righe.find((r) => r.nome === 'glissandoearly');
+    if (presto) { v.glissandoearly = esegui('cbach.glissandoearly')?.testo.split(' ')[1] ?? ''; presto.campo.placeholder = v.glissandoearly; if (v.glissandoearly === 'mixed') v.glissandoearly = ''; }
     tutto.checked = esegui('cbach.interface')?.testo.endsWith('1') ?? false;
     for (const { nome, campo } of righe) if (document.activeElement !== campo) campo.value = v[nome];
     // «auto» si trascina partendo dall'altezza che si vede.
