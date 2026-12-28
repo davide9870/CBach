@@ -1,0 +1,28 @@
+// Le voci come in Dorico: Shift V apre una voce nuova sul rigo del cursore, V passa da una all'altra.
+import { pagina } from '../pagina.mjs';
+let male = 0; const ok = (nome, vero, altro = '') => { if (!vero) male++; console.log(`${vero ? 'ok ' : 'NO '} ${nome}${vero ? '' : ` ${altro}`}`); };
+const { p, errori, chiudi } = await pagina(`score [ [ [[4 4]] [1/4 [7600 100]] [-3/4] ] [ [[3 4]] [-3/4] ] ] [ [ [[4 4]] [1/1 [4800 100]] ] [ [[3 4]] [-3/4] ] ]`);
+const w = () => p.waitForTimeout(1200), f = (h, a) => p.evaluate(h, a);
+await w(); await f(() => base.accendi(true)); await w();
+await f(() => { base.motore.cambia(base.oggetto, 'clefs', 'G F'); base.motore.avanza(0); }); await w();
+const stato = () => f(() => ({ parti: base.motore.leggi(base.oggetto, 'numparts'), chiavi: base.motore.leggi(base.oggetto, 'clefs'), punto: base.punto()?.voce, voci: base.musica().map((v) => v.map((m) => m.accordi.filter((a) => !a.pausa).map((a) => a.note.map((n) => n.nome).join('+')).join(' ')).join(' | ')), misure: base.musica().map((v) => v.length) }));
+const tasto = async (t) => { await p.keyboard.press(t); await w(); };
+await f(() => base.riquadro.tela.focus());
+await tasto('Shift+N'); await tasto('Shift+V');
+let s = await stato();
+ok('Shift V: una voce in più sul rigo di sopra', s.parti === '2 1' && s.voci.length === 3 && s.punto === 2, JSON.stringify(s));
+ok('la voce nuova ha le stesse misure', s.misure.join() === '2,2,2', s.misure.join());
+ok('la chiave di basso resta sotto', s.chiavi === 'G G F', s.chiavi);
+await tasto('c'); s = await stato();
+ok('la nota scritta va nella voce nuova', s.voci[1].startsWith('C') && s.voci[0].startsWith('E') && s.voci[2].startsWith('C4'), JSON.stringify(s.voci));
+await tasto('v'); s = await stato(); ok('V torna alla prima voce', s.punto === 1, s.punto);
+await tasto('v'); s = await stato(); ok('V di nuovo passa alla seconda', s.punto === 2, s.punto);
+await p.screenshot({ path: '/tmp/h/voci.png', clip: { x: 0, y: 130, width: 700, height: 300 } });
+await tasto('v'); await tasto('Shift+V'); s = await stato();
+ok('Shift V con una voce già scritta ne apre una terza', s.parti === '3 1' && s.punto === 3, JSON.stringify(s));
+await tasto('v'); await tasto('Shift+V'); s = await stato();
+ok('una voce vuota si riusa', s.parti === '3 1' && s.punto === 3, JSON.stringify(s));
+await tasto('Meta+z'); await tasto('Control+z'); s = await stato();
+ok('un annulla toglie la voce', s.parti === '2 1' && s.voci.length === 3, JSON.stringify(s));
+ok('nessun errore', !errori.length, errori.join(' ').slice(0, 300));
+console.log(male ? `${male} prove fallite` : 'tutto ok'); await chiudi(); process.exit(male ? 1 : 0);

@@ -1315,3 +1315,11 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Fatto** (nessuna modifica a bach). La correzione di prima sui righi era sbagliata: provata su un caso troppo semplice. Ora i tagli addizionali di troppo si tolgono allungando ciò che sta sopra e sotto, senza ridisegnare il gambo. I tagli di tremolo su una nota li ridisegna la pagina nel tratto libero del gambo (con le acciaccature e il gambo in giù bach li mette sopra le teste; sui gambi senza testa finivano sulla linea). A editor non caricato restano quelli di bach.
 
 **Provato** in Chromium a schermo doppio: casi a schermo, `altrorigo.mjs`, `tremolo.mjs`, `tremolo-pagina.mjs`, `lega-tremolo.mjs`, glissandi, travature. **Non provato:** Mac.
+
+## 28 dicembre 2026: più voci sullo stesso rigo
+
+**Chiesto da Davide:** «puoi introdurre i comandi di dorico per la polifonia?».
+
+**Fatto** (nessuna modifica a bach). In inserimento, Shift V apre una voce nuova sul rigo del cursore e V passa fra le voci di quel rigo (frecce su e giù restano). La voce è una voce di bach nella stessa parte (`insertvoice` e `numparts`), con un solo annulla. Una voce del rigo senza note si riusa. Le pause delle due voci si vedono tutte e due: le disegna bach.
+
+**Provato** in Chromium: `prove/editor/finale/voci.mjs`. **Non provato:** Mac, ascolto delle voci nuove.

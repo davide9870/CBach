@@ -18,7 +18,8 @@ const TASTI = {
   inserimento: {
     Escape: 'esci', Enter: 'esci', ArrowRight: 'destra', ArrowLeft: 'sinistra', ArrowUp: 'su', ArrowDown: 'giu', ' ': 'passo',
     1: '1/64', 2: '1/32', 3: '1/16', 4: '1/8', 5: '1/4', 6: '1/2', 7: '1/1', 8: '2/1',   // come nel Dorico di Davide: 5 è la semiminima
-    '.': 'punto', ',': 'pausa', t: 'lega', q: 'accordo', u: 'forbici', '=': 'diesis', '-': 'bemolle', 0: 'bequadro', '[': 'piuFitta', ']': 'piuLarga', '/': 'acciaccature', 'Shift+/': 'acciaccature',
+    '.': 'punto', ',': 'pausa', t: 'lega', q: 'accordo', v: 'cambiaVoce', 'Shift+V': 'nuovaVoce',   // le voci come in Dorico
+     u: 'forbici', '=': 'diesis', '-': 'bemolle', 0: 'bequadro', '[': 'piuFitta', ']': 'piuLarga', '/': 'acciaccature', 'Shift+/': 'acciaccature',
     // Le lettere: nota più vicina; con Shift Alt un'ottava sopra, con Alt sotto. Shift e lettera è dei campi di testo.
   },
 };
@@ -453,6 +454,30 @@ export function attacca(base) {
     const p = base.punto(), v = voci(); let n = p && p.voce + verso; while (v[n - 1] && !v[n - 1].misure.length) n += verso; if (!v[n - 1]) return;   // le voci senza misure si saltano
     const da = assoluto(v), m = C.cfr(da, v[n - 1].lunga) > 0 ? v[n - 1].lunga : da; stato.gruppo = null; stato.grado = null; vaiA(v, n, m); aggiorna();
   }
+  // ---- Voci sullo stesso rigo, come in Dorico: V passa alla voce seguente del rigo, Shift V ne apre una nuova.
+  // In bach sono voci in più nella stessa parte (attributo numparts).
+  const parti = () => { const n = C.parse(motore.leggi(oggetto, 'numparts') ?? '').map(Number).filter((q) => q > 0), quante = voci().length; while (n.reduce((a, b) => a + b, 0) < quante) n.push(1); return n; };
+  function parteDi(voce) { const n = parti(); let prima = 0, k = 0; while (k < n.length - 1 && voce > prima + n[k]) prima += n[k++]; return { n, k, prima: prima + 1, ultima: prima + n[k] }; }
+  function inVoce(voce) {
+    const v = voci(), da = assoluto(v), m = C.cfr(da, v[voce - 1].lunga) > 0 ? v[voce - 1].lunga : da; stato.gruppo = null; stato.grado = null; vaiA(v, voce, m); aggiorna();
+    base.avvisa(`Voice ${voce - parteDi(voce).prima + 1} of this staff`);
+  }
+  function cambiaVoce() {
+    const p = base.punto(); if (!p) return;
+    const { prima, ultima } = parteDi(p.voce);
+    if (ultima === prima) return base.avvisa('This staff has only one voice: Shift+V starts a new one');
+    inVoce(p.voce >= ultima ? prima : p.voce + 1);
+  }
+  function nuovaVoce() {
+    const p = base.punto(); if (!p) return base.avvisa('Click on the staff to choose where to write');
+    const v = voci(), { n, k, prima, ultima } = parteDi(p.voce);
+    // Una voce del rigo ancora senza note si riusa, o si accumulerebbero voci vuote.
+    for (let i = prima; i <= ultima; i++) if (i !== p.voce && v[i - 1].eventi.every((e) => e.pausa)) return inVoce(i);
+    const misure = base.musica()[p.voce - 1].map((_, j) => { const m = v[p.voce - 1].misure[j], [a, b] = m.durata; return `[ [ [ ${m.metro} ] ] [ -${a}/${b} ] ]`; });
+    const quante = [...n]; quante[k]++;
+    const e = base.azione([`insertvoice ${ultima + 1} [ ${misure.join(' ')} ]`, `numparts ${quante.join(' ')}`]); if (!e.ok) return;
+    inVoce(ultima + 1);
+  }
   const cambiaUnita = (n) => { const i = UNITA.findIndex(([, u]) => u === C.testo(stato.unita)); stato.unita = C.leggiFr(UNITA[Math.max(0, Math.min(UNITA.length - 1, i + n))][1]); aggiorna(); };
   const segno = (s) => { if (!stato.attiva) return altera(s); stato.segno = stato.segno === s ? null : s; if (stato.segno) quartiDiTono(stato.segno); aggiorna(); };
   const prossimo = (s) => { if (!stato.attiva) return altera(null, s); const g = GIRO[s]; stato.segno = g[(g.indexOf(stato.segno) + 1) % g.length]; if (stato.segno) quartiDiTono(stato.segno); aggiorna(); };
@@ -463,7 +488,7 @@ export function attacca(base) {
     destra: () => muovi(1), sinistra: () => muovi(-1), su: () => altraVoce(-1), giu: () => altraVoce(1),
     passo: () => { const p = base.punto(); if (!p) return; const v = voci(), voce = v[p.voce - 1], t = C.stendi(C.conAttivo(C.cornici(voce), contesto(v, p.voce).attivo), assoluto(v), scritta()).fine, poi = C.cfr(t, voce.lunga) > 0 ? voce.lunga : t; vaiA(v, p.voce, poi); segui(v, p.voce, poi); aggiorna(); },
     punto: () => { if (!stato.attiva) return suScelte(C.cambiaFigura, null); stato.punto = !stato.punto; aggiorna(); }, pausa: () => scrivi([]), lega: () => { if (!legaTremolo()) (stato.attiva ? lega() : suScelte(C.legaScelte)); }, accordo: () => { stato.accordo = !stato.accordo; aggiorna(); },
-    stanghetta,
+    stanghetta, cambiaVoce, nuovaVoce,
     acciaccature: () => { stato.grazia = !stato.grazia; aggiorna(); }, forbici: () => (stato.attiva ? taglia() : suScelte(C.tagliaScelte)),
     diesis: () => prossimo('#'), bemolle: () => prossimo('b'), bequadro: () => prossimo('n'), piuFitta: () => cambiaUnita(1), piuLarga: () => cambiaUnita(-1),
   };
