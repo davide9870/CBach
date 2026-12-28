@@ -154,4 +154,13 @@ export const CASI = [
   caso(K, 'E', 'due armature diverse', { prima: [[K, 'F', [], al(2)]], punto: al(3), atteso: { marker: /EM/ } }),
   no(G, '3', /does not fit/, 'terzina di quarti sull’ultimo quarto: non entra', { sel: [[1, 4]] }),
   no(G, '3', /./, 'gruppo che non entra: terzina di quarti sull’ultimo quarto della battuta 3', { sel: [[3, 4]] }),
+  // ---- Tremoli (Shift+R) e segni di ottava (nel campo delle chiavi)
+  caso('Shift+R', '3', 'tremolo su una nota', { sel: uno, atteso: { testo: /trem|slots/ } }),
+  caso('Shift+R', '32', 'tremolo fra due note', { sel: due, atteso: { testo: /score/ } }),
+  caso('Shift+R', '0', 'togliere', { prima: [['Shift+R', '3', uno]], sel: uno, atteso: { testo: /score/ } }),
+  no('Shift+R', '7', /Try 3/),
+  caso(C, '8va', 'ottava sopra su due note', { sel: due, atteso: { marker: /8va/i } }),
+  caso(C, '15ma', 'quindicesima', { sel: due, atteso: { marker: /15ma/i } }),
+  caso(C, 'loco', 'togliere l’ottava', { prima: [[C, '8vb', due]], sel: due, atteso: { marker: /^(?!.*8vb)/i } }),
 ];
+
