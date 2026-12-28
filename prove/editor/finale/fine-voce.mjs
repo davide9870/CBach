@@ -1,0 +1,20 @@
+// Le pause delle voci aggiunte e «End Voice».
+import { pagina } from '../pagina.mjs';
+let male = 0; const ok = (nome, vero, altro = '') => { if (!vero) male++; console.log(`${vero ? 'ok ' : 'NO '} ${nome}${vero ? '' : ` ${altro}`}`); };
+const { p, errori, chiudi } = await pagina(`score [ [ [[4 4] [1/4 72]] [1/1 [7600 100]] ] [ [[4 4]] [1/1 [7600 100]] ] ] [ [ [[4 4] [1/4 72]] [1/4 [6000 100]] [-3/4] ] [ [[4 4]] [-1/1] ] ] [ [ [[4 4] [1/4 72]] [1/1 [4800 100]] ] [ [[4 4]] [-1/1] ] ]`, { opzioni: { deviceScaleFactor: 2 } });
+const w = () => p.waitForTimeout(1500), f = (h, a) => p.evaluate(h, a);
+await w(); await f(() => base.accendi(true)); await w();
+await f(() => { base.motore.cambia(base.oggetto, 'numparts', '2 1'); base.motore.cambia(base.oggetto, 'clefs', 'G G F'); base.motore.cambia(base.oggetto, 'vzoom', '250'); base.motore.avanza(0); }); await w();
+const foto = (n) => p.screenshot({ path: `/tmp/h/${n}.png`, clip: { x: 0, y: 130, width: 1100, height: 450 } });
+await foto('f1');
+await f(() => base.scegli([{ voce: 2, misura: 1, indice: 1 }])); await w();
+ok('il menu la offre', (await f(() => base.finevoce.stato()))?.chiusa === false);
+await f(() => base.finevoce()); await w();
+ok('voce chiusa', (await f(() => base.finevoce.stato()))?.chiusa === true);
+await f(() => base.scegli([])); await w(); await foto('f2');
+await f(() => base.scegli([{ voce: 2, misura: 1, indice: 1 }])); await f(() => base.finevoce()); await w();
+ok('si riapre', (await f(() => base.finevoce.stato()))?.chiusa === false);
+await f(() => base.scegli([{ voce: 1, misura: 1, indice: 1 }]));
+ok('sulla prima voce non si applica', (await f(() => base.finevoce.stato())) === null);
+ok('nessun errore', !errori.length, errori.join(' ').slice(0, 300));
+console.log(male ? `${male} prove fallite` : 'tutto ok'); await chiudi(); process.exit(male ? 1 : 0);

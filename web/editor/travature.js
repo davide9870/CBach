@@ -124,10 +124,11 @@ export function attacca(base) {
     const t = base.tecniche, tecniche = t ? [t.daUnire().length && { id: 'unisci', testo: 'Group Playing Techniques' }, t.daSlegare().length && { id: 'slega', testo: 'Ungroup Playing Techniques' }].filter(Boolean) : [];
     const gliss = base.glissando?.parte, sulla = gliss?.sotto(x, y) ?? '', incrocio = gliss?.incrociabili(sulla) ?? [];
     const incrocia = incrocio.length ? [{ id: 'incrocia', testo: incrocio.every((i) => i.incrocio) ? 'Uncross Glissando Lines' : 'Cross Glissando Lines' }] : [];
-    const voci = [...(incrocia.length ? [...incrocia, { linea: true }] : []), { id: 'join', testo: 'Beam Together' }, { id: 'break', testo: 'Make Unbeamed' }, { id: 'reset', testo: 'Reset Beaming' }, ...(tecniche.length ? [{ linea: true }, ...tecniche] : []), { linea: true }, { id: 'bach', testo: 'bach menu…' }];
+    const fine = base.finevoce?.stato(), chiudi = fine ? [{ id: 'finevoce', testo: fine.chiusa ? 'Restart Voice' : 'End Voice' }, { linea: true }] : [];
+    const voci = [...chiudi, ...(incrocia.length ? [...incrocia, { linea: true }] : []), { id: 'join', testo: 'Beam Together' }, { id: 'break', testo: 'Make Unbeamed' }, { id: 'reset', testo: 'Reset Beaming' }, ...(tecniche.length ? [{ linea: true }, ...tecniche] : []), { linea: true }, { id: 'bach', testo: 'bach menu…' }];
     menu = creaMenu(voci, r.left + x, r.top + y, (id) => {
       menu = null; if (!id) return;
-      if (id !== 'bach') { if (id === 'incrocia') gliss.incrocia(sulla); else if (id === 'unisci' || id === 'slega') t[id](); else travature.cambia(id); tela.focus({ preventScroll: true }); return; }
+      if (id !== 'bach') { if (id === 'finevoce') base.finevoce(); else if (id === 'incrocia') gliss.incrocia(sulla); else if (id === 'unisci' || id === 'slega') t[id](); else travature.cambia(id); tela.focus({ preventScroll: true }); return; }
       passa = true;
       for (const [nome, buttons] of [['pointerdown', 2], ['pointerup', 0]]) tela.dispatchEvent(new PointerEvent(nome, { ...dati, bubbles: true, cancelable: true, button: 2, buttons }));
       passa = false;

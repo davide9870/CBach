@@ -17,7 +17,7 @@ export function quinte(tono) {
   return Math.abs(n) <= 7 ? n : NaN;
 }
 export const segni = new Set('acc mart stacc port staccmo portstacc accstacc accport martstacc lhpiz ferm tr grupp umord dmord mmord ubow dbow trem1 trem2 trem3'.split(' '));
-const DINAMICA = /^(p{1,8}|f{1,8}|m[pf]|sf{1,3}|sf{1,2}z|sf{1,2}p{1,2}|fz|fzp|rf|rfz|fp|n|o|<|>|=|_|\||auto)$/;
+const DINAMICA = /^(p{1,8}|f{1,8}|m[pf]|sf{1,3}|sf{1,2}z|sf{1,2}p{1,2}|fz|fzp|rf|rfz|fp|n|o|<|<<|>|=|_|\||auto)$/;
 
 const primo = (l, va, che) => { const x = l.find((y) => !va(y)); return x === undefined ? null : `unknown ${che}: ${x}`; };
 const numero = (x) => typeof x === 'string' && x !== '' && Number.isFinite(Number(x));

@@ -123,29 +123,51 @@ export function attacca(base) {
     if (m.length === (mio ? 0 : 1)) return { ok: true, errore: '' };
     const r = base.azione(m); if (r.ok) { base.scegli(scelti); base.ridisegna(); } return r;
   }
-  base.altroRigo = { sposta: comando, attive };
+  base.altroRigo = { sposta: comando, attive, disegnaPrima: (c) => { disegna(c); gia = true; } };
 
   // ---- Disegno: bach tira i tagli addizionali dal rigo di casa fin sulla nota; fra i due righi si coprono.
   const fondo = () => { const v = (motore.leggi(o, 'bgcolor') ?? '').split(/\s+/).map(Number); return v.length >= 3 && v.every(Number.isFinite) ? `rgb(${v.slice(0, 3).map((x) => Math.round(x * 255))})` : '#fff'; };
   // Toglie una riga orizzontale sottile allungandoci sopra ciò che c'è appena sopra e appena sotto: così teste,
   // gambi e linee di glissando che la incrociano restano.
-  function cancella(c, x, q, largo) {
+  function cancella(c, x, q, largo, lato = 0) {
     const { tela } = base.riquadro, k = c.getTransform().a, mezzo = Math.ceil(k), m = Math.round((q + .5) * k), s = Math.round(x * k), l = Math.round(largo * k);
     c.save(); c.imageSmoothingEnabled = false;
-    for (const da of [m - mezzo - 1, m + mezzo]) if (da >= 0 && da < tela.height && l > 0) c.drawImage(tela, s, da, l, 1, s / k, (da < m ? m - mezzo : m) / k, l / k, mezzo / k);
+    for (const da of [m - mezzo - 1, m + mezzo]) if ((!lato || (da - m) * lato > 0) && da >= 0 && da < tela.height && l > 0) c.drawImage(tela, s, da, l, 1, s / k, (lato ? m - mezzo + (lato > 0 ? 1 : 0) : da < m ? m - mezzo : m) / k, l / k, (lato ? 2 * mezzo - 1 : mezzo) / k);
+    c.restore();
+  }
+  // Il glissando la chiama prima di coprire i gambi e di tracciare le linee: così i tagli tolti non le intaccano.
+  let gia = false;
+  // Come cancella, per un tratto verticale: ci si allunga sopra la colonna accanto, così restano le righe.
+  function taglia(c, x, y, alto) {
+    const { tela } = base.riquadro, k = c.getTransform().a, mezzo = Math.ceil(1.6 * k), m = Math.round(x * k), s = Math.round(y * k), l = Math.round(alto * k);
+    c.save(); c.imageSmoothingEnabled = false;
+    if (l > 0) c.drawImage(tela, m - mezzo - 2, s, 1, l, (m - mezzo) / k, s / k, 2 * mezzo / k, l / k);
     c.restore();
   }
   function disegna(c) {
     if (!attive()) return;
     if (chiavi() !== viste) attesa ||= setTimeout(rimetti, 60);
     const { mio } = slot(leggi(base.testo({ mostrato: true }))), r = righe(), ids = motore.accordi(o, mio);
-    const musica = base.musica(); let i = 0;
+    const musica = base.musica(), resti = []; let i = 0;
     const perVoce = Map.groupBy(ids, (a) => a.voce);
     musica.forEach((voce, v) => { i = 0; const suoi = perVoce.get(v + 1) ?? []; voce.forEach((mis, b) => mis.accordi.forEach((a) => {
       if (a.pausa) return; const id = suoi[i++]?.id;
       const spostate = a.note.map((q, k) => [k, Number((q.slot.get(mio) ?? [])[0]) || 0]).filter(([, d]) => d); if (!spostate.length || !id) return;
       const p = motore.posizioni(o, id, id).accordi.find((q) => q.id === id), casa = r[v]?.[b]?.[1]; if (!p || !casa) return;
       const sp = (casa[1] - casa[0]) / 4;
+      // Con tutte le note sull'altro rigo, bach allunga ancora il gambo verso il rigo di casa: si riporta alla misura
+      // normale (3 spazi e mezzo, o fino alla riga di mezzo del rigo d'arrivo). Solo semiminime e minime senza grazia:
+      // le altre hanno codetta o travatura sulla punta.
+      const arrivo = r[v + (spostate[0][1] > 0 ? -1 : 1)]?.[b]?.[1];
+      if (arrivo && p.gambo && !a.grazia && a.durata[0] * 4 >= a.durata[1] && a.durata[0] < a.durata[1] && spostate.length === a.note.length && spostate.every(([, d]) => d * spostate[0][1] > 0)) {
+        const ys = p.note.map((n) => n[1]), mezzo = (arrivo[0] + arrivo[1]) / 2;
+        const punta = p.gambo > 0 ? Math.min(Math.min(...ys) - 3.5 * sp, mezzo) : Math.max(Math.max(...ys) + 3.5 * sp, mezzo);
+        const lunga = (punta - p.punta) * p.gambo;                                              // quanto avanza
+        if (lunga > 2) {
+          taglia(c, p.x, Math.min(punta, p.punta) - (p.gambo > 0 ? 2 : 0), lunga + 2);
+          resti.push([p.x, Math.min(punta, p.punta), Math.max(punta, p.punta)]);
+        }
+      }
       for (const [k, d] of spostate) {
         const altro = r[v + (d > 0 ? -1 : 1)]?.[b]?.[1], nota = p.note[k]; if (!altro || !nota) continue;
         const [x, y, largo] = nota, w = largo || sp * 1.2, giu = altro[0] > casa[0];
@@ -154,11 +176,15 @@ export function attacca(base) {
           if (q > altro[0] - sp / 2 && q < altro[1] + sp / 2) continue;                     // righe dell'altro rigo
           // Solo ai lati delle teste: passando sopra una testa se ne porterebbe via un pezzo.
           let tratti = [[x - w / 2 - sp, x + w / 2 + sp]];
-          for (const [nx, ny, nw] of p.note) if (Math.abs(q - ny) < .6 * sp) {
+          for (const [nx, ny, nw] of p.note) if (Math.abs(q - ny) < .4 * sp) {   // a mezzo spazio la riga sfiora solo il bordo: si toglie
             const a = nx - (nw || w) / 2, z = nx + (nw || w) / 2;
             tratti = tratti.flatMap(([da, fino]) => [[da, Math.min(fino, a)], [Math.max(da, z), fino]]).filter(([da, fino]) => fino - da > .4);
           }
           for (const [da, fino] of tratti) cancella(c, da, q, fino - da);
+          // Riga che sfiora il bordo di una testa: lì si copia solo dalla parte lontana, o ne uscirebbe un baffo nero.
+          for (const [nx, ny, nw] of p.note) if (Math.abs(q - ny) >= .4 * sp && Math.abs(q - ny) < .65 * sp) cancella(c, nx - (nw || w) / 2, q, nw || w, Math.sign(q - ny));
+          // La riga copiata si porta dietro un punto del gambo appena accorciato: si toglie anche quello.
+          if (resti.some(([gx, da, fino]) => gx === p.x && q > da && q < fino)) { c.fillStyle = fondo(); c.fillRect(p.x - 2, q - 2.4, 4, 4.8); }
         }
         // I tagli del rigo d'arrivo, che bach non conosce.
         const [da, a1] = [x - w / 2 - .4 * sp, x + w / 2 + .4 * sp]; c.fillStyle = '#000';
@@ -167,7 +193,7 @@ export function attacca(base) {
       }
     })); });
   }
-  if (base.riquadro) via.push(base.riquadro.livello.aggiungi({ disegna }));
+  if (base.riquadro) via.push(base.riquadro.livello.aggiungi({ disegna(c) { if (!gia) disegna(c); gia = false; } }));
   const b = barraDi(base);
   if (b) {
     const gruppo = document.createElement('span'); gruppo.style.cssText = 'display:inline-flex;gap:2px;align-items:center';

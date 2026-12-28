@@ -397,6 +397,7 @@ export function creaGlissando(base) {
     c.save(); c.beginPath(); c.rect((visti[0]?.[1].sinistra ?? 0) - 2, 0, w, h); c.clip();
     // Prima si copre ciò che bach ha disegnato per le note nascoste, poi si disegna: così nulla copre una linea.
     const segni = [];
+    base.altroRigo?.disegnaPrima?.(c);
     for (const [t, g] of visti) t.mezzo.forEach((a, i) => copri(c, g, a, g.mezzo[i], sfondo, nero, scelti.has(a.id) ? rosso : nero, segni));
     for (const f of segni) f();
     // I tagli di tremolo stanno fra la punta del gambo e la linea: si ridisegnano prima delle linee.
@@ -428,7 +429,10 @@ export function creaGlissando(base) {
     if (p.gambo) { const fine = p.gambo > 0 ? p.note[0][1] : p.note.at(-1)[1], fino = p.gambo > 0 ? alto : basso; if (p.gambo * (fine - fino) > .5) cancella(c, p.x, Math.min(fine, fino) - (p.gambo < 0 ? .5 * sp : 0), Math.abs(fine - fino) + .5 * sp, true); }
     for (const [nx, ny] of p.note) {
       // Tagli addizionali: stanno a uno spazio l'uno dall'altro, fuori dal rigo.
-      const lato = fuori(g, ny), riga = lato < 0 ? g.righi[0][0] : g.righi.at(-1)[1], taglio = (q) => { if (!g.altri.some(([a, b]) => q > a - 2 && q < b + 2)) cancella(c, nx - 1.25 * sp, q, 2.6 * sp); };   // le righe dell'altro rigo restano
+      const lato = fuori(g, ny), riga = lato < 0 ? g.righi[0][0] : g.righi.at(-1)[1], taglio = (q) => { if (!g.altri.some(([a, b]) => q > a - 2 && q < b + 2)) cancella(c, nx - 1.25 * sp, q, 2.6 * sp);
+        // Le due cancellature copiano da ciò che ha disegnato bach: dove si incrociano resterebbe un punto.
+        if (p.gambo && p.gambo * ((p.gambo > 0 ? p.note[0][1] : p.note.at(-1)[1]) - q) > -.6 * sp && p.gambo * (q - (p.gambo > 0 ? alto : basso)) > -.3 * sp) c.fillRect(p.x - 2, q - 2.4, 4, 4.8);
+      };   // le righe dell'altro rigo restano
       if (lato) for (let q = riga + lato * sp; lato * (ny - q) > -.3 * g.passo; q += lato * sp) taglio(q);
       const q = centrale(g, ny); if (q !== null) taglio(q);
       if (a.punti) {

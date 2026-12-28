@@ -1325,3 +1325,10 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Provato** in Chromium: `prove/editor/finale/voci.mjs`. **Non provato:** Mac, ascolto delle voci nuove.
 
 **Correzione (stesso giorno).** Davide: «shift v mi separa i righi». La voce nuova nasceva senza il tempo delle altre (bach le dava 60): le stanghette non coincidevano più, bach non le univa fra i righi e ripeteva il metronomo sul rigo di sotto. Ora copia metro e tempi della voce accanto. La parentesi `[` sul rigo con due voci la disegna bach. **Provato** in Chromium.
+
+## 2026-12-28 — Editor: note sull'altro rigo, End Voice, crescendo «<<»
+- Tolti il taglio addizionale di troppo, i puntini sotto i gambi accorciati e le interruzioni nelle linee di glissando.
+- Semiminime e minime mostrate sull'altro rigo hanno il gambo di lunghezza normale (crome con codetta: non fatto).
+- «End Voice» / «Restart Voice» nel tasto destro (web/editor/voci.js): la voce aggiunta non mostra pause nelle misure senza note.
+- Dinamiche: «p<<f» disegna la forcella con la punta svasata, che bach ha già di suo (crescendo esponenziale). bach non è modificato.
+- Provato: prove in prove/editor e prove/editor/finale in Chromium. Non provato: Mac, ascolto a orecchio.

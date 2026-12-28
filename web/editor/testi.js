@@ -92,10 +92,10 @@ function tempo(t, c) {
   return { messaggi };
 }
 
-// ---- Dinamiche: «p», «mf<f», «<», «p<f>p» (slot 20). «|» chiude una forcella senza segno.
+// ---- Dinamiche: «p», «mf<f», «<», «p<f>p», «p<<f» (slot 20). «<<» è il crescendo di bach con la punta svasata. «|» chiude una forcella senza segno.
 const DINAMICA = /^(p{1,6}|f{1,6}|mp|mf|n|o|sf|sfz|sffz|fz|fp|sfp|sfpp|rf|rfz)$/;
 export function leggiDinamiche(t) {
-  const pezzi = t.replaceAll(' ', '').split(/([<>])/);
+  const pezzi = t.replaceAll(' ', '').split(/(<<|[<>])/);
   const segni = pezzi.filter((_, i) => i % 2 === 0), forcelle = pezzi.filter((_, i) => i % 2);
   if (segni.some((x) => x && !DINAMICA.test(x))) return null;
   if (segni.slice(1, -1).some((x) => !x)) return null;          // «p<>f»
@@ -109,7 +109,7 @@ export const segnoScritto = (x) => x.map((y) => (Array.isArray(y) && !y.length ?
 const nomeAccordo = (a) => `${a.voce} ${a.misura} ${a.indice}`;
 const note = (c, voce) => c.voci[voce - 1].flatMap((m, i) => m.accordi.map((x) => ({ voce, misura: i + 1, ...x }))).filter((x) => !x.pausa && !x.acciaccatura);
 const segniDi = (a) => (a.slot?.[20] ?? []).map(segnoScritto);
-const eForcella = (x) => x === '<' || x === '>';
+const eForcella = (x) => x === '<' || x === '<<' || x === '>';
 // La forcella che arriva da prima sotto questo accordo: l'ultima cosa scritta prima è un inizio aperto.
 function entrante(lista, i) {
   for (let j = i - 1; j >= 0; j--) {

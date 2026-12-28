@@ -30,7 +30,8 @@ export function trascinaDinamiche(base) {
     if (q && !fine) q.x = testa(numeri.get(chi(a))) ?? q.x;
     return q;
   };
-  const eForcella = (s) => !!s && (s[2] === '<' || s[2] === '>');
+  const APERTE = ['<', '<<', '>'];   // «<<»: crescendo con la punta svasata
+  const eForcella = (s) => !!s && APERTE.includes(s[2]);
   const segniDi = (a) => (a.slot.get(20) ?? []).map(segnoScritto);
   // ---- Le forcelle nel tempo. Un segno dello slot 20 può stare a metà nota ([0.5 | <]): bach tira la forcella da lì al
   // segno seguente, ovunque sia. Il tempo è la chiave misura*1000 + posto nella misura.
@@ -137,7 +138,7 @@ export function trascinaDinamiche(base) {
     if (chi(da) === chi(verso)) return;
     const fine = allaFine(segno), suoi = segniDi;
     const lista = accordi().filter((a) => a.voce === da.voce), posto = (a) => lista.findIndex((x) => chi(x) === chi(a));
-    const i = posto(da), j = posto(verso), aperta = (s) => !!s && !allaFine(s) && (s[2] === '<' || s[2] === '>');
+    const i = posto(da), j = posto(verso), aperta = (s) => !!s && !allaFine(s) && APERTE.includes(s[2]);
     // L'accordo da cui parte la forcella che arriva su quello in posizione «k», o -1.
     const partenza = (k) => {
       for (let h = k - 1; h >= 0; h--) { const u = suoi(lista[h]).at(-1); if (u) return aperta(u) ? h : -1; }
@@ -266,11 +267,11 @@ export function trascinaDinamiche(base) {
       if (!preso?.mosso) return;
       if (preso.forcella) {
         const m = mete(preso, preso.x); if (!m) return;
-        const { sp, q } = preso, y = q.y1 + giu_() + 4 * sp, [x0, x1] = [m.inizio.x, m.fine.x], a = preso.segno[2] === '<' ? [0, .7 * sp] : [.7 * sp, 0];
+        const { sp, q } = preso, y = q.y1 + giu_() + 4 * sp, [x0, x1] = [m.inizio.x, m.fine.x], a = preso.segno[2] === '>' ? [.7 * sp, 0] : [0, .7 * sp];
         ctx.strokeStyle = '#2a78d6'; ctx.lineWidth = 1.5; ctx.beginPath(); for (const v of [-1, 1]) { ctx.moveTo(x0, y + v * a[0]); ctx.lineTo(x1, y + v * a[1]); } ctx.stroke();
         ctx.setLineDash([3, 3]); ctx.beginPath(); for (const x of [x0, x1]) { ctx.moveTo(x, q.y0); ctx.lineTo(x, y); } ctx.stroke(); ctx.setLineDash([]); return;
       }
-      const { segno, q, sp, x } = preso, b = bersaglio(x), forcella = segno[2] === '<' || segno[2] === '>' ? segno[2] : '';
+      const { segno, q, sp, x } = preso, b = bersaglio(x), forcella = APERTE.includes(segno[2]) ? segno[2] : '';
       ctx.fillStyle = ctx.strokeStyle = '#2a78d6';
       ctx.font = `italic bold ${Math.round(2.4 * sp)}px "Times New Roman", serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(`${SCRITTA[segno[1]] ?? segno[1]}${forcella}`, x, q.y1 + giu_() + 4 * sp);
