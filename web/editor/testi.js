@@ -179,7 +179,8 @@ function articola(t, c, nomi, errore, opzioni, generi = [Object.values(nomi)]) {
 
 // ---- Tecniche esecutive (slot 24)
 function tecnica(t, c) {
-  const s = t.trim().replace(/\s+/g, ' ');
+  const scritto = t.trim().replace(/\s+/g, ' '), uguale = (x) => x && x.toLowerCase() === scritto.toLowerCase();
+  const s = c.tecniche?.find((x) => uguale(x.breve) || uguale(x.nome))?.nome ?? scritto;   // il testo breve di una tecnica diventa quello intero
   if (!s) return no('Empty field');
   if (s.length > 80) return no('Too long: at most 80 characters');
   const l = bersagli(c); if (!l.length) return no(NESSUNA);
