@@ -113,6 +113,7 @@ extern "C" void ponte_sistema(ponte_oggetto *o) {
                 if (f == forzati.end() || voluti.count(c)) continue;
                 c->imposed_direction = f->second; c->need_recompute_parameters = true; forzati.erase(f);
                 m->need_recompute_beams_positions = true; da_rifare = true;
+                if (m->tuttipoint_reference) m->tuttipoint_reference->need_recompute_spacing = k_SPACING_RECALCULATE;
             }
             // Verso scelto.
             bool cambiato = false;
@@ -124,6 +125,8 @@ extern "C" void ponte_sistema(ponte_oggetto *o) {
                 c->imposed_direction = d;
                 calculate_chord_parameters(r, c, get_voice_clef(r, v), true);
                 cambiato = true;
+                // Il gambo cambia lato: senza rifare la spaziatura le teste si spostano rispetto ai tempi.
+                if (m->tuttipoint_reference) { m->tuttipoint_reference->need_recompute_spacing = k_SPACING_RECALCULATE; da_rifare = true; }
             }
             // Pause della prima voce quando le altre tacciono.
             if (prima_di_piu) {

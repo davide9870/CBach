@@ -1347,3 +1347,7 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 - La fine della linea di «rit.», «rall.», «accel.» si trascina.
 - Note sull'altro rigo: le teste non sono più schiacciate dove si toglie una riga.
 - Provato in Chromium: prove/editor/finale/{gambi,tempi-note,rall-coda}.mjs e le altre prove dell'editor. Non provato: Mac.
+
+## 2026-12-28 — Griglia dopo «Flip Stem», trillo
+- Girando un gambo la testa si spostava e la griglia non stava più sulle note: ora il ponte rifà anche la spaziatura (ponte/gambi.cpp). Prova finale/griglia-gambi.mjs.
+- Il trillo si sente (web/editor/trillo.js): la nota si alterna con la nota di sopra senza alterazioni, un colpo ogni 80 ms circa, finendo sulla nota scritta. Tace dentro un glissando o con un tremolo. Prova finale/trillo.mjs (elenco delle note dell'ascolto, non a orecchio). Non fatto: scegliere l'alterazione della nota superiore e la velocità.
