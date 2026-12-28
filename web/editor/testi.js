@@ -156,7 +156,8 @@ function dinamiche(t, c) {
   const voci = [...new Set(tutti.map((a) => a.voce))];
   for (const voce of voci) {
     let l = tutti.filter((a) => a.voce === voce);
-    const lista = note(c, voce), posto = (a) => lista.findIndex((x) => nomeAccordo(x) === nomeAccordo(a));
+    // Qui contano anche le acciaccature: una dinamica può stare sotto una di loro.
+    const lista = c.voci[voce - 1].flatMap((m, i) => m.accordi.map((x) => ({ voce, misura: i + 1, ...x }))).filter((x) => !x.pausa), posto = (a) => lista.findIndex((x) => nomeAccordo(x) === nomeAccordo(a));
     const scelto = (a) => l.some((x) => nomeAccordo(x) === nomeAccordo(a));
     const inizio = (a) => segniDi(a).find((x) => !allaFine(x));
 

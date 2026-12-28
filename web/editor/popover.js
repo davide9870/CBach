@@ -41,7 +41,7 @@ export function creaPopover(editor) {
     return fatto?.ok === false ? fatto.errore || 'bach refused it: nothing changed' : '';
   }
 
-  function apri(definizione) {
+  function apri(definizione, valore = '') {
     chiudi();
     const { x, y } = editor.posizione(editor.contesto().punto) ?? { x: 8, y: 0 };   // punto fuori vista
     const scatola = document.createElement('div'), campo = document.createElement('input'), nota = document.createElement('div');
@@ -53,7 +53,7 @@ export function creaPopover(editor) {
     campo.placeholder = definizione.esempio;
     campo.autocomplete = 'off'; campo.spellcheck = false; campo.autocapitalize = 'off';
     campo.style.cssText = 'width:150px;font:13px system-ui,sans-serif;padding:2px 4px';
-    nota.setAttribute('role', 'alert');
+    nota.setAttribute('role', 'alert'); campo.value = valore;
     // Il menù di completamento: si filtra con ciò che si scrive; frecce per scegliere, Invio o Tab, o un clic.
     const menu = document.createElement('div'), contesto = editor.contesto(), tutte = definizione.voci?.(contesto) ?? [];
     menu.setAttribute('role', 'listbox'); menu.setAttribute('aria-label', 'Suggestions'); menu.style.cssText = 'max-height:132px;overflow:auto;display:flex;flex-direction:column';
@@ -93,12 +93,12 @@ export function creaPopover(editor) {
       else if (e.key === 'Enter') { e.preventDefault(); if (viste[scelta]) prendi(viste[scelta]); else esegui(); }
     });
     campo.addEventListener('input', () => { nota.textContent = ''; mostra(); });
-    campo.focus({ preventScroll: true });
+    campo.focus({ preventScroll: true }); campo.select();
   }
 
   const trova = (nome) => POPOVER.find((p) => p.nome === nome || p.tasto === nome);
   // esegui: come scrivere nel campo e premere Invio, senza aprirlo; risponde l'errore, o ''.
-  return { apri: (nome) => apri(trova(nome)), esegui: (nome, testo) => conferma(trova(nome), testo), chiudi, aperto: () => aperto?.definizione.nome ?? null, tasti: POPOVER.map((p) => [p.tasto, () => apri(p)]) };
+  return { apri: (nome, valore) => apri(trova(nome), valore), esegui: (nome, testo) => conferma(trova(nome), testo), chiudi, aperto: () => aperto?.definizione.nome ?? null, tasti: POPOVER.map((p) => [p.tasto, () => apri(p)]) };
 }
 
 // «Lento», «rit.»: marker di bach nascosti (showmarkers 0) con nome [tempotext "…"],
