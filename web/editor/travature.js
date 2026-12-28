@@ -1,7 +1,7 @@
 // travature.js — unire e separare le travature, come in Dorico, con il tasto destro sulle note.
 // Il dato sta tutto in bach: i livelli dell'albero ritmico della misura (le note di un livello stanno sotto la
 // stessa travatura) e il flag 8 della misura, «lock rhythmic tree», senza il quale bach rifà le travature da sé.
-// Una misura con travature scelte a mano resta quindi bloccata; «Reset beaming» la ridà a bach.
+// Una misura con travature scelte a mano resta quindi bloccata; «Reset Beaming» la ridà a bach.
 // bach non unisce travature oltre la stanghetta.
 //   base.travature.cambia('join' | 'break' | 'reset') -> { ok, errore }   sulle note scelte
 import { proteggi } from '../condividi.js';
@@ -82,10 +82,12 @@ export function attacca(base) {
   // Il tasto destro su una nota, o con delle note scelte. Altrove resta il menu di bach, che si apre anche da qui.
   function apri(x, y, e) {
     const r = tela.getBoundingClientRect(), dati = { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId, pointerType: e.pointerType };
-    const voci = [{ id: 'join', testo: 'Beam together' }, { id: 'break', testo: 'Make unbeamed' }, { id: 'reset', testo: 'Reset beaming' }, { linea: true }, { id: 'bach', testo: 'bach menu…' }];
+    // Le voci delle tecniche, con i nomi di Dorico, compaiono quando servono.
+    const t = base.tecniche, tecniche = t ? [t.daUnire().length && { id: 'unisci', testo: 'Group Playing Techniques' }, t.daSlegare().length && { id: 'slega', testo: 'Ungroup Playing Techniques' }].filter(Boolean) : [];
+    const voci = [{ id: 'join', testo: 'Beam Together' }, { id: 'break', testo: 'Make Unbeamed' }, { id: 'reset', testo: 'Reset Beaming' }, ...(tecniche.length ? [{ linea: true }, ...tecniche] : []), { linea: true }, { id: 'bach', testo: 'bach menu…' }];
     menu = creaMenu(voci, r.left + x, r.top + y, (id) => {
       menu = null; if (!id) return;
-      if (id !== 'bach') { travature.cambia(id); tela.focus({ preventScroll: true }); return; }
+      if (id !== 'bach') { if (id === 'unisci' || id === 'slega') t[id](); else travature.cambia(id); tela.focus({ preventScroll: true }); return; }
       passa = true;
       for (const [nome, buttons] of [['pointerdown', 2], ['pointerup', 0]]) tela.dispatchEvent(new PointerEvent(nome, { ...dati, bubbles: true, cancelable: true, button: 2, buttons }));
       passa = false;
@@ -94,10 +96,13 @@ export function attacca(base) {
   const via = base.aggiungiDisegno({
     giu(x, y, e) {
       if (e.button !== 2 || passa) return false;
-      const t = base.teste?.sotto(x, y), suTesta = t && Math.hypot((t.x - x) / (t.largo * .7), (t.y - y) / (t.largo * .5)) <= 1.3;
+      const t = base.testeNota?.sotto(x, y), suTesta = t && Math.hypot((t.x - x) / (t.largo * .7), (t.y - y) / (t.largo * .5)) <= 1.3;
       let scelti = base.scelta();
-      if (suTesta) {
-        const prima = scelti; base.teste.cambia(t); const sua = base.scelta()[0];
+      // Il tasto destro su una tecnica vale sulla sua nota, se non è già fra le scelte.
+      const sua = base.tecniche?.sotto(x, y)?.s;
+      if (sua) { if (!scelti.some((a) => a.voce === sua.voce && a.misura === sua.misura && a.indice === sua.indice)) base.scegli([{ voce: sua.voce, misura: sua.misura, indice: sua.indice }]); scelti = base.scelta(); }
+      else if (suTesta) {
+        const prima = scelti; base.testeNota.cambia(t); const sua = base.scelta()[0];
         // Una nota già scelta lascia la scelta com'è.
         if (sua && prima.some((a) => a.voce === sua.voce && a.misura === sua.misura && a.indice === sua.indice)) base.scegli(prima);
         scelti = base.scelta();

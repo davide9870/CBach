@@ -11,6 +11,11 @@
 // bach non sa mostrare un segno al posto di un testo: finché il brano ne usa uno, «showannotations» è 0 e i testi dello
 // slot 24 li disegna tutti la pagina.
 //
+// Come «Group Playing Techniques» di Dorico, due tecniche si legano con una linea a freccia: il dato è lo slot «linea
+// tecnica» (int) sulla nota di partenza, e vuol dire «da qui fino alla tecnica seguente della stessa voce».
+//   base.tecniche.unisci()   lega le tecniche delle note scelte; con una sola, alla seguente
+//   base.tecniche.slega()    toglie tutta la linea che passa dalle note scelte
+//
 // Più tecniche sulla stessa nota stanno nello slot, separate da «|», e si impilano come in Dorico: il «tucking index»
 // della definizione (nel brano: «playingtechnique.2») più è basso più il segno sta vicino al rigo.
 // Con l'editor acceso un segno si sceglie con un clic, e frecce sinistra e destra (o il mouse) lo portano su un'altra nota.
@@ -19,7 +24,7 @@ import { segni as ammessi } from './filtro.js';
 import { barraDi, pulsante } from './segni.js';
 import { leggi, scrivi } from '../script/llll.js';
 
-const MARCA = 'playingtechnique', SLOT = '24', PASSO = 1400000000;
+const MARCA = 'playingtechnique', SLOT = '24', PASSO = 1400000000, LINEA = 'linea tecnica';
 export const pila = (testo) => [...new Set(String(testo).split('|').map((x) => x.trim()).filter(Boolean))];
 export const FONT = ['Bravura', 'November for bach'];
 // bach scrive un testo com'è, fra virgolette, o con un ` davanti e una barra prima di ogni segno particolare.
@@ -90,6 +95,34 @@ export function creaTecniche(base) {
     p.fatto = m === 'redo'; manda(p.fatto ? p.dopo : p.prima); base.ridisegna();
   }));
 
+  // ---- La linea fra due tecniche
+  const slotInfo = (t = testata()) => (leggi(t).flatMap((e) => (Array.isArray(e?.[0]) ? e : [e])).find((e) => Array.isArray(e) && e[0] === 'slotinfo') ?? []).slice(1).filter(Array.isArray).map(([n, ...c]) => ({ n: Number(n), ...Object.fromEntries(c.map(([k, ...v]) => [k, testoDi(v.join(' '))])) }));
+  const slotLinea = (t) => slotInfo(t).find((x) => x.name === LINEA && x.type === 'int')?.n ?? 0;
+  const conTecnica = (voce) => stato().note.filter((n) => n.voce === voce && n.testi.length);
+  // Le file di tecniche legate di una voce: ognuna un elenco di note.
+  const file = (voce) => conTecnica(voce).reduce((l, n) => { if (l.at(-1)?.at(-1)?.linea) l.at(-1).push(n); else l.push([n]); return l; }, []).filter((f) => f.length > 1);
+  const scelte = () => { const l = base.scelta(); return stato().note.filter((n) => l.some((a) => uguale(a, n))); };
+  function daUnire() {
+    const coppie = [];
+    for (const [voce, suoi] of Map.groupBy(scelte().filter((n) => n.testi.length), (n) => n.voce)) {
+      const tutte = conTecnica(voce), da = tutte.findIndex((n) => uguale(n, suoi[0])), a = suoi.length > 1 ? tutte.findIndex((n) => uguale(n, suoi.at(-1))) : da + 1;
+      for (let i = da; i < a && tutte[i + 1]; i++) if (!tutte[i].linea) coppie.push(tutte[i]);
+    }
+    return coppie;
+  }
+  const daSlegare = () => { const l = scelte(); return [...new Set(l.map((n) => n.voce))].flatMap(file).filter((f) => f.some((n) => l.some((m) => uguale(m, n)))).flatMap((f) => f.slice(0, -1)); };
+  function lega(note, si) {
+    if (!note.length) { const errore = si ? 'Select two notes with a playing technique' : 'No line on these playing techniques'; base.avvisa(errore); return { ok: false, errore }; }
+    let n = slotLinea(); const messaggi = [];
+    if (!n) {
+      const tipi = new Map(slotInfo().map((x) => [x.n, x.type])); for (let k = 30; k > 0 && !n; k--) if ((tipi.get(k) ?? 'none') === 'none') n = k;
+      if (!n) { base.avvisa('No free slot: free one of the 30 slots'); return { ok: false, errore: 'no free slot' }; }
+      messaggi.push(`score [slotinfo [${n} [name "${LINEA}"] [type int] [range 0 1]]]`);
+    }
+    const scelti = base.scelta(); for (const x of note) messaggi.push('unsel all', `sel chord ${x.voce} ${x.misura} ${x.indice}`, si ? `setslot [${n} 1]` : `eraseslot ${n}`);
+    const r = base.azione([...messaggi, 'unsel all']); if (r.ok) { base.scegli(scelti); fresco = false; base.ridisegna(); } return r;
+  }
+
   // ---- Che cosa c'è da disegnare: [{ id, voce, misura, testo, tecnica }]
   const testoSlot = (n) => { const s = n.llll.find((e) => Array.isArray(e) && e[0] === 'slots')?.find((e) => Array.isArray(e) && e[0] === SLOT); return s ? s.slice(1).flat(9).map(testoDi).join(' ') : ''; };
   let letto = { chiave: null, scritte: [], serve: false }, fresco = false; via.push(motore.su('cambio', (o) => { if (o === oggetto) fresco = false; }));
@@ -100,18 +133,19 @@ export function creaTecniche(base) {
     const corpo = (motore.chiedi(oggetto, 'dump body') ?? []).map(([, x]) => x).join(' '), chiave = t + corpo + base.acceso; if (chiave === letto.chiave) return letto;
     if (!t.includes(MARCA) && !/\[ ?24 /.test(corpo)) return letto = { chiave, scritte: [], note: [], serve: false };
     const lista = new Map(elenco(t).map((x) => [x.nome, x])), scritte = [], ids = Map.groupBy(motore.accordi(oggetto, 0), (a) => a.voce);
-    const note = []; let impilate = false;   // note: tutti gli accordi, dove un segno può andare
+    const note = []; let impilate = false; const linea = slotLinea(t);
+    const legata = (nota) => !!linea && !!nota.llll.find((e) => Array.isArray(e) && e[0] === 'slots')?.some((e) => Array.isArray(e) && Number(e[0]) === linea && Number(e[1]) === 1);   // note: tutti gli accordi, dove un segno può andare
     leggiMusica(corpo).forEach((voce, v) => {
       const suoi = ids.get(v + 1) ?? []; let i = 0;
       voce.forEach((m, b) => m.accordi.forEach((a, k) => {
-        if (a.pausa) return; const n = { id: suoi[i++]?.id, voce: v + 1, misura: b + 1, indice: k + 1, testi: pila(a.note.map(testoSlot).join('|')) };
+        if (a.pausa) return; const n = { id: suoi[i++]?.id, voce: v + 1, misura: b + 1, indice: k + 1, testi: pila(a.note.map(testoSlot).join('|')), linea: a.note.some(legata) };
         note.push(n); impilate ||= n.testi.length > 1;
         const ordine = (x) => lista.get(x)?.ordine ?? 0;
         for (const testo of [...n.testi].sort((p, q) => ordine(p) - ordine(q))) scritte.push({ ...n, testo, tecnica: lista.get(testo) ?? null });
       }));
     });
     // bach non sa impilare, e non dice dove scrive un testo: con l'editor acceso, per poterli prendere, li scrive la pagina.
-    return letto = { chiave, scritte, note, serve: scritte.length > 0 && (base.acceso || impilate || scritte.some((s) => s.tecnica && (s.tecnica.codice || s.tecnica.sotto))) };
+    return letto = { chiave, scritte, note, serve: scritte.length > 0 && (base.acceso || impilate || scritte.some((s) => s.linea || (s.tecnica && (s.tecnica.codice || s.tecnica.sotto)))) };
   }
   // «showannotations» si spegne solo per il tempo in cui serve; se il brano si riapre già così, è stato qui.
   let mio = false, attesa = 0;
@@ -122,7 +156,7 @@ export function creaTecniche(base) {
   }
 
   // ---- Disegno
-  let caselle = [], scelta = null, tirata = null;   // scelta: { voce, misura, indice, testo }
+  let caselle = [], fatte = 0, scelta = null, tirata = null;   // scelta: { voce, misura, indice, testo }
   const uguale = (a, b) => !!a && !!b && a.voce === b.voce && a.misura === b.misura && a.indice === b.indice;
   const casella = (x, y) => (base.acceso ? caselle.findLast((k) => x >= k.x0 - 2 && x <= k.x1 + 2 && y >= k.y0 - 2 && y <= k.y1 + 2) ?? null : null);
   const scegli = (s) => { if (!s && !scelta) return; scelta = s && { voce: s.voce, misura: s.misura, indice: s.indice, testo: s.testo }; base.riquadro.livello.chiedi(); };
@@ -158,12 +192,12 @@ export function creaTecniche(base) {
     },
   };
   function disegna(c, w, h) {
-    caselle = [];
+    caselle = []; fatte = 0;
     const { scritte, serve } = stato(); testiDiBach(!serve); if (!serve) return;
     if (motore.leggi(oggetto, 'showannotations') !== '0') return;   // si ridisegna subito, senza i testi di bach
     const righi = leggi(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? ''), chiavi = (motore.leggi(oggetto, 'clefs') ?? '').split(/\s+/), linee = (motore.leggi(oggetto, 'stafflines') ?? '5').split(/\s+/).map(Number);
     const colore = (motore.leggi(oggetto, 'annotationcolor') ?? '').split(' ').map(Number), punti = Number(motore.leggi(oggetto, 'annotationfontsize')) || 10, carattere = (motore.leggi(oggetto, 'annotationsfont') ?? 'Arial').replace(/"/g, '');
-    const d = c.getTransform().a, ostacoli = { immagine: null, presi: [] }; let bordo = null;
+    const d = c.getTransform().a, ostacoli = { immagine: null, presi: [] }, posati = []; let bordo = null;
     c.save(); c.fillStyle = colore.length >= 3 && colore.every(Number.isFinite) ? `rgba(${colore.slice(0, 3).map((x) => Math.round(x * 255))},${colore[3] ?? 1})` : '#000'; c.textBaseline = 'alphabetic';
     c.strokeStyle = `rgb(${(motore.leggi(oggetto, 'bgcolor') ?? '1 1 1').split(' ').slice(0, 3).map((x) => Math.round(Number(x) * 255))})`; c.lineJoin = 'round';   // un bordo chiaro stacca il segno dal righello
     for (const s of scritte) {
@@ -183,14 +217,37 @@ export function creaTecniche(base) {
       const teste = p.note.map((t) => t[1]), su0 = p.gambo ? p.alto : Math.min(...teste) - sp / 2, giu0 = p.gambo ? p.basso : Math.max(...teste) + sp / 2;
       const altri = righi.slice(1).map((v) => v[dove.misura - 1]?.[1]?.map(Number)).filter(Boolean), fine = sotto ? Math.min(h, ...altri.map((r) => r[0]).filter((q) => q > y1)) : Math.max(0, ...altri.map((r) => r[1]).filter((q) => q < y0));
       const y = posto({ x: x - sx, largo: sx + dx, alto: su + giu, spazio, sotto, da: sotto ? Math.max(y1, giu0) + spazio : Math.min(y0, su0) - spazio, fine, d }, ostacoli) + su;
-      c.lineWidth = .4 * sp; c.strokeText(segno, x, y);
-      c.save(); if (mio && !base.perImmagine) c.fillStyle = '#b020c0'; c.fillText(segno, x, y); c.restore();
-      caselle.push({ x0: x - sx, x1: x + dx, y0: y - su, y1: y + giu, s });
+      posati.push({ s, segno, x, y, sp, su, giu, sx, dx, mio, carattere: c.font, nota: dove });
     }
+    // Le tecniche legate stanno sulla stessa riga, come in Dorico, con la freccia fra l'una e l'altra.
+    const primo = (n) => posati.find((q) => uguale(q.nota, n)), tratti = [];
+    for (const voce of new Set(posati.map((q) => q.nota.voce))) for (const f of file(voce)) {
+      const l = f.map(primo).filter(Boolean); if (l.length < 2) continue;
+      const sotto = !!l[0].s.tecnica?.sotto, verso = sotto ? 1 : -1;
+      let y = sotto ? Math.max(...l.map((q) => q.y)) : Math.min(...l.map((q) => q.y));
+      // La linea non passa sopra numeri di misura, note o altri segni: se serve, tutta la fila si allontana.
+      const x0 = Math.floor((l[0].x + l[0].dx) * d), x1 = Math.ceil((l.at(-1).x - l.at(-1).sx) * d), alta = .4 * l[0].sp;
+      const libera = () => { for (let q = Math.floor((y - .56 * l[0].sp - alta) * d); q <= Math.ceil((y - .56 * l[0].sp + alta) * d); q++) if (!rigaVuota(ostacoli.immagine, x0, x1, q)) return false; return true; };
+      for (let passi = 0; passi < 8 * l[0].sp * d && !libera(); passi++) y += verso / d;
+      for (const q of l) q.y = y;
+      for (let i = 0; i + 1 < l.length; i++) tratti.push([l[i], l[i + 1]]);
+    }
+    for (const { s, segno, x, y, sp, su, giu, sx, dx, mio, carattere: font } of posati) {
+      c.font = font; c.lineWidth = .4 * sp; c.strokeText(segno, x, y);
+      c.save(); if (mio && !base.perImmagine) c.fillStyle = '#b020c0'; c.fillText(segno, x, y); c.restore();
+      caselle.push({ x0: x - sx, x1: x + dx, y0: y - su, y1: y + giu, base: y, s });
+    }
+    for (const [a, b] of tratti) {
+      const x0 = a.x + a.dx + .5 * a.sp, x1 = b.x - b.sx - .5 * b.sp, y = a.y - .35 * a.sp * 1.6, p = a.sp;
+      if (x1 - x0 < p) continue;
+      c.save(); c.strokeStyle = c.fillStyle; c.lineWidth = Math.max(1, .13 * p); c.beginPath(); c.moveTo(x0, y); c.lineTo(x1 - .8 * p, y); c.stroke();
+      c.beginPath(); c.moveTo(x1, y); c.lineTo(x1 - 1.1 * p, y - .4 * p); c.lineTo(x1 - 1.1 * p, y + .4 * p); c.fill(); c.restore();
+    }
+    fatte = tratti.length;
     c.restore();
   }
   if (base.riquadro) via.push(base.riquadro.livello.aggiungi({ disegna, ...gesti }), base.su('acceso', () => { fresco = false; base.riquadro.livello.chiedi(); }), () => { clearTimeout(attesa); if (mio) motore.cambia(oggetto, 'showannotations', '1'); });
-  return { elenco, salva, stato, testoSlot, caselle: () => caselle, scelta: () => scelta, chiudi() { via.forEach((f) => f()); } };
+  return { elenco, salva, stato, testoSlot, unisci: () => lega(daUnire(), true), slega: () => lega(daSlegare(), false), daUnire, daSlegare, sotto: casella, linee: () => fatte, caselle: () => caselle, scelta: () => scelta, chiudi() { via.forEach((f) => f()); } };
 }
 
 // ---- Dove c'è posto: si parte dalla nota e ci si allontana finché nel disegno di bach non c'è nulla (articolazioni,

@@ -1241,3 +1241,13 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Limiti.** Per le note sull'altro rigo la distanza fra i due righi viene portata a un numero intero di spazi. Se si cambia chiave o distanza dei righi dopo aver spostato una nota, va riportata indietro e rispostata. Due note vicine di voci diverse sullo stesso attacco possono coprirsi (non si scostano da sole). La pausa della voce che riceve la nota resta visibile. Può restare una traccia chiara dei tagli addizionali. In MusicXML la nota esce sul suo rigo. Le definizioni di teste non si annullano con Cmd Z.
 
 **Domande di Davide, solo verifica.** Oggetto Max con la musica dentro: possibile, non richiesto. Ritorno da Dorico: `bach.score` rilegge il MusicXML (provato con il file dell'editor, non con Dorico); si perdono velocity, glissandi, note invisibili, 8va e chiavi a metà brano; microtoni salvi solo a quarti o ottavi di tono.
+
+## 28 dicembre 2026 — Editor: correzioni dopo la seconda prova, collisioni, travature, freccia fra tecniche
+
+**Fatto.** Glissandi sulle acciaccature, anche consecutive. Tagli addizionali nascosti per le note spostate sull'altro rigo. Si sceglie la singola nota di un accordo. Dinamiche: trascinabili sotto le acciaccature, doppio clic riapre il popover, Canc toglie solo la dinamica o la forcella scelta. Tasto destro: «Beam Together», «Make Unbeamed», «Reset Beaming», «Group / Ungroup Playing Techniques» (la freccia di Dorico). Lo score fa posto da solo alle note molto alte o basse; le dinamiche scendono sotto le note basse e sotto l'8vb. Nuovi file: `web/editor/travature.js`, `web/editor/spazio.js`. bach non è toccato; corretto `web/motore.js` (file comune): la posizione delle acciaccature.
+
+**Attributi di bach cambiati da soli.** `dynamicsvadj` e `voicespacing` (spazio), `leveltobeam` e `showrhythmictreelocks` (travature). La freccia usa uno slot intero chiamato «linea tecnica», creato al primo uso nel primo slot libero dal 30 in giù.
+
+**Limiti.** Le collisioni gestite sono solo quelle di dinamiche e 8vb (la freccia evita da sé i numeri di misura). Le travature a mano bloccano la misura («Reset Beaming» la rende a bach); bach non unisce oltre la stanghetta.
+
+**Non provato:** Mac, Max, tastiera italiana, suono all'orecchio.

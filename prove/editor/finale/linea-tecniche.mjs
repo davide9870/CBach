@@ -1,0 +1,25 @@
+// linea-tecniche.mjs — legare e slegare due playing techniques con la freccia, dal tasto destro.
+import { pagina } from '../pagina.mjs';
+let no = 0; const ok = (si, t) => { console.log(`${si ? 'ok ' : 'NO '} ${t}`); if (!si) no++; };
+const n = (c) => `[1/4 [${c} 100]] `;
+const T = `score [ [ [[4 4]] ${n(6000)}${n(6200)}${n(6400)}${n(6500)} ] [ [[4 4]] ${n(6700)}${n(6500)}${n(6400)}${n(6200)} ] ]`;
+const { p, errori, chiudi } = await pagina(T), f = (h, a) => p.evaluate(h, a);
+const scegli = (l) => f((l) => base.scegli(l.map(([m, i]) => ({ voce: 1, misura: m, indice: i }))), l);
+await p.waitForTimeout(500);
+await scegli([[1, 1]]); await f(() => base.popover.esegui('Shift+P', 'sul tasto')); await p.waitForTimeout(400);
+await scegli([[2, 2]]); await f(() => base.popover.esegui('Shift+P', 'sul pont.')); await p.waitForTimeout(700);
+const musica = () => f(() => JSON.stringify(base.musica()[0].flatMap((m) => m.accordi.map((a) => a.note.map((x) => x.cents)))));
+const era = await musica();
+const menu = async () => { const [x, y] = await f(() => { const k = base.tecniche.caselle()[0], r = base.riquadro.tela.getBoundingClientRect(); return [r.left + (k.x0 + k.x1) / 2, r.top + (k.y0 + k.y1) / 2]; }); await p.mouse.click(x, y, { button: 'right' }); await p.waitForTimeout(250); };
+const righe = () => f(() => [...new Set(base.tecniche.caselle().map((k) => Math.round(k.base)))].length);
+await scegli([]); await menu(); await p.getByRole('menuitem', { name: 'Group Playing Techniques' }).click(); await p.waitForTimeout(700);
+ok(await f(() => base.tecniche.linee()) === 1, 'col tasto destro sulla prima tecnica compare la freccia verso la seguente');
+ok(await righe() === 1, 'le due tecniche stanno sulla stessa riga');
+ok(await musica() === era, 'la musica non cambia');
+await p.screenshot({ path: '/tmp/linea.png', clip: { x: 0, y: 160, width: 520, height: 120 } });
+await f(() => base.annulla()); await p.waitForTimeout(700); ok(await f(() => base.tecniche.linee()) === 0, 'un Cmd Z toglie la linea');
+await scegli([[1, 1], [2, 2]]); await f(() => base.tecniche.unisci()); await p.waitForTimeout(700); ok(await f(() => base.tecniche.linee()) === 1, 'si lega anche scegliendo le due note');
+await scegli([]); await menu(); await p.getByRole('menuitem', { name: 'Ungroup Playing Techniques' }).click(); await p.waitForTimeout(700);
+ok(await f(() => base.tecniche.linee()) === 0, 'Ungroup toglie la linea');
+ok(!errori.length, `nessun errore ${errori.join(' ')}`);
+console.log(no ? `${no} NO` : 'tutto ok'); await chiudi(); process.exit(no ? 1 : 0);
