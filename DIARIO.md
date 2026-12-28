@@ -1005,3 +1005,22 @@ Prossimo passo: prova di Davide; un pulsante nella barra dell'inserimento (filo 
 **Non provato.** Mac.
 
 **Da sapere.** Due voci sullo stesso rigo: `numparts 2`; bach gira i gambi e in inserimento le frecce su e giù cambiano voce.
+
+**Unita la striscia delle misure (filo F).** Con il filo F presente, Bars Add e Delete e il campo Shift+B usano `base.scorrimento.aggiungiMisure` e `togliMisure`, così chiavi, tempi e marker seguono la musica (`testi.js`, `popover.js`).
+
+## 28 dicembre 2026 — Editor, filo F: striscia delle misure e cambio di metro come in Dorico
+
+Chiesti da Davide dopo aver provato la pagina. File nuovi: `web/editor/misure.js`, `prove/editor/misure-pagina.mjs`. Cambiati: `scorrimento-calcolo.js`, `scorrimento.js`, `editor.js` (l'elenco delle parti). bach, ponte e finto Max non sono cambiati.
+
+**Striscia delle misure (il «system track»):** sta sopra lo score, una casella per misura. Clic, Maiusc clic o trascinamento scelgono misure intere in tutte le voci; Delete (anche Canc) le toglie e il seguito viene indietro, Add ne aggiunge altrettante vuote dopo, Select sceglie le loro note. Un Cmd Z per azione. Alt Maiusc T (provvisorio) la nasconde: Alt T in bach è il trillo.
+- Con le misure cadono anche le chiavi, i tempi e i marker che contengono, come in Dorico. Tolto l'inizio del brano, il tempo iniziale resta. La stanghetta finale resta in fondo. Tutte le misure insieme non si possono togliere.
+- Diverso da Dorico: si scelgono solo misure intere, non singoli tempi.
+- Per gli altri file: `base.scorrimento.aggiungiMisure(dopo, quante)` e `togliMisure(da, a)`.
+
+**Cambio di metro:** a modo inserimento spento ciò che viene dopo il prossimo cambio di metro non si sposta più; l'ultima misura può restare più corta. bach riempie sempre le misure, quindi la corta ha un metro suo, che si vede (in Dorico no). È segnata con la stanghetta «n» sulla misura prima, uguale a vedersi: un altro cambio di metro la riprende insieme alle altre. A modo inserimento acceso si completa con pause e il seguito scorre. Se la zona è più corta di una misura nuova, o è in fondo al brano, si completa sempre.
+
+Provato in Node (`prove/editor/scorrimento.mjs`): casi a mano e 300 a caso, suoni confrontati prima e dopo. In Chromium con mouse e tasti simulati, anche con una chiave a metà brano. Con 200 misure e 2 voci togliere due misure richiede circa 0,4 s.
+
+Non provato: Mac, app Claude, ascolto, voci con numeri di misure diversi nella striscia, trascinamento oltre il bordo della finestra (lì serve Maiusc clic dopo aver fatto scorrere).
+
+Prossimo passo: il filo G unisce e collega i comandi visibili.

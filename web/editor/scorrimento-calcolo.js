@@ -7,7 +7,8 @@
 //        sta fra «da» e «a» (uguali: inserisce e basta; contenuto vuoto: toglie); il seguito scorre
 //   togli(s, voce, [{ misura, posizione }])            toglie le note che cominciano lì
 //   cambiaDurata(s, { voce, misura, posizione, durata })
-//   cambiaMetro(s, misura, metro)   da lì al prossimo cambio di metro, in tutte le voci
+//   cambiaMetro(s, misura, metro, { aggiungi })   da lì al prossimo cambio di metro, in tutte le voci
+//   aggiungiMisure(s, dopo, quante)   togliMisure(s, da, a)   in tutte le voci
 //   dividiGlissandi(s, voci, cents)   dopo che bach ha letto lo score riscritto: vedi in fondo
 //   scriviScore(s)
 //
@@ -314,35 +315,48 @@ function dove(misure, t, m) {
 }
 
 // ---- Metro
-export function cambiaMetro(s, m, metro) {
+// Come in Dorico, ciò che viene dopo il prossimo cambio di metro non si sposta: se l'ultima misura non è
+// piena resta più corta, e in bach ha un metro suo. Con «aggiungi» (modo inserimento) si completa con pause
+// e il seguito scorre; così anche se è la sola misura, o alla fine del brano, dove non segue nulla.
+// La misura corta si riconosce dalla stanghetta che la precede, «n» invece di automatica (uguale a vedersi):
+// un altro cambio di metro la riprende insieme alle altre.
+const corta = (l, k, i) => k < l.length && campo(l[k - 1].info.slice(2), 'barline')?.[1] === 'n' && segno(l[k].durata, l[i].durata) < 0;
+function metroDi(d, sotto) { const q = Math.max(Number(sotto), d[1]); return leggiMetro([String(d[0] * q / d[1]), String(q)]); }
+export function cambiaMetro(s, m, metro, { aggiungi = false } = {}) {
   const nuovo = leggiMetro(metro), i = m - 1, quante = Math.max(0, ...s.voci.map((v) => v.misure.length)), avvisi = [];
   if (!(i >= 0 && i < quante)) no(`There is no measure ${m}`);
   const guida = s.voci.find((v) => v.misure.length === quante).misure;
   const voci = s.voci.map((v) => { const l = v.misure.slice(); while (l.length < quante) l.push(vuota(guida[l.length].info[0])); return { ...v, misure: l }; });
   let fine = i + 1; while (fine < quante && stessoMetro(guida[fine], guida[i])) fine++;
+  if (corta(guida, fine, i)) fine++;
   for (const v of voci) for (let k = 0; k < fine; k++) if (segno(v.misure[k].durata, guida[k].durata)) no(`The voices have different time signatures at measure ${k + 1}`);
 
-  const L = nuovo.durata, R = per(guida[i].durata, fine - i), svolte = voci.map((v) => svolgi(v.misure, i, fine));
+  const inizi = [ZERO]; for (let k = i; k < fine; k++) inizi.push(piu(inizi.at(-1), guida[k].durata));
+  const L = nuovo.durata, R = inizi.at(-1), segueAltro = fine < quante, svolte = voci.map((v) => svolgi(v.misure, i, fine));
   const tutto = (n) => per(L, n), serve = massimo(svolte.map(fineMusica)), su = ([a, b]) => Math.ceil(a / b), giu = ([a, b]) => Math.floor(a / b);
-  // Le misure che servono alla musica; una coda di sole pause più corta di una misura si perde.
-  const n = Math.max(1, su(diviso(serve, L)), giu(diviso(R, L)));
-  const zona = (t) => { const k = Math.min(giu(diviso(t, L)), n); return { k, p: k === n ? ZERO : meno(t, per(L, k)) }; };
-  const inizioDi = (k) => per(guida[i].durata, k - i), esiti = [];
+  const pieneIntere = giu(diviso(R, L)), resto = meno(R, tutto(pieneIntere)), breve = segueAltro && !aggiungi && pieneIntere > 0 && resto[0] ? metroDi(resto, nuovo.lista[1]) : null;
+  // In fondo al brano una coda di sole pause più corta di una misura si perde.
+  const n = segueAltro ? pieneIntere + (resto[0] ? 1 : 0) : Math.max(1, su(diviso(serve, L)), pieneIntere), T = breve ? R : tutto(n);
+  if (breve) avvisi.push(`Measure ${m + n - 1} is shorter (${breve.lista.join('/')}), so the music after it stays in place. Insert mode adds the missing beats instead`);
+  else if (segueAltro && resto[0] && !aggiungi) avvisi.push(`Rests were added to fill measure ${m}: the music after it moves`);
+  const zona = (t) => { const k = segno(t, T) >= 0 ? n : giu(diviso(t, L)); return { k, p: k === n ? ZERO : meno(t, per(L, k)) }; };
+  const inizioDi = (k) => inizi[k - i], esiti = [];
   const scritte = voci.map((v, q) => {
-    const era = svolte[q], ev = era.slice(), u = ev.at(-1), segue = v.misure[fine], lunga = ev.reduce((x, e) => piu(x, e.dur), ZERO), vuoto = meno(tutto(n), lunga);
+    const era = svolte[q], ev = era.slice(), u = ev.at(-1), segue = v.misure[fine], lunga = ev.reduce((x, e) => piu(x, e.dur), ZERO), vuoto = meno(T, lunga);
     // Una nota tenuta oltre il prossimo cambio di metro si allunga, per non interrompersi.
     if (segno(vuoto) > 0 && segue && u?.x && !pausa(u.x) && u.x.some((x) => nota(x) && legata(x))) { ev[ev.length - 1] = { ...u, dur: piu(u.dur, vuoto), da: -1 }; avvisi.push(`Voice ${q + 1}: the note tied into measure ${fine + 1} was lengthened`); }
     else if (segno(vuoto) > 0 && u) ev[ev.length - 1] = slega(u, null);
     const vecchie = v.misure.slice(i, fine), segni = [];
-    const nuove = Array.from({ length: n }, (_, k) => ({ info: [nuovo.lista, []], corpo: [], durata: L, numero: m + k }));
+    const nuove = Array.from({ length: n }, (_, k) => { const q = breve && k === n - 1 ? breve : nuovo; return { info: [q.lista, []], corpo: [], durata: q.durata, numero: m + k }; });
     vecchie.forEach((x, k) => {
       const inizio = inizioDi(i + k);
       for (const tempo of tempi(x.info[1])) { const z = zona(piu(inizio, raz(tempo[2] ?? '0'))); if (z.k === n) { segni.push(tempo); continue; } nuove[z.k].info[1].push(scriviTempo(tempo, z.p)); }
       // Una stanghetta speciale resta se nello stesso punto c'è ancora una stanghetta.
-      const b = campo(x.info.slice(2), 'barline'), f = piu(inizio, x.durata); if (!b || b[1] === 'a') return;
+      const b = campo(x.info.slice(2), 'barline'), f = piu(inizio, x.durata); if (!b || b[1] === 'a' || b[1] === 'n') return;
       const ultima = k === vecchie.length - 1, z = ultima ? { k: n, p: ZERO } : zona(f);
       if (segno(z.p) === 0 && z.k > 0) nuove[z.k - 1].info.push(b); else avvisi.push(`Voice ${q + 1}: the special barline after measure ${m + k} was removed`);
     });
+    if (breve && !campo(nuove[n - 2].info.slice(2), 'barline')) nuove[n - 2].info.push(['barline', 'n']);
     const fatte = componi(ev, era, nuove, v.misure); esiti.push({ voce: q + 1, primo: i });
     const dopo = v.misure.slice(fine);
     // Un tempo che cadeva nella coda tolta passa all'inizio della misura che segue.
@@ -358,6 +372,42 @@ export function cambiaMetro(s, m, metro) {
   };
   const testa = s.testa.map((h) => (h[0] === 'markers' ? ['markers', ...h.slice(1).map((x) => (lista(x) && lista(x[0]) ? [punto(x[0]), ...x.slice(1)] : x))] : h[0] === 'loop' ? ['loop', ...h.slice(1).map((x) => (lista(x) ? punto(x) : x))] : h));
   return { score: { testa, voci: scritte }, misure: n, avvisi, voci: esiti };
+}
+// ---- Misure: aggiungere e togliere, in tutte le voci insieme
+const quanteMisure = (s) => Math.max(0, ...s.voci.map((v) => v.misure.length));
+// f sposta un punto [misura, posizione]: null se la sua misura non c'è più. I marker lì cadono, il loop va a «ripiego».
+function spostaTesta(testa, f, ripiego) {
+  const punto = (l) => { const [mis, pim] = l.slice(-2), k = Number(mis); if (!Number.isInteger(k) || !DURATA.test(pim ?? '')) return l; const q = f(k); return q === null ? null : [...l.slice(0, -2), String(q), pim]; };
+  return testa.map((h) => (h[0] === 'markers' ? ['markers', ...h.slice(1).flatMap((x) => { if (!lista(x) || !lista(x[0])) return [x]; const p = punto(x[0]); return p ? [[p, ...x.slice(1)]] : []; })]
+    : h[0] === 'loop' ? ['loop', ...h.slice(1).map((x) => (lista(x) ? punto(x) ?? [...x.slice(0, -2), String(ripiego), '0'] : x))] : h));
+}
+// «quante» misure vuote dopo la misura «dopo» (0: all'inizio), con il suo metro. Una nota legata oltre quel punto si ferma lì.
+export function aggiungiMisure(s, dopo, quante = 1) {
+  const c = quanteMisure(s); if (!(Number.isInteger(dopo) && dopo >= 0 && dopo <= c)) no(`There is no measure ${dopo}`);
+  if (!(Number.isInteger(quante) && quante >= 1 && quante <= 200)) no('From 1 to 200 bars');
+  const voci = s.voci.map((v) => {
+    const l = allunga(v.misure, dopo), testa = l.slice(0, dopo), coda = l.slice(dopo), nuove = Array.from({ length: quante }, () => vuota((testa.at(-1) ?? coda[0])?.info[0] ?? ['4', '4']));
+    if (testa.length) testa.push(slegaMisura(testa.pop(), null));
+    else if (coda.length) { const t = tempi(coda[0].info[1]), qui = t.filter((x) => segno(raz(x[2] ?? '0')) === 0); if (qui.length) { nuove[0].info[1] = qui; coda[0] = { ...coda[0], info: [coda[0].info[0], t.filter((x) => !qui.includes(x)), ...coda[0].info.slice(2)] }; } }
+    const tutte = [...testa, ...nuove, ...coda]; return { ...v, misure: coda.length || !dopo ? tutte : finale(tutte, dopo) };
+  });
+  return { score: { testa: spostaTesta(s.testa, (k) => (k > dopo ? k + quante : k)), voci }, voci: [] };
+}
+// Toglie le misure da «da» ad «a» comprese, con ciò che contengono; il seguito viene indietro.
+export function togliMisure(s, da, a = da) {
+  const c = quanteMisure(s); if (!(Number.isInteger(da) && Number.isInteger(a) && da >= 1 && a >= da && a <= c)) no(`There are no measures ${da}-${a}`);
+  if (a - da + 1 >= c) no('The score needs at least one bar');
+  const voci = s.voci.map((v) => {
+    const testa = v.misure.slice(0, da - 1), via = v.misure.slice(da - 1, a), coda = v.misure.slice(a);
+    if (testa.length && via.length) testa.push(slegaMisura(testa.pop(), coda.length ? eventi(coda[0].corpo, 0).lista[0] : null));
+    // Tolto l'inizio del brano, il tempo che valeva lì resta.
+    if (!testa.length && coda.length) { const t = via.flatMap((m) => tempi(m.info[1])).at(-1), dopo = tempi(coda[0].info[1]); if (t && !dopo.some((x) => segno(raz(x[2] ?? '0')) === 0)) coda[0] = { ...coda[0], info: [coda[0].info[0], [scriviTempo(t.slice(0, 2), ZERO), ...dopo], ...coda[0].info.slice(2)] }; }
+    let misure = [...testa, ...coda]; if (!misure.length) misure = [vuota(via[0]?.info[0] ?? ['4', '4'])];
+    const f = !coda.length && via.length && campo(via.at(-1).info.slice(2), 'barline');
+    if (f && f[1] === 'f') { const u = misure.at(-1); misure[misure.length - 1] = { ...u, info: [...u.info.filter((x, i) => i < 2 || x[0] !== 'barline'), f] }; }
+    return { ...v, misure };
+  });
+  const tolte = a - da + 1; return { score: { testa: spostaTesta(s.testa, (k) => (k < da ? k : k > a ? k - tolte : null), Math.min(da, c - tolte)), voci }, voci: [] };
 }
 const tempi = (l) => (!lista(l) || !l.length ? [] : lista(l[0]) ? l : [l]);
 const scriviTempo = ([figura, valore, , verso], p) => [figura, valore, ...(segno(p) || (verso && verso !== '0') ? [testoRaz(p)] : []), ...(verso && verso !== '0' ? [verso] : [])];
