@@ -209,7 +209,8 @@ export function attacca(base) {
     }
     if (!stato.attiva) return no('Select a note first, or start note input', muto);
     const p = base.punto(), g = stato.gruppo; if (!p) return no('Click on the staff to choose where to write', muto);
-    if (g && g.x === rapporto.x && g.y === rapporto.y) { stato.gruppo = null; aggiorna(); return { ok: true, errore: '' }; }
+    // Lo stesso rapporto con la stessa figura spegne il gruppo; con un'altra figura ne apre uno dentro.
+    if (g && g.x === rapporto.x && g.y === rapporto.y && C.cfr(g.scritta, scritta()) === 0) { stato.gruppo = null; aggiorna(); return { ok: true, errore: '' }; }
     const v = voci(), r = C.gruppoAttivo({ voci: v, attivo: g?.nato && C.cfr(assoluto(v), g.a) < 0 ? g : null }, { voce: p.voce, da: assoluto(v) }, scritta(), rapporto); if (r.errore) return no(r.errore, muto);
     stato.gruppo = { ...r.attivo, voce: p.voce, scritta: scritta() }; aggiorna(); return { ok: true, errore: '' };
   }
@@ -456,7 +457,7 @@ export function attacca(base) {
     barra.append(insieme('Input', pulsante('inserimento', 'Input', 'Note input (Shift+N)', comandi.inserimento)),
       insieme('Note value', ...FIGURE.map(([d, s, t]) => pulsante(d, s, t + tastoDi(d), () => figura(C.leggiFr(d)), 'segno figura')), pulsante('punto', '\uECB7', 'Dot (.)', comandi.punto, 'segno')),
       insieme('Accidental', ...[QUARTI[0], SEGNI[0], QUARTI[1], SEGNI[1], QUARTI[2], SEGNI[2], QUARTI[3]].map(([s, g, t, k]) => pulsante(`segno${s}`, g, `${t} (${k})`, () => segno(s), 'segno'))),
-      insieme('Notes', pulsante('pausa', '\uE4E5', 'Rest (,)', comandi.pausa, 'segno'), pulsante('lega', 'Tie', 'Tie to the previous note, or the selected notes (T)', comandi.lega), pulsante('accordo', 'Chord', 'Chord: add notes at the caret (Q)', comandi.accordo), pulsante('acciaccature', '\uE560', 'Grace notes: written before the note at the caret (/)', comandi.acciaccature, 'segno'), pulsante('stanghetta', 'Grace |', 'Move the grace notes at the start of a bar before the barline, or back', comandi.stanghetta), pulsante('forbici', FORBICI, 'Scissors: click where to cut a note (U cuts at the caret, or the selected notes)', () => { stato.forbici = !stato.forbici; if (stato.forbici && !stato.attiva) { attiva(true); stato.forbici = true; } aggiorna(); })),
+      insieme('Notes', pulsante('pausa', '\uE4E5', 'Rest (,)', comandi.pausa, 'segno'), pulsante('lega', 'Tie', 'Tie to the previous note, or the selected notes (T)', comandi.lega), pulsante('accordo', 'Chord', 'Chord: add notes at the caret (Q)', comandi.accordo), pulsante('acciaccature', '\uE560', 'Grace notes: written before the note at the caret (/)', comandi.acciaccature, 'segno'), pulsante('stanghetta', 'Grace |', 'Move the grace notes at the start of a bar before the barline, or back', comandi.stanghetta), pulsante('forza', 'Force', 'Force duration: keep the chosen note value (O)', () => { base.forza?.premi(); aggiorna(); }), pulsante('forbici', FORBICI, 'Scissors: click where to cut a note (U cuts at the caret, or the selected notes)', () => { stato.forbici = !stato.forbici; if (stato.forbici && !stato.attiva) { attiva(true); stato.forbici = true; } aggiorna(); })),
       insieme('Tuplet', apri, elenco),
       h('label', {}, mostra, 'Grid', unita));
     riquadro.tela.parentElement.before(barra);
@@ -466,7 +467,7 @@ export function attacca(base) {
     if (barra) {
       const premi = (n, si) => tasti[n].setAttribute('aria-pressed', String(!!si));
       premi('inserimento', stato.attiva); for (const [d] of FIGURE) premi(d, stato.attiva && d === C.testo(stato.figura)); premi('punto', stato.attiva && stato.punto);
-      for (const [s] of [...SEGNI, ...QUARTI]) premi(`segno${s}`, stato.segno === s); premi('accordo', stato.accordo); premi('acciaccature', stato.grazia); premi('forbici', stato.forbici);
+      for (const [s] of [...SEGNI, ...QUARTI]) premi(`segno${s}`, stato.segno === s); premi('accordo', stato.accordo); premi('acciaccature', stato.grazia); premi('forbici', stato.forbici); premi('forza', base.forza?.attivo);
       for (const n of ['pausa', 'accordo', 'acciaccature']) tasti[n].disabled = !stato.attiva;
       const qui = puntoStanghetta(); premi('stanghetta', qui && calcola().grazie.get(`${qui.voce} ${qui.misura} ${C.testo(qui.posizione)}`)?.prima);
       abilita();
@@ -477,7 +478,7 @@ export function attacca(base) {
   // Valori, alterazioni, punto e legatura servono anche alle note scelte.
   function abilita() { const si = stato.attiva || motore.accordi(oggetto, 0).some((a) => a.scelto); for (const n of [...FIGURE.map(([d]) => d), ...[...SEGNI, ...QUARTI].map(([q]) => `segno${q}`), 'punto', 'lega']) if (tasti[n].disabled === si) tasti[n].disabled = !si; }
   if (riquadro) {
-    via.push(base.aggiungiDisegno({ disegna() { if (barra && !stato.attiva && !base.ascolto?.staSuonando?.(oggetto)) abilita(); } }));
+    via.push(base.aggiungiDisegno({ disegna() { if (barra) tasti.forza.setAttribute('aria-pressed', String(!!base.forza?.attivo)); if (barra && !stato.attiva && !base.ascolto?.staSuonando?.(oggetto)) abilita(); } }));
     costruisci(); aggiorna();
     via.push(base.su('acceso', (si) => { barra.hidden = !si; if (!si) attiva(false); }), () => barra.remove());
   }

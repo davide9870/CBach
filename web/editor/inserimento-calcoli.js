@@ -271,7 +271,9 @@ function consegna(voci, v, linea, attivo) {
   for (const _ of aggiunte) if (insieme) messaggi.push(`appendmeasure all [[${metri[0]}]]`); else pari.forEach((i, k) => messaggi.push(`appendmeasure ${i} [[${metri[k]}]]`));
   const misure = [...voce.misure]; for (const a of aggiunte) misure.push({ ...ultima, da: meno(a, ultima.durata) });
   const nuova = { misure, eventi: linea.eventi, lunga };
-  const elenco = [attivo ?? []].flat().filter((c) => c.nato).reduce(conAttivo, cornici({ ...nuova, eventi: spezza(nuova), gruppi: linea.cornici }));
+  const voluti = [attivo ?? []].flat().filter((c) => c.nato);
+    // Il gruppo che si scrive entra prima del controllo: senza, un gruppo che ne contiene un altro risulta sbagliato e sparisce.
+    const elenco = voluti.reduce(conAttivo, cornici({ ...nuova, eventi: spezza(nuova), gruppi: voluti.reduce(conAttivo, linea.cornici) }));
   // Zone unite; una nota con acciaccature subito dopo una zona le perderebbe: entra anche lei.
   let zone = linea.zone.map((z) => [...z]);
   for (const z of zone) for (const c of elenco) if (cfr(z[0], c.a) < 0 && cfr(z[1], c.da) > 0) { z[0] = minimo(z[0], c.da); z[1] = massimo(z[1], c.a); }
@@ -287,7 +289,10 @@ function consegna(voci, v, linea, attivo) {
       const out = [];
       for (let i = 0; i < lista.length;) {
         const c = cs.find((q) => cfr(q.da, lista[i].da) === 0 && cfr(q.a, a) <= 0);
-        if (c) { const mie = lista.filter((e) => cfr(e.da, c.da) >= 0 && cfr(e.da, c.a) < 0); out.push({ gruppo: true, a: c.a, t: `[${testaGruppo(c, mie.map((e) => e.d), sotto)} ${unita(c, parti(mie, c.dentro, true))}]` }); i += mie.length; }
+        if (c) { const mie = lista.filter((e) => cfr(e.da, c.da) >= 0 && cfr(e.da, c.a) < 0); // Due gruppi uno di seguito all'altro dentro un altro gruppo: senza un livello in più bach li unisce (due terzine → un 6).
+          const accanto = sotto && cs.some((q) => q !== c && (cfr(q.a, c.da) === 0 || cfr(q.da, c.a) === 0));
+          const note = unita(c, parti(mie, c.dentro, true));
+          out.push({ gruppo: true, a: c.a, t: `[${testaGruppo(c, mie.map((e) => e.d), sotto)} ${accanto ? `[${note}]` : note}]` }); i += mie.length; }
         else { const e = lista[i++]; out.push({ a: fine(e), grazie: e.grazie.length, t: [...e.grazie, scrivi([(e.pausa ? '-' : '') + testo(e.d), ...e.resto]), ...(e.coda ?? [])].join(' ') }); }
       }
       return out;
