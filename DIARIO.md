@@ -934,7 +934,9 @@ Chiesti da Davide sul report delle prove in Dorico (punti 1-5) e poi «facciamo 
 - I messaggi di altezza mandati direttamente a bach agiscono sulla nota mostrata (vedi filo E).
 - Con 3840 note un cambio di armatura richiede circa 1,3 secondi.
 
-**Prossimo passo.** Davide prova prima di `main`; il filo G unisce.
+**Correzione (28 dicembre).** Con la lista di annulla piena (50 passi) `droplastundo` non unisce più i passi, e dopo una riparazione del custode Cmd Z non riportava il brano com'era. Ora si manda `undo` prima di consegnare il testo riparato. Riprodotto con il codice di prima; prova nuova in `armature.mjs`, che ora ne ha 22.
+
+**Prossimo passo.** Davide non usa le armature di chiave (27 dicembre): questa parte resta com'è, senza altre funzioni. Il custode serve anche ai cambi di chiave.
 **Prossimo passo.** Il filo C corregge le code; il filo G unisce; Davide prova prima di `main`.
 **Prossimo passo.** Il filo G unisce; Davide prova prima di `main`.
 
