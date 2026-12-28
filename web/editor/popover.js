@@ -13,7 +13,7 @@ import { trascinaDinamiche } from './dinamiche.js';
 import { leggi } from '../script/llll.js';
 
 // Le funzioni delle altre parti che il popover sa usare.
-const ALTRE = ['gruppo', 'cambiaMetro', 'cambiaChiave', 'cambiaArmatura', 'glissando'];
+const ALTRE = ['gruppo', 'cambiaMetro', 'cambiaChiave', 'cambiaArmatura', 'glissando', 'tremolo'];
 
 export function creaPopover(editor) {
   let aperto = null;

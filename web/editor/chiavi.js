@@ -14,6 +14,7 @@
 //                           chi cambia altro nello score mostrato (le armature) aggiunge qui la sua
 //     attivi                funzioni () → vero se lo score mostrato non è la musica vera per un altro motivo
 //     xml                   funzioni testo → testo, per chi aggiunge altro al MusicXML
+//     daCorreggere          funzioni () → vero se il MusicXML va corretto anche quando lo score mostrato è quello vero
 //     nomeVero(v, m, a, k)  il nome vero della nota k dell'accordo a
 import { CHIAVI, accordi, cambi as leggiCambi, chiaviIniziali, conCambio, centsDi, conChiavi, decorrenze, leggi, mettiCambio, mostrata, nomina, righi, scarto, segniMancanti, spostaNome, vera } from './mostrato.js';
 import { creaAttributi, leggiBrano, proteggi, unisci } from '../condividi.js';
@@ -77,7 +78,7 @@ export function attacca(base) {
     letti = t; lista = /\bchiave-/.test(t) ? leggiCambi(leggi(chiedi('dump header'))) : [];
     return lista;
   }
-  const attivi = [], xml = [], attivo = () => cambi().length > 0 || attivi.some((f) => f());
+  const attivi = [], xml = [], daCorreggere = [], attivo = () => cambi().length > 0 || attivi.some((f) => f());
   via.push(base.traduci({ vera: (t) => vera(nomina(t, conNomi)), mostrata: (t) => mostrata(nomina(t, conNomi), { spazio: SPAZI }) }));
 
   // Uno score appena arrivato con dei «clef-…», o con un'altra chiave di partenza, si mostra come si deve.
@@ -357,13 +358,13 @@ export function attacca(base) {
   if (menu) {
     const mie = {}, di = (v) => /\((\.\w+)\)/.exec(v.textContent)?.[1]?.slice(1) ?? (/^MIDI/.test(v.textContent) ? 'mid' : null);
     for (const [estensione, crea] of Object.entries(file)) { base.documento.aggiungiEsportazione({ etichetta: `real pitches ${estensione}`, estensione, crea }); mie[estensione] = menu.lastElementChild; mie[estensione].hidden = true; }
-    barra.addEventListener('change', (e) => { if (e.target !== menu || !attivo()) return; const v = menu.selectedOptions[0], f = v && !v.hidden && di(v); if (f && mie[f]) menu.value = mie[f].value; }, { capture: true, signal: fine.signal });
+    barra.addEventListener('change', (e) => { if (e.target !== menu) return; const v = menu.selectedOptions[0], f = v && !v.hidden && di(v); if (f && mie[f] && (attivo() || (f === 'musicxml' && daCorreggere.some((g) => g())))) menu.value = mie[f].value; }, { capture: true, signal: fine.signal });
     barra.addEventListener('click', (e) => { if (e.target.textContent !== 'Copy llll' || !attivo()) return; e.stopPropagation(); navigator.clipboard.writeText(testoLlll(motore, musicaVera())).then(() => { base.documento.stato.textContent = 'llll copied.'; }, (x) => { base.documento.stato.textContent = `Not copied: ${x.message}`; }); }, { capture: true, signal: fine.signal });
   }
 
   // ---- Collegamenti
   base.chiaveA = ({ voce, misura, posizione }) => { const [n, d] = raz(posizione); return alPunto(voce, misura, n / d); };
-  base.chiavi = { cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, attivi, xml, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto };
+  base.chiavi = { cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, attivi, xml, daCorreggere, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto };
   // Un altro nome per la stessa altezza, dal menu del tasto destro.
   function altroNome(n, nome) { manda(o, 'unsel all'); manda(o, `sel note ${n.v} ${n.m} ${n.a} ${n.k}`); manda(o, `pitch = ${daMostrare(nome, n)}`); motore.avanza(0); }
   let parti = null;

@@ -1049,3 +1049,24 @@ File di altri fili toccati: `editor.js` (parte «metro» e i nomi dei marker), `
 **Provato:** in Node (`prove/editor/scorrimento.mjs`) casi a mano e a caso; in Chromium con mouse e tasti simulati (`prove/editor/misure-pagina.mjs`): annulla e ripeti, misure tolte prima, pause, alterazioni, un'armatura nella stessa misura, MusicXML.
 
 **Non provato:** Mac, app Claude, Max (lì si vedrebbe solo il marker), ascolto, voci con due righi (chiave FG), pausa iniziale insieme a un'armatura.
+
+## 28 dicembre 2026 — Editor, filo F: tremoli
+
+**Chiesto da Davide:** una funzione per i tremoli, come in Dorico.
+
+**Fatto** (`web/editor/tremolo.js`, nuovo):
+- Shift R apre il campo, con le scritte di Dorico: `3` o `///` su ogni nota scelta (da 1 a 4 tagli), `32` o `///2` fra due note, `0` toglie. Le stesse cose nell'elenco «Tremolo…» sopra lo score.
+- Su note legate il tremolo vale per tutte e i tagli si adattano, perché la velocità resti la stessa (croma con 2, semiminima con 3).
+- Fra due note: a coppie, o con la nota dopo se la scelta è una sola. Come in Dorico ogni nota si scrive con il valore di tutte e due (due semiminime diventano due minime); le durate vere non cambiano. Devono avere la stessa durata e non essere legate.
+- Il dato sta nello slot 22 di bach: trem1, trem2 e trem3 sono suoi; trem4 e dtrem1-4 sono definiti con «articulationinfo». Le teste stanno nello slot 23. I tagli fra due note li disegna la pagina, che copre la travatura o il gambo di troppo.
+- Se la seconda nota sparisce o cambia durata, il segno e le teste si tolgono da soli nella stessa azione.
+- Ascolto: le ripetizioni sono quelle scritte (con tre tagli, trentaduesimi); sotto i 30 ms si dimezzano. Non c'è il tremolo «non misurato» di Dorico.
+- MusicXML: 4 tagli e tremoli fra due note con «start» e «stop».
+
+File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in «colpi»; senza colpi tutto è come prima), `chiavi.js` (l'esportazione passa dalla copia corretta), `segni.js`, `testi.js`, `popover.js`, `editor.js`. bach, ponte e finto Max non sono cambiati.
+
+**Provato:** in Node (`prove/editor/tremolo.mjs`) e in Chromium con tasti e mouse simulati (`prove/editor/tremolo-pagina.mjs`), anche con una chiave a metà brano, voci con due righi, terzine, accordi, 400 misure.
+
+**Non provato:** Mac, Max (lì un tremolo fra due note mostra solo le teste), l'orecchio, il MusicXML aperto in altri programmi.
+
+**Non c'è:** il tremolo «z», quello fra tre o più note; dentro un glissando il tremolo si vede ma non suona; il MIDI esporta le note senza ripetizioni.
