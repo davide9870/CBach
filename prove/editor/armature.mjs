@@ -100,7 +100,7 @@ await prova('inspector: mostra e cambia l’altezza vera, con un annulla', async
 });
 await prova('menu del tasto destro: enarmonia e «Retranscribe Pitches» lavorano sull’altezza vera', async () => {
   await apri(T); await cambia(...TRE); const n = await nomi(), testa = (id) => fai((k) => { const m = base.motore, a = m.accordi(base.oggetto, 0), q = m.posizioni(base.oggetto, a[0].id, a.at(-1).id).accordi[k].note[0], r = base.riquadro.tela.getBoundingClientRect(); return [q[0] + r.left, q[1] + r.top]; }, id);
-  const voce = (t) => p.locator('[role=menu]').getByText(t, { exact: true }), apriMenu = async () => { const [x, y] = await testa(8); await p.mouse.click(x, y, { button: 'right' }); await p.waitForTimeout(200); };
+  const voce = (t) => p.locator('[role=menu]').getByText(t, { exact: true }), apriMenu = async () => { const [x, y] = await testa(8); await p.mouse.click(x, y, { button: 'right' }); await p.waitForTimeout(200); await p.getByRole('menuitem', { name: 'bach menu…' }).click(); await p.waitForTimeout(200); };
   const vera = n.join(' ').split(' ')[8]; await apriMenu(); await voce('Enharmonicity').hover(); await p.waitForTimeout(200); const lista = await p.locator('[role=menu]').last().locator('span:not([aria-hidden])').allTextContents();
   const mostrata = vera.replace(/(-?\d+)$/, (o) => o - 1); assert.ok(lista.includes(mostrata), `${vera}: ${lista}`); const altra = lista.find((x) => x !== mostrata); await voce(altra).click(); await quiete();
   assert.equal((await nomi()).join(' ').split(' ')[8], altra.replace(/(-?\d+)$/, (o) => +o + 1)); await scoperti(); await sopra(); await p.keyboard.press('Control+z'); await quiete(); assert.deepEqual(await nomi(), n);

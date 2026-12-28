@@ -87,7 +87,7 @@ await prova('inspector: mostra e cambia l\'altezza vera, con un annulla', async 
   await p.keyboard.press('Control+z'); await w(400); assert.equal(await vere(), v0); assert.equal(await mostrato(), s0);
 });
 await prova('menu del tasto destro: enarmonia, griglia e riscrittura sull\'altezza vera', async () => {
-  const apri = async () => { const [x, y] = await ev(() => testa(3)); await p.mouse.click(x, y, { button: 'right' }); await w(); }, voce = (t) => p.locator('[role=menu]').getByText(t, { exact: true });
+  const apri = async () => { const [x, y] = await ev(() => testa(3)); await p.mouse.click(x, y, { button: 'right' }); await w(); await p.getByRole('menuitem', { name: 'bach menu…' }).click(); await w(); }, voce = (t) => p.locator('[role=menu]').getByText(t, { exact: true });
   await apri(); await voce('Enharmonicity').hover(); await w(); assert.deepEqual(await p.locator('[role=menu]').last().locator('span:not([aria-hidden])').allTextContents(), ['F#3', 'Gb3', 'Ex3']);
   await voce('Gb3').click(); await w(300); assert.equal(await vere(), v0.replace('F#4', 'Gb4')); assert.equal(await ev(() => B.musica()[0][0].accordi[3].note[0].cents), 5400);
   await apri(); await voce('Snap Pitch To Grid').click(); await w(300); assert.equal(await vere(), v0.replace('F#4', 'Gb4')); await apri(); await voce('Retranscribe Pitches').click(); await w(300); assert.equal(await vere(), v0);

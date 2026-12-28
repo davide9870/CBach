@@ -18,4 +18,9 @@ ok(dopo.h > prima.h, `il riquadro è cresciuto: ${prima.h} → ${dopo.h}`);
 for (const [v, i] of [[1, 1], [1, 3], [2, 1], [2, 3]]) await cambia(v, i, 'C5');
 const fine = await misura(); ok(fine.h === prima.h && fine.v === prima.v, `rientrate le note torna com'era: ${fine.h}, ${fine.v}`);
 ok(!errori.length, `nessun errore ${errori.join(' ')}`);
+{ // Due voci sullo stesso rigo non devono chiedere spazio fra loro (lo score si rimpiccioliva).
+  const { p: q, chiudi: c2 } = await pagina('score [numparts 1 2] [ [ [[4 4]] [1/1 [6000 100]] ] [ [[4 4]] [1/1 [6400 100]] ] [ [[4 4]] [1/1 [5500 100]] ] ]');
+  await q.waitForTimeout(900); const v = await q.evaluate(() => base.motore.leggi(base.oggetto, 'voicespacing'));
+  ok(v.split(' ').every((x) => Number(x) < 90), `due voci sullo stesso rigo: spazio ${v}`); await c2();
+}
 console.log(no ? `${no} NO` : 'tutto ok'); await chiudi(); process.exit(no ? 1 : 0);

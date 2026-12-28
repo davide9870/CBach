@@ -64,10 +64,12 @@ export function attacca(base) {
     while (nuovi.length <= r.length) nuovi.push(26);
     nuovi[0] += (m - Math.min(r[0][0] - m, ...s.map((b) => b.y0))) * u;
     if (!base.altroRigo?.attive()) for (let v = 1; v < r.length; v++) {
+      // Due voci sullo stesso rigo non hanno uno spazio fra loro: contano insieme con il rigo vicino.
+      const stesso = (a, b) => Math.abs(r[a - 1][0] - r[b - 1][0]) < 1; if (stesso(v, v + 1)) continue;
       const giu = new Map(), su = new Map(), stretto = [0];
       for (const b of s) for (let c = Math.floor(b.x0 / largo); c <= Math.floor(b.x1 / largo); c++) {
-        if (b.voce === v) giu.set(c, Math.max(giu.get(c) ?? 0, b.y1 - r[v - 1][1]));
-        if (b.voce === v + 1) su.set(c, Math.max(su.get(c) ?? 0, r[v][0] - b.y0));
+        if (b.voce <= r.length && stesso(b.voce, v)) giu.set(c, Math.max(giu.get(c) ?? 0, b.y1 - r[v - 1][1]));
+        if (b.voce <= r.length && stesso(b.voce, v + 1)) su.set(c, Math.max(su.get(c) ?? 0, r[v][0] - b.y0));
       }
       for (const c of new Set([...giu.keys(), ...su.keys()])) stretto.push((giu.get(c) ?? 0) + (su.get(c) ?? 0));
       nuovi[v] += (Math.max(...stretto) + m - (r[v][0] - r[v - 1][1])) * u;
