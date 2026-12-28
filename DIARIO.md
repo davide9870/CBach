@@ -1263,3 +1263,8 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 - Limiti: la forcella non scavalca il segno precedente né il seguente. Per un «|» bach avvisa che non ha una velocity.
 - Trovato: bach disegna la dinamica di un'acciaccatura spostata a destra di una quantità che cresce con lo zoom orizzontale; correggerlo richiede di modificare bach (chiesto a Davide).
 - Provato: Chromium, mouse e tasti simulati. Non provato: Mac, Max, ascolto.
+
+### 28 dicembre — Passaggio a un nuovo filo
+- Stato: ramo `claude/project-thread-mnlyqw`, nessuna richiesta di unione; niente di nuovo in `main`. Pagina di prova aggiornata con tutto il lavoro; lista per il Mac fino alla riga 66.
+- Provato: 47 prove passate prima di Chord, glissandi e forcelle; dopo, solo le prove delle parti toccate (tutte passate). Non provato: Mac, Max, tastiera italiana, ascolto.
+- Prossimo passo: allineare la dinamica sotto le acciaccature dalla pagina (spostando il disegno), senza modificare bach.
