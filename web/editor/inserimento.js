@@ -14,7 +14,7 @@ const TASTI = {
   sempre: { 'Shift+N': 'inserimento', 'Alt+ArrowRight': 'avanti', 'Alt+ArrowLeft': 'indietro' },
   inserimento: {
     Escape: 'esci', Enter: 'esci', ArrowRight: 'destra', ArrowLeft: 'sinistra', ArrowUp: 'su', ArrowDown: 'giu', ' ': 'passo',
-    1: '1/128', 2: '1/64', 3: '1/32', 4: '1/16', 5: '1/8', 6: '1/4', 7: '1/2', 8: '1/1', 9: '2/1',
+    1: '1/64', 2: '1/32', 3: '1/16', 4: '1/8', 5: '1/4', 6: '1/2', 7: '1/1', 8: '2/1',   // come nel Dorico di Davide: 5 è la semiminima
     '.': 'punto', ',': 'pausa', t: 'lega', q: 'accordo', u: 'forbici', '=': 'diesis', '-': 'bemolle', 0: 'bequadro', '[': 'piuFitta', ']': 'piuLarga', '/': 'acciaccature', 'Shift+/': 'acciaccature',
     // Le lettere: nota più vicina; con Shift Alt un'ottava sopra, con Alt sotto. Shift e lettera è dei campi di testo.
   },

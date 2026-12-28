@@ -59,7 +59,7 @@ await prova('frecce sotto il segno: un semitono, Shift un\'ottava, sull\'altezza
 });
 await prova('scrivere con il mouse sotto il segno: la nota va dove si clicca e suona un\'ottava sopra', T, async () => {
   await metti([[1, 1, 1], [1, 1, 3]], '8va'); await ev(() => { scegli([]); base.mettiPunto({ voce: 1, misura: 1, posizione: [0, 1] }); });
-  const [x, y] = await ev(() => testa(0)); await p.mouse.move(x, y); await tasto('Shift+N'); await tasto('6'); await p.mouse.click(x, y - 7); await w();
+  const [x, y] = await ev(() => testa(0)); await p.mouse.move(x, y); await tasto('Shift+N'); await tasto('5'); await p.mouse.click(x, y - 7); await w();
   assert.match(await vere(), /^[DE]6 E6 F#6/); assert.equal(await segni(), '8va@1:1:0×3');
 });
 await prova('un clic sceglie il segno, Backspace lo toglie; un clic altrove lo lascia', T, async () => {
