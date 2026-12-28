@@ -23,6 +23,7 @@ export class Ascolto {
     // Ogni modificatore riceve l'elenco completo delle note, prima dell'avvio, e lo restituisce
     // con le stesse note nello stesso ordine: function (note, oggetto) → note.
     // Può cambiare onset, durata, prolunga, cents, vel, breakpoints e slots. Il roll e lo score non cambiano.
+    // Può anche dividere una nota in colpi: nota.colpi = [{ inizio, durata, cents, vel }, …], in ms dal suo inizio.
     this.modificatori = [];
     this.#riparti();
   }
@@ -150,7 +151,14 @@ export class Ascolto {
       for (const [p, n, da] of coppie) {
         const t = this.base + (quando + (da ? 0 : n.onset - p.onset)) / 1000, ritardo = ora + .004 - t;
         this.conta.note++; if (ritardo > 0) { this.conta.tardi++; this.conta.peggio = Math.max(this.conta.peggio, ritardo); }
-        voci.suona(s.suono, s.canale, suono(n, s.slot, { max: s.max, da }), Math.max(t, ora + .004), s.volume);
+        const intera = suono(n, s.slot, { max: s.max, da });
+        if (!n.colpi) { voci.suona(s.suono, s.canale, intera, Math.max(t, ora + .004), s.volume); continue; }
+        // Una nota divisa in colpi (i tremoli dell'editor): ognuno è una nota breve, con la forza che l'inviluppo ha lì.
+        for (const k of n.colpi) {
+          const inizio = k.inizio - da; if (inizio < -1) continue;
+          const vel = k.vel * Math.sqrt(valore(intera.a, Math.max(.012, (inizio + k.durata / 2) / 1000)));
+          voci.suona(s.suono, s.canale, suono({ ...k, vel, breakpoints: [], slots: {} }, null), Math.max(t + inizio / 1000, ora + .004), s.volume);
+        }
       }
     };
     if (this.suoni.prontoPer(s.suono) && !this.fermo && this.audio) return suona();

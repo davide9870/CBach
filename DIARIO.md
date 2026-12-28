@@ -693,6 +693,20 @@ Chiesto da Davide: scritto nella skill che con più roll e score si usa una pagi
 
 Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; dalla parte dei decimali cambiano i decimali (la cifra sotto il puntatore, centesimi oltre l'ultima). Corretta anche una prova che a volte falliva già prima (controllava lo stop dell'ascolto troppo presto). moduli 15 su 15, quattro volte; pannelli 83, pagina 13. Non provato su Mac.
 
+## 27 dicembre 2026 — Editor in stile Dorico, filo D: popover e testi (ramo `claude/project-thread-rmx8ct`)
+
+**Fatto:** `web/editor/testi.js` (controllo di ciò che si scrive e traduzione in messaggi di bach; l'elenco dei tasti provvisori è in fondo, `POPOVER`) e `web/editor/popover.js` (il campo: Invio, Esc, errore visibile; disegno dei testi di tempo). Nessun file esistente cambiato. Il respiro e la cesura aspettano le definizioni del filo C; gruppi, scorrimento, chiavi e armature dal punto aspettano le funzioni di B, F, E, H (finché mancano: chiave e armatura per tutto il brano, metro solo se non taglia note).
+
+**Provato:** nella pagina vera con la base del filo A (`prove/editor-popover/prova.mjs`): ogni voce scrive il suo dato e un solo annulla lo toglie; errori e Esc non cambiano nulla. Con la base completa del filo A passano tutte, comprese le chiavi all'ottava.
+
+**Non provato:** tastiera e Mac veri; MusicXML; gruppi, e le funzioni di B, F, E, H. `showmarkers 0` nasconde in bach tutti i marker: quelli messi dalla persona li ridisegna la pagina (si vedono ma non si trascinano). Shift+M usa `cambiaMetro` del filo F (la musica scorre, un solo annulla), provato copiando `scorrimento.js` e `scorrimento-calcolo.js` sopra il ramo. Il campo dei gruppi usa `gruppo` del filo B (provato sulla nota scelta, un solo annulla, copiando `inserimento.js` e `inserimento-calcoli.js`). Da vedere con gli shortcut: in inserimento Shift+lettera scrive per B la nota un'ottava sopra, ma Shift+C, D, B, G aprono i popover, che vincono. Shift+K usa `cambiaArmatura` del filo H a ogni misura (provato copiando `armature.js`, `tonalita.js`, `chiavi.js`, `mostrato.js` e la sua `base.js`); «none» toglie un cambio di armatura o di chiave. Ogni popover è quindi collegato, ciascuno provato con la sua parte da sola: le parti tutte insieme le prova il filo G. Shift+C dal punto scelto usa `cambiaChiave` del filo E, provato copiando `chiavi.js` e `mostrato.js` sopra il ramo.
+
+**Appunti su bach:** nello slot 20 una forcella senza segno si scrive `[auto | <]` e finisce con `[auto |]`; `[auto <]` da solo disegna il carattere «<». Stanghette: n semplice, t doppia, f finale, d tratteggiata, p punteggiata, s spessa, k tacca, h nascosta. `insertmeasures N` aggiunge in tutte le voci, `appendmeasures` solo nella prima. Per togliere battute: `sel measure if …` e `delete`.
+
+Respiro e cesura usano `definizioni` di `segni.js` (filo C), provati copiando quel file sopra il ramo: dopo l'annulla il segno sparisce, le definizioni `articulationinfo` restano nel brano.
+
+**Prossimo passo:** unione e prova finale (filo G).
+
 ## 27 dicembre 2026 — Editor in stile Dorico, filo A: la base (ramo `claude/project-thread-07tvfk`)
 
 **Fatto.** `web/editor/base.js` (azione, annulla, lettura, selezione, punto, tasti, disegno, traduzione per chiavi e armature), `web/editor/filtro.js` (secondo filtro), `web/editor/editor.js` (accensione e caricamento delle parti). L'editor si accende con il messaggio `cbach.editor 1`, solo per gli score; parte spento e la scelta non si salva. Righe aggiunte a file esistenti: `web/cbach.js` (crea e chiude l'editor) e `web/aggiunte.js` (il messaggio e il suo aiuto). bach, ponte e finto Max non sono cambiati.
@@ -716,4 +730,417 @@ Chiesto poi da Davide: nel trascinamento il puntatore resta quello del testo; da
 
 **Prossimo passo.** Il filo G unisce questo ramo e poi le altre parti; Davide prova prima di `main`.
 
+## 27 dicembre 2026 — Editor in stile Dorico, filo G: unione e prova finale (ramo `claude/project-thread-mnlyqw`)
+
+**Fatto:** uniti la base (A) e i popover (D). Struttura della pagina di prova in `prove/editor/finale/` (`monta.mjs` mette insieme la pagina in una cartella vuota; il brano e l'elenco dei tasti sono in `prova.js`).
+
+**Provato:** `prove/editor/base.mjs` 15 su 15, `base-pagina.mjs` 8 su 8, `prove/editor-popover/prova.mjs` tutte (respiro e cesura saltati: manca `segni.js`). La pagina di prova si apre in Chromium e Shift+M apre il campo del metro.
+
+**Non provato:** Mac, Safari, app di Claude; artifact non ancora pubblicato.
+
+**Prossimo passo:** unire le parti B, C, E, F, H quando sono finite, provare gli incroci, pubblicare la pagina e scrivere l'elenco per Davide con la verifica dei tasti.
 **Correzione (stesso giorno, segnalata dal filo delle armature).** Una voce senza misure, che bach scrive `[ 0 ]` dopo `insertvoice`, non era contata da `base.musica()`: le voci dopo avevano il numero sbagliato. Corretto; anche lo scorrimento ora resta se la prima voce è vuota. Provato con la voce vuota in cima, in mezzo e in fondo (base 16 prove, pagina 9).
+
+## 27 dicembre 2026 — Editor, filo F: la musica che scorre (ramo `claude/project-thread-3wtcju`)
+
+Fatto: `web/editor/scorrimento-calcolo.js` (il calcolo, senza browser e senza motore) e `web/editor/scorrimento.js` (tasti, cambio di metro, consegna). bach, il ponte e i file esistenti non sono cambiati.
+
+Come funziona, passo per passo:
+1. Dalla misura toccata in poi, la musica di ogni voce diventa un elenco di eventi: accordi, pause e gruppi irregolari. Le note legate tornano una nota sola; un gruppo irregolare è un pezzo unico.
+2. Si inserisce, si toglie o si cambia il metro sull'elenco, poi si rimettono gli eventi nelle misure. Una nota che attraversa la stanghetta si divide e si lega; articolazioni, dinamiche e testi restano solo sulla prima parte.
+3. Una misura che contiene ancora esattamente ciò che conteneva resta scritta com'era.
+4. Si consegna con un messaggio «score …» solo: un Cmd Z annulla tutto.
+
+- **Modo inserimento** (tasto provvisorio I): la musica dopo scorre, nella voce scelta; le altre voci stanno ferme e ricevono le stesse misure in più. Canc e Backspace tolgono le note e chiudono il buco. Gli altri file usano `base.scorrimento` (`inserisci`, `sostituisci`, `durata`, `togli`).
+- **Cambio di metro** (`base.cambiaMetro`): da quella misura al prossimo cambio di metro, in tutte le voci. L'ultima misura si completa con pause, così ciò che segue comincia ancora su una stanghetta. Tempi, marker e loop restano sullo stesso punto della musica.
+- **Non permessi**, con un avviso e senza cambiare nulla: un punto dentro un gruppo irregolare, un gruppo diviso dalla stanghetta, un pezzo di gruppo da solo, togliere una parte sola di un gruppo, voci con metri diversi nel cambio di metro.
+
+Scelte tecniche: a metà di una nota il resto diventa pausa, come nell'inserimento normale; tempi, chiavi, armature e marker non si spostano quando si inserisce; una stanghetta speciale che non cade più su una stanghetta si toglie e si dice; una nota legata oltre il prossimo cambio di metro si allunga e si dice.
+
+**Le chiavi a metà brano restano ferme nel modo inserimento, come in Dorico** (scelta di Davide; per poche ore avevano seguito la musica). Le note scorrono con la loro altezza vera e cambia solo come sono scritte quando passano sotto un'altra chiave; vale anche togliendo note e cambiando durate. Il cambio di metro non le sposta nel tempo. Se la chiave cade in mezzo a una nota tenuta, vale dalla nota dopo. Provato in Node (nove casi a mano, 300 a caso) e in Chromium sull'unione del filo G con `prove/editor/scorrimento-chiavi.mjs` (36 controlli: chiavi, altezze, disegno, un solo annulla; anche nota tenuta e terzina a cavallo della chiave). Non provato: Mac, app Claude, più voci sullo stesso rigo. Limite trovato, del disegno delle chiavi (filo E): davanti a una pausa la chiave si sovrappone alla pausa.
+
+Scoperte:
+- `[leveltype 16]` come primo elemento di un gruppo dice a bach che è irregolare: il gruppo resta intero anche in levare, anche 6:4 e anche annidato, senza `autoparserhythm 0`.
+- bach, quando divide sul quarto una nota con glissando, ricopia il glissando intero su ogni pezzo; dopo, anche `slice` parte da valori sbagliati. Qui a ogni pezzo si dà la sua parte, con la stessa curva di bach (`f^((1+s)/(1-s))`), controllata con due divisioni di `slice`. I pezzi di un glissando non sono legati, come fa `slice`.
+
+Provato in Node (`prove/editor/scorrimento.mjs`): casi a mano (due voci, 5/8, terzine, gruppi di 5, 6, 7 e 9 in levare, annidati, acciaccature, slot, glissandi) e 600 casi a caso confrontati suono per suono con un calcolo fatto in un altro modo. In Chromium con tasti simulati (`prove/editor/scorrimento-pagina.mjs`): tasto I, Backspace, avvisi, legature di portamento che restano sulle loro note, Cmd Z, vista ferma, immagini guardate; 120 misure in circa 0,25 s.
+
+Non provato: Mac e app di Claude, Max, ascolto, insieme con le armature a metà brano, insieme con l'inserimento del filo B, `autoparserhythm 0`.
+
+Limiti: le travature scritte a mano si perdono nelle misure che cambiano; annullando, bach a volte aggiunge un livello di travatura dentro una terzina con pause (la musica è la stessa).
+
+Prossimo passo: collegare il filo B a `base.scorrimento` e il popover dei metri a `cambiaMetro`, poi la prova di Davide.
+**Correzione (stesso giorno, segnalata dal filo delle armature).** Una voce senza misure, che bach scrive `[ 0 ]` dopo `insertvoice`, non era contata da `base.musica()`: le voci dopo avevano il numero sbagliato. Corretto; anche lo scorrimento ora resta se la prima voce è vuota. Provato con la voce vuota in cima, in mezzo e in fondo (base 16 prove, pagina 9).
+
+## 27 dicembre 2026 — Editor in stile Dorico, filo B: inserimento e griglia (ramo `claude/project-thread-ugfamc`)
+
+**Fatto.** `web/editor/inserimento.js` (tasti, cursore, griglia, barra «Note input», menu dei gruppi) e `web/editor/inserimento-calcoli.js` (i conti e i messaggi per bach, usabili anche in Node). Nessun file esistente è cambiato, a parte questo diario; bach, ponte e finto Max neppure.
+- Griglia da 1/4 a 1/32, anche a terzine; dentro un gruppo irregolare segue il gruppo. Il clic cade sulla linea più vicina.
+- Note con le lettere o con il clic, durate con i numeri, punto, pausa, legatura di valore, accordi, alterazioni, forbici (`slice`), Alt ←/→ per spostare di un'unità.
+- Gruppi 2:3, 3:2, 4:3, 5:4, 6:4, 7:8 e rapporti scritti a mano. Con una nota scelta l'unità è la sua figura; in inserimento senza note scelte è la durata attiva. Le note coperte entrano in ordine con slot e articolazioni, ciò che avanza è pausa. Se non ci stanno, o il gruppo esce dalla misura, compare un avviso e non cambia nulla.
+- Ciò che resta di una nota lunga dopo un inserimento diventa pausa. Oltre l'ultima misura se ne aggiunge una.
+
+**Tasti provvisori** (elencati una volta sola in cima a `inserimento.js`): Shift N inserimento; Esc o Invio esce; ← → passo di griglia; ↑ ↓ voce; Spazio avanza; 1–9 da 1/128 a 2/1 (6 = 1/4); `.` punto; `,` pausa; T legatura; Q accordo; U forbici; `=` `-` `0` diesis, bemolle, bequadro; `[` `]` griglia; a–g note, Shift un'ottava sopra, Alt sotto. Numeri e lettere cambiano significato solo in inserimento.
+
+**Scelte tecniche, reversibili.**
+- Ogni gruppo irregolare toccato si riscrive intero, con `[leveltype 16]` come primo elemento (anche nei gruppi interni): bach così non lo spezza, senza spegnere `autoparserhythm`.
+- La griglia è la stessa per tutte le voci con la stessa misura; dove ci sono solo pause le linee sono distribuite in proporzione.
+
+**Limiti di bach, durate comunque esatte.** 2:3 e 4:3 diventano figure puntate senza numero; 7:8 diventa 7:4 con figure doppie; 6:4 può dividere una nota lunga in note legate.
+
+**Provato.** In Node, sul motore di bach (`prove/editor-inserimento/conti.mjs`): 118 controlli, 0 errori. In Chromium su Linux con mouse e tasti simulati (`prove/editor-inserimento/gesti.mjs`): 42 controlli, 0 errori. Una voce senza misure è saltata dalle frecce ↑ ↓ (prima dava errore). Unito in prova al ramo del filo F (`claude/project-thread-3wtcju`), altri 13 controlli, 0 errori: con il modo inserimento acceso, note, pause, clic e terzine scritte nota per nota spostano il seguito, l'altra voce resta ferma, un solo Cmd Z annulla. Unito in prova al filo E (`claude/project-thread-xvv7xm`), altri 9, 0 errori: dopo un cambio di chiave clic, lettere, Alt → e gruppi danno le altezze vere giuste. Unito in prova al filo H (`claude/project-thread-ah594z`), altri 6, 0 errori: clic e lettere prendono i segni dell'armatura del momento, il bequadro vale, Alt → non cambia le note. Due voci, 5/8, stanghette attraversate, gruppi annidati, un solo annulla per azione. 60 misure a 2 voci: griglia circa 20 ms, una nota circa 250 ms.
+
+**Non provato.** Mac, tastiera italiana vera, Safari, Firefox, app di Claude; insieme ai glissandi; tutte le parti insieme; legature di portamento con Alt e frecce; ascolto e MusicXML dopo un inserimento.
+
+**Da decidere con i tasti.** In inserimento Shift+lettera scrive un'ottava sopra, ma Shift C, D, B, G aprono i popover del filo D, che hanno la precedenza.
+
+**Trappole.** `overtype` che finisce subito prima di una nota con acciaccature le cancella: la zona riscritta comprende anche quella nota. `timetopixel` in una misura vuota parte dalla stanghetta. Le risposte in pixel escono dall'uscita 7.
+
+**Prossimo passo.** Il filo G unisce il ramo (con il filo F l'unico conflitto è in questo diario: si tengono entrambe le voci); Davide prova prima di `main`; i tasti si decidono alla fine tutti insieme.
+**Correzione (stesso giorno, segnalata dal filo delle armature).** Una voce senza misure, che bach scrive `[ 0 ]` dopo `insertvoice`, non era contata da `base.musica()`: le voci dopo avevano il numero sbagliato. Corretto; anche lo scorrimento ora resta se la prima voce è vuota. Provato con la voce vuota in cima, in mezzo e in fondo (base 16 prove, pagina 9).
+
+### Filo B, cambi dopo le prove in Dorico (stesso ramo, partendo da `claude/project-thread-mnlyqw`)
+
+Chiesti da Davide sul report delle prove in Dorico (punti 1-5) e poi «facciamo anche le acciaccature». Cambiano solo `inserimento.js`, `inserimento-calcoli.js` e le loro prove; bach, ponte e finto Max no. Dove questa parte contraddice quella sopra, vale questa.
+
+**Fatto.**
+1. *Il resto di una nota lunga rimane nota*, scrivendoci dentro e con Alt e frecce. Gli slot restano sul pezzo che ha l'attacco. Una nota coperta tutta è persa.
+2. *Un gruppo irregolare si riempie con le note seguenti*, anche della misura dopo. Il posto lasciato è pausa, il resto sta fermo. Una nota che entrerebbe solo in parte resta fuori; se è già sotto il gruppo, avviso e nulla cambia. Non si apre un altro gruppo per prenderne le note.
+3. *Più note scelte, più gruppi*, uno dopo l'altro, finché le scelte li riempiono interi; quelle che avanzano stanno ferme. Una nota scelta lontana comincia un gruppo al suo posto. Se uno esce dalla misura, avviso e nulla cambia.
+4. *Un'alterazione vale fino a fine misura* per le note scritte dopo sulla stessa riga e nella stessa voce. Il segno si nasconde solo se la nota si ripete subito: Fa♯ Fa♯ nascosto; Fa♯ pausa Fa♯ e Fa♯ Sol Fa♯ mostrato (confermato da Davide). È un attributo di bach, `showaccidentalspreferences 3` («Altered Notes (No Repetition)»), messo a editor acceso e tolto a editor spento, solo se era quello di partenza. Per cambiare regola basta la costante `SENZA_RIPETERE`.
+5. *Shift Alt e lettera* per la nota sopra; Shift e lettera resta ai campi di testo.
+6. *Acciaccature*: `/` o il pulsante accende il modo; ogni nota va davanti a quella (o alla pausa) del cursore, dopo quelle che ci sono già, con la figura scelta. Il cursore resta fermo. Con Q si aggiungono note all'ultima. La barra la disegna bach. Una nota scritta dove ci sono acciaccature le tiene.
+
+**Provato.** `conti.mjs` 160 su 160 in Node; `gesti.mjs` in Chromium su Linux con mouse e tasti simulati, tutte le 11 parti (la 10 è nuova). Rifatte anche base, chiavi, segni, scorrimento, popover e incroci: passano. Due prove di altri fili falliscono, e falliscono uguali senza questi cambi: `prove/editor/armature.mjs` (menu del tasto destro, Fa♯ letto Sol♭) e `prove/editor/glissando.mjs` (con l'armatura di Re resta visibile l'alterazione di una nota nascosta). Nel MusicXML bach segue la stessa regola dei segni, e le acciaccature ci sono (senza la barra).
+
+**Non provato.** Mac, tastiera italiana vera, Safari, Firefox, app di Claude; ascolto delle acciaccature. Dal codice di bach: quelle davanti al primo tempo del brano hanno onset negativo e «play» dall'inizio le salta.
+
+**Da sapere.** Se una nota alterata è legata oltre la stanghetta e subito dopo si ripete, bach non scrive il segno nella misura nuova: è la regola delle note ripetute.
+
+**Prossimo passo:** il filo G riprende il ramo e aggiorna la pagina di prova; Davide prova; i tasti si verificano alla fine.
+
+### Filo B, cambi dopo la prova di Davide nella pagina (28 dicembre 2026, stesso ramo)
+
+Cambiano solo `inserimento.js`, `inserimento-calcoli.js` e le loro prove; bach, ponte e finto Max no.
+
+**Fatto.**
+1. *Forbici (U)*. Al cursore dividono la nota in quel punto; se il cursore è all'inizio della nota, o a inserimento spento sulle note scelte, la dividono in due metà. Su una nota legata tolgono la legatura.
+2. *T a inserimento spento* lega la nota scelta alla seguente della stessa altezza (o alla precedente); con altezze diverse avvisa. Non si apre più lo slot. Senza note scelte i tasti restano a bach.
+3. *Note legate*: Alt e frecce, o il trascinamento, le muovono insieme e restano legate. Dopo un cambio di chiave il trascinamento è del filo E.
+4. *Valori, a inserimento spento*: tasti, pulsanti e punto cambiano le note scelte. Più breve lascia una pausa; più lungo copre chi segue e si ferma alla nota scelta dopo.
+5. *Quarti di tono*: quattro pulsanti, oppure `=` e `-` ripetuti (♯, quarto sopra, tre quarti, spento). Al primo quarto di tono si mette `tonedivision 4`, senza cui bach mostra un'altra alterazione: da lì le frecce dell'altezza vanno a quarti di tono. Valgono per le note che si scrivono, non per quelle già scritte.
+6. *Gruppi irregolari interi*. Prima si riconoscevano dalle sole durate: una terzina di semiminime con dentro crome si leggeva come due gruppi, e si rompeva. Ora si leggono i livelli di bach (`leveltype`, bit 16). Riscrivendo, le note che dividono un'unità del gruppo stanno fra parentesi, altrimenti bach spezza sul quarto. Il numero mostrato resta quello di prima (3, non 12), con `[leveltype 272] [tupletinfo rapporto figura 1 k]`; nei gruppi uno dentro l'altro il numero lo sceglie bach.
+7. *Griglia nei gruppi*: almeno una linea per ogni nota del gruppo (cinque in una quintina di semicrome anche con la griglia a 1/8), più fitta se la griglia o le note scritte sono più brevi.
+
+**Da sapere.** Dopo un gruppo con `tupletinfo`, un «overtype» che comincia dove il gruppo finisce mette le note dentro quel gruppo: qui si riscrivono insieme. Un altro file che facesse «overtype» in quel punto deve fare lo stesso.
+
+**Limiti.** Se dentro una terzina una nota puntata dura quanto una figura normale (croma puntata di terzina = una croma), bach riduce il gruppo alle altre note: durate giuste, gruppo più corto. Le figure con due punti bach le scrive come due note legate.
+
+**Correzione.** Sopra è scritto che `armature.mjs` e `glissando.mjs` fallivano anche senza i cambi di questo filo. È sbagliato per `glissando.mjs`: le prove nella pagina leggono sempre `web/` del repository, quindi i miei cambi c'erano. La causa era `showaccidentalspreferences 3` insieme a un'armatura; l'ha corretta il filo G.
+
+**Provato**, dopo l'unione con `claude/project-thread-mnlyqw` (commit 1d4df9c). `conti.mjs` 230 su 230 in Node; `gesti.mjs` in Chromium su Linux con mouse e tasti simulati, tutte le 13 parti (la 12 è nuova: note più brevi in una terzina e in una quintina). Passano anche tutte le prove in `prove/editor` e `prove/editor-popover`. A parte, circa 700 modifiche a caso dentro gruppi di 3, 5, 6 e 7: un solo gruppo ridotto, nel caso descritto nei limiti. MusicXML: terzina e quintina con note più brevi escono 3:2 e 5:4, intere.
+
+**Non provato.** Mac, tastiera italiana vera, Safari, Firefox, app di Claude; ascolto dei quarti di tono; il MusicXML aperto in un altro programma.
+
+**Prossimo passo:** il filo G unisce il ramo e aggiorna la pagina; Davide prova.
+
+## 27 dicembre 2026 — Editor in stile Dorico, filo E: chiavi a metà brano (ramo `claude/project-thread-xvv7xm`)
+
+**Fatto.** `web/editor/mostrato.js` (passaggio fra musica vera e score mostrato, senza browser), `web/editor/chiavi.js` (comando, disegno, trascinamento, tasti, ascolto, file), `web/editor/chiavi-bach.js` (inspector e menu del tasto destro sulle altezze vere) e `web/editor/immagine.js` (PNG con tutto ciò che disegna la pagina, non solo le chiavi). bach, ponte, finto Max e file esistenti non sono cambiati; il ramo contiene la base del filo A.
+
+**Come funziona.** Il dato è un marker di bach: `clef-F` nella musica vera. Sullo schermo le note dopo il cambio sono spostate di gradi interi, così cadono sul rigo dove le vuole la chiave nuova, e il marker diventa `chiave-F-G` (chiave nuova, chiave di partenza). La musica vera si ricava da lì ed è quella che si suona e si esporta. Comando: `base.cambiaChiave({ voce, misura, posizione }, 'F')`, `null` per togliere; oppure il messaggio di bach `addmarker [1 2 1/2] clef-F`. Quindici chiavi su rigo singolo.
+
+**Problemi segnalati e soluzioni.**
+- *Il trascinamento saltava alterazioni*: lo fa la pagina, sui semitoni veri (o sui quarti e ottavi di tono di `tonedivision`).
+- *Nomi e cents falsi di bach*: la sua legenda si spegne finché ci sono cambi; il nome vero si legge in basso a destra sotto il puntatore. Al posto dell'inspector dello score mostrato si vede quello, sempre di bach, dello score nascosto con le altezze vere: ogni modifica torna sullo score con un solo annulla. Nel menu del tasto destro Enharmonicity, Snap Pitch To Grid e Retranscribe Pitches lavorano sull'altezza vera.
+- *Immagine PNG senza le chiavi*: è quella di bach, con sopra il foglio della pagina alla stessa misura. Vale anche per le armature, e con lo score scorso (la vista torna al punto). Se la vista va oltre la fine del brano bach allunga il rigo, anche nell'immagine.
+- *Chiave a inizio rigo scorrendo*: ridisegnata con quella del momento.
+- *Scegliere e spostare le chiavi (28 dicembre)*: una chiave dopo la prima si sceglie con un clic, si trascina su un'altra nota o pausa dello stesso rigo (a inizio misura va prima della stanghetta) e si toglie con Backspace; un solo annulla. Sopra un'altra chiave ne prende il posto. Non va all'inizio del brano, dove c'è la chiave di partenza, e quella ridisegnata a inizio rigo quando si scorre non si prende.
+- *Note legate trascinate dopo un cambio (28 dicembre)*: cambiano insieme e restano legate.
+- *Segni di ottava (28 dicembre)*: 8va, 8vb e 15ma sulle note scelte, dalla prima all'ultima di ogni voce, dal campo Shift+C o dal menu «Octave…». Le note restano dove sono sul rigo e cambia il suono (scelta di Davide). Il dato è un marker di bach per l'inizio (`clef-8va`, `clef-8vb`, `clef-15ma`) e uno per la fine (`clef-loco`), voce per voce; in fondo al brano la fine non si scrive. La musica vera, l'ascolto, il .txt, il MIDI e il MusicXML (`<octave-shift>`) hanno l'altezza che si sente. Si tolgono con `none` o `loco` nel campo (se nel punto c'è anche un cambio di chiave, `none` toglie prima quello), dal menu, o con un clic sulla linea e Backspace: si toglie il segno intero. Una nota legata porta con sé tutta la catena. Scrivendo con il mouse sotto il segno, la nota va dove si clicca e suona spostata (tre righe in `inserimento.js`, che è del filo B). Limiti: il segno non si trascina e i suoi estremi si cambiano rimettendolo su altre note; sotto la griglia dei tempi la cifra si sovrappone ai segni blu; se si toglie la misura con l'inizio del segno il segno sparisce e le altezze restano; in modo inserimento il segno resta fermo mentre le note scorrono, con la loro altezza vera, come le chiavi.
+- *Immagine PNG con vzoom «Auto» (28 dicembre)*: con due o più voci i disegni della pagina potevano uscire più grandi della musica e fuori posto, perché bach cambia da solo la grandezza durante l'esportazione. Ora `immagine.js` la tiene ferma, e dopo torna «Auto».
+- *Provato*: `prove/editor/ottave-pagina.mjs`, 17 prove in Chromium con mouse e tasti simulati (annulla, ascolto letto dalle note, trascinamento, frecce, inserimento, chiave dentro il segno, armatura, glissando, due voci, export, scorrimento, PNG, editor spento); tre prove nuove in `prove/editor/chiavi.mjs`. *Non provato*: Mac, app Claude, Max, suono all'orecchio, MusicXML in un altro programma.
+- *Annulla incompleto*: con 50 passi in lista bach non unisce più i passi con «droplastundo»; e una nota cambiata sotto «inhibitundo 1» non si annulla alla modifica seguente. Il trascinamento ora annulla e riparte a ogni passo; più altezze insieme si consegnano alla fine come un'azione sola.
+- *Poco spazio davanti a note fitte*: testo invisibile nello slot 21 (un testo vero resta); per un cambio a inizio misura si allarga la misura prima. Davanti a una pausa lo slot 21 non ha effetto: la chiave sta a sinistra della pausa e, se la nota che precede è breve, si allarga la misura (fino a 4 volte, con sedicesimi o più brevi) e, se serve ancora, la chiave si restringe fino al 70%.
+- *Trovato adesso*: con un cambio a metà misura bach può tacere un'alterazione che serve, perché conta le righe del rigo e non le note. La scrive la pagina.
+
+**Scelte tecniche, reversibili.** Frecce, Ctrl A…G, Cmd R e copia, incolla, taglia, duplica di misure li esegue bach sulla musica vera. Un cambio dentro una nota legata comincia dopo la legatura, per tutte le voci del rigo: bach toglierebbe la legatura. I marker sono nascosti finché ci sono cambi.
+
+**Provato.** In Node, `prove/editor/chiavi.mjs`, 7 prove (3780 altezze: 15 chiavi, semitoni, quarti e ottavi, cents). In Chromium su Linux con mouse e tasti simulati, `prove/editor/chiavi-pagina.mjs`, 23 prove: trascinamento, accordi, annulla, frecce, misure, inspector, menu, esportazione, immagine, legature di portamento, editor spento. Con il ramo del filo C (`claude/project-thread-bjv4mg`), a parte: glissandi dopo un cambio e a cavallo di un cambio, linea e annulla giusti, stesse altezze suonate che senza chiavi (dai dati passati all'ascolto, non da una registrazione). A parte: ascolto registrato con la sinusoide (9 altezze su 9 giuste); due voci con sedicesimi, due voci sullo stesso rigo, 24 cambi con scorrimento, guardati nelle immagini. Con 3840 note e 233 cambi: un passo di trascinamento circa 0,07 s, una freccia circa 1,6 s, un cambio in più circa 1 s.
+
+**Non provato.** La registrazione del suono dei glissandi dopo un cambio; Mac, Safari, Firefox, app di Claude; il file `.txt` aperto in Max; il MusicXML aperto in Dorico.
+
+**Limiti.**
+- Voci su due o più righi (`FG`…): il cambio è rifiutato con un avviso.
+- Con un'armatura di partenza diversa da Do serve la parte del filo H, altrimenti le alterazioni dopo il cambio sono sbagliate.
+- A metà misura può comparire un bequadro in più, di bach.
+- Agiscono sulle altezze mostrate, non su quelle vere: i messaggi di altezza mandati direttamente a bach, l'inserimento di note proprio di bach, Alt e trascinamento.
+- Dopo un annulla l'inspector torna dalla nota all'accordo.
+- Con note fuori dalla griglia di `tonedivision` la console riceve molti avvisi innocui.
+
+**Prossimo passo.** Provare con i glissandi quando il filo C pubblica; il filo G unisce; Davide prova prima di `main`.
+**Prossimo passo.** Il filo C corregge le code; il filo G unisce; Davide prova prima di `main`.
+**Prossimo passo.** Il filo G unisce; Davide prova prima di `main`.
+
+## 27 dicembre 2026 — Filo G: unite anche inserimento (B) e chiavi (E)
+
+**Provato** sulla versione unita: prove di A, D, F, B, E tutte riuscite; incroci in `prove/editor/finale/incroci.mjs` (chiave a metà brano con cambio di metro, nota scritta, Canc in inserimento).
+
+**Da decidere:** in inserimento i cambi di chiave non scorrono con le note (i marker restano dove sono); con il cambio di metro invece sì. In Dorico la chiave scorre con la musica.
+
+**Non provato:** Mac, Safari, app di Claude. Mancano C e H.
+**Correzione (stesso giorno, segnalata dal filo delle armature).** Una voce senza misure, che bach scrive `[ 0 ]` dopo `insertvoice`, non era contata da `base.musica()`: le voci dopo avevano il numero sbagliato. Corretto; anche lo scorrimento ora resta se la prima voce è vuota. Provato con la voce vuota in cima, in mezzo e in fondo (base 16 prove, pagina 9).
+
+## 27 dicembre 2026 — Editor in stile Dorico, filo C: glissandi, teste e articolazioni (ramo `claude/project-thread-bjv4mg`)
+
+**Fatto.** `web/editor/glissando.js` e `web/editor/segni.js`, con una riga di pulsanti sopra lo score visibile solo a editor acceso. Nessun file esistente cambiato, a parte questo diario; bach, ponte e finto Max non toccati.
+
+**Glissando** (`gliss` nel campo ornamenti, Shift O, o il pulsante). Con una nota scelta va alla seguente; con più note scelte ognuna va alla prossima scelta e quelle in mezzo perdono la testa. Di nuovo lo stesso comando li toglie, ma le altezze nascoste non tornano quelle di prima: per quelle c'è Cmd Z.
+- Dato: `gliss` in uno slot chiamato `glissando` (tipo llll, il primo libero dal 30 in giù) sulla nota di partenza; note in mezzo con slot 23 `none`, non legate; code native delle note, così anche Max ha il glissando.
+- La pagina disegna linea, gambi fino alla linea e punto di valore dalla parte del gambo; toglie i tagli addizionali delle note nascoste ricopiando ciò che bach ha disegnato accanto.
+- Se cambia una nota o la spaziatura, le altezze nascoste si ricalcolano fuori dall'annulla (`inhibitundo`), mai durante un gesto del mouse. Stanno sul grado più vicino alla linea: sulla linea esatta arriva il gambo.
+- Ascolto: un suono solo fino alla fine dell'ultimo arrivo, che arriva 60 ms prima («Arrive early»). Il pianoforte non fa glissandi: tiene ogni nota visibile fino alla seguente.
+
+**Teste** nello slot 23, **articolazioni** nello slot 22; `stress`, `breath` e `caesura` sono definiti con `articulationinfo` (messaggio di sola testata `score [articulationinfo …]`), in Bravura.
+
+**Provato** in Chromium su Linux con mouse e tasti simulati: `prove/editor/glissando.mjs` (24 prove) e `prove/editor/segni.mjs` (13). Due voci, 5/8 e 5/4, terzina e quintina, note con slot, accordi, armatura, chiave FG, tagli sopra e sotto, zoom, scorrimento, trascinamento, annulla e ripeti, salvataggio e riapertura, 3840 note (circa 50-75 ms per rileggere). Suono registrato: nessun buco, altezze entro 25 cents.
+
+**Non provato.** Max, Mac, Safari, Firefox, app di Claude; loop e pausa dentro un glissando; glissando insieme a una legatura di portamento; MusicXML dei segni nuovi e dei glissandi.
+
+**A editor spento** linea, correzione e suono unico restano attivi (comandi e pulsanti no). La base (filo A) carica le parti anche a editor mai acceso, se il brano ha lo slot `glissando`.
+
+**Con le chiavi a metà brano** (ramo del filo E, b15402b, unito solo per prova): glissandi dopo un cambio e a cavallo di un cambio, linea dritta e code uguali alla distanza vera.
+
+**Limiti.** Le linee non sono nell'immagine esportata da bach. Un glissando non attraversa le pause.
+
+**Trappole.** `sel chords [..]` e `sel notes [..]` scelgono tutto: serve un `sel chord v m i` per volta. `glissando` ignora `inhibitundo`. Le code si scelgono con `sel tail if voice == … && measure == … && chordindex == …`.
+
+**Prossimo passo.** Il filo G unisce questo ramo; Davide prova prima di `main`.
+**Correzione (stesso giorno, segnalata dal filo delle armature).** Una voce senza misure, che bach scrive `[ 0 ]` dopo `insertvoice`, non era contata da `base.musica()`: le voci dopo avevano il numero sbagliato. Corretto; anche lo scorrimento ora resta se la prima voce è vuota. Provato con la voce vuota in cima, in mezzo e in fondo (base 16 prove, pagina 9).
+**Aggiunta (stesso giorno, punto 6 del report su Dorico, approvato da Davide): un segno solo sulle note legate di valore.** Parte dal ramo unito del filo G (a687588); cambia solo `web/editor/segni.js`.
+- Ovunque si scelga lungo le note legate, il segno è uno: accento, marcato e stress sulla prima; staccato, staccatissimo, tenuto, tenuto-staccato, respiro e cesura sull'ultima. Per tenuto e stress vale il manuale di Dorico; respiro e cesura sull'ultima è una scelta mia.
+- Mettendo un segno, quelli della stessa famiglia ripetuti sulle altre note legate spariscono; lo stesso comando lo toglie da qualunque nota della catena. Ornamenti e corone restano dove sono.
+- Un accordo legato solo in parte (una nota si ripete, o ne entra una nuova) conta come suono nuovo.
+- I tasti di bach (Alt S, Alt A, Alt Z… e la Z al posto di Alt) passano dall'editor solo se fra le note scelte ce n'è una legata; altrimenti, e a editor spento, li esegue bach come prima.
+- **Provato** in Chromium con tasti simulati: `segni.mjs` 28 prove (15 nuove), `glissando.mjs` 24, `base-pagina.mjs` 10, `finale/incroci.mjs`. **Non provato:** Max, Mac, app di Claude.
+- **Limiti.** Il segno si sistema quando si mette: se la legatura nasce dopo, resta dov'era. Respiro e corona scritti nel campo di testo (filo D) vanno ancora su ogni accordo scelto.
+**Aggiunta (28 dicembre 2026, dopo la prova di Davide): il glissando fra gli ornamenti.** Parte dal ramo unito del filo G (d489e58).
+- **Shift O, poi `gliss`** (anche `gliss.` e `glissando`) mette il glissando sulle note scelte; ripetuto, lo toglie. Un errore si legge nel campo e non cambia nulla. Shift L non serve più ed è tolto; il pulsante resta.
+- **«Arrive early»** non è più sopra lo score: è nell'inspector dello score, sezione «Added by cbach», riga «Glissando arrives early, ms». Vale per i glissandi scelti; se non ce n'è nessuno scelto, per tutti e per i prossimi. Se i valori sono diversi si legge `mixed`. Messaggio: `cbach.glissandoearly [ms]`.
+- **Linea più spessa**: 0,28 di spazio invece di 0,17. Davide ha scritto «il font del glissando più spezzo»: non c'è una scritta, quindi l'ho letto come la linea più spessa.
+- **Corretto**: con un glissando nel brano la pagina si ridisegnava di continuo anche da ferma, perché ogni controllo delle note nascoste ne chiedeva un altro. Ora da ferma non ridisegna.
+- **Corretto (segnalato dal filo E)**: dopo che l'editor aveva riallineato le note nascoste, una modifica fatta a una di quelle note, o alla partenza, non si annullava. bach le segna «già salvate» quando cambiano con `inhibitundo 1`. Ora, appena prima della modifica, `addmeasures 0` toglie quel segno; il passo vuoto che ne nasce ha un numero e si salta da solo annullando e ripetendo. Vale per tasti, mouse e campi della pagina. Resta fuori un messaggio mandato da Claude o da uno script proprio a quelle note.
+- File di altri toccati: `web/aggiunte.js` (la riga nell'inspector e il messaggio), una riga in `web/editor/editor.js`, `testi.js` e `popover.js` (d'accordo con il filo D), e tre prove che usavano Shift L. bach, ponte e finto Max non toccati.
+- **Provato** in Chromium con tasti simulati: `glissando.mjs` 39 prove (15 nuove), `segni.mjs` 28, `base-pagina.mjs` 10, `forza-pagina.mjs`, `finale/incroci.mjs`. **Non provato:** Max, Mac, app di Claude.
+**Aggiunta (28 dicembre 2026, chiesta da Davide): playing techniques con un simbolo.** `web/editor/tecniche.js`, `web/editor/tecniche-finestra.js` e `web/editor/glifi.js` (l'elenco dei segni, scritto da `strumenti/glifi.py`).
+- **Finestra** «Edit Playing Techniques», pulsante «Techniques…»: a sinistra le tecniche del brano con New, Duplicate, Delete; a destra Name, Popover text, Type (Text o Glyph), Placement, Font (Bravura o November for bach), Range e Search, anteprima. Lasciati fuori playback, cues, tablature, bowing mark, continuation e disegno a mano.
+- **Uso**: Shift P e il testo breve, o il nome. Nello slot 24 resta il nome; sulla nota si vede il simbolo. Un testo non associato si vede come testo. Cambiando nome cambiano anche le note già scritte; togliendo una tecnica resta il testo.
+- **Dove stanno i dati**: in `articulationinfo` di bach, dentro il brano: `fullname` è il nome, `alias` il testo breve, `mainchar` e `font` il segno, `position` sopra o sotto, `xmlarticulations playingtechnique` le distingue dalle articolazioni. bach non annulla `articulationinfo`: il passo porta un numero (`ponte/annulla.h`) e l'elenco lo segue.
+- **Disegno**: bach non sa mostrare un segno al posto di un testo. Finché il brano ne usa uno, `showannotations` è 0 e tutti i testi dello slot 24 li disegna la pagina; poi torna 1. Il segno si allontana dalla nota finché trova posto fra articolazioni e dinamiche, senza superare il rigo vicino. Si vede anche a editor spento e nell'immagine PNG.
+- **Provato** in Chromium con mouse e tasti simulati: `prove/editor/tecniche.mjs`, 23 prove. **Non provato:** Max (lì si vede il testo, non il simbolo), Mac, app di Claude.
+- **Limiti.** Le tecniche stanno nel brano: in un brano nuovo vanno rifatte. Se fra due righi non c'è posto il segno si sovrappone. Se con dei simboli nel brano si riaccende `showannotations`, la pagina lo rispegne. MusicXML porta il testo come fa bach, non il simbolo.
+- **Trappole.** `score [articulationinfo]` senza nulla dentro non svuota l'elenco: serve `[articulationinfo []]`. `motore.firma` non cambia quando cambia solo il testo dello slot 24.
+
+## 27 dicembre 2026 — Editor in stile Dorico, filo H: armature a metà brano (ramo `claude/project-thread-ah594z`)
+
+**Fatto.** `web/editor/tonalita.js` (calcoli, senza browser) e `web/editor/armature.js` (comando, disegno, frecce, MusicXML, custode). bach, ponte, finto Max e file esistenti non sono cambiati; il ramo contiene i fili A ed E.
+
+**Come funziona.** Il dato è un marker di bach, `key-DM`, uno per voce all'inizio della misura. Comando: `base.cambiaArmatura(misura, 'Eb', { voci })`, oppure `addmarker [1 3 0] key-EbM`. Le note vere non cambiano mai nome. Sullo schermo lo score resta senza armatura, e ogni nota ha come alterazione la differenza dall'armatura del momento (in Re maggiore Fa diesis si scrive Fa, Fa si scrive Fa bemolle). Così è bach a decidere dove serve un segno, contando anche quelli già scritti nella misura, e a tenergli il posto; la pagina scrive in quel posto il segno giusto.
+
+**Ricerca: che cosa funziona e che cosa no.**
+- *Più cambi*: non serve uno score per armatura, basta quello mostrato delle chiavi. L'idea dell'indagine (un secondo score con un'altra `keys`) è scartata.
+- *Segni di bach da nascondere*: farli trasparenti non basta, perché su una nota scelta tornano visibili e sbagliati. Funziona `accidentalsfont Accidentals`, un nome che bach conosce, con un font di segni vuoti.
+- *Posto per l'armatura*: testo invisibile nello slot 21 della prima nota, con `lyricsalignment 3`. Va bene con 1-4 voci e note fitte, anche se il testo sta in una voce sola. Su una pausa il testo non ha effetto: in una misura di sole pause si usa `widthfactor` (con `width` bach mostra un lucchetto).
+- *Metro e pause prima della prima nota*: bach apre il vuoto dopo di loro, quindi la pagina li sposta a destra ricopiando il disegno di bach.
+- *Inizio rigo*: `additionalstartpad` cambia con l'armatura del momento. bach però non sfuma le note in quel posto in più, e le copre la pagina.
+- *Trappole di bach*: `C5+12c` perde i cents senza avviso; Do bemolle maggiore scrive diesis per le note in cents, come bach da solo.
+
+**Trovato provando.** Se un messaggio di bach toglie o sposta un cambio (`deletemeasures`, `clearmarkers`, `insertvoice`) o si toglie una legatura a cavallo del cambio, le note mostrate si leggerebbero con l'armatura sbagliata. Un custode ricorda che nota è davvero ogni accordo, con il numero che gli dà bach, e rimette a posto tutto nello stesso annulla. Vale anche per le chiavi.
+
+**Scelte tecniche, reversibili.** I bequadri che annullano l'armatura vecchia si scrivono sempre, solo per i segni che spariscono e prima dei nuovi. Una nota legata a cavallo del cambio resta come prima della stanghetta. Le frecce scrivono la nota nuova secondo l'armatura del momento. Togliendo la misura del cambio, il cambio sparisce e le note restano.
+
+**Provato.** In Node, `prove/editor/tonalita.mjs`, 9 prove: nomi uguali a bach in 26 armature, segni negli stessi posti di bach in 7 armature, altezze identiche dopo andata e ritorno. In Chromium su Linux con mouse e tasti simulati, `prove/editor/armature.mjs`, 21 prove: segni, annulla e ripeti, scorrimento, frecce, trascinamento, misure copiate, elenco delle note da suonare, inspector e menu del tasto destro (Enharmonicity, Retranscribe Pitches), immagine PNG, MusicXML, riapertura a editor spento, voci sullo stesso rigo, chiave e armatura insieme, 4 voci per 120 misure. A occhio: confronto con il disegno di bach in 4 armature e 3 chiavi.
+
+**Non provato.** L'ascolto con le orecchie o registrato (solo l'elenco delle note); glissandi, legature di portamento e popover con le armature; Mac, Safari, Firefox, app di Claude; il file aperto in Max; il MusicXML aperto in Dorico.
+
+**Limiti.**
+- L'armatura cambia solo all'inizio di una misura.
+- Le pause e i metri spostati dalla pagina si scelgono con il mouse nel posto dove li ha messi bach, un po' più a sinistra.
+- «Image (PNG)» del menu Export contiene armature, alterazioni e metri (filo E). `exportimage` mandato direttamente a bach no.
+- `accidentalsgraphic` in frazioni o cents e le tabelle enarmoniche personali non valgono nei brani con cambi.
+- I messaggi di altezza mandati direttamente a bach agiscono sulla nota mostrata (vedi filo E).
+- Con 3840 note un cambio di armatura richiede circa 1,3 secondi.
+
+**Correzione (28 dicembre).** Con la lista di annulla piena (50 passi) `droplastundo` non unisce più i passi, e dopo una riparazione del custode Cmd Z non riportava il brano com'era. Ora si manda `undo` prima di consegnare il testo riparato. Riprodotto con il codice di prima; prova nuova in `armature.mjs`, che ora ne ha 22.
+
+**Prossimo passo.** Davide non usa le armature di chiave (27 dicembre): questa parte resta com'è, senza altre funzioni. Il custode serve anche ai cambi di chiave.
+**Prossimo passo.** Il filo C corregge le code; il filo G unisce; Davide prova prima di `main`.
+**Prossimo passo.** Il filo G unisce; Davide prova prima di `main`.
+
+## 27 dicembre 2026 — Filo G: unione completa, pagina di prova ed elenco
+
+**Fatto:** unite tutte le parti (A–F, H). Pagina di prova: https://claude.ai/artifact/8WfZ9RWmGq9uJoXi1kir9H. Elenco per Davide, con conflitti dei tasti e proposta: https://claude.ai/artifact/RTcNGLpotX1t9ujNVD424e. Negli incroci: glissando spostato su Shift+L, griglia e segno del modo fuori dal PNG, prove adattate alle barre sopra lo score.
+
+**Non provato:** Mac, Safari, app di Claude, Max, Dorico.
+
+**Prossimo passo:** Davide prova funzione per funzione; ciò che non va torna al suo filo. In `main` solo ciò che approva. Tasti definitivi da decidere.
+
+## 27 dicembre 2026 — Editor, filo D: l'arrivo di «p<f» come in Dorico (ramo `claude/project-thread-rmx8ct`)
+
+**Fatto:** con più note scelte la forcella le copre tutte e il segno d'arrivo sta sulla nota dopo l'ultima scelta (se non ce n'è, resta sull'ultima). Sulla nota d'arrivo la forcella che già parte da lì non si perde; con «<» senza segno d'arrivo, una dinamica già scritta lì non si tocca. Cambiati `web/editor/testi.js` e la sua prova, sopra il ramo unito `claude/project-thread-mnlyqw`.
+
+**Provato:** `prove/editor-popover/prova.mjs` nella pagina con tutte le parti unite: passa tutta.
+
+**Non provato:** tastiera e Mac veri.
+
+**Prossimo passo:** il filo G riprende questo ramo.
+
+## 27 dicembre 2026 — Editor, filo F: durata forzata («force duration»)
+
+Chiesta da Davide provando la pagina. Fatto: `web/editor/forza-calcolo.js`, `web/editor/forza.js`. bach, ponte e finto Max non sono cambiati. File dell'editor già esistenti toccati: `base.js` (la funzione `rifinisci`), `editor.js` (il nome del file nell'elenco), `scorrimento-calcolo.js`.
+
+- **Tasto provvisorio O**, come in Dorico. Su note o pause scelte: le scrive con una figura sola, o le lascia di nuovo a bach. In inserimento: accende il modo, e ogni nota o pausa resta con la figura battuta; due ottavi legati restano due.
+- **Dov'è il dato:** uno slot «force duration» (llll) sulla nota, con la figura, e il blocco dell'albero ritmico di bach (flag 8, lo stesso di Cmd Shift T) sulla misura. Il flag da solo non basta: tiene fermo tutto, e le note nuove restano senza travature.
+- **Come funziona:** dopo ogni azione le misure con una figura forzata si rimpaginano. Uno score nascosto dice come bach disporrebbe le altre note, poi le forzate tornano intere. Tutto nello stesso passo di annulla.
+- Una figura che non esiste (5/8) si scrive con più note legate, la più lunga prima. Dentro un gruppo irregolare non si può: avviso, e nulla cambia. Se una forzata passa la stanghetta, ogni pezzo resta forzato.
+- Il segno rosso con cui bach mostra le misure bloccate si spegne (`showrhythmictreelocks 0`) la prima volta che si forza una durata; vale anche per le misure bloccate a mano.
+
+Scoperte: bach divide le figure con due punti (7/16) anche in una misura bloccata; «overtype» unisce le note legate che riscrive. L'avvertenza che una misura bloccata guasta gli «overtype» seguenti qui non si è ripresentata.
+
+Provato in Node (`prove/editor/forza.mjs`): casi a mano e 750 casi a caso, musica confrontata prima e dopo, un annulla per azione, brano riaperto uguale. In Chromium (`prove/editor/forza-pagina.mjs`): tasti simulati, travature guardate nelle immagini, insieme a inserimento, legature, chiavi a metà nota, terzine, glissando. Con i comandi rifatti dopo le prove in Dorico, ripresi qui dai fili B ed E (`prove/editor/forza-dorico.mjs`): resto di una nota lunga, gruppi irregolari, acciaccature, accordi, Alt e frecce; un annulla ciascuno. Un gruppo che prende una nota forzata la scrive come gruppo. Con 120 misure un'azione passa da circa 165 a 173 ms.
+
+Non provato: Mac, app Claude, ascolto, MusicXML di una misura forzata, copia e incolla di misure forzate. Le modifiche fatte da bach senza l'editor non rimpaginano la misura.
+
+Prossimo passo: prova di Davide; un pulsante nella barra dell'inserimento (filo B).
+
+## 27 dicembre 2026 — Filo G: frecce per scegliere le note
+
+**Detto da Davide:** fuori dall'inserimento non si scelgono le note come in Dorico.
+
+**Fatto:** nuovo file `web/editor/frecce.js`: sinistra e destra scelgono la nota o pausa precedente e seguente (è il Cmd freccia di bach, mandato al posto della freccia sola, che nello score non faceva nulla). Su e giù restano l'altezza, come in bach. In inserimento le frecce non cambiano. Unita anche la chiave ferma del filo F.
+
+**Provato:** `prove/editor/frecce.mjs` in Chromium, con tasti simulati. Alla prima freccia di scelta bach scrive in console «wrong input list», anche con il suo Cmd freccia: la scelta riesce lo stesso.
+
+**Non provato:** Mac.
+
+## 27 dicembre 2026 — Filo G: alterazioni con l'armatura
+
+**Trovato:** con `showaccidentalspreferences 3` e un'armatura, bach scrive il segno anche alle note già alterate dall'armatura (Fa♯ in Re maggiore).
+
+**Fatto:** in `inserimento.js` l'attributo si mette solo se tutte le voci hanno `keys` senza armatura; altrimenti resta il valore di bach. Con un'armatura di partenza la regola «fino a fine misura» di Davide quindi non vale. Le armature a metà brano non cambiano `keys` nello score mostrato.
+
+**Provato:** glissando (tornano 24 su 24), gesti, armature, incroci, base-pagina, frecce in Chromium.
+
+## 28 dicembre 2026 — Editor, filo D: dinamiche dopo la prova di Davide (ramo `claude/project-thread-rmx8ct`)
+
+**Fatto:** «>o» (e «mf>o», «p<>o») chiude la forcella col cerchio alla fine dell'ultima nota scelta, così la nota dopo prende un'altra dinamica: nello slot 20 il cerchio è `[1. o]` sullo stesso accordo. Le dinamiche si trascinano sotto un'altra nota della stessa voce (`web/editor/dinamiche.js`, un solo annulla); un clic sceglie la nota. Con una sola nota scelta «>o» copre quella nota.
+
+**Provato:** `prove/editor-popover/prova.mjs` nella pagina, con mouse e tasti simulati, con tutte le parti di `claude/project-thread-mnlyqw`: passa tutta.
+
+**Non provato:** Mac e trackpad veri; ascolto e MusicXML del cerchio `[1. o]`; trascinamento con due voci sullo stesso rigo.
+
+**Appunti su bach:** il port non lascia trascinare le dinamiche col mouse, lo fa la pagina.
+
+**Prossimo passo:** il filo G unisce il ramo.
+
+## 28 dicembre 2026 — Filo G: correzioni dopo la prova di Davide sul Mac
+
+**Chiesto da Davide:** su e giù per passare agli altri righi, Alt su e giù per l'altezza, Ctrl Alt per l'ottava, P per l'ascolto, Cmd clic che non cancella le note scelte, comandi visibili per misure e chiavi. Il resto della lista è negli altri fili.
+
+**Fatto.** `frecce.js` (tutte le frecce), `suona.js` (P: dalla nota scelta; con due o più, solo quelle; di nuovo, ferma), `clic.js` (Cmd clic su una testa la aggiunge alla scelta o la toglie; sul vuoto e sulle pause resta bach), `misure-chiavi.js` (Bars, Add, Delete, Clef sopra lo score; passano da `base.popover.esegui`). Unite le dinamiche del filo D.
+
+**Provato.** `prove/editor/frecce.mjs` e le altre prove dell'editor in Chromium, con mouse e tasti simulati. Le prove che cambiavano altezza con la freccia sola ora usano Alt.
+
+**Non provato.** Mac.
+
+**Da sapere.** Due voci sullo stesso rigo: `numparts 2`; bach gira i gambi e in inserimento le frecce su e giù cambiano voce.
+
+**P si ferma alla fine delle note scelte** (chiesto da Davide): «play selection» di bach andava avanti in silenzio fino in fondo al brano; `suona.js` calcola la fine dell'ultima nota scelta, legature comprese, e lì manda «stop». Provato in `frecce.mjs` con due note, due righi, una nota legata. Uniti anche i tre punti del filo C sul glissando.
+
+**Cmd clic** (Davide: compariva un riquadro con due maniglie). È il «dilation rectangle» di bach: nasce con Cmd e un piccolo trascinamento dal vuoto, resta aperto e il gesto dopo sposta le altezze. Con l'editor acceso non si apre più, nemmeno premendo Cmd a trascinamento cominciato: Cmd e trascina aggiunge alla scelta le note del riquadro. Vale come clic sulla nota anche il gambo; sul vuoto Cmd clic non aggiunge più misure (c'è Bars, Add). A editor spento è tutto come in bach. Provato in Chromium con Ctrl, che lì sta al posto di Cmd.
+
+**Velocity e dinamiche.** Misurato il suono in uscita: velocity 20, 60, 100, 127 suonano sempre più forti con Sine e Piano. Le dinamiche scritte invece non cambiano le velocity. Davide le vuole automatiche: lo fa il filo D con «dynamics2velocities».
+
+**Uniti** anche le chiavi trascinabili (filo E) e il cambio di metro a misure intere (filo F). Il menu Clef cambia o toglie la chiave scelta con un clic. Le 18 prove dell'editor passano sull'unione.
+
+**Uniti** segni di ottava (filo E) e tremoli (filo F). Provati insieme: 8va con tremolo sulla stessa nota, tremolo fra due note, dinamica; l'ascolto dà le altezze e le ripetizioni giuste. Consumo a riposo con 60 battute e due voci: 1–8 % di un processore; un'azione richiede da 0,1 a 0,4 s.
+
+**Uniti** le correzioni del filo B (forbici, T, valori delle note scelte, quarti di tono, gruppi interi) e del filo D (forcelle nei casi insoliti, velocity automatiche). Riprovati in Chromium i casi segnalati da Davide, uno per uno, e le prove nella pagina.
+
+**Nella striscia delle misure resta solo Delete** (chiesto da Davide): tolti Select e Add; per aggiungere c'è Add nella barra sopra.
+
+**Unita la striscia delle misure (filo F).** Con il filo F presente, Bars Add e Delete e il campo Shift+B usano `base.scorrimento.aggiungiMisure` e `togliMisure`, così chiavi, tempi e marker seguono la musica (`testi.js`, `popover.js`).
+
+## 28 dicembre 2026 — Editor, filo F: striscia delle misure e cambio di metro come in Dorico
+
+Chiesti da Davide dopo aver provato la pagina. File nuovi: `web/editor/misure.js`, `prove/editor/misure-pagina.mjs`. Cambiati: `scorrimento-calcolo.js`, `scorrimento.js`, `editor.js` (l'elenco delle parti). bach, ponte e finto Max non sono cambiati.
+
+**Striscia delle misure (il «system track»):** sta sopra lo score, una casella per misura. Clic, Maiusc clic o trascinamento scelgono misure intere in tutte le voci; Delete (anche Canc) le toglie e il seguito viene indietro, Add ne aggiunge altrettante vuote dopo, Select sceglie le loro note. Un Cmd Z per azione. Alt Maiusc T (provvisorio) la nasconde: Alt T in bach è il trillo.
+- Con le misure cadono anche le chiavi, i tempi e i marker che contengono, come in Dorico. Tolto l'inizio del brano, il tempo iniziale resta. La stanghetta finale resta in fondo. Tutte le misure insieme non si possono togliere.
+- Diverso da Dorico: si scelgono solo misure intere, non singoli tempi.
+- Per gli altri file: `base.scorrimento.aggiungiMisure(dopo, quante)` e `togliMisure(da, a)`.
+
+**Cambio di metro:** a modo inserimento spento ciò che viene dopo il prossimo cambio di metro non si sposta più; l'ultima misura può restare più corta. bach riempie sempre le misure, quindi la corta ha un metro suo, che si vede (in Dorico no). È segnata con la stanghetta «n» sulla misura prima, uguale a vedersi: un altro cambio di metro la riprende insieme alle altre. A modo inserimento acceso si completa con pause e il seguito scorre. Se la zona è più corta di una misura nuova, o è in fondo al brano, si completa sempre.
+
+Provato in Node (`prove/editor/scorrimento.mjs`): casi a mano e 300 a caso, suoni confrontati prima e dopo. In Chromium con mouse e tasti simulati, anche con una chiave a metà brano. Con 200 misure e 2 voci togliere due misure richiede circa 0,4 s.
+
+Non provato: Mac, app Claude, ascolto, voci con numeri di misure diversi nella striscia, trascinamento oltre il bordo della finestra (lì serve Maiusc clic dopo aver fatto scorrere).
+
+Prossimo passo: il filo G unisce e collega i comandi visibili.
+
+## 28 dicembre 2026 — Editor, filo F: cambio di metro precisato da Davide
+
+**Detto da Davide:** un metro nuovo vale fino al cambio seguente, con tante misure nuove quante ne servono alla musica; anche lo stesso metro (4/4 su 4/4) deve poter essere inserito.
+
+**Fatto** (sostituisce la regola delle misure corte della voce precedente):
+- Le misure sono tutte intere: l'ultima si completa con pause e il seguito si sposta. La regola di Dorico (seguito fermo, ultima misura corta) resta nel codice, spenta: `CORTE` in `scorrimento.js`.
+- Lo stesso metro resta come cambio vero: si vede sullo score, ferma i cambi messi prima e segue la sua misura. bach scrive il metro solo dove cambia, quindi il dato è un marker di bach, «timesig-again», e le cifre le disegna la pagina (`web/editor/metro.js`, nuovo) nello spazio aperto davanti alla prima nota, come per chiavi e armature. Una pausa iniziale si sposta nel disegno.
+- Shift M e «none» toglie il cambio che sta lì, anche se diverso: torna a valere il metro di prima (`base.scorrimento.togliMetro`).
+- Il metro ripetuto va anche nel MusicXML.
+
+File di altri fili toccati: `editor.js` (parte «metro» e i nomi dei marker), `popover.js` e `testi.js` (Shift M «none», marker da non mostrare). bach, ponte e finto Max non sono cambiati.
+
+**Provato:** in Node (`prove/editor/scorrimento.mjs`) casi a mano e a caso; in Chromium con mouse e tasti simulati (`prove/editor/misure-pagina.mjs`): annulla e ripeti, misure tolte prima, pause, alterazioni, un'armatura nella stessa misura, MusicXML.
+
+**Non provato:** Mac, app Claude, Max (lì si vedrebbe solo il marker), ascolto, voci con due righi (chiave FG), pausa iniziale insieme a un'armatura.
+
+## 28 dicembre 2026 — Editor, filo D: dinamiche nei casi insoliti e velocity (ramo `claude/project-thread-rmx8ct`)
+
+**Fatto.** Corrette le forcelle che si perdevano o correvano fino in fondo: segni d'arrivo che sparivano in catena (restano alla fine della nota prima), «>o» dopo «o<f», segno aggiunto o trascinato dentro una forcella, cambio della partenza, «none» sull'arrivo, «p» sulla nota col cerchio, trascinamenti che rovesciano una forcella (ora rifiutati con avviso), «o<f>o» su una nota sola. Le velocity seguono le dinamiche scritte e trascinate con `dynamics2velocities`, nello stesso annulla (scelta di Davide); le note rimaste senza dinamica tornano a 100. La funzione è `velocita` in `testi.js`.
+
+**Provato.** 60 casi nella pagina in Chromium (dato, immagine e velocity): foglio in `/mnt/project-files/editor-dorico/dinamiche/foglio-dinamiche.html`. `prove/editor-popover/prova.mjs` passa.
+
+**Non provato.** Mac di Davide, ascolto a orecchio, velocity con glissandi, MusicXML. Cancellare note o incollarle non ricalcola le velocity.
+
+**Limiti.** Per bach «o» vale velocity 1: le note che partono da «o», o che seguono un «>o», non si sentono.
+
+**Prossimo passo.** Davide guarda il foglio e decide sul «o» muto.
+
+## 28 dicembre 2026 — Editor, filo F: tremoli
+
+**Chiesto da Davide:** una funzione per i tremoli, come in Dorico.
+
+**Fatto** (`web/editor/tremolo.js`, nuovo):
+- Shift R apre il campo, con le scritte di Dorico: `3` o `///` su ogni nota scelta (da 1 a 4 tagli), `32` o `///2` fra due note, `0` toglie. Le stesse cose nell'elenco «Tremolo…» sopra lo score.
+- Su note legate il tremolo vale per tutte e i tagli si adattano, perché la velocità resti la stessa (croma con 2, semiminima con 3).
+- Fra due note: a coppie, o con la nota dopo se la scelta è una sola. Come in Dorico ogni nota si scrive con il valore di tutte e due (due semiminime diventano due minime); le durate vere non cambiano. Devono avere la stessa durata e non essere legate.
+- Il dato sta nello slot 22 di bach: trem1, trem2 e trem3 sono suoi; trem4 e dtrem1-4 sono definiti con «articulationinfo». Le teste stanno nello slot 23. I tagli fra due note li disegna la pagina, che copre la travatura o il gambo di troppo.
+- Se la seconda nota sparisce o cambia durata, il segno e le teste si tolgono da soli nella stessa azione.
+- Ascolto: le ripetizioni sono quelle scritte (con tre tagli, trentaduesimi); sotto i 30 ms si dimezzano. Non c'è il tremolo «non misurato» di Dorico.
+- MusicXML: 4 tagli e tremoli fra due note con «start» e «stop».
+
+File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in «colpi»; senza colpi tutto è come prima), `chiavi.js` (l'esportazione passa dalla copia corretta), `segni.js`, `testi.js`, `popover.js`, `editor.js`. bach, ponte e finto Max non sono cambiati.
+
+**Provato:** in Node (`prove/editor/tremolo.mjs`) e in Chromium con tasti e mouse simulati (`prove/editor/tremolo-pagina.mjs`), anche con una chiave a metà brano, voci con due righi, terzine, accordi, 400 misure.
+
+**Non provato:** Mac, Max (lì un tremolo fra due note mostra solo le teste), l'orecchio, il MusicXML aperto in altri programmi.
+
+**Non c'è:** il tremolo «z», quello fra tre o più note; dentro un glissando il tremolo si vede ma non suona; il MIDI esporta le note senza ripetizioni.
+
+## 28 dicembre 2026 — Editor, filo D: prove di tutti i campi e confronto con Dorico
+
+**Fatto.** Velocity ricalcolate anche con Canc (su una dinamica) e con le azioni dell'editor che cancellano o incollano; note che partono da «o» udibili (velocity 27, scelta di Davide); prove ripetibili dei campi (`prove/editor-popover/campi.mjs`). Report: `/mnt/project-files/editor-dorico/report/filo-d-campi-e-dinamiche.md`.
+
+**Provato.** 139 casi dei campi e 60 delle dinamiche nella pagina, sul ramo unito con tremoli e ottave: passa tutto tranne i gruppi 5:4 e 5. **Non provato.** Mac di Davide, ascolto a orecchio, Cmd V di bach (non ricalcola).
+
+**Prossimo passo.** Filo B: divisione per zero nei gruppi 5:4, 6:4, 7:4 su un quarto. Davide: scegliere le migliorie proposte nel report.
