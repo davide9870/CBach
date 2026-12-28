@@ -1231,3 +1231,13 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 ### 28 dicembre — Glissandi nel MusicXML
 - Fatto: con l'editor acceso, «Export» in MusicXML aggiunge i glissandi (`<glissando>` sulla nota di partenza e su quella d'arrivo, uno per ogni coppia di note negli accordi). Modificati `script/musicxml.js` e `web/editor/glissando.js`; bach non è toccato.
 - Provato: `prove/editor/finale/gliss-xml.mjs` in Chromium, più le prove di glissando e chiavi. Non provato: apertura del file in Dorico o MuseScore. L'anticipo in millisecondi non ha un equivalente nel MusicXML.
+
+## 28 dicembre 2026 — Editor: acciaccature, selezione, teste, impostazioni, altro rigo
+
+**Fatto.** Cmd clic e Cmd trascina non cancellano più. Un gruppo irregolare dentro un altro si sposta intero. Il rigo si sceglie solo dalla chiave (le misure dalla fascia in alto). Acciaccature inserite in mezzo al gruppo con il mouse; il glissando arriva alle teste anche fra acciaccature. «Hide» (note invisibili) e «No dot» (punto di valore nascosto). Teste di nota personalizzate (finestra «Edit noteheads…», salvate in `noteheadinfo` di bach). «Save settings» e «Load settings»: un file con teste, tecniche, opzioni dell'editor e vista dello score, senza la musica. «Staff ↑» e «Staff ↓»: una nota, anche di un accordo, mostrata sul rigo di sopra o di sotto, che resta della sua voce (slot `altrorigo`, altezze vere per ascolto ed esportazioni). Modificati solo l'editor e `script/musicxml.js`; bach non è toccato.
+
+**Provato** in Chromium, mouse e tasti simulati: 40 prove in serie, tutte passate. **Non provato:** Mac, tastiera italiana, suono all'orecchio, Max, Dorico.
+
+**Limiti.** Per le note sull'altro rigo la distanza fra i due righi viene portata a un numero intero di spazi. Se si cambia chiave o distanza dei righi dopo aver spostato una nota, va riportata indietro e rispostata. Due note vicine di voci diverse sullo stesso attacco possono coprirsi (non si scostano da sole). La pausa della voce che riceve la nota resta visibile. Può restare una traccia chiara dei tagli addizionali. In MusicXML la nota esce sul suo rigo. Le definizioni di teste non si annullano con Cmd Z.
+
+**Domande di Davide, solo verifica.** Oggetto Max con la musica dentro: possibile, non richiesto. Ritorno da Dorico: `bach.score` rilegge il MusicXML (provato con il file dell'editor, non con Dorico); si perdono velocity, glissandi, note invisibili, 8va e chiavi a metà brano; microtoni salvi solo a quarti o ottavi di tono.
