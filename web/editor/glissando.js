@@ -22,6 +22,7 @@
 //   Quando cambia, il riquadro manda l'evento «cbach-valore», che l'inspector ascolta.
 //   g.stato()            { slot, tratti } come sono letti adesso
 import { leggi } from '../script/llll.js';
+import { conGlissandi } from '../script/musicxml.js';
 import { valore } from '../ascolto/note.js';
 import { leggiMusica } from './base.js';
 import { barraDi, pulsante } from './segni.js';
@@ -417,7 +418,13 @@ export function creaGlissando(base) {
 
   via.push(() => clearTimeout(giro));
 
-  const g = { comanda, anticipo, stato: () => leggiStato(true), correggi, modifica: suono.modifica, chiudi() { clearTimeout(attesa); via.forEach((f) => f()); fatti.delete(base); } };
+  // Per il MusicXML: i tratti per posto fra gli accordi (pause escluse) delle voci che hanno note.
+  function perXml() {
+    const s = leggiStato(true), voci = s.voci.map((f) => f.filter((a) => !a.pausa)).filter((f) => f.length);
+    const tratti_ = s.tratti.map((t) => { const voce = voci.findIndex((f) => f[0].voce === t.da.voce), posto = (a) => voci[voce].findIndex((b) => b.misura === a.misura && b.indice === a.indice); return { voce, da: posto(t.da), a: posto(t.a), note: Math.min(t.da.note.length, t.a.note.length) }; });
+    return { tratti: tratti_, quanti: voci.map((f) => f.length) };
+  }
+  const g = { comanda, anticipo, perXml, stato: () => leggiStato(true), correggi, modifica: suono.modifica, chiudi() { clearTimeout(attesa); via.forEach((f) => f()); fatti.delete(base); } };
   fatti.set(base, g); return g;
 }
 
@@ -489,6 +496,12 @@ export function attacca(base) {
   const g = creaGlissando(base), comando = (_, opzioni) => g.comanda(opzioni), b = barraDi(base);
   base.glissando = Object.assign(comando, { parte: g });
   const via = [base.offri('glissando', comando), () => { if (base.glissando === comando) delete base.glissando; }];
+  // Il MusicXML di bach non ha questi glissandi: si aggiungono quando lo si esporta.
+  if (base.chiavi?.xml) {
+    const xml = (testo) => { const { tratti, quanti } = g.perXml(); return conGlissandi(testo, tratti, quanti); }, serve = () => g.perXml().tratti.length > 0;
+    base.chiavi.xml.push(xml); base.chiavi.daCorreggere.push(serve);
+    via.push(() => { for (const [l, f] of [[base.chiavi?.xml, xml], [base.chiavi?.daCorreggere, serve]]) { const i = l?.indexOf(f) ?? -1; if (i >= 0) l.splice(i, 1); } });
+  }
   if (b) { const p = pulsante('Glissando', 'Glissando between the selected notes (or Shift+O, gliss)', () => g.comanda()); b.prepend(p); via.push(() => p.remove()); }
   return () => { via.forEach((f) => f()); g.chiudi(); };
 }

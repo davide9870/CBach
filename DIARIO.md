@@ -1227,3 +1227,7 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 
 ### Problemi da risolvere in futuro
 - Una terzina fatta di due sole crome puntate perde la parentesi (limite di bach). Caso che Davide non usa di norma; non si corregge per ora (28/12).
+
+### 28 dicembre — Glissandi nel MusicXML
+- Fatto: con l'editor acceso, «Export» in MusicXML aggiunge i glissandi (`<glissando>` sulla nota di partenza e su quella d'arrivo, uno per ogni coppia di note negli accordi). Modificati `script/musicxml.js` e `web/editor/glissando.js`; bach non è toccato.
+- Provato: `prove/editor/finale/gliss-xml.mjs` in Chromium, più le prove di glissando e chiavi. Non provato: apertura del file in Dorico o MuseScore. L'anticipo in millisecondi non ha un equivalente nel MusicXML.

@@ -1,0 +1,30 @@
+// I glissandi dell'editor nel MusicXML: inizio e fine sulle note giuste, anche in catena, su accordi e con acciaccature.
+import { pagina } from '../pagina.mjs';
+const n = (x, d = '1/8') => `[${d} [${x} 100 0]]`;
+const q = (l) => l.map((x) => n(x)).join(' ');
+const voce1 = `[ [[4 4]] ${q(['C5','D5','E5','F5','G5','A5','B5','C6'])} ] [ [] [1/2 [C5 100 0] [E5 100 0]] [1/2 [G5 100 0] [B5 100 0]] ]`;
+const voce2 = `[ [[4 4]] ${n('C4','1/4')} [ 0 ] ${n('D4','1/4')} ${n('E4','1/4')} ] [ [] ${n('C4','1/1')} ]`.replace(' [ 0 ]', ` ${n('C4','1/4')}`);
+const { p, errori, chiudi } = await pagina('', {});
+let male = 0; const vero = (nome, si, x = '') => { if (!si) male++; console.log(`${si ? 'ok ' : 'NO '} ${nome}${si ? '' : ` ${JSON.stringify(x)}`}`); };
+const w = (t = 700) => p.waitForTimeout(t), f = (g, a) => p.evaluate(g, a);
+await f(([a, b]) => { cbach.invia('score', 'numvoices 2'); cbach.invia('score', 'clefs G F'); cbach.invia('score', `score [ ${a} ] [ ${b} ]`); }, [voce1, voce2]); await w();
+const gliss = async (scelta) => { const r = await f((l) => { base.scegli(l.map(([voce, misura, indice]) => ({ voce, misura, indice }))); return base.glissando(); }, scelta); await w(); return r; };
+const xml = () => f(() => new TextDecoder().decode(base.chiavi.musicxml()));
+// Le note del file, parte per parte, con i loro glissandi.
+const segni = (t) => [...t.matchAll(/<part\s[^>]*>[\s\S]*?<\/part>/g)].map((P) => [...P[0].matchAll(/<note[\s>][\s\S]*?<\/note>/g)].map((n) => [...n[0].matchAll(/<glissando type="(\w+)"[^>]*number="(\d)"/g)].map((m) => `${m[1]}${m[2]}`).join(' ')));
+vero('senza glissandi il file non cambia', !(await xml()).includes('<glissando'));
+vero('glissando fra due note lontane', (await gliss([[1, 1, 1], [1, 1, 4]])).ok);
+let s = segni(await xml());
+vero('inizio sulla prima, fine sulla quarta', s[0][0] === 'start1' && s[0][3] === 'stop1' && s.flat().filter(Boolean).length === 2, s);
+vero('catena: dalla quarta alla sesta', (await gliss([[1, 1, 4], [1, 1, 6]])).ok);
+s = segni(await xml()); vero('sulla nota di mezzo prima la fine e poi l’inizio', s[0][3] === 'stop1 start1' && s[0][5] === 'stop1', s[0]);
+vero('fra due accordi', (await gliss([[1, 2, 1]])).ok);
+s = segni(await xml()); vero('una linea per ogni coppia di note', s[0].slice(8).join('|') === 'start1|start2|stop1|stop2', s[0].slice(8));
+vero('seconda voce', (await gliss([[2, 1, 3], [2, 1, 4]])).ok);
+s = segni(await xml()); vero('sta nella seconda parte', s[1][2] === 'start1' && s[1][3] === 'stop1', s[1]);
+const t = await xml(); vero('il file si legge come XML', await f((t) => !new DOMParser().parseFromString(t, 'application/xml').querySelector('parsererror'), t));
+const scarico = p.waitForEvent('download', { timeout: 5000 }).catch(() => null);
+const voceMenu = await f(() => { const m = document.querySelector('select option[value]')?.closest('select') ?? base.documento?.elemento.querySelector('select'); const v = m && [...m.options].find((o) => /MusicXML/.test(o.textContent) && !o.hidden); if (!v) return null; m.value = v.value; m.dispatchEvent(new Event('change', { bubbles: true })); return v.textContent; });
+if (voceMenu !== null) { const d = await scarico, c = d ? (await import('node:fs')).readFileSync(await d.path(), 'utf8') : ''; vero('il menù Export scrive il file con i glissandi', c.includes('<glissando type="start"'), [voceMenu, c.slice(0, 80)]); } else console.log('--  menù Export non presente in questa pagina');
+vero('nessun errore', !errori.filter((e) => !/bell|dynamic|microtonal|hairpin/.test(e)).length, errori.slice(0, 3));
+await chiudi(); console.log(male ? `${male} NO` : 'tutto ok'); process.exit(male ? 1 : 0);
