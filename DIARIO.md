@@ -1357,3 +1357,7 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 - Trattini in più sui gambi delle note senza testa: il pezzo mancante del gambo ora ripete i punti disegnati da bach (glissando.js). Da ferma la pagina non ridisegna (contato), il lampeggio visto da Davide non si è riprodotto in altro modo.
 - Trillo: la linea ondulata conta nello spazio fra i righi, e la griglia lascia il posto a trillo e dinamiche (spazio.js).
 - Provato in Chromium, non sul Mac.
+
+## 2026-12-28 — La «testa» di troppo sul glissando
+- A grandezza piccola, l'allungamento dei gambi senza testa (fatto oggi) copiava anche un pezzo di rigo: sembrava una testa quadrata. Ora legge solo centro e spessore del gambo, in mezzo a uno spazio, e disegna il tratto (web/editor/glissando.js).
+- Provato in Chromium, non sul Mac.

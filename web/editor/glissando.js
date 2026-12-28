@@ -451,11 +451,8 @@ export function creaGlissando(base) {
       if (p.gambo) {   // una nota più corta della linea più vicina alla punta ci arriva
         // Un tratto disegnato da noi accanto al gambo di bach si vedrebbe come un segmento a parte.
         const fino = p.gambo > 0 ? alto : basso, punta = p.gambo > 0 ? p.note[0][1] : p.note.at(-1)[1], da = punta - 2 * Math.sign(p.gambo);
-        if (p.gambo * (fino - da) > 0) {   // si allunga il gambo di bach ripetendo una sua riga di punti: nessuno scalino
-          let yr = punta - 3 * p.gambo; const passo = 2 * g.passo;
-          if (g.righi.some(([r0, r1]) => yr > r0 - 1.5 && yr < r1 + 1.5 && Math.abs(yr - r0 - passo * Math.round((yr - r0) / passo)) < 1.2)) yr -= 2.4 * p.gambo;
-          const k = c.getTransform().a, x = Math.round((p.x - 2) * k), l = Math.round(4 * k);
-          c.drawImage(base.riquadro.tela, x, Math.round(yr * k), l, 1, x / k, Math.min(da, fino), l / k, Math.abs(fino - da));
+        if (p.gambo * (fino - da) > 0) {   // si allunga il gambo di bach, dove e quanto largo lo ha disegnato lui
+          const s = gambo(g, p.x, punta, p.gambo); c.strokeStyle = colore; c.lineWidth = s.largo; c.beginPath(); c.moveTo(s.x, da); c.lineTo(s.x, fino); c.stroke();
         }
       }
       if (!a.punti) return;
@@ -465,6 +462,21 @@ export function creaGlissando(base) {
       const n = (y1 - g.passo - limite) / sp, yp = y1 - g.passo - (verso < 0 ? Math.ceil(n) : Math.floor(n)) * sp;
       c.fillStyle = colore; for (const x of xs) { c.beginPath(); c.arc(x, yp, .19 * sp, 0, 7); c.fill(); }
     });
+  }
+  // Centro e spessore del gambo di bach, letti dai punti di una riga a metà di uno spazio: lì non c'è nessun rigo né
+  // taglio addizionale, che copiato accanto al gambo sembrerebbe una testa.
+  let foglio;
+  function gambo(g, x, punta, verso) {
+    const passo = 2 * g.passo, r0 = g.righi[0][0]; let y = punta - 3 * verso;
+    for (let t = 1; t <= 2 * passo; t += .5) { const q = punta - verso * t, f = ((((q - r0) / passo) % 1) + 1) % 1; if (Math.abs(f - .5) <= .2) { y = q; break; } }
+    const tela = base.riquadro.tela, k = window.devicePixelRatio || 1, da = Math.round((x - 2) * k), l = Math.round(4 * k);
+    // La riga si copia su un foglietto a parte: leggere spesso dallo score rallenta il browser, che avvisa.
+    const f = (foglio ??= Object.assign(document.createElement('canvas'), { height: 1 }).getContext('2d', { willReadFrequently: true }));
+    f.canvas.width = l; f.drawImage(tela, da, Math.round(y * k), l, 1, 0, 0, l, 1);
+    const d = f.getImageData(0, 0, l, 1).data;
+    let peso = 0, somma = 0;
+    for (let i = 0; i < l; i++) { const q = (d[4 * i + 3] / 255) * (1 - (d[4 * i] + d[4 * i + 1] + d[4 * i + 2]) / 765); peso += q; somma += q * (i + .5); }
+    return peso > .5 && peso < .75 * l ? { x: (da + somma / peso) / k, largo: peso / k } : { x, largo: 1 };
   }
   function linea(c, t, g, colore) {
     // Fra acciaccature teste e spazi sono piccoli: margini e spessore si riducono, o la linea quasi sparisce.

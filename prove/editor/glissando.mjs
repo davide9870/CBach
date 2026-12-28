@@ -33,7 +33,7 @@ const regole = async () => {
         if (!L) out.push('manca una linea'); else for (const [x0, , x1] of Z.alterazioni) if (L.a[0] > x0) out.push('la linea tocca un’alterazione'); }
       for (const a of t.mezzo) { const h = q.get(a.id), x = h.x, y = f.map((g) => g(x)), fino = h.gambo > 0 ? Math.max(...y) : Math.min(...y);
         if (h.alterazioni.length) out.push('alterazione visibile'); if (a.note.some((n) => n.legata)) out.push('nota nascosta legata');
-        if (h.gambo) { const nota = h.gambo > 0 ? h.note[0][1] : h.note.at(-1)[1], tratto = disegni.some((d) => d.da && d.largo === 1 && Math.abs(d.a[0] - x) < .6 && Math.abs(d.a[1] - fino) < .6); const tolto = disegni.some((d) => d.toglie && Math.abs(d.toglie[0] - x) < 3 && d.toglie[3] > Math.abs(nota - fino) - 1); if (x > 0 && !tratto && !tolto && Math.abs(nota - fino) > 1) out.push(`gambo lontano dalla linea di ${(nota - fino).toFixed(1)}`); }
+        if (h.gambo) { const nota = h.gambo > 0 ? h.note[0][1] : h.note.at(-1)[1], tratto = disegni.some((d) => d.da && d.largo < 2 && Math.abs(d.a[0] - x) < 1.5 && Math.abs(d.a[1] - fino) < .6); const tolto = disegni.some((d) => d.toglie && Math.abs(d.toglie[0] - x) < 3 && d.toglie[3] > Math.abs(nota - fino) - 1); if (x > 0 && !tratto && !tolto && Math.abs(nota - fino) > 1) out.push(`gambo lontano dalla linea di ${(nota - fino).toFixed(1)}`); }
         const miei = punti.filter(([px, py]) => px > x && px < x + 30 && Math.abs(py - f[0](px)) < 40); if (miei.length < a.punti) out.push(`punti ${miei.length} invece di ${a.punti}`);
         if (a.punti) for (const [px, py, r] of miei.slice(0, a.punti)) for (const g of f) if (h.gambo >= 0 ? py + r > g(px) - 1 : py - r < g(px) + 1) out.push('punto dalla parte sbagliata, o tocca la linea'); }
     }
