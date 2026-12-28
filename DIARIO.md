@@ -1268,3 +1268,8 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 - Stato: ramo `claude/project-thread-mnlyqw`, nessuna richiesta di unione; niente di nuovo in `main`. Pagina di prova aggiornata con tutto il lavoro; lista per il Mac fino alla riga 66.
 - Provato: 47 prove passate prima di Chord, glissandi e forcelle; dopo, solo le prove delle parti toccate (tutte passate). Non provato: Mac, Max, tastiera italiana, ascolto.
 - Prossimo passo: allineare la dinamica sotto le acciaccature dalla pagina (spostando il disegno), senza modificare bach.
+
+### 28 dicembre — Dinamica sotto le acciaccature (ramo `claude/project-thread-rotfw8`)
+- Fatto: la dinamica e il capo della forcella di un'acciaccatura stanno sotto la sua testa (`web/editor/dinamiche-grazie.js`, aggiunto in `editor.js`). La correzione sposta il disegno mentre va sul canvas; bach, lo score e i file comuni non cambiano. Vale anche per l'immagine PNG.
+- Limiti: agisce solo dopo che l'editor è stato acceso almeno una volta. Se su un rigo più in basso una dinamica cadesse esattamente nello stesso punto di una nota senza testa propria, potrebbe spostarsi.
+- Provato: `prove/editor/finale/dinamiche-grazie.mjs` (zoom 100, 200, 300; due righi; forcella che parte e che arriva; PNG) e le prove `forcelle`, `acciaccature`, `collisioni`, `correzioni`, `gliss-scelta`, `segni-scelti`, `impostazioni`, `spazio`, in Chromium. Non provato: Mac, Max, ascolto.
