@@ -1338,3 +1338,4 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 - MusicXML per Dorico (web/editor/esporta-editor.js): aggiunge «rit.»/«Lento» con linea, barretta delle acciaccature, teste nascoste, pause nascoste, note sull'altro rigo come pianoforte a due righi; una sola cifra di metronomo. Prova: prove/editor/finale/xml-dorico.mjs. Non provato in Dorico. Non passano: freccia fra tecniche (restano le parole), punta svasata (forcella normale), velocity.
 
 - La freccia fra due tecniche segue il segno quando lo si sposta o lo si toglie (prova finale/freccia-spostata.mjs).
+- «End Voice» ha anche il pulsante nella barra, accanto a «Techniques…».

@@ -7,6 +7,7 @@
 //   base.finevoce()            mette o toglie, sulle note scelte o (in inserimento) sull'ultima prima del cursore
 import { leggiMusica } from './base.js';
 import { leggi } from '../script/llll.js';
+import { barraDi, pulsante } from './segni.js';
 
 const NOME = 'finevoce', ULTIMO = 30;
 
@@ -101,6 +102,11 @@ export function attacca(base) {
     }
     base.ridisegna(); return e;
   }
-  comando.stato = stato; comando.slot = () => slot().mio; base.finevoce = comando; via.push(() => { if (base.finevoce === comando) delete base.finevoce; });
+  comando.stato = stato; comando.slot = () => slot().mio; base.finevoce = comando;
+  const barra = barraDi(base);
+  if (barra) {
+    const b = pulsante('End Voice', 'End the added voice at the end of this bar: select its last note (again to restart it)', () => comando());
+    barra.append(b); via.push(() => b.remove());
+  } via.push(() => { if (base.finevoce === comando) delete base.finevoce; });
   return () => via.forEach((f) => f());
 }
