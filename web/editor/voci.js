@@ -63,7 +63,7 @@ export function attacca(base) {
         // Fra i segni trovati si saltano le note delle voci del rigo che stanno nello stesso punto.
         const libero = tratti.filter(([r0, r1]) => !teste.some(([nx, ny]) => Math.abs(nx - px) < 1.6 * sp && ny * d > da + r0 - .6 * sp * d && ny * d < da + r1 + .6 * sp * d));
         const sua = libero.at(-1); if (!sua) return;   // le voci aggiunte stanno sotto
-        const su = punti ? Math.round(.6 * sp * d) : 2, t0 = da + sua[0] - su, alto = sua[1] - sua[0] + su + 3, sx = Math.round((px - 1.1 * sp) * d), dx = Math.round((px + (1.1 + .9 * punti) * sp) * d);
+        const su = punti ? Math.round(.6 * sp * d) : 3, t0 = da + sua[0] - su, alto = sua[1] - sua[0] + su + 3, sx = Math.round((px - 1.1 * sp) * d), dx = Math.round((px + (1.1 + .9 * punti) * sp) * d);
         // La colonna accanto, allungata sulla pausa: il rigo resta.
         c.save(); c.imageSmoothingEnabled = false; c.drawImage(tela, fonte, t0, 1, alto, sx / d, t0 / d, (dx - sx) / d, alto / d); c.restore();
       });

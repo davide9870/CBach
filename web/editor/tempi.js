@@ -44,16 +44,23 @@ export function tempi(base) {
     })));
     return [...tutte.values()].sort((a, b) => a.misura - b.misura || confronta(a.pos, b.pos));
   };
+  const tratto = (t) => (t.lunga ? { ...t, fino: fine(stato().voci[0] ?? [], t) } : t);
+  base.tempiScritti = () => [...cifre(), ...testiDiTempo(marcatori()).filter((t) => t.voce === 1).map(tratto)];
   const dove = (misura, posizione) => base.posto({ voce: 1, misura, posizione });
+  const su = () => base.spazio?.alzataTempi ?? 0;   // di quanto sono saliti (spazio.js)
   function sotto(x, y) {
     if (!base.acceso) return null;
     for (const t of testiDiTempo(marcatori())) {
-      const q = dove(t.misura, t.pos); if (q && x >= q.x - 4 && x <= q.x + 8 + 8 * t.testo.length && y >= q.y0 - 32 && y <= q.y0 - 10) return { marker: t, x: q.x };
+      if (t.lunga) {                                          // il gancio in fondo alla linea: la allunga o la accorcia
+        const z = tratto(t).fino, a = dove(z.misura, z.posizione);
+        if (a && x >= a.x - 18 && x <= a.x - 2 && y >= a.y0 - 25 - su() && y <= a.y0 - 6 - su()) return { coda: t, x: a.x };
+      }
+      const q = dove(t.misura, t.pos); if (q && x >= q.x - 4 && x <= q.x + 8 + 8 * t.testo.length && y >= q.y0 - 32 - su() && y <= q.y0 - 10 - su()) return { marker: t, x: q.x };
     }
     for (const [i, t] of cifre().entries()) {
       const q = dove(t.misura, t.pos); if (!q || i === 0) continue;           // il primo tempo non si sposta
       const sp = (q.y1 - q.y0) / 4;
-      if (x >= q.x - 1.5 * sp && x <= q.x + 8 * sp && y >= q.y0 - 9 * sp && y <= q.y0 - 2.5 * sp) return { cifra: t, x: q.x };
+      if (x >= q.x - 1.5 * sp && x <= q.x + 8 * sp && y >= q.y0 - 9 * sp - su() && y <= q.y0 - 2.5 * sp - su()) return { cifra: t, x: q.x };
     }
     return null;
   }
@@ -62,15 +69,29 @@ export function tempi(base) {
     const musica = base.musica()[0] ?? [];
     return musica.flatMap((m, k) => m.accordi.filter((a) => !a.grazia).map((a) => ({ misura: k + 1, posizione: a.posizione, x: dove(k + 1, a.posizione)?.x }))).filter((p) => Number.isFinite(p.x));
   }
+  // Quanto è lunga la linea che da «t» arriva in «meta»; 0 se la meta non viene dopo l'inizio.
+  function lunghezza(t, meta) {
+    const misure = stato().voci[0] ?? [];
+    if (meta.misura < t.misura) return null;
+    let l = meno(meta.posizione, t.pos); for (let m = t.misura; m < meta.misura; m++) l = piu(l, misure[m - 1].durata);
+    return confronta(l, [0, 1]) > 0 ? l : null;
+  }
+  function code() {
+    const l = mete(), misure = stato().voci[0] ?? [], n = misure.length; if (!n) return l;
+    const x = dove(n, misure[n - 1].durata)?.x;
+    return Number.isFinite(x) ? [...l, { misura: n, posizione: misure[n - 1].durata, x }] : l;
+  }
   function sposta(preso, meta) {
-    const messaggi = [];
-    if (preso.marker) {
-      const t = preso.marker, tutti = testiDiTempo(marcatori()), uguali = tutti.filter((u) => u.testo === t.testo);
+    const messaggi = [], lunga = preso.coda && lunghezza(preso.coda, meta);
+    if (preso.coda && !lunga) return;
+    if (preso.marker || preso.coda) {
+      const t = preso.marker ?? preso.coda, tutti = testiDiTempo(marcatori()), uguali = tutti.filter((u) => u.testo === t.testo);
       // bach toglie il primo marker con quel nome: si tolgono tutti gli uguali e si rimettono.
       for (let i = 0; i < uguali.length; i++) messaggi.push(`deletemarker tempotext ${t.nome}`);
       for (const u of uguali) {
-        const mio = u.misura === t.misura && confronta(u.pos, t.pos) === 0, d = mio ? { misura: meta.misura, pos: meta.posizione } : u;
-        messaggi.push(`addmarker [${d.misura} ${testoRaz(d.pos)}] [tempotext ${u.nome}${u.lunga ? ` ${testoRaz(u.lunga)}` : ''}]`);
+        const mio = u.misura === t.misura && confronta(u.pos, t.pos) === 0, d = mio && preso.marker ? { misura: meta.misura, pos: meta.posizione } : u;
+        const lungo = mio && preso.coda ? lunga : u.lunga;
+        messaggi.push(`addmarker [${d.misura} ${testoRaz(d.pos)}] [tempotext ${u.nome}${lungo ? ` ${testoRaz(lungo)}` : ''}]`);
       }
       messaggi.push('showmarkers 0');
     } else {
@@ -95,11 +116,11 @@ export function tempi(base) {
     },
     trascina(x) {
       if (!tirato || Math.abs(x - tirato.x0) <= 4) return;
-      tirato.mete ??= mete(); const arrivo = tirato.x + x - tirato.x0;
+      tirato.mete ??= tirato.coda ? code() : mete(); const arrivo = tirato.x + x - tirato.x0;
       tirato.meta = tirato.mete.reduce((a, b) => (!a || Math.abs(b.x - arrivo) < Math.abs(a.x - arrivo) ? b : a), null); base.riquadro.livello.chiedi();
     },
     su(x, y, e) { const t = tirato; tirato = null; if (t?.meta && e.type !== 'pointercancel') sposta(t, t.meta); base.riquadro.livello.chiedi(); },
-    muove: (x, y) => (sotto(x, y) ? 'grab' : false),
+    muove: (x, y) => { const t = sotto(x, y); return t ? (t.coda ? 'ew-resize' : 'grab') : false; },
     disegna(c) {
       const testi = testiDiTempo(marcatori());
       if (testi.some((t) => t.lunga)) {
@@ -107,16 +128,17 @@ export function tempi(base) {
         c.save(); c.strokeStyle = '#000'; c.lineWidth = 1.2; c.font = 'italic bold 14px "Times New Roman", serif';
         for (const t of testi) {
           if (!t.lunga) continue;
-          const da = dove(t.misura, t.pos), z = fine(misure, t), a = dove(z.misura, z.posizione); if (!da || !a) continue;
-          const x0 = da.x + c.measureText(t.testo).width + 5, x1 = Math.max(a.x - 10, x0 + 12), y = da.y0 - 19;
+          const nuova = tirato?.coda && tirato.meta && tirato.coda.misura === t.misura && confronta(tirato.coda.pos, t.pos) === 0;
+          const da = dove(t.misura, t.pos), z = nuova ? tirato.meta : fine(misure, t), a = dove(z.misura, z.posizione); if (!da || !a) continue;
+          const x0 = da.x + c.measureText(t.testo).width + 5, x1 = Math.max(a.x - 10, x0 + 12), y = da.y0 - 19 - su();
           c.setLineDash([6, 4]); c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke();
           c.setLineDash([]); c.beginPath(); c.moveTo(x1, y); c.lineTo(x1, y + 8); c.stroke();
         }
         c.restore();
       }
-      if (tirato?.meta) {
+      if (tirato?.meta && !tirato.coda) {
         const q = dove(tirato.meta.misura, tirato.meta.posizione); if (!q) return;
-        c.save(); c.strokeStyle = '#2a78d6'; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(q.x, q.y0 - 40); c.lineTo(q.x, q.y1); c.stroke(); c.restore();
+        c.save(); c.strokeStyle = '#2a78d6'; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(q.x, q.y0 - 40 - su()); c.lineTo(q.x, q.y1); c.stroke(); c.restore();
       }
     },
   };

@@ -189,6 +189,11 @@ export function attacca(base) {
           // La riga copiata si porta dietro un punto del gambo appena accorciato: si toglie anche quello.
           if (resti.some(([gx, da, fino]) => gx === p.x && q > da && q < fino)) { c.fillStyle = fondo(); c.fillRect(p.x - 2, q - 2.4, 4, 4.8); }
         }
+        // Togliendo le righe che sfiorano una testa se ne schiaccia il bordo: la testa si rimette com'era.
+        for (const [nx, ny] of p.note) {
+          const { tela } = base.riquadro, k = c.getTransform().a;
+          c.save(); c.beginPath(); c.ellipse(nx, ny, .62 * sp, .48 * sp, -.35, 0, 2 * Math.PI); c.clip(); c.drawImage(tela, 0, 0, tela.width / k, tela.height / k); c.restore();
+        }
         // I tagli del rigo d'arrivo, che bach non conosce.
         const [da, a1] = [x - w / 2 - .4 * sp, x + w / 2 + .4 * sp]; c.fillStyle = '#000';
         for (let q = altro[0] - sp; q >= y - .3 * sp; q -= sp) c.fillRect(da, q - .5, a1 - da, 1);

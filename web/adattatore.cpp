@@ -8,6 +8,7 @@
 #include "../ponte/ascolto.h"
 #include "../ponte/annulla.h"
 #include "../ponte/legature.h"
+#include "../ponte/gambi.h"
 #include <emscripten.h>
 #include <stdlib.h>
 #include <string.h>
@@ -78,7 +79,7 @@ ESPORTA double web_altezza(double o) { return ponte_altezza(O); }
 ESPORTA int web_scorre(double o, int verso) { return ponte_scorre(O, verso); }
 ESPORTA int web_disattivato(double o, double nome) { return ponte_disattivato(O, T(nome)); }
 ESPORTA int web_misura(double o, double w, double h, double densita) { return ponte_misura(O, w, h, densita); }
-ESPORTA int web_disegna(double o, int superficie) { int e = ponte_disegna(O, (void *)(intptr_t)superficie); consegna(); return e; }
+ESPORTA int web_disegna(double o, int superficie) { ponte_sistema(O); int e = ponte_disegna(O, (void *)(intptr_t)superficie); consegna(); return e; }
 ESPORTA int web_mouse(double o, int evento, double x, double y, int tasto, int mod, double dx, double dy) { return ponte_mouse(O, evento, x, y, tasto, mod, dx, dy); }
 ESPORTA int web_tasto(double o, int codice, int mod, int carattere) { return ponte_tasto(O, codice, mod, carattere); }
 ESPORTA int web_fuoco(double o, int preso) { return ponte_fuoco(O, preso); }
@@ -100,4 +101,5 @@ ESPORTA double web_firma(double o, int slot) { return ponte_firma(O, slot); }
 ESPORTA int web_occupato(double o) { return ponte_occupato(O); }
 ESPORTA double web_accordi(double o, int slot) { return num(ponte_accordi(O, slot)); }
 ESPORTA double web_posizioni(double o, int primo, int ultimo) { return num(ponte_posizioni(O, primo, ultimo)); }
+ESPORTA double web_compagni(double o, int voce, int misura, int indice) { return num(ponte_compagni(O, voce, misura, indice)); }
 ESPORTA int web_scrivi_slot(double o, int slot, double info, double contenuti, int undo) { int e = ponte_scrivi_slot(O, slot, T(info), T(contenuti), undo); consegna(); return e; }

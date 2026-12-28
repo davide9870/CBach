@@ -56,10 +56,32 @@ export function attacca(base) {
     const giu = -Number(dinScritta) / u;
     for (const t of tratti) s.push({ voce: t.voce, x0: t.x0, x1: t.x1, y0: t.fondo + giu - mezza, y1: t.fondo + giu + mezza });
   }
+  // Il metronomo e le scritte di tempo (rit., Lento) stanno sopra tutto ciò che il primo rigo ha sotto di loro:
+  // salgono insieme, su una riga sola, con l'attributo «tempovadj» di bach (le scritte le disegna la pagina).
+  let tempoMinimo = null, tempoScritto = '', alzata = 0;
+  function tempi(r, s) {
+    if (!r.length || !base.tempiScritti) return;
+    const vadj = motore.leggi(o, 'tempovadj'); if (vadj !== tempoScritto) tempoMinimo = Number(vadj);
+    const cima = r[0][0], alto = r[0][1] - cima, u = RIGO / alto, sp = alto / 4, sopra = s.filter((b) => r[b.voce - 1] && Math.abs(r[b.voce - 1][0] - cima) < 1);
+    const extra = (tempoMinimo - 24) / u, segni = [];
+    for (const t of base.tempiScritti()) {
+      const x = base.posto({ voce: 1, misura: t.misura, posizione: t.pos })?.x; if (!Number.isFinite(x)) continue;
+      const coda = t.fino && base.posto({ voce: 1, misura: t.fino.misura, posizione: t.fino.posizione })?.x;
+      segni.push(t.testo
+        ? { x0: x, x1: Math.max(x + 8 * t.testo.length + 6, coda ? coda - 8 : 0), y0: cima - 32 - extra, y1: cima - 12 - extra }
+        : { x0: x - .5 * sp, x1: x + 7 * sp, y0: cima - 5.4 * sp - extra, y1: cima - 2.5 * sp - extra });
+    }
+    let serve = 0;
+    for (const t of segni) for (const b of sopra) if (b.x1 > t.x0 && b.x0 < t.x1) serve = Math.max(serve, t.y1 - b.y0 + .3 * sp);
+    const nuovo = Math.round((tempoMinimo + serve * u) * 10) / 10;
+    if (Math.abs(nuovo - Number(vadj)) >= 1) { motore.cambia(o, 'tempovadj', String(nuovo)); motore.disegna(o); }
+    tempoScritto = motore.leggi(o, 'tempovadj'); alzata = Math.max(0, (Number(tempoScritto) - tempoMinimo) / u);
+    for (const t of segni) s.push({ voce: 1, x0: t.x0, x1: t.x1, y0: t.y0 - alzata, y1: t.y1 - alzata });
+  }
   // Quanto manca (o avanza) in ogni posto, nell'unità di bach.
   function serve(ora) {
     const r = righi(), h = base.riquadro ? motore.altezza(o) : 0; if (!r.length) return null;
-    const s = scatole(); dinamiche(r, s);
+    const s = scatole(); tempi(r, s); dinamiche(r, s);
     const alto = r[0][1] - r[0][0], u = RIGO / alto, m = MARGINE * alto, largo = COLONNA * alto, nuovi = [...ora];
     while (nuovi.length <= r.length) nuovi.push(26);
     nuovi[0] += (m - Math.min(r[0][0] - m, ...s.map((b) => b.y0))) * u;
@@ -93,7 +115,7 @@ export function attacca(base) {
   const impronta = () => `${motore.leggi(o, 'voicespacing')} ${motore.leggi(o, 'clefs')} ${motore.leggi(o, 'vzoom')} ${(motore.chiedi(o, 'dump body') ?? []).map(([, t]) => t).join(' ')}`;
   const chiedi = (ms = ATTESA) => { attesa ||= setTimeout(() => { attesa = 0; if (base.acceso && impronta() !== firma) adatta(); }, ms); };
   via.push(motore.su('cambio', (x) => { if (x === o) chiedi(); }), base.su('acceso', (si) => { if (si) { firma = ''; chiedi(); } }), base.su("azione", () => { firma = ""; chiedi(); }));
-  base.spazio = { ingombri, get scostamento() { return base.acceso ? scostamento : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
+  base.spazio = { ingombri, get scostamento() { return base.acceso ? scostamento : 0; }, get alzataTempi() { return base.acceso ? alzata : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
   chiedi();
   return () => { clearTimeout(attesa); via.forEach((f) => f()); delete base.spazio; };
 }

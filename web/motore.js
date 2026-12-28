@@ -42,6 +42,7 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     return r;
   }
   return {
+    compagni: (o, voce, misura, indice) => testo(M._web_compagni(o, voce, misura, indice)) ?? '',
     schermo, file: M.FS, base,
     crea(tipo, argomenti = '') { const o = con([tipo, argomenti], M._web_crea); if (!o) throw new Error(errore()); return o; },
     distruggi: o => M._web_distruggi(o),

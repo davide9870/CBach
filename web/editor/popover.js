@@ -105,13 +105,13 @@ export function creaPopover(editor) {
 
 // «Lento», «rit.»: marker di bach nascosti (showmarkers 0) con nome [tempotext "…"],
 // scritti dalla pagina sopra il rigo. «testo» è la risposta a «dump markers» o l'intestazione.
-export function disegnaTesti(ctx, testi, posizione) {
+export function disegnaTesti(ctx, testi, posizione, alzata = 0) {
   ctx.fillStyle = '#000';
   ctx.font = 'italic bold 14px "Times New Roman", serif';
   ctx.textBaseline = 'bottom';
   for (const t of testi) {
     const p = posizione({ voce: 1, misura: t.misura, pos: t.pos });
-    if (p) ctx.fillText(t.testo, p.x, p.y - 14);
+    if (p) ctx.fillText(t.testo, p.x, p.y - 14 - alzata);
   }
 }
 
@@ -212,7 +212,7 @@ export function attacca(base) {
     const marker = (motore.chiedi(oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ');
     const dove = (p) => { const q = base.posto({ voce: p.voce, misura: p.misura, posizione: p.pos }); return q && { x: q.x, y: q.y0, y1: q.y1 }; };
     const testi = testiDiTempo(marker);
-    if (testi.length) disegnaTesti(ctx, testi, dove);
+    if (testi.length) disegnaTesti(ctx, testi, dove, base.spazio?.alzataTempi ?? 0);
     if (motore.leggi(oggetto, 'showmarkers') !== '0' || !/tempotext|chiave-|timesig-/.test(marker)) return;
     ctx.strokeStyle = ctx.fillStyle = '#7a5c00'; ctx.lineWidth = 1; ctx.font = '11px Arial, Helvetica, sans-serif'; ctx.textBaseline = 'bottom';
     for (const t of altriMarker(marker)) {

@@ -1339,3 +1339,11 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 
 - La freccia fra due tecniche segue il segno quando lo si sposta o lo si toglie (prova finale/freccia-spostata.mjs).
 - «End Voice» ha anche il pulsante nella barra, accanto a «Techniques…».
+
+## 2026-12-28 — Gambi, pause, tempi, teste
+- «Flip Stem» nel tasto destro (web/editor/gambi.js, slot «gambo»). bach non ha un comando per il verso del gambo: lo fa il ponte (ponte/gambi.cpp, nuovo) chiamando le funzioni di bach prima di ogni disegno. **bach non è modificato**; serve il motore ricompilato. In una travatura o in un gruppo girano tutte le note insieme; di nuovo, e torna il verso di bach. Nel MusicXML il verso scelto non passa (non provato).
+- Seconda voce senza note: le pause della prima stanno al posto normale (ponte/gambi.cpp).
+- Il metronomo e le scritte di tempo salgono sopra le note alte (attributo «tempovadj» di bach), tutti insieme su una riga.
+- La fine della linea di «rit.», «rall.», «accel.» si trascina.
+- Note sull'altro rigo: le teste non sono più schiacciate dove si toglie una riga.
+- Provato in Chromium: prove/editor/finale/{gambi,tempi-note,rall-coda}.mjs e le altre prove dell'editor. Non provato: Mac.
