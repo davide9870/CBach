@@ -23,6 +23,7 @@ import { leggiMusica } from './base.js';
 import { segni as ammessi } from './filtro.js';
 import { barraDi, pulsante } from './segni.js';
 import { leggi, scrivi } from '../script/llll.js';
+import { CHIAVI, nomeAutomatico, spezza } from './mostrato.js';
 
 const MARCA = 'playingtechnique', SLOT = '24', PASSO = 1400000000, LINEA = 'linea tecnica';
 export const pila = (testo) => [...new Set(String(testo).split('|').map((x) => x.trim()).filter(Boolean))];
@@ -35,7 +36,7 @@ const nostra = (l) => Array.isArray(l) && new RegExp(`^${MARCA}(\\.\\d+)?$`).tes
 const semplici = /^(G|F|Alto|Tenor|Soprano|Mezzo|Bass|Treble|Perc|G8|G15|F8|F15|8G|15G|8F|15F)$/i;
 
 const daBach = (l) => ({ nome: campo(l, 'fullname'), breve: campo(l, 'alias'), font: campo(l, 'font'), codice: Number(campo(l, 'mainchar')) || 0, sotto: campo(l, 'position') === 'belownote', ...(Number(campo(l, 'xmlarticulations').split('.')[1]) ? { ordine: Number(campo(l, 'xmlarticulations').split('.')[1]) } : {}) });
-const perBach = (t) => `[ [ fullname ${stringa(t.nome)} ] [ shortname ${stringa(t.nome)} ] ${t.breve ? `[ alias ${stringa(t.breve)} ] ` : ''}[ font ${stringa(t.font)} ] [ basept 24 ] [ mainchar ${t.codice} ] [ options outsidestaff ] [ position ${t.sotto ? 'belownote' : 'abovenote'} ] [ xmlarticulations ${MARCA}${t.ordine ? `.${t.ordine}` : ''} ] ]`;
+export const perBach = (t) => `[ [ fullname ${stringa(t.nome)} ] [ shortname ${stringa(t.nome)} ] ${t.breve ? `[ alias ${stringa(t.breve)} ] ` : ''}[ font ${stringa(t.font)} ] [ basept 24 ] [ mainchar ${t.codice} ] [ options outsidestaff ] [ position ${t.sotto ? 'belownote' : 'abovenote'} ] [ xmlarticulations ${MARCA}${t.ordine ? `.${t.ordine}` : ''} ] ]`;
 
 // Che cosa non va in un elenco: { indice, errore } o null.
 export function controlla(elenco) {
@@ -138,7 +139,7 @@ export function creaTecniche(base) {
     leggiMusica(corpo).forEach((voce, v) => {
       const suoi = ids.get(v + 1) ?? []; let i = 0;
       voce.forEach((m, b) => m.accordi.forEach((a, k) => {
-        if (a.pausa) return; const n = { id: suoi[i++]?.id, voce: v + 1, misura: b + 1, indice: k + 1, testi: pila(a.note.map(testoSlot).join('|')), linea: a.note.some(legata) };
+        if (a.pausa) return; const n = { id: suoi[i++]?.id, voce: v + 1, misura: b + 1, indice: k + 1, testi: pila(a.note.map(testoSlot).join('|')), linea: a.note.some(legata), posizione: a.posizione, durata: a.durata, nomi: a.note.map((q) => q.nome) };
         note.push(n); impilate ||= n.testi.length > 1;
         const ordine = (x) => lista.get(x)?.ordine ?? 0;
         for (const testo of [...n.testi].sort((p, q) => ordine(p) - ordine(q))) scritte.push({ ...n, testo, tecnica: lista.get(testo) ?? null });
@@ -206,6 +207,28 @@ export function creaTecniche(base) {
       return true;
     },
   };
+  // Il posto che serve sopra il rigo, per spazio.js: senza, «rit.» e il metronomo finivano sopra le tecniche. Una stima dalla
+  // nota e dal rigo, non il posto vero: quello lo cerca il disegno dopo, e i due si inseguirebbero.
+  const ingombro = () => {
+    const { note, scritte, serve } = stato(); if (!serve || !base.acceso) return [];
+    const righi = leggi(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1), l = [];
+    const sopra = new Set(scritte.filter((s) => !s.tecnica?.sotto).map((s) => s.id)), chiavi = (motore.leggi(oggetto, 'clefs') ?? '').split(/\s+/);
+    for (const n of note) {
+      if (!sopra.has(n.id)) continue;
+      const rigo = righi[n.voce - 1]?.[n.misura - 1]?.[1]?.map(Number), x = base.posto(n)?.x; if (!rigo || !Number.isFinite(x)) continue;
+      // L'altezza sul rigo si ricava dal nome: bach dà le posizioni solo delle note che si vedono, e «rit.» vale per tutto il brano.
+      const sp = (rigo[1] - rigo[0]) / 4, gradi = Math.max(...n.nomi.map((q) => spezza(/^-?[\d.]/.test(q) ? nomeAutomatico(Number(q)) : q).grado)) - (CHIAVI[chiavi[n.voce - 1]] ?? CHIAVI.G).basso;
+      const testa = rigo[1] - gradi * sp / 2, cima = Math.min(rigo[0], testa - (gradi < 4 && n.durata[0] < n.durata[1] ? 3.5 : .5) * sp);
+      l.push({ voce: n.voce, n, x0: x - sp, x1: x + Math.max(3, ...n.testi.map((q) => q.length)) * sp, y1: cima, y0: cima - (1 + 2.2 * n.testi.length) * sp });
+    }
+    // Quelle unite dalla freccia stanno su una riga sola, la più alta, e la linea occupa il posto fra l'una e l'altra.
+    for (const voce of new Set(l.map((b) => b.voce))) for (const f of file(voce)) {
+      const suoi = f.map((n) => l.find((b) => uguale(b.n, n))).filter(Boolean); if (suoi.length < 2) continue;
+      const y0 = Math.min(...suoi.map((b) => b.y0)); suoi.forEach((b, i) => { b.y0 = y0; if (suoi[i + 1]) b.x1 = suoi[i + 1].x0; });
+    }
+    return l;
+  };
+  base.spazio?.ingombri.add(ingombro); via.push(() => base.spazio?.ingombri.delete(ingombro));
   function disegna(c, w, h) {
     caselle = []; fatte = 0;
     const { scritte, serve } = stato(); testiDiBach(!serve); if (!serve) return;

@@ -25,6 +25,13 @@ export function attacca(base) {
     return { mio, libero };
   }
   const voceSlot = (nota, s) => nota.find((x) => Array.isArray(x) && x[0] === 'slots')?.find((x) => Array.isArray(x) && Number(x[0]) === s);
+  // La voce del rigo vicino (verso: -1 sopra, 1 sotto). Su un rigo possono stare più voci (attributo numparts): sono da saltare.
+  // Dà la prima del rigo di sotto o l'ultima di quello di sopra, 0 se non c'è.
+  function vicina(voce, verso) {
+    let a = 1; const n = (motore.leggi(o, 'numparts') ?? '').split(/\s+/).map(Number).filter((q) => q > 0);
+    for (const q of n) { if (voce < a + q) return verso < 0 ? a - 1 : a + q; a += q; }
+    return voce + verso;
+  }
   const gradi = (nota, s) => Number(voceSlot(nota, s)?.[1] ?? 0) || 0;
 
   // ---- Da vero a mostrato e ritorno
@@ -50,7 +57,7 @@ export function attacca(base) {
     const distanze = new Map(); let cambiato = false;
     for (const x of accordi(score)) for (const n of x.note) {
       const v = gradi(n, mio); if (Math.abs(v) < GIA) continue;
-      const d = v - Math.sign(v) * GIA, verso = d > 0 ? -1 : 1, altra = x.v + verso, su = Math.min(x.v, altra);
+      const d = v - Math.sign(v) * GIA, verso = d > 0 ? -1 : 1, altra = vicina(x.v, verso), su = Math.min(x.v, altra);
       if (!distanze.has(su)) distanze.set(su, allinea(su, Math.max(x.v, altra)));
       const mia = FONDO[chiave(x.v, x.m, [x.t, 1])], sua = FONDO[chiave(altra, x.m, [x.t, 1])], dist = distanze.get(su);
       if (dist === null || mia === undefined || sua === undefined) continue;
@@ -113,7 +120,7 @@ export function attacca(base) {
     for (const x of note) {
       const { a, n } = x, indirizzo = `sel note ${a.voce} ${a.misura} ${a.indice} ${n}`;
       if (ce(x)) { m.push('unsel all', indirizzo, `eraseslot ${s}`); continue; }
-      const altra = a.voce + verso; if (altra < 1 || altra > voci) return no(verso < 0 ? 'There is no staff above' : 'There is no staff below');
+      const altra = vicina(a.voce, verso); if (altra < 1 || altra > voci) return no(verso < 0 ? 'There is no staff above' : 'There is no staff below');
       const su = Math.min(a.voce, altra), giu = Math.max(a.voce, altra);
       if (!distanze.has(su)) distanze.set(su, allinea(su, giu));
       const d = distanze.get(su), mia = FONDO[chiave(a.voce, a.misura, a.posizione)], sua = FONDO[chiave(altra, a.misura, a.posizione)];
@@ -161,7 +168,7 @@ export function attacca(base) {
       // Con tutte le note sull'altro rigo, bach allunga ancora il gambo verso il rigo di casa: si riporta alla misura
       // normale (3 spazi e mezzo, o fino alla riga di mezzo del rigo d'arrivo). Solo semiminime e minime senza grazia:
       // le altre hanno codetta o travatura sulla punta.
-      const arrivo = r[v + (spostate[0][1] > 0 ? -1 : 1)]?.[b]?.[1];
+      const arrivo = r[vicina(v + 1, spostate[0][1] > 0 ? -1 : 1) - 1]?.[b]?.[1];
       if (arrivo && p.gambo && !a.grazia && a.durata[0] * 4 >= a.durata[1] && a.durata[0] < a.durata[1] && spostate.length === a.note.length && spostate.every(([, d]) => d * spostate[0][1] > 0)) {
         const ys = p.note.map((n) => n[1]), mezzo = (arrivo[0] + arrivo[1]) / 2;
         const punta = p.gambo > 0 ? Math.min(Math.min(...ys) - 3.5 * sp, mezzo) : Math.max(Math.max(...ys) + 3.5 * sp, mezzo);
@@ -172,7 +179,7 @@ export function attacca(base) {
         }
       }
       for (const [k, d] of spostate) {
-        const altro = r[v + (d > 0 ? -1 : 1)]?.[b]?.[1], nota = p.note[k]; if (!altro || !nota) continue;
+        const altro = r[vicina(v + 1, d > 0 ? -1 : 1) - 1]?.[b]?.[1], nota = p.note[k]; if (!altro || !nota) continue;
         const [x, y, largo] = nota, w = largo || sp * 1.2, giu = altro[0] > casa[0];
         // Le righe che bach tira fuori dal nostro rigo fino alla nota si tolgono.
         for (let q = giu ? casa[1] + sp : casa[0] - sp; giu ? q < y + .3 * sp : q > y - .3 * sp; q += giu ? sp : -sp) {

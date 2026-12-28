@@ -41,6 +41,7 @@ export function attacca(base) {
     // Letto dal corpo: base.musica() nel disegno lo farebbe ripartire senza fine.
     const musica = leggiMusica((motore.chiedi(base.oggetto, 'dump body') ?? []).map(([, t]) => t).join(' ')), { mio } = slot(), dove = leggi(chiedi('dumpnotepixelpos')).slice(1), righi = leggi(chiedi('dumpmeasurepixelpos')).slice(1);
     const tela = base.riquadro.tela, d = c.getTransform().a;
+    const primo = motore.accordi(oggetto, 0)[0]?.id, sinistra = primo ? motore.posizioni(oggetto, primo, primo).sinistra ?? 0 : 0;
     for (const v of voci) (musica[v - 1] ?? []).forEach((m, j) => {
       const fine = mio ? m.accordi.findLastIndex((a) => chiude(a, mio)) : -1, vuota = m.accordi.every((a) => a.pausa);
       const y = righi[v - 1]?.[j]?.[1]?.map(Number); if (!y) return; const sp = (y[1] - y[0]) / 4;
@@ -49,6 +50,7 @@ export function attacca(base) {
       m.accordi.forEach((a, i) => {
         if (!a.pausa || !(vuota || (fine >= 0 && i > fine))) return;
         const p = dove[v - 1]?.[j]?.[i]; if (!p) return; const px = Number(p[0]);
+        if (px < sinistra) return;   // scorsa via sotto chiavi e nomi: bach non la disegna, e qui si cancellerebbero loro
         // bach dà la x giusta della pausa ma non la sua altezza: si cerca il segno nella colonna, saltando il rigo.
         const [n, q] = a.durata, val = n / q, punti = [3 / 2, 7 / 4].includes(val / 2 ** Math.floor(Math.log2(val))) ? 1 : 0;
         const da = Math.round((y[0] - 5 * sp) * d), h = Math.round((y[1] - y[0] + 10 * sp) * d), x0 = Math.round((px - .3 * sp) * d), w = Math.max(1, Math.round(.6 * sp * d)), fonte = Math.round((px - 1.4 * sp) * d);
@@ -58,14 +60,19 @@ export function attacca(base) {
         for (let r = 0; r < h; r++) {
           let c1 = false; for (let k = 0; k < w && !c1; k++) c1 = scuro(qui, (r * w + k) * 4);
           if (!c1 || scuro(accanto, r * 4)) continue;
-          const u = tratti.at(-1); if (u && r - u[1] <= .45 * sp * d) u[1] = r; else tratti.push([r, r]);
+          const u = tratti.at(-1); if (u && r - u[1] <= (val >= .5 ? .2 : .45) * sp * d) u[1] = r; else tratti.push([r, r]);
         }
         // Fra i segni trovati si saltano le note delle voci del rigo che stanno nello stesso punto.
-        const libero = tratti.filter(([r0, r1]) => !teste.some(([nx, ny]) => Math.abs(nx - px) < 1.6 * sp && ny * d > da + r0 - .6 * sp * d && ny * d < da + r1 + .6 * sp * d));
-        const sua = libero.at(-1); if (!sua) return;   // le voci aggiunte stanno sotto
-        const su = punti ? Math.round(.6 * sp * d) : 3, t0 = da + sua[0] - su, alto = sua[1] - sua[0] + su + 3, sx = Math.round((px - 1.1 * sp) * d), dx = Math.round((px + (1.1 + .9 * punti) * sp) * d);
+        // E la riga delle dinamiche: una forcella sotto la pausa non è la pausa.
+        const libero = tratti.filter(([r0, r1]) => !base.spazio?.coperta(px, (da + r0) / d, px, (da + r1) / d) && !teste.some(([nx, ny]) => Math.abs(nx - px) < 1.6 * sp && ny * d > da + r0 - .6 * sp * d && ny * d < da + r1 + .6 * sp * d));
+        // Dalla minima in su la pausa è un blocchetto alto mezzo spazio: un taglio addizionale o una linea più sottili non lo sono.
+        const blocchi = val >= .5 ? libero.filter(([r0, r1]) => r1 - r0 >= .28 * sp * d && r1 - r0 <= .9 * sp * d) : [];
+        const sua = (val >= .5 ? blocchi : libero).at(-1); if (!sua) return;   // le voci aggiunte stanno sotto
+        const su = punti ? Math.round(.6 * sp * d) : 3, t0 = da + sua[0] - su, alto = sua[1] - sua[0] + su + 3, mezza = val >= .5 ? .58 : 1.1, sx = Math.round((px - mezza * sp) * d), dx = Math.round((px + (mezza + .9 * punti) * sp) * d);
+        // Delle due colonne ai lati, quella con meno segni dentro: a sinistra può esserci un gambo o un taglio addizionale.
+        const buona = [fonte, Math.round((px + (1.4 + .9 * punti) * sp) * d)].map((q) => { const z = leggiPunti(q, t0, 1, alto); let n = 0; for (let r = 0; r < alto; r++) n += scuro(z, r * 4); return [n, q]; }).sort((a, b) => a[0] - b[0])[0][1];
         // La colonna accanto, allungata sulla pausa: il rigo resta.
-        c.save(); c.imageSmoothingEnabled = false; c.drawImage(tela, fonte, t0, 1, alto, sx / d, t0 / d, (dx - sx) / d, alto / d); c.restore();
+        c.save(); c.imageSmoothingEnabled = false; c.drawImage(tela, buona, t0, 1, alto, sx / d, t0 / d, (dx - sx) / d, alto / d); c.restore();
       });
     });
   }

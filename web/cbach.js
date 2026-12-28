@@ -27,6 +27,7 @@ import { Ascolto } from './ascolto/ascolto.js';
 import { Suoni } from './ascolto/suoni.js';
 import { creaBarra } from './ascolto/barra.js';
 import { creaDocumento } from './documento.js';
+import { eDorico } from './dorico/lettore.js';
 import { esporta, esportazioniPer } from './esporta.js';
 import { creaCondivisione } from './condividi.js';
 import { creaLegaturePagina } from './legature-pagina.js';
@@ -138,6 +139,12 @@ export async function creaCbach({ fianco: casa, tasti: barraTasti, db, interfacc
     legature.aggiungi(nome, riquadro, documento);
     let warp = null, griglia = null;
     const editor = tipo === 'score' ? creaEditor({ motore, oggetto, riquadro, ascolto, documento, pannello, legature: legature.legature[nome] }) : null;   // spento finché non lo si accende (cbach.editor 1)
+    // I progetti di Dorico (web/dorico/) si aprono solo in uno score, con le parti dell'editor: chiavi a metà brano, 8va, righi.
+    documento.aggiungiFormato({ quando: (byte, nomeFile) => eDorico(byte, nomeFile), apri: async (byte) => {
+      if (!editor) throw new Error('Dorico projects open in a score, not in a roll.');
+      const { importa } = await import('./dorico/importa.js'); const era = editor.acceso; editor.accendi(true); await editor.pronto;
+      try { return (await importa(editor.base, byte)).avviso; } catch (e) { if (!era) editor.accendi(false); throw e; }
+    } });
     if (tipo === 'roll') {
       warp = creaWarpPagina({ motore, riquadro, barra: comandi, documento });
       griglia = creaGrigliaPagina({ motore, riquadro, barra: comandi, dove: sezione.griglia });

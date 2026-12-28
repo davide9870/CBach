@@ -17,6 +17,7 @@
 <p id="status">Loading…</p>
 <div class="barra"><small>cbach · Dorico-style editor, test page</small>
   <button type="button" id="editor" aria-pressed="true">Editor on</button>
+  <button type="button" id="apri">Open a Dorico project…</button><input type="file" id="file" accept=".dorico" hidden>
   <button type="button" id="ancora">Start again</button>
 </div>
 <div class="pagina"><div class="notazione"></div><aside class="fianco" aria-label="Inspector or console"></aside></div>
@@ -33,6 +34,8 @@
     const accendi = (si) => { cbach.invia('score', `cbach.editor ${si ? 1 : 0}`); bottone.setAttribute('aria-pressed', si); bottone.textContent = si ? 'Editor on' : 'Editor off'; };
     scrivi(); accendi(true); await modulo.editor.pronto;
     bottone.onclick = () => accendi(bottone.getAttribute('aria-pressed') !== 'true');
+    const file = document.getElementById('file'); document.getElementById('apri').onclick = () => file.click();
+    file.onchange = () => { const f = file.files[0]; file.value = ''; if (f) modulo.documento.apriFile(f); };
     document.getElementById('ancora').onclick = () => { scrivi(); };
     for (const [tasto, che] of TASTI) { const riga = document.getElementById('tasti').insertRow(); riga.insertCell().textContent = tasto; riga.insertCell().textContent = che; }
     Object.assign(window, { cbach, modulo });

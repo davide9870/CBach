@@ -1399,3 +1399,21 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 
 **Da fare**: PDF delle varianti da Davide; prova di Play della selezione; il gambo di una voce incrociata può ancora passare vicino a «sul pont.» o a una dinamica; nelle immagini esportate le stanghette non sono spezzate.
 
+
+## 2026-12-29 — importazione dei progetti di Dorico in bach.score
+
+**Fatto** (codice di bach non toccato)
+- «Open» e il trascinamento accettano un file `.dorico` in uno score: si accende l'editor e il brano arriva con un solo passo di annulla. In un roll dà un errore chiaro.
+- `web/dorico/`: `lettore.js` (zip e albero del progetto), `parametri.js` (l'elenco di ciò che si porta: per un parametro nuovo basta una voce, e lì andrà anche la scrittura per l'esportazione), `modello.js` (il brano senza nulla di Dorico né di bach), `importa.js` (il testo «score …», con gli stessi slot e marker dell'editor).
+- Si portano: note con il nome scritto in Dorico, quarti di tono, legature di valore, più voci e strumenti, metri anche composti, chiavi a metà brano, 8va, 8vb e 15ma, gruppi irregolari anche uno dentro l'altro, force duration, acciaccature, articolazioni, tremoli, legature, glissandi fra note vicine, dinamiche e forcelle (niente e svasate), tecniche con testo o segno e la loro freccia, note sull'altro rigo, metronomo, testi di tempo, rit. con la sua linea, stanghette.
+- Ciò che c'è nel file e non si porta è scritto per nome e con il numero di misura accanto a «Open». Impaginazione, spostamenti fatti in Engrave, suoni e mixer non sono previsti (scelta di Davide) e non compaiono.
+- Corretti nell'editor, trovati con questo brano: note sull'altro rigo quando un rigo ha due voci (`altrorigo.js`); pause della seconda voce non tolte, o tolte insieme a un pezzo di forcella, di gambo o del nome del rigo (`voci.js`); «rit.» e metronomo sopra le tecniche (`tecniche.js`).
+- `skill/LICENZE.md`: citati i progetti di Kamil Barański da cui viene la descrizione del formato.
+
+**Scelte tecniche (si possono cambiare)**: «rit.» si vede ma non rallenta l'ascolto (nel progetto c'è la velocità d'arrivo, 75%): con i tempi graduali di bach comparirebbero cifre di metronomo in più. Le velocity seguono le dinamiche con la funzione di bach, voce per voce: un rigo senza dinamiche resta a 100. Un metro nuovo a metà misura accorcia la misura prima.
+
+**Provato**: il brano di Davide (Dorico 6.2.30) contro il MusicXML esportato da Dorico: uguali 4 metri, 2 tempi, 4 chiavi, 88 note con altezza, nome, durata e figure, 1 acciaccatura, 21 segni (`prove/dorico/confronto.mjs`). 21 casi difficili scritti a mano (`casi.mjs`). In Chromium: Open, un annulla e un ripeti, salvataggio e riapertura, file sbagliato, roll (`pagina.mjs`). Prove dell'editor sulle parti toccate: 18 passate. `base-pagina.mjs` ha 4 prove fallite, le stesse anche senza queste modifiche.
+
+**Non provato**: altri progetti veri di Dorico (ce n'è uno solo), altre versioni, brani lunghi, tecniche con un segno prese da un progetto vero, Mac, ascolto a orecchio.
+
+**Prossimo passo**: prova di Davide; poi un piccolo `.dorico` scritto da noi (poche note, forcella svasata, freccia) da aprire nel suo Dorico.

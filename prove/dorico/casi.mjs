@@ -1,0 +1,47 @@
+// Casi difficili dell'importazione da Dorico, con brani scritti a mano nella forma di modello.js: bach deve rileggere
+// lo stesso contenuto, senza errori, e ciò che non si porta deve essere detto per nome.   Uso: node prove/dorico/casi.mjs
+import assert from 'node:assert/strict';
+import { modulo, score } from '../editor/banco.mjs';
+const { scoreDa, frase } = await modulo('dorico/importa.js'), { albero, frazione, tipato, eDorico, leggiDorico } = await modulo('dorico/lettore.js'), { velocita, figuraDi } = await modulo('dorico/parametri.js');
+const q = (t) => frazione(t); let id = 1;
+const nota = (pos, dur, altezza, passo = null, altro = {}) => ({ id: id++, pos: q(pos), dur: q(dur), altezza: q(altezza), passo, rigo: -1, ...altro });
+const voce = (note, altro = {}) => ({ note, grazie: [], gruppi: [], legature: [], tecniche: [], glissandi: [], dinamiche: [], giu: false, ...altro });
+const rigo = (id, chiave, voci, altro = {}) => ({ id, chiavi: [{ pos: [0, 1], chiave }], ottave: [], dinamiche: [], voci, ...altro });
+const metro = (pos, sopra, sotto, altro = {}) => ({ pos: q(pos), metri: [[String(sopra), sotto]], nascosto: false, stanghetta: null, ...altro });
+const brano = (righi, altro = {}) => ({ fine: [4, 1], metri: [metro(0, 4, 4)], tempi: [], strumenti: [{ nome: 'Violin', righi }], altro: new Map(), ...altro });
+let fatti = 0, male = 0;
+function caso(nome, b, prova, preparato = '') {
+  const s = score(preparato);
+  try {
+    const r = scoreDa(b, s.base.testo()), e = s.base.azione([r.testo], { muto: true }); assert.ok(e.ok, e.errore);
+    const m = s.base.musica(), vista = m.map((v) => v.map((x) => x.accordi.map((a) => `${a.grazia ? 'g' : ''}${a.pausa ? '-' : ''}${a.durata.join('/')}${a.note.map((n) => ` ${n.nome}${n.legata ? '~' : ''}`).join('')}`).join(' ')));
+    prova({ ...r, m, vista, s, frase: frase(r.altro), testoBach: s.base.testo() }); fatti++; console.log('ok ', nome);
+  } catch (e) { male++; console.log('NO ', nome, '\n    ', String(e.message).slice(0, 700)); }
+}
+const slot = (m, v, b, i, n) => m[v][b].accordi[i].note.at(-1).slot.get(n);
+
+caso('accordo con note di durata diversa: la lunga continua legata', brano([rigo(0, 'G', [voce([nota(0, 4, 60), nota(0, 1, 64), nota(2, 1, 67)])])]), ({ vista }) => assert.equal(vista[0][0], '1/4 C5~ E5 1/4 C5~ 1/4 C5~ G5 1/4 C5'));
+caso('nota oltre la stanghetta', brano([rigo(0, 'G', [voce([nota(3, 2, 60)])])], { fine: [8, 1] }), ({ vista }) => assert.deepEqual(vista[0], ['-3/4 1/4 C5~', '1/4 C5 -3/4']));
+caso('metro nuovo a metà misura: misura più corta, detta per nome', brano([rigo(0, 'G', [voce([nota(0, 7, 60)])])], { fine: [9, 1], metri: [metro(0, 4, 4), metro(6, 3, 4)] }), ({ m, frase }) => { assert.deepEqual(m[0].map((x) => x.metro.join('/')), ['4/4', '2/4', '3/4']); assert.match(frase, /Shorter bar.*\(bar 2\)/); });
+caso('4/4 scritto di nuovo su 4/4', brano([rigo(0, 'G', [voce([nota(0, 8, 60)])])], { fine: [8, 1], metri: [metro(0, 4, 4), metro(4, 4, 4)] }), ({ testoBach }) => assert.match(testoBach, /\[ 1 2 0 \] timesig-again/));
+caso('due strumenti, due righi e nomi', { ...brano([rigo(0, 'G', [voce([nota(0, 4, 72)])])]), strumenti: [{ nome: 'Flute', righi: [rigo(0, 'G', [voce([nota(0, 4, 72)])])] }, { nome: 'Piano', righi: [rigo(1, 'G', [voce([nota(0, 4, 60)]), voce([nota(0, 4, 55)], { giu: true })]), rigo(2, 'F', [voce([])])] }] }, ({ m, testoBach }) => { assert.equal(m.length, 4); assert.match(testoBach, /numparts 1 2 1/); assert.match(testoBach, /clefs G G G F/); assert.match(testoBach, /staffgroup brace 2 3/); assert.match(testoBach, /voicenames Flute Piano \[ \] \[ \]/); });
+caso('gruppo dentro un gruppo, con una pausa', brano([rigo(0, 'G', [voce([nota(0, '2/3', 60), nota('2/3', '2/9', 62), nota('10/9', '2/9', 64), nota('4/3', '2/3', 65)], { gruppi: [{ pos: [0, 1], dur: [2, 1] }, { pos: [2, 3], dur: [2, 3] }] })])]), ({ vista }) => assert.equal(vista[0][0], '1/6 C5 1/18 D5 -1/18 1/18 E5 1/6 F5 -1/2'));
+caso('gruppo oltre la stanghetta: detto per nome, durate esatte', brano([rigo(0, 'G', [voce([nota(3, '2/3', 60), nota('11/3', '2/3', 62), nota('13/3', '2/3', 64)], { gruppi: [{ pos: [3, 1], dur: [2, 1] }] })])], { fine: [8, 1] }), ({ m, frase }) => { assert.match(frase, /Tuplet across a barline/); const suono = m[0].flatMap((x) => x.accordi.filter((a) => !a.pausa)).reduce((t, a) => t + a.durata[0] / a.durata[1], 0); assert.ok(Math.abs(suono - .5) < 1e-9, `${suono}`); });
+caso('force duration: 1/8 1/4 1/8 1/2 come in Dorico', brano([rigo(0, 'G', [voce([nota(0, '1/2', 60), nota('1/2', 1, 62, null, { figure: [[1, 1]] }), nota('3/2', '1/2', 64), nota(2, 2, 65)])])]), ({ m, testoBach }) => { assert.match(testoBach, /name (")?force duration/); assert.equal(m[0][0].accordi.length, 4); });
+caso('due acciaccature, un accordo, e slot sulla nota sotto', brano([rigo(0, 'G', [voce([nota(1, 1, 60, null, { inizio: ['acc'], fine: ['stacc'], tremolo: 4 })], { grazie: [{ ...nota(1, 0, 62), prima: [-1, 1], figura: [1, 2], barretta: true }, { ...nota(1, 0, 64), prima: [-1, 2], figura: [1, 4], barretta: true }, { ...nota(1, 0, 67), prima: [-1, 2], figura: [1, 4], barretta: true }] })])]), ({ vista, m }) => { assert.equal(vista[0][0], '-1/4 g1/8 D5 g1/16 E5 G5 1/4 C5 -1/2'); assert.deepEqual(slot(m, 0, 0, 3, 22), ['acc', 'stacc', 'trem4']); });
+caso('accento sulla prima e staccato sull’ultima di una nota legata', brano([rigo(0, 'G', [voce([nota(3, 2, 60, null, { inizio: ['acc'], fine: ['stacc'] })])])], { fine: [8, 1] }), ({ m }) => { assert.deepEqual(slot(m, 0, 0, 1, 22), ['acc']); assert.deepEqual(slot(m, 0, 1, 0, 22), ['stacc']); });
+caso('forcelle: dal niente, al niente, senza arrivo, a metà nota', brano([rigo(0, 'G', [voce([nota(0, 1, 60), nota(1, 1, 62), nota(2, 1, 64), nota(3, 1, 65), nota(4, 4, 67)])], { dinamiche: [{ pos: [0, 1], dur: [2, 1], su: true, niente: true }, { pos: [2, 1], segno: 'f' }, { pos: [2, 1], dur: [2, 1], su: false, niente: true }, { pos: [4, 1], segno: 'p' }, { pos: [4, 1], dur: [2, 1], su: true }, { pos: [6, 1], segno: 'f' }] })], { fine: [8, 1] }), ({ testoBach }) => { for (const x of [/auto o < \]/, /auto f >/, /1\. o/, /auto p </, /0\.5 f/]) assert.match(testoBach, x); });
+caso('dinamica su una pausa: va alla nota seguente e si dice', brano([rigo(0, 'G', [voce([nota(2, 2, 60)])], { dinamiche: [{ pos: [0, 1], segno: 'pp' }] })]), ({ m, frase }) => { assert.match(frase, /Dynamic on a rest/); assert.equal(slot(m, 0, 0, 1, 20)[0][1], 'pp'); });
+caso('nomi delle note: Si diesis, Do bemolle, doppio diesis, quarto di tono', brano([rigo(0, 'G', [voce([nota(0, 1, 60, 6), nota(1, 1, 71, 0), nota(2, 1, 62, 0), nota(3, 1, '121/2', 0)])])]), ({ m }) => assert.deepEqual(m[0][0].accordi.map((a) => [a.note[0].nome.replace(/[+-].*/, ''), a.note[0].cents]), [['B#4', 6000], ['Cb6', 7100], ['Cx5', 6200], ['Cq5', 6050]]));
+caso('tecniche con un segno, in pila e con la freccia', brano([rigo(0, 'G', [voce([nota(0, 1, 60), nota(1, 1, 62), nota(2, 2, 64)], { tecniche: [{ pos: [0, 1], testo: 'Down bow', gruppo: null, codice: 0xE610 }, { pos: [0, 1], testo: 'sul tasto', gruppo: 1, codice: 0 }, { pos: [2, 1], testo: 'ord.', gruppo: 1, codice: 0 }] })])]), ({ m, testoBach }) => { assert.match(testoBach, /playingtechnique/); assert.match(slot(m, 0, 0, 0, 24).join(' '), /Down bow\|sul tasto/); assert.match(testoBach, /linea tecnica/); });
+caso('glissando fra note lontane, 15vb e altro: detti per nome', brano([rigo(0, 'G', [voce([nota(0, 1, 60), nota(1, 1, 62), nota(2, 2, 64)], { glissandi: [{ da: id - 3, a: id - 1 }] })])], { altro: new Map([['Pedal Line', { quante: 1, posti: [[2, 1]] }]]) }), ({ frase }) => { assert.match(frase, /Glissando between notes that do not follow each other \(bar 1\)/); assert.match(frase, /Pedal Line \(bar 1\)/); });
+caso('stanghetta doppia alla fine della misura', brano([rigo(0, 'G', [voce([nota(0, 8, 60)])])], { fine: [8, 1], metri: [metro(0, 4, 4), metro(4, 3, 4, { stanghetta: 't' })] }), ({ testoBach }) => assert.match(testoBach, /barline t/));
+caso('sopra uno score che ha già musica, slot e marker', brano([rigo(0, 'G', [voce([nota(0, 4, 60)], { legature: [] })])]), ({ m, testoBach }) => { assert.equal(m.length, 1); assert.doesNotMatch(testoBach, /clef-F/); }, 'score [clefs G G] [markers [[1 1 1/2] clef-F none]] [ [ [[4 4]] [1 [6000 100]] ] ] [ [ [[4 4]] [1 [6000 100]] ] ]');
+caso('pentagramma senza note', brano([rigo(0, 'G', [voce([])])]), ({ vista }) => assert.equal(vista[0][0], '-1/1'));
+
+// ---- Il lettore
+const prova = async (nome, f) => { try { await f(); fatti++; console.log('ok ', nome); } catch (e) { male++; console.log('NO ', nome, e.message); } };
+await prova('valori con il tipo', () => { assert.deepEqual(tipato('steamVariantList:list: {list: {int: 7}, {int: 0}}, {}, {bool: true}, {string: "a, \\"b\\""}'), [[7, 0], null, true, 'a, "b"']); assert.equal(tipato('int: -3'), -3); assert.equal(tipato('kAccent'), 'kAccent'); });
+await prova('tempi: dai microsecondi al numero scritto', () => { for (const b of [72, 60, 63.5, 132, 47.25, 208]) assert.equal(velocita(Math.round(6e7 / b)), b); assert.deepEqual(figuraDi([8, 1]), [3, 8]); });
+await prova('file sbagliati: errore chiaro, mai silenzio', async () => { for (const b of [new Uint8Array(0), new Uint8Array(100), new TextEncoder().encode('PK non è uno zip, davvero')]) { assert.equal(eDorico(b, 'a.llll'), false); assert.equal(eDorico(b, 'a.dorico'), true); await assert.rejects(leggiDorico(b), /Dorico/); } assert.throws(() => albero(new Uint8Array(40))); });
+console.log(`${fatti} ok, ${male} NO`); process.exit(male ? 1 : 0);

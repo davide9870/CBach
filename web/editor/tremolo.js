@@ -24,7 +24,7 @@ const QUALCUNO = /\[ 22 [^\][]*d?trem[1-4]/, TESTE = new Set(['white', 'whole', 
 const PIU_CORTO = 30;   // ms: sotto, le ripetizioni si dimezzano
 
 const blocco = (n, resto) => `[fullname ${n}] [shortname ${n}] [font Bravura] [basept 24] ${resto}`;
-const DEFINITI = {
+export const DEFINITI = {
   trem4: blocco('trem4', '[position manual] [mainchar 57891] [flippedchar 57891] [mainheight 5] [flippedheight 5] [mainyshift 32] [flippedyshift 59] [options centeroverstem] [xmlornament tremolo4]'),
   ...Object.fromEntries([1, 2, 3, 4].map((n) => [`dtrem${n}`, blocco(`dtrem${n}`, `[position manual] [mainchar 32] [mainheight 0] [xmlornament dtremolo${n}]`)])),
 };

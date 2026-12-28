@@ -39,4 +39,4 @@
 /* Senza interfaccia: la notazione e la scelta del suono. */
 .cbach.spoglio .barre { margin-bottom: 4px; }
 .cbach.spoglio .barre > :not(:first-child), .cbach.spoglio .barre > :first-child > :not(select[aria-label="Sound"]) { display: none; }
-.cbach.spoglio.guasto .barre > .doc-salvato, .cbach.spoglio .barre > .doc-stato.doc-errore { display: block; }
+.cbach.spoglio.guasto .barre > .doc-salvato, .cbach.spoglio .barre > .doc-stato.doc-errore, .cbach.spoglio .barre > .doc-stato.doc-avviso { display: block; }

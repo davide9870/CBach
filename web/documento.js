@@ -12,9 +12,11 @@ export function creaDocumento({ motore, oggetto, tipo, nome: modulo = tipo, elem
   const elemento = h('div', { class: 'doc-barra' }, titolo,
     h('button', { type: 'button', onclick: () => scelta.click() }, 'Open'), scelta,
     h('button', { type: 'button', onclick: copia }, 'Copy llll'), esporta);
-  const di = (testo, errore = false) => { stato.textContent = testo; stato.classList.toggle('doc-errore', errore); };
+  const di = (testo, errore = false) => { stato.textContent = testo; stato.classList.remove('doc-avviso'); stato.classList.toggle('doc-errore', errore); };
 
   // ---- Apri
+  // Formati che bach non legge e che un'altra parte sa portare: { quando(byte), apri(byte, nomeFile) } → il testo per lo stato.
+  const formatiInPiu = [];
   const aperture = [];   // chi tiene dati accanto all'llll, per esempio i marker del warp
   function apri(byte, nomeFile) {
     ascolto?.ferma(oggetto);
@@ -27,7 +29,14 @@ export function creaDocumento({ motore, oggetto, tipo, nome: modulo = tipo, elem
     di(avvisi.length ? `Opened. bach says: ${avvisi.join(' ')}` : 'Opened.');
   }
   async function apriFile(file) {
-    try { apri(new Uint8Array(await file.arrayBuffer()), file.name); }
+    try {
+      const byte = new Uint8Array(await file.arrayBuffer()), altro = formatiInPiu.find((f) => f.quando(byte, file.name));
+      if (!altro) return apri(byte, file.name);
+      di(`Opening ${file.name}…`); ascolto?.ferma(oggetto);
+      const testo = await altro.apri(byte, file.name);
+      motore.invia(oggetto, 0, 'setcursor 0'); motore.invia(oggetto, 0, 'scroll horizontal 0'); motore.avanza(0); riquadro.chiedi();
+      nome = file.name.replace(/\.[^.]*$/, '') || vuoto; titolo.textContent = nome; di(testo); stato.classList.add('doc-avviso');   // si vede anche senza i comandi: dice che cosa manca
+    }
     catch (e) { di(`${file.name} not opened. ${e.message}`, true); }
   }
   const conFile = (e) => e.dataTransfer?.types.includes('Files');
@@ -51,7 +60,7 @@ export function creaDocumento({ motore, oggetto, tipo, nome: modulo = tipo, elem
     catch (e) { if (e.code === 'declined') di(''); else di(`Not exported: ${e.message}`, true); }
   }
   return { rinomina(n) { const era = nome === vuoto; vuoto = `Untitled ${n}`; if (era) { nome = vuoto; titolo.textContent = nome; } }, get nome() { return nome === vuoto ? '' : nome; }, chiama(n) { nome = n || vuoto; titolo.textContent = nome; },
-    elemento, stato, apri, apriFile, alAprire: (f) => aperture.push(f), aggiungiEsportazione, chiudi() { fine.abort(); elemento.remove(); stato.remove(); } };
+    elemento, stato, apri, apriFile, alAprire: (f) => aperture.push(f), aggiungiFormato: (f) => formatiInPiu.push(f), aggiungiEsportazione, chiudi() { fine.abort(); elemento.remove(); stato.remove(); } };
 }
 
 // Negli artifact un file si salva solo con la capacità «downloads», che accetta poche
