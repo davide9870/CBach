@@ -26,6 +26,25 @@ await prova('tre cambi: la musica vera non cambia, tre chiavi disegnate', async 
   assert.equal(await vere(), v0); assert.deepEqual(await ev(() => B.chiavi.disegnate().map((d) => d[1])), ['F', 'Alto', 'G']); assert.match(s0, /chiave-F-G/);
   assert.equal(await ev(() => [B.chiaveA({ voce: 1, misura: 1, posizione: '1/4' }), B.chiaveA({ voce: 1, misura: 1, posizione: [1, 2] }), B.chiaveA({ voce: 1, misura: 2, posizione: '1/4' })].join()), 'G,F,Alto');
 });
+// Il centro della chiave disegnata numero i, sullo schermo, e la x di un accordo dell'unica voce.
+const chiave = (i) => ev((i) => { const k = B.chiavi.caselle()[i], r = B.riquadro.tela.getBoundingClientRect(); return [(k.x0 + k.x1) / 2 + r.left, (k.y0 + k.y1) / 2 + r.top]; }, i);
+const dove = () => ev(() => B.chiavi.cambi().map((q) => `${q.m}:${q.t}:${q.chiave}`).join(' '));
+await prova('una chiave si sceglie con un clic, si trascina su un\'altra nota e si toglie; ogni volta un solo annulla', async () => {
+  const d0 = await dove(), scelta = () => ev(() => { const q = B.chiavi.scelta(); return q && `${q.misura}:${q.posizione.join('/')}:${q.chiave}`; });
+  let [x, y] = await chiave(0); await p.mouse.click(x, y); await w(); assert.equal(await scelta(), '1:1/2:F'); assert.equal(await dove(), d0); assert.equal(await ev(() => B.scelta().length), 0);
+  await tasto('Escape'); assert.equal(await scelta(), null);
+  // Fino alla seconda nota (1/4), per piccoli passi.
+  const sposta = async (i, verso, fine = 'su') => { const [x, y] = await chiave(i), da = await ev(() => testa(2)), a = await ev((n) => testa(n), verso); await p.mouse.move(x, y); await p.mouse.down(); for (let n = 1; n <= 8; n++) await p.mouse.move(x + (a[0] - da[0]) * n / 8, y + 3); if (fine === 'esc') await p.keyboard.press('Escape'); await p.mouse.up(); await w(400); };
+  await sposta(0, 1, 'esc'); assert.equal(await dove(), d0);
+  await sposta(0, 1); assert.equal(await dove(), '1:0.25:F 2:0.25:Alto 3:0:G'); assert.equal(await vere(), v0); assert.equal(await scelta(), '1:1/4:F');
+  await tasto('Control+z'); assert.equal(await dove(), d0); assert.equal(await vere(), v0); assert.equal(await mostrato(), s0);
+  // Sopra un'altra chiave ne prende il posto; sulla prima nota di una misura finisce prima della stanghetta.
+  await sposta(0, 6); assert.equal(await dove(), '2:0.25:F 3:0:G'); assert.equal(await vere(), v0); await tasto('Control+z'); assert.equal(await mostrato(), s0);
+  await sposta(0, 5); assert.equal(await dove(), '2:0:F 2:0.25:Alto 3:0:G'); assert.equal(await vere(), v0); await tasto('Control+z'); assert.equal(await mostrato(), s0);
+  [x, y] = await chiave(1); await p.mouse.click(x, y); await w(); await tasto('Backspace'); assert.equal(await dove(), '1:0.5:F 3:0:G'); assert.equal(await vere(), v0); await tasto('Control+z'); assert.equal(await mostrato(), s0);
+  // Un clic su una nota lascia la chiave: Backspace non la tocca più.
+  [x, y] = await chiave(1); await p.mouse.click(x, y); await w(); const n = await ev(() => testa(0)); await p.mouse.click(...n); await w(); assert.equal(await scelta(), null); await ev(() => manda('unsel all'));
+});
 await prova('trascinare passa per ogni semitono, e un solo annulla', async () => {
   const visti = await trascina(2, 0, Array.from({ length: 26 }, (_, i) => i + 1)); assert.deepEqual(visti.slice(0, 6).map((q) => q.split(' ')[2]), ['C4', 'C#4', 'D4', 'Eb4', 'E4', 'F4']);
   await tasto('Control+z'); assert.equal(await vere(), v0); assert.equal(await mostrato(), s0);
@@ -125,6 +144,26 @@ await prova('chiave davanti a una pausa: non la copre, e la misura allargata tor
   });
   for (const [p, dopo, prima, pari] of l) { assert.ok(dopo > 5, `${p}: la pausa è a ${dopo}`); assert.ok(prima > 15, `${p}: la nota prima è a ${prima}`); assert.equal(pari, true, p); }
   return l.map((x) => x.slice(1, 3).map(Math.round).join('/')).join(' ');
+});
+await prova('trascinare note legate dopo un cambio: salgono insieme e restano legate, anche in un accordo', async () => {
+  const leg = () => ev(() => B.musica()[0].flatMap((m) => m.accordi.map((a) => a.note.map((n) => n.nome + (n.legata ? '~' : '')).join('+'))).join(' '));
+  for (const [testo, armatura, casi] of [
+    ['[ [[4 4]] [1/4 [C5 100]] [3/4 [E5 100 1]] ] [ [[4 4]] [1/1 [E5 100 1]] ] [ [[4 4]] [1/4 [E5 100]] [3/4 [A5 100]] ]', null, [[1, 0], [2, 0], [3, 0]]],
+    ['[ [[4 4]] [1/4 [C5 100]] [3/4 [E5 100 1] [G5 100]] ] [ [[4 4]] [1/4 [E5 100] [C6 100]] [3/4 [A5 100]] ]', null, [[1, 0], [2, 0]]],
+    ['[ [[4 4]] [1/4 [C5 100]] [3/4 [E5 100 1]] ] [ [[4 4]] [1/4 [E5 100]] [3/4 [A5 100]] ]', 'EbM', [[1, 0], [2, 0]]],
+  ]) for (const [i, k] of casi) {
+    await ev(async ([t, a]) => { cbach.invia('score', `score [ ${t} ]`); K(1, 1, '1/4', 'F'); if (a) B.cambiaArmatura(2, a); manda('unsel all'); await new Promise((f) => setTimeout(f, 300)); }, [testo, armatura]);
+    const prima = await leg(); await trascina(i, k, Array.from({ length: 12 }, (_, n) => n + 1)); const dopo = await leg();
+    assert.equal(dopo.replace(/(Bb5|A#5)/g, 'E5').split('E5').length, prima.split('E5').length, `${armatura} ${i}: ${prima} → ${dopo}`); assert.equal(dopo.split('~').length, prima.split('~').length, `legature, ${i}: ${dopo}`); assert.ok(!/E5/.test(dopo), dopo);
+    await tasto('Control+z'); assert.equal(await leg(), prima);
+  }
+});
+await prova('lista di annulla piena: un cambio dato con addmarker e un trascinamento si annullano ancora in un passo', async () => {
+  const testo = () => ev(() => B.testo());
+  await ev(async (t) => { cbach.invia('score', t); for (let i = 0; i < 60; i++) { manda('unsel all'); manda('sel chord 1 1 1'); manda(`velocity = ${40 + i}`); } manda('unsel all'); await new Promise((f) => setTimeout(f, 300)); }, T);
+  const a = await testo(); await ev(() => manda('addmarker [1 1 1/2] clef-F')); await w(400); assert.equal(await chiavi(), 'F'); const b = await testo();
+  await ev(() => B.scegli([{ voce: 1, misura: 1, indice: 1 }, { voce: 1, misura: 1, indice: 4 }])); await trascina(3, 0, [2, 4, 6, 8]); assert.notEqual(await testo(), b);
+  await tasto('Control+z'); assert.equal(await testo(), b); await tasto('Control+z'); await w(300); assert.equal(await testo(), a); await tasto('Control+z'); assert.notEqual(await testo(), a);
 });
 await prova('a editor spento un brano con cambi si apre, si vede e si trascina', async () => {
   const d = await pagina(salvato, { acceso: false });
