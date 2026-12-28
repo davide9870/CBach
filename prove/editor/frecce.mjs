@@ -31,11 +31,34 @@ s = await preme('ArrowRight'); ok('editor spento: la freccia resta quella di bac
   { const testa = (v, i, k) => p.evaluate(([v, i, k]) => { const suoi = base.motore.accordi(base.oggetto, 0).filter((a) => a.voce === v), r = base.riquadro.tela.getBoundingClientRect(), n = base.motore.posizioni(base.oggetto, suoi[i].id, suoi[i].id).accordi[0].note[k]; return [r.x + n[0], r.y + n[1]]; }, [v, i, k]);
     const clic = async (...q) => { const [x, y] = await testa(...q); await p.keyboard.down('Control'); await p.mouse.click(x, y); await p.keyboard.up('Control'); await p.waitForTimeout(200); return chi(); };
     await scegli(1, 1); s = await clic(1, 2, 0); ok('Cmd clic: aggiunge la nota', s === '1.1.1:1 1.1.3:1', s); s = await clic(2, 0, 1); ok('Cmd clic: una nota di un accordo', s === '1.1.1:1 1.1.3:1 2.1.1:2', s);
-    s = await clic(1, 2, 0); ok('Cmd clic su una scelta: la toglie', s === '1.1.1:1 2.1.1:2', s); ok('Cmd clic non cancella nulla', (await testo()) === t0 || (await altezze()) === a0); }
+    s = await clic(1, 2, 0); ok('Cmd clic su una scelta: la toglie', s === '1.1.1:1 2.1.1:2', s); ok('Cmd clic non cancella nulla', (await testo()) === t0 || (await altezze()) === a0);
+    // Vicino alla testa e sul gambo; sul vuoto; un riquadro con Cmd premuto prima o dopo: mai misure in più, mai il riquadro di bach.
+    const misure = () => p.evaluate(() => base.musica().map((v) => v.length).join()), quante0 = await misura0(), premi = async (x, y, f) => { await p.keyboard.down('Control'); await p.mouse.move(x, y); await p.mouse.down(); await f?.(); await p.mouse.up(); await p.keyboard.up('Control'); await p.waitForTimeout(200); return chi(); };
+    async function misura0() { return misure(); }
+    const [x, y] = await testa(1, 1, 0), [xb, yb] = await testa(2, 1, 0);
+    await scegli(1, 1); s = await premi(x + 4, y + 16); ok('Cmd clic sul gambo: aggiunge la nota', s === '1.1.1:1 1.1.2:1', s);
+    await scegli(1, 1); s = await premi(x + 500, y + 60); ok('Cmd clic sul vuoto: la scelta resta', s === '1.1.1:1', s);
+    await scegli(1, 1); s = await premi(xb - 9, yb - 26, async () => { await p.mouse.move(xb + 9, yb + 9, { steps: 4 }); }); ok('Cmd trascina: aggiunge le note del riquadro', s === '1.1.1:1 2.1.2:1', s);
+    const altezze0 = await altezze();
+    await scegli(1, 1); await p.mouse.move(xb - 9, yb - 26); await p.mouse.down(); await p.mouse.move(xb - 4, yb - 20); await p.keyboard.down('Control'); await p.mouse.move(xb + 9, yb + 9, { steps: 4 }); await p.mouse.up(); await p.keyboard.up('Control'); await p.waitForTimeout(700);
+    await p.mouse.move(xb + 5, yb - 26); await p.mouse.down(); await p.mouse.move(xb + 9, yb + 30, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(200);
+    ok('Cmd premuto dopo: nessun riquadro che sposta le altezze', (await altezze()) === altezze0, await altezze()); ok('e nessuna misura in più', (await misure()) === quante0, await misure());
+    // Con uno slot aperto Cmd clic resta di bach: la scelta della pagina non cambia.
+    await scegli(1, 1); await p.evaluate(() => base.motore.tasto(base.oggetto, 49, 0)); await p.waitForTimeout(400); s = await premi(xb, yb); ok('Cmd clic con uno slot aperto: non è suo', !s.includes('2.1.2'), s); await preme('Escape');
+    await p.evaluate((t) => cbach.invia('score', t), due); await p.waitForTimeout(400); }
   const ascolta = async (k) => { await p.evaluate(() => { window.uscite = []; window.via?.(); window.via = base.motore.su('uscita', (o, n, t) => { if (/^(note|chord|play|stop|end)\b/.test(t)) uscite.push(t); }); }); await p.keyboard.press(k); await p.waitForTimeout(3200); return p.evaluate(() => uscite.filter((t) => /^(note|chord)/.test(t)).map((t) => t.match(/\b7[2467]00\b/)?.[0] ?? 'basso')); };
   await scegli(1, 3); let u = await ascolta('p'); ok('P con una nota: parte da lì', u.length > 2 && !u.includes('7400') && u.includes('7600') && u.includes('7700'), u.join()); 
   await preme('p'); ok('P durante l’ascolto: ferma', !(await p.evaluate(() => base.ascolto.staSuonando(base.oggetto))));
   await p.evaluate(() => base.scegli([{ voce: 1, misura: 1, indice: 2 }, { voce: 1, misura: 1, indice: 3 }])); u = await ascolta('p'); ok('P con due note: solo quelle', u.join() === '7400,7600', u.join());
+  // Finite le note scelte l'ascolto si ferma, anche con una nota legata e con due righi; prima di allora no.
+  { const dura = async (testo, scelta, tempo) => { await p.evaluate(([t, s]) => { cbach.invia('score', t); base.scegli(s); base.riquadro.tela.focus(); }, [testo, scelta]); await p.waitForTimeout(300); await p.keyboard.press('p');
+      await p.waitForFunction(() => base.ascolto.staSuonando(base.oggetto)); const t = Date.now(); let cursore = 0; while (Date.now() - t < tempo + 3000) { const c = await p.evaluate(() => base.ascolto.staSuonando(base.oggetto) ? base.ascolto.cursore(base.oggetto) : -1); if (c < 0) break; cursore = c; await p.waitForTimeout(20); } return Math.round(cursore); };
+    const v = m(q(6000) + q(6200) + q(6400) + q(6500)).replace('1/4 72', '1/4 120'), lunga = v + v + v, uno = (indice, voce = 1) => ({ voce, misura: 1, indice }), vicino = (x, y) => x > y - 150 && x <= y + 60;
+    let f = await dura(`score [ ${lunga} ]`, [uno(1), uno(2)], 1000); ok('P: finite le due note si ferma', vicino(f, 1000), f);
+    f = await dura(`score [ ${lunga} ] [ ${lunga} ]`, [uno(1), uno(4, 2)], 2000); ok('P: due righi, aspetta la nota che finisce per ultima', vicino(f, 2000), f);
+    const legate = m('[1/4 [6000 100]] [1/4 [6200 100 1]] [1/4 [6200 100]] [1/4 [6500 100]]').replace('1/4 72', '1/4 120');
+    f = await dura(`score [ ${legate + v + v} ]`, [uno(1), uno(2)], 1500); ok('P: una nota legata suona fino in fondo', vicino(f, 1500), f);
+    await p.evaluate((t) => cbach.invia('score', t), due); await p.waitForTimeout(400); }
   await scegli(1, 2); const quante = () => p.evaluate(() => base.musica().map((v) => v.length).join());
   await p.getByRole('spinbutton', { name: 'How many bars' }).fill('2'); await p.getByRole('button', { name: 'Add bars after the selected one' }).click(); await p.waitForTimeout(300); s = await quante(); ok('Add: due misure in più in ogni voce', s === '4,4', s);
   await scegli(2, 1); await p.getByRole('button', { name: 'Delete bars, from the selected one' }).click(); await p.waitForTimeout(300); s = await quante(); ok('Delete: due in meno', s === '2,2', s); ok('la musica è quella di prima', (await altezze()) === a0, await altezze());

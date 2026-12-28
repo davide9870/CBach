@@ -10,20 +10,24 @@
 // Disegno, correzione e suono valgono anche a editor spento, altrimenti resterebbero i gambi senza testa:
 // non fanno nulla in un brano senza glissandi. Comandi e pulsanti solo a editor acceso.
 //
-//   const g = glissandoDi(base);
+// Comando: «gliss» nel campo degli ornamenti (Shift+O, testi.js) o il pulsante. Nessun tasto suo.
+// L'anticipo sta nell'inspector, fra i parametri aggiunti (cbach.glissandoearly, aggiunte.js).
+//
+//   base.glissando()     come g.comanda(); è anche quello che chiama il campo degli ornamenti
+//   const g = glissandoDi(base);     anche base.glissando.parte
 //   g.comanda()          sulle note scelte: ognuna con la seguente scelta (se è una sola, con la nota dopo);
 //                        se ci sono già tutti, li toglie. { ok, errore }
-//   g.anticipo(ms)       per i glissandi che partono dalle note scelte, e per i prossimi
+//   g.anticipo(ms)       per i glissandi che partono dalle note scelte; se non ce n'è, per tutti e per i prossimi
+//   g.anticipo()         quello degli stessi glissandi: ms, o null se sono diversi
+//   Quando cambia, il riquadro manda l'evento «cbach-valore», che l'inspector ascolta.
 //   g.stato()            { slot, tratti } come sono letti adesso
 import { leggi } from '../script/llll.js';
 import { valore } from '../ascolto/note.js';
 import { leggiMusica } from './base.js';
 import { barraDi, pulsante } from './segni.js';
 
-// ---- Tasti provvisori
-const TASTI = { 'Shift+L': (g) => g.comanda() };
-
 export const ANTICIPO = 60;            // ms: il glissando arriva un poco prima della nota d'arrivo
+const SPESSORE = .28;                 // della linea, in spazi del rigo
 const NOME = 'glissando', ULTIMO = 30, TESTE = 23, LETTERE = 'CDEFGAB';
 const fatti = new WeakMap();
 export const glissandoDi = (base) => fatti.get(base);
@@ -107,7 +111,7 @@ const NATURALI = [0, 200, 400, 500, 700, 900, 1100], centsDi = (g, s) => Math.fl
 
 export function creaGlissando(base) {
   const { motore, oggetto } = base;
-  let ms = ANTICIPO, letto = { firma: null, forma: null, slot: 0, voci: [], tratti: [] };
+  let voluto = null, detto, letto = { firma: null, forma: null, slot: 0, voci: [], tratti: [] };
 
   // Come lo score è mostrato: è su quello che si disegna.
   function leggiStato(forza = false) {
@@ -115,13 +119,15 @@ export function creaGlissando(base) {
     const testo = base.testo({ mostrato: true }), { mio } = trovaSlot(testo);
     if (!mio) return letto = { firma: motore.firma(oggetto, 0), forma: null, slot: 0, voci: [], tratti: [] };
     const corpo = `score ${riscrivi(corpoDi(testo))}`, voci = fila(leggiMusica(corpo), corpo, motore.accordi(oggetto, mio));
-    return letto = { firma: motore.firma(oggetto, mio), forma: null, slot: mio, voci, tratti: voci.flatMap((f) => tratti(f, mio)) };
+    // Riletta la stessa musica, la forma già controllata resta: altrimenti ogni controllo ne chiederebbe un altro, senza fine.
+    const nuova = motore.firma(oggetto, mio), forma = nuova === letto.firma ? letto.forma : null;
+    return letto = { firma: nuova, forma, slot: mio, voci, tratti: voci.flatMap((f) => tratti(f, mio)) };
   }
 
   // ---- Comando
 
   const sigla = (a) => `${a.voce} ${a.misura} ${a.indice}`;
-  const no = (errore) => { base.avvisa(errore); return { ok: false, errore }; };
+  const no = (errore, muto) => { if (!muto) base.avvisa(errore); return { ok: false, errore }; };
   const codaA = (a, n, cents) => [`unsel all`, `sel tail if voice == ${a.voce} && measure == ${a.misura} && chordindex == ${a.indice} && noteindex == ${n}`, `cents = ${cents}`];
   // Le coppie di note da collegare: [ fila, posto della partenza (ultimo accordo), posto dell'arrivo ].
   function coppie(voci) {
@@ -138,13 +144,13 @@ export function creaGlissando(base) {
     if (out.some(([f, u, j]) => f.slice(u + 1, j).some((a) => a.pausa))) return 'There is a rest between the two notes: a glissando cannot cross it';
     return out;
   }
-  function comanda() {
-    const voci = fila(base.musica()), c = coppie(voci); if (typeof c === 'string') return no(c);
-    const { mio, libero } = trovaSlot(base.testo()), slot = mio || libero; if (!slot) return no('No free slot for the glissando: free one of the 30 slots');
+  function comanda({ muto = false } = {}) {
+    const voci = fila(base.musica()), c = coppie(voci); if (typeof c === 'string') return no(c, muto);
+    const { mio, libero } = trovaSlot(base.testo()), slot = mio || libero; if (!slot) return no('No free slot for the glissando: free one of the 30 slots', muto);
     const scelti = base.scelta();
     const ce = ([f, u, j]) => { const t = tratti(f, slot).find((x) => x.da === f[u]); return t && t.a === f[j]; };
     const m = c.every(ce) ? togli(c, slot) : metti(c, slot, mio);
-    const r = base.azione(m); if (r.ok) base.scegli(scelti); return r;
+    const r = base.azione(m, { muto }); if (r.ok) base.scegli(scelti); return r;
   }
   const scioltoDa = (a) => ['unsel all', `sel chord ${sigla(a)}`];
   function togli(c, slot) {
@@ -156,6 +162,7 @@ export function creaGlissando(base) {
     return m;
   }
   function metti(c, slot, definito) {
+    const ms = voluto ?? comune(voci().flatMap((x) => tratti(x, slot))) ?? ANTICIPO;
     const m = definito ? [] : [`score [slotinfo [${slot} [name ${NOME}] [type llll]]]`], linee = posizioniDi(c);
     for (const [q, [f, u, j]] of c.entries()) {
       const mezzo = f.slice(u + 1, j), k = Math.min(f[u].note.length, f[j].note.length), nomi = linee[q];
@@ -183,14 +190,27 @@ export function creaGlissando(base) {
       }));
     });
   }
+  const voci = () => fila(base.musica());
+  // L'anticipo di questi glissandi, se è uno solo.
+  const comune = (l) => (new Set(l.map((t) => t.anticipo)).size === 1 ? l[0].anticipo : null);
+  // Quelli che partono dalle note scelte; se non ce n'è, tutti.
+  const interessati = (l, scelto) => { const suoi = l.filter((t) => scelto(t.testa)); return suoi.length ? suoi : l; };
   function anticipo(v) {
-    if (!(v >= 0 && v <= 1000)) return no('The early arrival takes a number from 0 to 1000 ms');
-    ms = v; const { mio } = trovaSlot(base.testo()); if (!mio) return { ok: true };
-    const voci = fila(base.musica()), scelti = base.scelta(), m = [];
-    for (const t of voci.flatMap((f) => tratti(f, mio))) if (scelti.some((a) => a.voce === t.testa.voce && a.misura === t.testa.misura && a.indice === t.testa.indice)) m.push(...scioltoDa(t.testa), `setslot [${mio} [gliss${v === ANTICIPO ? '' : ` ${v}`}]]`);
-    if (!m.length) return { ok: true };
-    const r = base.azione(m); if (r.ok) base.scegli(scelti); return r;
+    if (v === undefined) {
+      const l = leggiStato().tratti; if (!l.length) return voluto ?? ANTICIPO;
+      const ora = new Set(motore.accordi(oggetto, 0).filter((a) => a.scelto).map((a) => a.id)); return comune(interessati(l, (a) => ora.has(a.id)));
+    }
+    if (!(v >= 0 && v <= 1000)) return no('The early arrival takes a number from 0 to 1000 ms', true);
+    const { mio } = trovaSlot(base.testo()), tutti = mio ? voci().flatMap((f) => tratti(f, mio)) : [], scelti = base.scelta(), sigle = new Set(scelti.map(sigla)), l = interessati(tutti, (a) => sigle.has(sigla(a)));
+    if (l.length === tutti.length) voluto = v;
+    const m = l.filter((t) => t.anticipo !== v).flatMap((t) => [...scioltoDa(t.testa), `setslot [${mio} [gliss${v === ANTICIPO ? '' : ` ${v}`}]]`]);
+    if (!m.length) return { ok: true, errore: '' };
+    const r = base.azione(m, { muto: true }); if (r.ok) base.scegli(scelti); return r;
   }
+  // L'inspector rilegge il valore quando cambia da solo: un'altra scelta, un annulla, un brano nuovo. Tutto questo fa
+  // ridisegnare; l'avviso «cambio» no: arriva anche quando la musica si legge soltanto.
+  let giro = 0;
+  const avverti = () => { giro = 0; const v = anticipo(); if (v === detto) return; detto = v; base.riquadro.tela.dispatchEvent(new CustomEvent('cbach-valore', { bubbles: true })); };
 
   // ---- Dove passano le linee
 
@@ -271,7 +291,7 @@ export function creaGlissando(base) {
 
   const rgba = (t, altro) => { const v = (t ?? '').split(' ').map(Number); return v.length >= 3 && v.every(Number.isFinite) ? `rgba(${v.slice(0, 3).map((c) => Math.round(c * 255))},${v[3] ?? 1})` : altro; };
   function disegna(c, w, h) {
-    const s = leggiStato(); if (!s.tratti.length) return;
+    const s = leggiStato(); giro ||= setTimeout(avverti, 0); if (!s.tratti.length) return;
     const visti = s.tratti.map((t) => [t, misura(t)]).filter(([, g]) => g);
     // Altezze, teste e spaziatura non sono nella firma: si vedono dalle posizioni.
     const forma = visti.map(([, g]) => [g.A, ...g.mezzo, g.Z].map((p) => `${p.id},${p.note},${p.gambo},${p.alterazioni.length},${(p.x - g.A.x).toFixed(1)}`)).join('|');
@@ -338,7 +358,7 @@ export function creaGlissando(base) {
     });
   }
   function linea(c, t, g, colore) {
-    const sp = 2 * g.passo; c.strokeStyle = colore; c.lineWidth = Math.max(1, .17 * sp);
+    const sp = 2 * g.passo; c.strokeStyle = colore; c.lineWidth = Math.max(1.5, SPESSORE * sp);
     g.linee.forEach((f, l) => {
       const [ax, ay, aw] = g.A.note[l], [zx, zy, zw] = g.Z.note[l];
       // Oltre la testa, i suoi tagli addizionali e il suo punto; prima delle alterazioni e dei tagli dell'arrivo.
@@ -355,7 +375,9 @@ export function creaGlissando(base) {
   if (base.ascolto) base.ascolto.modificatori.push(suono.modifica);
   const via = [() => { const m = base.ascolto?.modificatori, i = m?.indexOf(suono.modifica) ?? -1; if (i >= 0) m.splice(i, 1); }, motore.su('uscita', (o, n, t) => { if (o === oggetto && t.startsWith('play')) suono.daCapo(); }), base.riquadro?.livello?.aggiungi({ disegna }) ?? (() => {})];
 
-  const g = { comanda, anticipo, stato: () => leggiStato(true), correggi, modifica: suono.modifica, get ms() { return ms; }, chiudi() { clearTimeout(attesa); via.forEach((f) => f()); fatti.delete(base); } };
+  via.push(() => clearTimeout(giro));
+
+  const g = { comanda, anticipo, stato: () => leggiStato(true), correggi, modifica: suono.modifica, chiudi() { clearTimeout(attesa); via.forEach((f) => f()); fatti.delete(base); } };
   fatti.set(base, g); return g;
 }
 
@@ -424,13 +446,9 @@ function creaSuono(base, stato) {
 }
 
 export function attacca(base) {
-  const g = creaGlissando(base), via = Object.entries(TASTI).map(([t, f]) => base.aggiungiTasto(t, () => { f(g); })), b = barraDi(base);
-  if (b) {
-    const gruppo = document.createElement('span'); gruppo.style.cssText = 'display:inline-flex;gap:6px;align-items:center';
-    const l = document.createElement('label'), i = document.createElement('input'); l.title = 'How long before the arrival note the glissando reaches its pitch';
-    Object.assign(i, { type: 'number', min: 0, max: 1000, step: 10, value: g.ms }); i.style.width = '56px';
-    i.addEventListener('change', () => { if (!g.anticipo(i.valueAsNumber).ok) i.value = g.ms; });
-    l.append('Arrive early ', i, ' ms'); gruppo.append(pulsante('Glissando', 'Glissando between the selected notes', () => g.comanda()), l); b.prepend(gruppo); via.push(() => gruppo.remove());
-  }
+  const g = creaGlissando(base), comando = (_, opzioni) => g.comanda(opzioni), b = barraDi(base);
+  base.glissando = Object.assign(comando, { parte: g });
+  const via = [base.offri('glissando', comando), () => { if (base.glissando === comando) delete base.glissando; }];
+  if (b) { const p = pulsante('Glissando', 'Glissando between the selected notes (or Shift+O, gliss)', () => g.comanda()); b.prepend(p); via.push(() => p.remove()); }
   return () => { via.forEach((f) => f()); g.chiudi(); };
 }

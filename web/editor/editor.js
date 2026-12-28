@@ -10,18 +10,19 @@ import { creaBase } from './base.js';
 import { leggi } from '../script/llll.js';
 
 // Nell'ordine in cui si attaccano: per tasti e gesti vince l'ultima.
-const PARTI = ['scorrimento', 'forza', 'chiavi', 'armature', 'glissando', 'segni', 'frecce', 'suona', 'clic', 'inserimento', 'popover', 'misure-chiavi', 'misure'];
+const PARTI = ['scorrimento', 'forza', 'chiavi', 'armature', 'metro', 'glissando', 'segni', 'frecce', 'suona', 'clic', 'inserimento', 'popover', 'misure-chiavi', 'misure'];
 
 // Con questi marker lo score mostrato non è la musica vera (chiavi e armature a metà brano): le parti
 // si attaccano anche a editor spento, altrimenti si vedrebbero note spostate senza la loro chiave.
 // Lo stesso con lo slot «glissando» di glissando.js: senza, le note nascoste non avrebbero la linea.
-const SERVONO = /^(chiave|clef|armatura|key)-/, OGNI = 250;   // ms fra due controlli
+const SERVONO = /^(chiave|clef|armatura|key|timesig)-/, OGNI = 250;   // ms fra due controlli
 
 export function creaEditor({ motore, oggetto, ...altro }) {
   let base = null, caricato = false, chiuso = false, attesa = 0; const via = [], mancanti = [];
   const editor = {
     pronto: Promise.resolve(), mancanti,
     get base() { return base ??= creaBase({ motore, oggetto, ...altro }); },
+    get glissando() { return base?.glissando?.parte ?? null; },   // per l'inspector (aggiunte.js)
     get acceso() { return base?.acceso ?? false; },
     accendi(si = true) { if (si) attacca(); return base ? base.accendi(si) : false; },
     chiudi() { chiuso = true; clearTimeout(attesa); smetti(); via.forEach((f) => f()); base?.chiudi(); },
