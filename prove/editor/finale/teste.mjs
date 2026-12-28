@@ -1,0 +1,28 @@
+// Teste personalizzate: definizione, finestra, scelta, annulla, zoom, rimozione e brano riaperto.
+import { pagina } from '../pagina.mjs';
+const { p, errori, chiudi } = await pagina(`score [ [ [[4 4]] [1/4 [C5 100 0]] [1/2 [E5 100 0]] [1/4 [G5 100 0]] ] ]`, { opzioni: { viewport: { width: 900, height: 700 }, deviceScaleFactor: 2 } });
+let male = 0; const vero = (nome, si, x = '') => { if (!si) male++; console.log(`${si ? 'ok ' : 'NO '} ${nome}${si ? '' : ` ${JSON.stringify(x)}`}`); };
+const w = (t = 700) => p.waitForTimeout(t), f = (g, a) => p.evaluate(g, a);
+const foto = (nome) => p.locator('canvas').first().screenshot({ path: `/tmp/sp/${nome}.png` });
+const slot = () => f(() => base.musica()[0][0].accordi.map((a) => String((a.note[0].slot.get(23) ?? ['-'])[0])).join(' | '));
+await w();
+const sel = p.locator('select[aria-label=Notehead]');
+await sel.selectOption('+edit'); await w(300);
+await p.getByRole('dialog').getByRole('button', { name: 'New' }).click(); await p.getByRole('dialog').getByLabel('Name').fill('my cross');
+await p.getByRole('dialog').getByRole('button', { name: 'noteheadXBlack', exact: false }).first().click().catch(() => {}); await w(200); await p.screenshot({ path: '/tmp/sp/t-finestra.png' });
+await p.getByRole('dialog').getByRole('button', { name: 'OK' }).click(); await w();
+const e = await f(() => base.teste.elenco()); vero('definita nel brano', e.length === 1 && e[0].nome === 'my cross', e);
+await sel.focus(); vero('compare nell’elenco', (await sel.locator('option').allTextContents()).includes('my cross'));
+await f(() => base.scegli([{ voce: 1, misura: 1, indice: 1 }, { voce: 1, misura: 1, indice: 2 }, { voce: 1, misura: 1, indice: 3 }]));
+await sel.selectOption('my cross'); await w(); await f(() => base.scegli([])); await w(); await foto('t1');
+vero('le note portano il nome', (await slot()).split('my cross').length === 4, await slot());
+await f(() => base.annulla()); await w(); vero('un solo annulla', (await slot()) === '- | - | -', await slot());
+await sel.focus(); await f(() => base.scegli([{ voce: 1, misura: 1, indice: 1 }, { voce: 1, misura: 1, indice: 2 }, { voce: 1, misura: 1, indice: 3 }])); await sel.selectOption('my cross'); await w(); await f(() => base.scegli([]));
+await f(() => base.motore.cambia(base.oggetto, 'zoom', '200')); await w(); await foto('t2');
+const testo = await f(() => base.testo()); vero('il brano salva definizione e scelta', testo.includes('noteheadinfo') && testo.includes('my cross'));
+const xml = await f(() => new TextDecoder().decode(base.chiavi.musicxml())); console.log('xml:', xml.match(/<notehead[^<]*<\/notehead>/g));
+vero('nome doppio o di bach rifiutato', !(await f(() => base.teste.salva([{ nome: 'cross', nera: 57513, bianca: 57513, intera: 57513 }]))).ok);
+vero('togliere', (await f(() => base.teste.salva([]))).ok); await w();
+vero('le note tornano normali', (await slot()) === '- | - | -' && !(await f(() => base.teste.elenco().length)), await slot());
+vero('nessun errore', !errori.filter((e) => !/bell|dynamic|microtonal|hairpin|unsupp/.test(e)).length, errori.slice(0, 3));
+await chiudi(); console.log(male ? `${male} NO` : 'tutto ok'); process.exit(male ? 1 : 0);

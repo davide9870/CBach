@@ -99,9 +99,10 @@ export function creaSegni(base) {
   }
   const legate = () => { const l = note(); return l.length > 0 && suoni(l).some((c) => c.length > 1); };
   function testa(nome) {
-    if (!TESTE.some(([n]) => n === nome)) return no(`unknown notehead: ${nome}`);
+    const propria = !TESTE.some(([n]) => n === nome);
+    if (propria && !base.teste?.elenco().some((t) => t.nome === nome)) return no(`unknown notehead: ${nome}`);
     const scelti = note(); if (!scelti.length) return no('Select one or more notes first');
-    return esegui([nome === 'default' ? 'eraseslot 23' : `setslot [23 ${nome}]`], scelti);
+    return esegui([nome === 'default' ? 'eraseslot 23' : `setslot [23 ${propria ? `"${nome}"` : nome}]`], scelti);
   }
   // Dopo l'azione resta scelto ciò che lo era.
   function esegui(messaggi, scelti) {
@@ -143,7 +144,12 @@ export function attacca(base) {
     for (const [n, titolo, segno] of ARTICOLAZIONI) gruppo.append(pulsante(segno, titolo, () => segni.articola(n), true));
     const s = document.createElement('select'); s.setAttribute('aria-label', 'Notehead'); s.title = 'Notehead'; s.style.height = '28px';
     s.append(new Option('Notehead…', ''), ...TESTE.map(([n, t]) => new Option(t, n)));
-    s.addEventListener('change', () => { const v = s.value; s.value = ''; if (v) segni.testa(v); base.riquadro.tela.focus({ preventScroll: true }); });
+    // Le teste del brano si rileggono ogni volta che si apre l'elenco.
+    const proprie = document.createElement('optgroup'); proprie.label = 'Custom';
+    const riempi = () => { proprie.replaceChildren(...(base.teste?.elenco() ?? []).map((t) => new Option(t.nome, t.nome))); if (proprie.childElementCount) s.insertBefore(proprie, s.lastChild); else proprie.remove(); };
+    s.append(new Option('Edit noteheads…', '+edit'));
+    for (const e of ['pointerdown', 'focus']) s.addEventListener(e, riempi);
+    s.addEventListener('change', () => { const v = s.value; s.value = ''; if (v === '+edit') { base.teste?.apri(); return; } if (v) segni.testa(v); base.riquadro.tela.focus({ preventScroll: true }); });
     b.append(gruppo, s); via.push(() => { gruppo.remove(); s.remove(); });
   }
   return () => { via.forEach((f) => f()); fatti.delete(base); };

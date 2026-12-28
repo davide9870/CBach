@@ -37,7 +37,7 @@ function h(tag, proprieta = {}, ...figli) {
 }
 const segnoDi = (codice) => String.fromCodePoint(codice);
 // Un segno al centro della sua casella, rimpicciolito se non ci sta: ogni font ha altezze sue.
-function centra(tela, font, codice, lato = 40) {
+export function centra(tela, font, codice, lato = 40) {
   const d = window.devicePixelRatio || 1, c = tela.getContext('2d'); tela.width = tela.height = lato * d; c.scale(d, d);
   c.font = `34px "${font}"`; let q = c.measureText(segnoDi(codice)); const k = Math.min(1, (lato - 6) / Math.max(1, q.actualBoundingBoxLeft + q.actualBoundingBoxRight, q.actualBoundingBoxAscent + q.actualBoundingBoxDescent));
   c.font = `${34 * k}px "${font}"`; q = c.measureText(segnoDi(codice));
