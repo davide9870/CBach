@@ -1040,3 +1040,19 @@ Provato in Node (`prove/editor/scorrimento.mjs`): casi a mano e 300 a caso, suon
 Non provato: Mac, app Claude, ascolto, voci con numeri di misure diversi nella striscia, trascinamento oltre il bordo della finestra (lì serve Maiusc clic dopo aver fatto scorrere).
 
 Prossimo passo: il filo G unisce e collega i comandi visibili.
+
+## 28 dicembre 2026 — Editor, filo F: cambio di metro precisato da Davide
+
+**Detto da Davide:** un metro nuovo vale fino al cambio seguente, con tante misure nuove quante ne servono alla musica; anche lo stesso metro (4/4 su 4/4) deve poter essere inserito.
+
+**Fatto** (sostituisce la regola delle misure corte della voce precedente):
+- Le misure sono tutte intere: l'ultima si completa con pause e il seguito si sposta. La regola di Dorico (seguito fermo, ultima misura corta) resta nel codice, spenta: `CORTE` in `scorrimento.js`.
+- Lo stesso metro resta come cambio vero: si vede sullo score, ferma i cambi messi prima e segue la sua misura. bach scrive il metro solo dove cambia, quindi il dato è un marker di bach, «timesig-again», e le cifre le disegna la pagina (`web/editor/metro.js`, nuovo) nello spazio aperto davanti alla prima nota, come per chiavi e armature. Una pausa iniziale si sposta nel disegno.
+- Shift M e «none» toglie il cambio che sta lì, anche se diverso: torna a valere il metro di prima (`base.scorrimento.togliMetro`).
+- Il metro ripetuto va anche nel MusicXML.
+
+File di altri fili toccati: `editor.js` (parte «metro» e i nomi dei marker), `popover.js` e `testi.js` (Shift M «none», marker da non mostrare). bach, ponte e finto Max non sono cambiati.
+
+**Provato:** in Node (`prove/editor/scorrimento.mjs`) casi a mano e a caso; in Chromium con mouse e tasti simulati (`prove/editor/misure-pagina.mjs`): annulla e ripeti, misure tolte prima, pause, alterazioni, un'armatura nella stessa misura, MusicXML.
+
+**Non provato:** Mac, app Claude, Max (lì si vedrebbe solo il marker), ascolto, voci con due righi (chiave FG), pausa iniziale insieme a un'armatura.
