@@ -31,6 +31,9 @@ function pezzi(corpo) {
   return { pezzi: fuori, resto: grazie };
 }
 
+// Un gruppo irregolare segnato come pulsazione del metro (8) spezza sempre la travatura: dentro una unita a mano non lo è.
+const senzaBattito = (x) => (foglia(x) || !irregolare(x) ? x : x.map((y) => (lista(y) && y[0] === 'leveltype' ? ['leveltype', String(Number(y[1]) & ~8)] : y)));
+
 function riscrivi(m, indici, come) {
   const { pezzi: l, resto } = pezzi(m.corpo);
   const scelti = l.flatMap((p, k) => (p.indici.some((i) => indici.has(i)) ? [k] : []));
@@ -43,8 +46,8 @@ function riscrivi(m, indici, come) {
   l.forEach((p, k) => {
     fila.push(p);
     if (uniti[k]) return;
-    const e = fila.flatMap((q) => q.elementi);
-    if (come !== 'reset' && fila.length > 1) corpo.push([['leveltype', '1'], ...e]); else corpo.push(...e);
+    const insieme = come !== 'reset' && fila.length > 1, e = fila.flatMap((q) => q.elementi.map((x) => (insieme ? senzaBattito(x) : x)));
+    if (insieme) corpo.push([['leveltype', '1'], ...e]); else corpo.push(...e);
     fila = [];
   });
   const coda = m.corpo.filter((x) => !lista(x)), flag = Number(coda.at(-1) ?? 0);
@@ -65,6 +68,9 @@ export function attacca(base) {
       if (!fatte) return errore('Select at least two notes in the same measure: bach cannot beam across a barline');
       // bach segna con una travatura rossa sbarrata ogni misura bloccata: qui il blocco è un mezzo.
       if (base.motore.leggi(base.oggetto, 'showrhythmictreelocks') !== '0') base.motore.cambia(base.oggetto, 'showrhythmictreelocks', '0');
+      // Di suo bach stacca sempre un gruppo irregolare dalle note vicine («leveltobeam» 0).
+      const irregolari = come === 'join' && scelti.some((a) => !a.grazia && Math.log2(a.durata[1]) % 1 !== 0);
+      if (irregolari && base.motore.leggi(base.oggetto, 'leveltobeam') !== '2') base.motore.cambia(base.oggetto, 'leveltobeam', '2');
       const e = base.azione([scriviScore({ ...s, voci })]);
       if (e.ok) base.scegli(scelti.map(({ voce, misura, indice, note }) => ({ voce, misura, indice, note })));
       return e;
