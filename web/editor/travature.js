@@ -17,7 +17,7 @@ const irregolare = (l) => (Number(l.find((x) => lista(x) && x[0] === 'leveltype'
 function pezzi(corpo) {
   const fuori = []; let n = 0, grazie = [], indiciGrazie = [], gruppi = 0;
   const foglie = (x, l = []) => { if (foglia(x)) l.push(++n); else for (const y of x) if (lista(y) && !segni(y)) foglie(y, l); return l; };
-  const metti = (x, gruppo) => { const indici = [...indiciGrazie, ...foglie(x)]; fuori.push({ elementi: [...grazie, x], indici, gruppo }); grazie = []; indiciGrazie = []; };
+  const metti = (x, gruppo) => { const indiciNote = foglie(x), indici = [...indiciGrazie, ...indiciNote]; fuori.push({ elementi: [...grazie, x], indici, indiciNote, gruppo }); grazie = []; indiciGrazie = []; };
   const scendi = (l, gruppo) => {
     for (const x of l) {
       if (!lista(x) || segni(x)) continue;
@@ -34,15 +34,52 @@ function pezzi(corpo) {
 // Un gruppo irregolare segnato come pulsazione del metro (8) spezza sempre la travatura: dentro una unita a mano non lo è.
 const senzaBattito = (x) => (foglia(x) || !irregolare(x) ? x : x.map((y) => (lista(y) && y[0] === 'leveltype' ? ['leveltype', String(Number(y[1]) & ~8)] : y)));
 
+// Le acciaccature stanno sotto la stessa travatura se sono nello stesso gruppo «g»: per staccarle si divide il gruppo,
+// per unirle si rifà uno solo. Il blocco della misura qui non serve. «grazie» sono i gruppi prima di una nota, «indici» quelli delle loro note. Risponde i
+// gruppi nuovi, o null se non cambia nulla.
+function travaGrazie(grazie, indici, scelti, come) {
+  const foglie = (x, l = []) => { if (foglia(x)) l.push(x); else for (const y of x) if (lista(y) && !segni(y)) foglie(y, l); return l; };
+  // Ogni livello dentro un gruppo «g» è un tratto a sé; le note sciolte vicine stanno insieme.
+  let tratto = 0;
+  const note = [], scendi = (l) => { let sciolte = false; for (const y of l) { if (!lista(y) || segni(y)) continue; if (foglia(y)) { if (!sciolte) tratto++; sciolte = true; note.push({ x: y, n: tratto }); } else { sciolte = false; tratto++; for (const x of foglie(y)) note.push({ x, n: tratto }); } } };
+  grazie.forEach(scendi);
+  const suoi = indici.flatMap((i, k) => (scelti.has(i) ? [k] : []));
+  if (!suoi.length || (come === 'join' && suoi.length < 2)) return null;
+  const prima = note.slice(1).map((q, k) => q.n === note[k].n), uniti = prima.slice();
+  if (come === 'reset') uniti.fill(true);
+  if (come === 'join') { uniti.fill(true, suoi[0], suoi.at(-1)); if (suoi[0]) uniti[suoi[0] - 1] = false; if (suoi.at(-1) < uniti.length) uniti[suoi.at(-1)] = false; }
+  if (come === 'break') for (const k of suoi) { if (k) uniti[k - 1] = false; if (k < uniti.length) uniti[k] = false; }
+  if (uniti.every((v, k) => v === prima[k])) return null;
+  // Un gruppo «g» solo, con dentro un livello (32: acciaccature) per ogni tratto: una nota staccata ha il suo.
+  // Resta così solo con «beamgracesequences» 0, altrimenti bach riunisce i livelli vicini a ogni rilettura.
+  const tratti = [[]];
+  note.forEach((q, k) => { tratti.at(-1).push(q.x); if (k < uniti.length && !uniti[k]) tratti.push([]); });
+  return [['g', ...(tratti.length > 1 ? tratti.map((t) => [['leveltype', '32'], ...t]) : tratti[0])]];
+}
+
 function riscrivi(m, indici, come) {
   const { pezzi: l, resto } = pezzi(m.corpo);
-  const scelti = l.flatMap((p, k) => (p.indici.some((i) => indici.has(i)) ? [k] : []));
-  if (!scelti.length || (come === 'join' && scelti.length < 2)) return null;
+  let grazie = 0;
+  for (const p of l) {
+    const x = p.elementi.at(-1), gruppi = p.elementi.slice(0, -1), quante = p.indici.length - p.indiciNote.length;
+    const nuovi = quante ? travaGrazie(gruppi, p.indici.slice(0, quante), indici, come) : null;
+    if (nuovi) { p.elementi = [...nuovi, x]; grazie++; }
+  }
+  // Le note vere: le acciaccature scelte non toccano la travatura della nota che le segue.
+  let scelti = l.flatMap((p, k) => (p.indiciNote.some((i) => indici.has(i)) ? [k] : []));
+  if (!scelti.length || (come === 'join' && scelti.length < 2)) { if (!grazie) return null; scelti = []; }
+  if (!scelti.length) return { ...m, corpo: [...m.corpo.filter(segni), ...rimonta(l, l.slice(1).map((p, k) => !!p.gruppo && p.gruppo === l[k].gruppo), 'grazie'), ...resto, ...m.corpo.filter((x) => !lista(x))] };
   const uniti = l.slice(1).map((p, k) => !!p.gruppo && p.gruppo === l[k].gruppo);
   const metti = (k, v) => { if (k >= 0 && k < uniti.length) uniti[k] = v; };
   if (come === 'join') { for (let k = scelti[0]; k < scelti.at(-1); k++) metti(k, true); metti(scelti[0] - 1, false); metti(scelti.at(-1), false); }
   if (come === 'break') for (const k of scelti) { metti(k - 1, false); metti(k, false); }
-  const corpo = m.corpo.filter(segni); let fila = [];
+  const corpo = [...m.corpo.filter(segni), ...rimonta(l, uniti, come)];
+  const coda = m.corpo.filter((x) => !lista(x)), flag = Number(coda.at(-1) ?? 0);
+  return { ...m, corpo: [...corpo, ...resto, ...coda.slice(0, -1), String(come === 'reset' ? flag & ~BLOCCATA : flag | BLOCCATA)] };
+}
+// I pezzi di nuovo in fila, con un livello per ogni gruppo di pezzi uniti.
+function rimonta(l, uniti, come) {
+  const corpo = []; let fila = [];
   l.forEach((p, k) => {
     fila.push(p);
     if (uniti[k]) return;
@@ -50,8 +87,7 @@ function riscrivi(m, indici, come) {
     if (insieme) corpo.push([['leveltype', '1'], ...e]); else corpo.push(...e);
     fila = [];
   });
-  const coda = m.corpo.filter((x) => !lista(x)), flag = Number(coda.at(-1) ?? 0);
-  return { ...m, corpo: [...corpo, ...resto, ...coda.slice(0, -1), String(come === 'reset' ? flag & ~BLOCCATA : flag | BLOCCATA)] };
+  return corpo;
 }
 
 export function attacca(base) {
@@ -68,6 +104,8 @@ export function attacca(base) {
       if (!fatte) return errore('Select at least two notes in the same measure: bach cannot beam across a barline');
       // bach segna con una travatura rossa sbarrata ogni misura bloccata: qui il blocco è un mezzo.
       if (base.motore.leggi(base.oggetto, 'showrhythmictreelocks') !== '0') base.motore.cambia(base.oggetto, 'showrhythmictreelocks', '0');
+      // Con «beamgracesequences» bach riunisce da sé le acciaccature: per tenerle staccate a mano va spento.
+      if (come !== 'reset' && scelti.some((x) => x.grazia) && base.motore.leggi(base.oggetto, 'beamgracesequences') !== '0') base.motore.cambia(base.oggetto, 'beamgracesequences', '0');
       // Di suo bach stacca sempre un gruppo irregolare dalle note vicine («leveltobeam» 0).
       const irregolari = come === 'join' && scelti.some((a) => !a.grazia && Math.log2(a.durata[1]) % 1 !== 0);
       if (irregolari && base.motore.leggi(base.oggetto, 'leveltobeam') !== '2') base.motore.cambia(base.oggetto, 'leveltobeam', '2');

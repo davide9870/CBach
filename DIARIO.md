@@ -1289,3 +1289,13 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 
 **Non provato:** Mac, ascolto sulle acciaccature, MusicXML incrociato in Dorico.
 
+
+## 28 dicembre 2026: travature delle acciaccature
+
+**Chiesto da Davide:** «Make Unbeamed» non funzionava sulle acciaccature.
+
+**Fatto** (nessuna modifica a bach). «Make Unbeamed», «Beam Together» e «Reset Beaming» valgono anche sulle acciaccature, e sceglierle non tocca più la travatura della nota che segue. Per farlo si spegne l'attributo `beamgracesequences` di bach, che altrimenti le riunisce da sé.
+
+**Limite.** L'attributo non sta nella musica salvata: riaprendo un file le acciaccature staccate tornano unite, e dopo un distacco le acciaccature nuove possono nascere staccate.
+
+**Provato** in Chromium: `prove/editor/finale/travature-grazie.mjs` e `travature.mjs`. **Non provato:** Mac.
