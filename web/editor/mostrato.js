@@ -116,7 +116,7 @@ export function cambi(score) {
   for (const k of parte(score, 'markers')?.slice(1) ?? []) {
     const [dove, nome] = k; if (!Array.isArray(dove) || typeof nome !== 'string') continue;
     const s = MOSTRATO.exec(nome), q = s ?? VERO.exec(nome); if (!q || !CHIAVI[q[1]]) continue;
-    trovati.push({ v: +dove[0], m: +dove[1], p: dove[2] ?? '0', t: numero(dove[2] ?? 0), chiave: q[1], base: s?.[2] ?? null, largo: Number(s?.[3] ?? 0), marker: k });
+    trovati.push({ v: +dove[0], m: +dove[1], p: dove[2] ?? '0', t: numero(dove[2] ?? 0), chiave: q[1], base: s?.[2] ?? null, largo: Number(s?.[3] ?? 0), dietro: /^0/.test(s?.[3] ?? ''), marker: k });
   }
   return trovati.sort((a, b) => a.v - b.v || a.m - b.m || a.t - b.t);
 }
@@ -240,17 +240,18 @@ const VUOTO = '\u00a0';
 const testoSlot = (s) => String(s ?? '').replace(/^"([^]*)"$/, '$1');
 export function senzaSpazio(nota) {
   const slots = nota.find((x) => Array.isArray(x) && x[0] === 'slots'), i = slots?.findIndex((x) => Array.isArray(x) && x[0] === '21') ?? -1;
-  if (i < 0 || !testoSlot(slots[i][1]).startsWith(VUOTO)) return;
-  const t = testoSlot(slots[i][1]).replace(/^\u00a0+/, '');
+  if (i < 0 || !/^\u00a0|\u00a0$/.test(testoSlot(slots[i][1]))) return;
+  const t = testoSlot(slots[i][1]).replace(/^\u00a0+|\u00a0+$/g, '');
   if (t) slots[i][1] = /[\s[\]]/.test(t) ? `"${t}"` : t; else slots.splice(i, 1);
   if (slots.length === 1) nota.splice(nota.indexOf(slots), 1);
 }
-export function conSpazio(nota, quanto) {
+// dietro: gli spazi vanno in coda, e con lyricsalignment 1 allontanano ciò che segue.
+export function conSpazio(nota, quanto, dietro = false) {
   if (!(quanto > 0)) return;
   let slots = nota.find((x) => Array.isArray(x) && x[0] === 'slots');
   if (!slots) { slots = ['slots']; const i = nota.findIndex((x, k) => k && Array.isArray(x)); nota.splice(i < 0 ? nota.length : i, 0, slots); }
   const s = slots.find((x) => Array.isArray(x) && x[0] === '21'), vuoto = VUOTO.repeat(quanto);
-  if (s) s[1] = `"${vuoto}${testoSlot(s[1])}"`; else slots.push(['21', `"${vuoto}"`]);
+  if (s) s[1] = dietro ? `"${testoSlot(s[1])}${vuoto}"` : `"${vuoto}${testoSlot(s[1])}"`; else slots.push(['21', `"${vuoto}"`]);
 }
 
 // ---- Avanti e indietro
@@ -274,12 +275,13 @@ export function mostrata(testo, { spazio = 12 } = {}) {
   }
   const visti = new Set(), dove = decorrenze(score, lista), larghe = new Map(), sotto = gradiPer(score, 'clef');
   for (const q of ottave(score)) q.marker[1] = `chiave-${q.tipo}`;
+  const prime = spazio ? davanti(score, lista, dove) : new Map(), dietro = spazio > 0 && inCoda(testo, prime);
   for (const q of lista) {
     const d = dove.get(q), inizio = d?.t < PARI, m = d && (inizio ? d.m - 1 : d.m), segno = `${q.v} ${m}`; q.largo = 0;
     // Due cambi possono chiedere spazio alla stessa misura: il secondo aggiunge solo ciò che manca.
-    const serve = spazio && m >= 1 ? (inizio ? quantoLarga(score, q.v, m) : quantoLargaPausa(score, q.v, m, d.t)) : 0, gia = larghe.get(segno) ?? 100;
+    const serve = spazio && !dietro && m >= 1 ? (inizio ? quantoLarga(score, q.v, m) : quantoLargaPausa(score, q.v, m, d.t)) : 0, gia = larghe.get(segno) ?? 100;
     if (serve > gia) { q.largo = Math.round(serve / gia * 100); larghe.set(segno, gia * q.largo / 100); q.m0 = m; allarga(score, q, q.largo / 100); }
-    q.marker[1] = `chiave-${q.chiave}-${q.base}${q.largo ? `-${q.largo}` : ''}`;
+    q.marker[1] = `chiave-${q.chiave}-${q.base}${dietro ? '-0' : q.largo ? `-${q.largo}` : ''}`;
   }
   // Dove la pagina aggiungerà un'alterazione (segniMancanti) serve un po' di posto in più.
   const prima = [...conCambio(score, lista, dove)].map(([x, q]) => ({ ...x, q, note: x.note.map((n) => { const c = [...n]; sposta(c, (q ? scarto(q.chiave, q.base) : 0) - (sotto.get(x.corpo) ?? 0)); return c; }) }));
@@ -288,9 +290,24 @@ export function mostrata(testo, { spazio = 12 } = {}) {
     for (const n of x.note) sposta(n, (q ? scarto(q.chiave, q.base) : 0) - (sotto.get(x.corpo) ?? 0));
     if (!q) continue;
     const segno = `${x.v} ${lista.indexOf(q)}`;
-    if (!visti.has(segno)) { visti.add(segno); if (x.t > PARI && x.note.length) conSpazio(x.note[0], spazio + (strette.has(x.corpo) ? 6 : 0)); }
+    if (!visti.has(segno)) { visti.add(segno); if (!dietro && x.t > PARI && x.note.length) conSpazio(x.note[0], spazio + (strette.has(x.corpo) ? 6 : 0)); }
   }
+  if (dietro) for (const l of prime.values()) for (const { prima: p, poi } of l) if (p?.note.length && !p.note.some((n) => n.find((s) => s?.[0] === 'slots')?.some((s) => s[0] === '21' && testoSlot(s[1]).endsWith(VUOTO)))) conSpazio(p.note[0], spazio - 4 + (strette.has(poi?.corpo) ? 6 : 0), true);
   return scrivi(score);
+}
+// Il posto per la chiave si può aprire in due modi: davanti alla nota che segue (lyricsalignment 3), o dopo quella che
+// precede (lyricsalignment 1). Il secondo serve anche prima di una pausa e di una stanghetta, dove il primo può solo
+// allargare tutta la misura; ma l'allineamento è uno per tutto lo score, e non va dopo una pausa breve o quando il
+// posto a inizio misura lo chiedono già un'armatura o un metro. «-0» nel nome del marker dice che si è scelto il secondo.
+const inCoda = (testo, prime) => prime.size > 0 && !/\u00a0|\btimesig-(again|shown)\b/.test(testo) && [...prime.values()].flat().every(({ prima: p }) => !p || p.note.length || p.durata > .25 - PARI);
+// Per ogni cambio, in ogni voce del suo rigo, l'elemento che lo precede e quello che lo segue.
+function davanti(score, lista, dove) {
+  const rigo = righi(score), l = new Map(), fila = Map.groupBy([...accordi(score)].filter((x) => !x.grazia), (x) => x.v);
+  for (const q of lista) {
+    const d = dove.get(q); if (!d || (d.m === 1 && d.t < PARI)) continue;
+    l.set(q, [...fila].filter(([v]) => rigo[v - 1] === rigo[q.v - 1]).map(([, f]) => { const i = f.findIndex((x) => !primaDi(x, d)); return { prima: (i < 0 ? f.at(-1) : f[i - 1]) ?? null, poi: i < 0 ? null : f[i] }; }));
+  }
+  return l;
 }
 // Una chiave a inizio misura sta prima della stanghetta: se l'ultima nota è breve non ci entra, e la misura
 // si allarga (widthfactor). Le percentuali lasciano alla chiave circa tre spazi del rigo.
