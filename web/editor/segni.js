@@ -22,7 +22,7 @@ const DI_BACH = { 'Alt+S': ['stacc'], 'Alt+Shift+S': ['staccmo'], 'Alt+A': ['acc
 export const TESTE = [['default', 'Normal'], ['diamond', 'Diamond'], ['cross', 'Cross'], ['triangle', 'Triangle'], ['square', 'Square'], ['rhombus', 'Rhombus'], ['plus', 'Plus']];
 // nome in bach, nome per la persona, segno di Bravura, gruppo: dello stesso gruppo ne resta uno solo.
 export const ARTICOLAZIONI = [
-  ['acc', 'Accent', '\uE4A0', 'forza'], ['mart', 'Marcato', '\uE4AC', 'forza'], ['stress', 'Stress', '\uE4B6', 'forza'],
+  ['acc', 'Accent', '\uE4A0', 'forza'], ['mart', 'Marcato', '\uE4AC', 'forza'], ['stress', 'Stress', '\uE4B6', 'stress'],
   ['stacc', 'Staccato', '\uE4A2', 'durata'], ['staccmo', 'Staccatissimo', '\uE4A6', 'durata'], ['port', 'Tenuto', '\uE4A4', 'durata'], ['portstacc', 'Tenuto-staccato', '\uE4B2', 'durata'],
   ['breath', 'Breath mark', '\uE4CE', 'respiro'], ['caesura', 'Caesura', '\uE4D1', 'respiro'],
 ];
