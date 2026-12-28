@@ -35,6 +35,7 @@ export function attacca(base) {
     }
     return meglio;
   }
+  base.teste = { tutte: teste, sotto: (x, y) => sotto(teste(), x, y), cambia: (t) => { base.scegli([]); cambia([t], false); } };
   function suPausa(x, y, largo) {
     const voci = leggi(motore.chiedi(oggetto, 'dumpnotepixelpos')?.[0]?.[1] ?? '').slice(1);
     return voci.flat(2).some((a) => Array.isArray(a) && !a[2]?.length && Math.abs(a[0] - x) < largo && y - a[1] > -largo * 2 && y - a[1] < largo * 4);   // il punto della pausa sta sopra il suo segno
