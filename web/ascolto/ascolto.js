@@ -157,7 +157,7 @@ export class Ascolto {
         for (const k of n.colpi) {
           const inizio = k.inizio - da; if (inizio < -1) continue;
           const vel = k.vel * Math.sqrt(valore(intera.a, Math.max(.012, (inizio + k.durata / 2) / 1000)));
-          voci.suona(s.suono, s.canale, suono({ ...k, vel, breakpoints: [], slots: {} }, null), Math.max(t + inizio / 1000, ora + .004), s.volume);
+          voci.suona(s.suono, s.canale, suono({ breakpoints: [], slots: {}, ...k, vel }, null), Math.max(t + inizio / 1000, ora + .004), s.volume);
         }
       }
     };

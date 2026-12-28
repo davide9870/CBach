@@ -57,8 +57,10 @@ export function conGlissandi(testo, tratti, quanti) {
   if (piene.length !== quanti.length || piene.some((v, i) => v.length !== quanti[i])) throw new Error('MusicXML: the notes in the file do not match the score, glissandos were not added');
   const segni = new Map(), metti = (n, s) => segni.set(n, (segni.get(n) ?? '') + s);
   // Prima tutte le fini, poi gli inizi: su una nota che chiude un glissando e ne apre un altro l'ordine è quello.
-  for (const [dove, tipo] of [['a', 'stop'], ['da', 'start']]) for (const t of tratti) {
-    for (let i = 0; i < Math.min(t.note, 6); i++) { const q = piene[t.voce][t[dove]].note, n = q[dove === 'a' && t.incrocio ? Math.min(t.note, q.length) - 1 - i : i]; if (n) metti(n, `<glissando type="${tipo}" line-type="solid" number="${i + 1}"/>`); }
+  // Una linea ondulata su una nota sola è una «wavy-line» che comincia e finisce lì.
+  for (const t of tratti) if (t.da === t.a) { const n = piene[t.voce][t.da].note[0]; if (n) metti(n, '<ornaments><wavy-line type="start" number="1"/><wavy-line type="stop" number="1"/></ornaments>'); }
+  for (const [dove, tipo] of [['a', 'stop'], ['da', 'start']]) for (const t of tratti) if (t.da !== t.a) {
+    for (let i = 0; i < Math.min(t.note, 6); i++) { const q = piene[t.voce][t[dove]].note, n = q[dove === 'a' && t.incrocio ? Math.min(t.note, q.length) - 1 - i : i]; if (n) metti(n, `<glissando type="${tipo}" line-type="${t.tipo ?? 'solid'}" number="${(t.numero ?? 1) + i}"/>`); }
   }
   return inserisci(testo, segni);
 }

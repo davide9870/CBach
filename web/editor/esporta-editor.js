@@ -3,6 +3,7 @@
 //   le note mostrate sull'altro rigo (i due righi diventano una parte sola di pianoforte con <staff>).
 // Si applica per ultimo, sul file già corretto da chiavi, ottave, glissandi, tremoli e il resto.
 import { raz, leggiMusica } from './base.js';
+import { gruppi } from './righi.js';
 import { testiDiTempo } from './tempi.js';
 
 const figli = (e, nome) => [...e.children].filter((x) => x.tagName === nome);
@@ -144,6 +145,13 @@ export function completaXml(base, testo) {
   const righi = (motore.leggi(oggetto, 'numparts') ?? '').split(/\s+/).map(Number).filter((n) => n > 0);
   const musica = leggiMusica((motore.chiedi(oggetto, 'dump body') ?? []).map(([, t]) => t).join(' '));
   const str = struttura(doc, righi);
+  // Parentesi e graffe fra i righi (righi.js).
+  gruppi((motore.chiedi(oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ')).forEach((g, i) => {
+    const elenco = figlio(doc.documentElement, 'part-list'), voce = (p) => elenco?.querySelector(`score-part[id="${p?.parte.getAttribute('id')}"]`);
+    const da = voce(str[g.da - 1]), a = voce(str[Math.min(g.a, str.length) - 1]); if (!da || !a) return;
+    const nuovo = (type, ...figli) => { const e = doc.createElement('part-group'); e.setAttribute('type', type); e.setAttribute('number', String(i + 1)); for (const [n, t] of figli) { const f = doc.createElement(n); f.textContent = t; e.append(f); } return e; };
+    da.before(nuovo('start', ['group-symbol', g.tipo], ['group-barline', 'yes'])); a.after(nuovo('stop'));
+  });
   acciaccature(doc);
   senzaTesta(doc, str, musica);
   unMetronomo(str);
@@ -165,5 +173,5 @@ export function completaXml(base, testo) {
 // Vero se c'è qualcosa da aggiungere: serve a chi sceglie quale file scrivere.
 export function daCompletare(base) {
   const marker = (base.motore.chiedi(base.oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ');
-  return !!(base.altroRigo?.slot?.() || base.finevoce?.slot?.() || marker.includes('tempotext') || (base.motore.chiedi(base.oggetto, 'dump body') ?? []).some(([, t]) => /\[ ?g /.test(t)));
+  return !!(base.altroRigo?.slot?.() || base.finevoce?.slot?.() || marker.includes('tempotext') || marker.includes('staffgroup') || (base.motore.chiedi(base.oggetto, 'dump body') ?? []).some(([, t]) => /\[ ?g /.test(t)));
 }

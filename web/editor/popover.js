@@ -117,7 +117,7 @@ export function disegnaTesti(ctx, testi, posizione, alzata = 0) {
 
 // Con «showmarkers 0» bach nasconde tutti i marker: quelli della persona li ridisegna la
 // pagina (si vedono, ma non si trascinano). Quelli dell'editor (testi, chiavi…) restano suoi.
-const DELL_EDITOR = /^(tempotext$|chiave-|clef-|armatura-|key-|timesig-)/;
+const DELL_EDITOR = /^(tempotext$|staffgroup$|chiave-|clef-|armatura-|key-|timesig-)/;
 export function altriMarker(testo) {
   if (!testo) return [];
   const elenco = leggi(testo).find((e) => Array.isArray(e) && e[0] === 'markers')?.slice(1) ?? [];

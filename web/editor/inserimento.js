@@ -43,7 +43,7 @@ const STILE = `
 .editor-inserimento button:hover { background: #eef4fb; }
 .editor-inserimento button:focus-visible, .editor-inserimento select:focus-visible, .editor-inserimento input:focus-visible { outline: 2px solid #1a5fb4; outline-offset: 1px; }
 .editor-inserimento button[aria-pressed=true], .editor-inserimento button.vivo { background: #1a1a1a; color: #fff; }
-.editor-inserimento button.segno { font: 16px/1 Bravura; width: 28px; padding: 0; }
+.editor-inserimento button.segno { font: 16px/1 Bravura; width: 28px; padding: 0; overflow: hidden; }
 .editor-inserimento button.figura { font-size: 13px; padding-top: 11px; }
 .editor-inserimento .elenco { position: absolute; top: 31px; left: 0; z-index: 7; display: flex; flex-direction: column; gap: 2px; padding: 4px; background: #fff; border: 1px solid #999; box-shadow: 0 2px 8px #0003; }
 .editor-inserimento .elenco input { width: 52px; height: 24px; font: inherit; text-align: center; border: 1px solid #999; }

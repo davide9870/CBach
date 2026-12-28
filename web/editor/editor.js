@@ -10,13 +10,13 @@ import { creaBase } from './base.js';
 import { leggi } from '../script/llll.js';
 
 // Nell'ordine in cui si attaccano: per tasti e gesti vince l'ultima.
-const PARTI = ['scorrimento', 'forza', 'chiavi', 'armature', 'metro', 'glissando', 'segni', 'aspetto', 'altrorigo', 'spazio', 'dinamiche-grazie', 'teste', 'tremolo', 'frecce', 'suona', 'clic', 'travature', 'inserimento', 'popover', 'misure-chiavi', 'misure', 'tecniche', 'voci', 'gambi', 'trillo', 'impostazioni'];
+const PARTI = ['scorrimento', 'forza', 'chiavi', 'armature', 'metro', 'glissando', 'segni', 'aspetto', 'altrorigo', 'spazio', 'dinamiche-grazie', 'teste', 'tremolo', 'frecce', 'suona', 'clic', 'travature', 'inserimento', 'popover', 'misure-chiavi', 'misure', 'tecniche', 'voci', 'gambi', 'trillo', 'righi', 'linee', 'impostazioni'];
 
 // Con questi marker lo score mostrato non è la musica vera (chiavi e armature a metà brano): le parti
 // si attaccano anche a editor spento, altrimenti si vedrebbero note spostate senza la loro chiave.
 // Lo stesso con lo slot «glissando» di glissando.js: senza, le note nascoste non avrebbero la linea.
 // E con le playing techniques di tecniche.js: senza, non si vedrebbero i loro simboli.
-const SERVONO = /^(chiave|clef|armatura|key|timesig)-/, OGNI = 250;   // ms fra due controlli
+const SERVONO = /^(staffgroup$|(chiave|clef|armatura|key|timesig)-)/, OGNI = 250;   // ms fra due controlli
 
 export function creaEditor({ motore, oggetto, ...altro }) {
   let base = null, caricato = false, chiuso = false, attesa = 0; const via = [], mancanti = [];
@@ -24,6 +24,7 @@ export function creaEditor({ motore, oggetto, ...altro }) {
     pronto: Promise.resolve(), mancanti,
     get base() { return base ??= creaBase({ motore, oggetto, ...altro }); },
     get glissando() { return base?.glissando?.parte ?? null; },   // per l'inspector (aggiunte.js)
+    get linee() { return base?.linee ?? null; },
     get acceso() { return base?.acceso ?? false; },
     accendi(si = true) { if (si) attacca(); return base ? base.accendi(si) : false; },
     chiudi() { chiuso = true; clearTimeout(attesa); smetti(); via.forEach((f) => f()); base?.chiudi(); },
@@ -43,7 +44,7 @@ export function creaEditor({ motore, oggetto, ...altro }) {
   function guarda() {
     attesa = 0; if (chiuso || caricato) return;
     const testa = leggi(motore.chiedi(oggetto, 'dump header')?.[0]?.[1] ?? ''), parte = (n) => testa.find((e) => Array.isArray(e) && e[0] === n) ?? [];
-    const glissandi = parte('slotinfo').some((s) => Array.isArray(s) && s.some((c) => Array.isArray(c) && c[0] === 'name' && (c[1] === 'glissando' || c[1] === 'senzapunto' || c[1] === 'altrorigo')));
+    const glissandi = parte('slotinfo').some((s) => Array.isArray(s) && s.some((c) => Array.isArray(c) && c[0] === 'name' && (c[1] === 'glissando' || c[1] === 'senzapunto' || c[1] === 'altrorigo' || c[1] === 'line')));
     const tecniche = parte('articulationinfo').some((a) => Array.isArray(a) && a.some((c) => Array.isArray(c) && c[1] === 'playingtechnique'));
     const tremoli = parte('articulationinfo').some((s) => Array.isArray(s) && s.some((c) => Array.isArray(c) && c[0] === 'fullname' && /^dtrem\d$/.test(c[1])));   // fra due note: le teste da sole ingannano
     if (glissandi || tremoli || tecniche || parte('numparts').slice(1).some((n) => Number(n) > 1) || parte('markers').flat(3).some((x) => SERVONO.test(x))) attacca();
