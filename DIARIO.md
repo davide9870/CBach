@@ -1162,3 +1162,20 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 - Provato: 39 gruppi di prove e i 139 casi dei campi, tutti riusciti (motore di bach e Chromium con tasti simulati).
 - Non provato: Mac, tastiera italiana, Safari, Firefox, app Claude, ascolto.
 - Prossimo passo: la prova di Davide; le differenze da Dorico restano proposte.
+
+## 28 dicembre 2026 — Filo G: prove finali fra tutte le parti
+
+**Fatto.** Uniti tremoli, segni di ottava, playing techniques, dinamiche che cambiano le velocity e la correzione dei gruppi 5:4. Tre prove nuove in `prove/editor/finale/`:
+- `mischiati.mjs`: azioni a caso di tutte le parti su tre brani (`BRANO=0|1|2`). Dopo ognuna controlla annulla, ripeti, misure piene, salvataggio e rilettura, errori di pagina. A ogni seme la stessa sequenza.
+- `coppie.mjs`: 20 segni per 13 azioni che muovono la musica; con `DUE=1` anche due segni sulle stesse note.
+- `ascolto-incroci.mjs`: altezze, forza e ripetizioni che escono dall'ascolto con più funzioni insieme.
+
+**Provato** (Chromium su Linux, comandi simulati): circa 1300 azioni a caso, 640 coppie, 16 casi di ascolto, e tutte le prove delle singole parti sul ramo unito. Nessun guasto aperto da queste prove. Rileggendo un brano salvato le legature di portamento cambiano numero: è solo il numero.
+
+**Rifiuti voluti, con avviso.** Un cambio di metro, o una nota tolta in modo inserimento, che metterebbe un gruppo irregolare a cavallo della stanghetta.
+
+**Limiti visti.** I glissandi non escono nel MusicXML. Dividendo con le forbici la prima nota di un tremolo fra due note, il tremolo resta fra le due metà.
+
+**Non provato.** Mac, Safari, app Claude, Max, tastiera italiana, ascolto a orecchio.
+
+**Prossimo passo:** le parti del report su chiavi e misure, poi la prova di Davide prima di `main`.
