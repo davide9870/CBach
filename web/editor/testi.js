@@ -256,6 +256,16 @@ function articola(t, c, nomi, errore, opzioni, generi = [Object.values(nomi)]) {
   }));
 }
 
+// ---- Tremoli, con le scritte di Dorico: «3» o «///» su ogni nota, «32» o «///2» fra due note, «0» toglie
+function tremolo(t, c) {
+  const s = t.replaceAll(' ', '').toLowerCase().replaceAll('\\', '/');
+  if (!c.pronte.has('tremolo')) return no('Tremolos are not available yet');
+  if (/^(0|clear|none|-)$/.test(s)) return { chiama: ['tremolo', 0, false] };
+  const m = /^(?:([1-4])|(\/{1,4}))(2?)$/.exec(s);
+  if (!m) return no('Try 3 or /// on each note, 32 or ///2 between two notes, 0 to remove');
+  return { chiama: ['tremolo', m[1] ? Number(m[1]) : m[2].length, m[3] === '2'] };
+}
+
 // ---- Tecniche esecutive (slot 24)
 function tecnica(t, c) {
   const s = t.trim().replace(/\s+/g, ' ');
@@ -304,7 +314,10 @@ function gruppo(t, c) {
 export const CHIAVI = { g: 'G', treble: 'G', violin: 'G', f: 'F', bass: 'F', alto: 'Alto', tenor: 'Tenor', soprano: 'Soprano', mezzo: 'Mezzo', 'mezzo soprano': 'Mezzo', baritone: 'Barytone', barytone: 'Barytone', percussion: 'Percussion', perc: 'Percussion', g8va: 'G8va', g8vb: 'G8vb', g15ma: 'G15ma', g15mb: 'G15mb', f8va: 'F8va', f8vb: 'F8vb', f15ma: 'F15ma', f15mb: 'F15mb', 'treble 8va': 'G8va', 'treble 8vb': 'G8vb', 'bass 8va': 'F8va', 'bass 8vb': 'F8vb', grand: 'FG', fg: 'FG' };
 const aInizio = (c) => c.punto.misura === 1 && c.punto.pos[0] === 0;
 function chiave(t, c) {
-  if (/^(none|-)$/i.test(t.trim()) && c.pronte.has('cambiaChiave')) return { chiama: ['cambiaChiave', c.punto, null] };   // toglie il cambio che sta lì
+  // I segni di ottava, come in Dorico: 8va, 8vb e 15ma sulle note scelte; loco li toglie, e anche none se lì non c'è un cambio di chiave.
+  const segno = /^(8va|8vb|15ma|loco)$/i.exec(t.trim())?.[1].toLowerCase() ?? (/^(none|-)$/i.test(t.trim()) && c.ottavaScelta ? 'loco' : null);
+  if (segno && c.pronte.has('ottava')) return { chiama: ['ottava', segno === 'loco' ? null : segno] };
+  if (/^(none( clef)?|-)$/i.test(t.trim()) && c.pronte.has('cambiaChiave')) return { chiama: ['cambiaChiave', c.punto, null] };   // toglie il cambio che sta lì
   const nome = CHIAVI[t.trim().toLowerCase().replace(/\s*clef$/, '').replace(/\s+/g, ' ')];
   if (!nome) return no('Unknown clef. Try treble, bass, alto, tenor, G8vb…');
   if (!aInizio(c) && c.pronte.has('cambiaChiave')) return { chiama: ['cambiaChiave', c.punto, nome] };
@@ -337,10 +350,11 @@ export const POPOVER = [
   { tasto: 'Shift+T', nome: 'Tempo', esempio: 'q=72, Lento, rit.', leggi: tempo },
   { tasto: 'Shift+D', nome: 'Dynamics', esempio: 'p, mf<f, >', leggi: dinamiche },
   { tasto: 'Shift+O', nome: 'Ornaments', esempio: 'tr, mordent, gliss', leggi: (t, c) => (/^gliss(\.|ando)?$/i.test(t.trim()) && c.pronte.has('glissando') ? { chiama: ['glissando'] } : articola(t, c, ORNAMENTI, 'Unknown ornament. Try tr, turn, mordent, upper mordent, trem2, gliss')) },
+  { tasto: 'Shift+R', nome: 'Tremolo', esempio: '3, ///, 32, ///2, 0', leggi: tremolo },
   { tasto: 'Shift+H', nome: 'Holds and pauses', esempio: 'fermata, breath', leggi: (t, c) => articola(t, c, CORONE, 'Try fermata, breath or caesura', { pause: true }, [[CORONE.fermata], Object.values(PAUSE_EXTRA)]) },
   { tasto: 'Shift+P', nome: 'Playing techniques', esempio: 'pizz., sul pont.', leggi: tecnica },
   { tasto: 'Shift+B', nome: 'Bars and barlines', esempio: '4, -2, double', leggi: battute },
   { tasto: 'Shift+G', nome: 'Tuplet', esempio: '3, 5:4', leggi: gruppo },
-  { tasto: 'Shift+C', nome: 'Clef', esempio: 'treble, alto', leggi: chiave },
+  { tasto: 'Shift+C', nome: 'Clef', esempio: 'treble, alto, 8va', leggi: chiave },
   { tasto: 'Shift+K', nome: 'Key signature', esempio: 'D, Bm', leggi: armatura },
 ];

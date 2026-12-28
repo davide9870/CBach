@@ -15,7 +15,10 @@ export function attacca(base) {
   const chiave = document.createElement('select'); chiave.title = 'Clef at the selected note'; chiave.setAttribute('aria-label', 'Clef'); chiave.style.height = '28px';
   chiave.append(new Option('Clef…', ''), ...CHIAVI.map(([v, t]) => new Option(t, v)));
   chiave.addEventListener('change', () => { const v = chiave.value; chiave.value = ''; if (!v) return;
-    const c = base.chiavi?.scelta(); if (c) { base.cambiaChiave(c, v === 'none' ? null : NOMI[v]); torna(); } else fai('Shift+C', v); });
-  gruppo.append('Bars', quante, pulsante('Add', 'Add bars after the selected one', () => fai('Shift+B', `+${n()}`)), pulsante('Delete', 'Delete bars, from the selected one', () => fai('Shift+B', `-${n()}`)), chiave);
+    const c = base.chiavi?.scelta(); if (c) { base.cambiaChiave(c, v === 'none' ? null : NOMI[v]); torna(); } else fai('Shift+C', v === 'none' ? 'none clef' : v); });
+  const ottava = document.createElement('select'); ottava.title = 'Octave line on the selected notes'; ottava.setAttribute('aria-label', 'Octave line'); ottava.style.height = '28px';
+  ottava.append(new Option('Octave…', ''), new Option('8va', '8va'), new Option('8vb', '8vb'), new Option('15ma', '15ma'), new Option('Remove octave line', 'loco'));
+  ottava.addEventListener('change', () => { const v = ottava.value; ottava.value = ''; if (v) fai('Shift+C', v); });
+  gruppo.append('Bars', quante, pulsante('Add', 'Add bars after the selected one', () => fai('Shift+B', `+${n()}`)), pulsante('Delete', 'Delete bars, from the selected one', () => fai('Shift+B', `-${n()}`)), chiave, ottava);
   b.append(gruppo); return () => gruppo.remove();
 }

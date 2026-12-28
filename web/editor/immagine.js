@@ -17,7 +17,7 @@ export async function immagine(base) {
   // bach dispone il brano mentre disegna: dopo ogni cambio di misura o di posto serve un disegno prima di fidarsi.
   // Anche le parti cambiano la disposizione mentre disegnano (il posto dell'armatura a inizio rigo): si disegna con loro.
   const sistema = () => { for (let n = 0; n < 2; n++) { motore.avanza(0); riquadro.disegna(); } };
-  const torna = vista(motore, o, sistema); motore.invia(o, 0, 'scroll horizontal 0'); sistema();
+  const torna = vista(motore, o, sistema), lascia = fermaVerticale(motore, o, sistema); motore.invia(o, 0, 'scroll horizontal 0'); sistema();
   const b = esporta(motore, o, 'png'), v = new DataView(b.buffer, b.byteOffset), W = v.getUint32(16), H = v.getUint32(20);
   const sfondo = await createImageBitmap(new Blob([b], { type: 'image/png' })), uscita = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = uscita.getContext('2d');
   c.drawImage(sfondo, 0, 0);
@@ -32,11 +32,20 @@ export async function immagine(base) {
     for (const f of riquadro.dopo) f(W, H, 1);
     c.drawImage(foglio, 0, 0);
   } finally {
-    base.perImmagine = false; tela.style.cssText = stile; motore.schermo.dimentica(superficie); motore.misura(o, w, h, window.devicePixelRatio || 1); sistema(); torna();
+    base.perImmagine = false; lascia(); tela.style.cssText = stile; motore.schermo.dimentica(superficie); motore.misura(o, w, h, window.devicePixelRatio || 1); sistema(); torna();
     if (punto) base.mettiPunto(punto); riquadro.disegna();
   }
   const fatto = await new Promise((f) => uscita.toBlob(f, 'image/png')); if (!fatto) throw new Error('the image is too large for this browser');
   return new Uint8Array(await fatto.arrayBuffer());
+}
+// Con vzoom «Auto» bach sceglie la grandezza dalla scatola e può cambiarla a metà strada: immagine e foglio non
+// coinciderebbero. Per il tempo dell'esportazione si scrive il numero che vale adesso.
+function fermaVerticale(motore, o, sistema) {
+  const prima = motore.leggi(o, 'vzoom'); if (Number.parseFloat(prima) > 0) return () => {};
+  const alto = () => { const r = leggi(motore.chiedi(o, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '')[1]?.[0]?.[1]; return r ? r[1] - r[0] : 0; }, ora = alto();
+  motore.cambia(o, 'vzoom', '100'); sistema(); const cento = alto();
+  if (ora > 0 && cento > 0) { motore.cambia(o, 'vzoom', String(Math.round(ora / cento * 1e4) / 100)); sistema(); }
+  return () => motore.cambia(o, 'vzoom', prima);
 }
 const c0 = (tela) => { const c = tela.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); return c; };
 // La misura in cima alla vista, e dove sta: scorrendo all'inizio si perderebbe.
