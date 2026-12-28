@@ -8,7 +8,7 @@
 //   5. nessuna chiave copra una nota o una pausa del suo rigo.
 import { pagina } from './pagina.mjs';
 const quanti = Number(process.argv[2] ?? 12), seme0 = Number(process.argv[3] ?? 1), AZIONI = Number(process.env.AZIONI ?? 14);
-let guasti = 0, passi = 0; const conta = {}, rifiutate = {}, avvisi = {};
+let guasti = 0, passi = 0; const conta = {}, rifiutate = {}, avvisi = {}, stretti = {};
 for (let seme = seme0; seme < seme0 + quanti; seme++) {
   let s = seme * 7919 + 13; const caso = (n) => { s = (s * 1103515245 + 12345) % 2147483648; return Math.floor((s / 2147483648) * n); }, uno = (l) => l[caso(l.length)];
   const alt = () => uno(['C', 'D', 'E', 'F', 'G', 'A', 'B']) + uno(['', '', '', '#', 'b']) + uno([4, 5, 5, 5, 6]), voci = 1 + caso(3), parti = voci === 3 ? uno(['[numparts 3]', '[numparts 2 1]', '[numparts 1 2]']) : voci === 2 ? uno(['', '[numparts 2]']) : '';
@@ -16,7 +16,7 @@ for (let seme = seme0; seme < seme0 + quanti; seme++) {
   const T = `score [ clefs ${Array(voci).fill('G').join(' ')} ] ${parti} ${Array.from({ length: voci }, () => `[ ${Array.from({ length: 4 }, misura).join(' ')} ]`).join(' ')}`;
   const { p, errori, chiudi } = await pagina(T, { opzioni: { viewport: { width: 1500, height: 900 } } });
   await p.evaluate(async () => {
-    const M = await import('/editor/mostrato.js'), { completa, leggiNote } = await import('/ascolto/note.js'), B = base, m = B.motore, o = B.oggetto;
+    const M = await import('/editor/mostrato.js'), metro = await import('/editor/metro.js'), { completa, leggiNote } = await import('/ascolto/note.js'), B = base, m = B.motore, o = B.oggetto;
     const nomi = (t) => [...M.accordi(M.leggi(t))].map((x) => `${x.v}.${x.m}.${x.a}:${x.durata.toFixed(4)}:${x.note.map((n) => M.centsDi(/^[A-G-]/.test(n[0]) && !/^-?\d/.test(n[0]) ? n[0] : M.nomeAutomatico(Number(n[0]))).toFixed(1)).join('+')}${x.note.map((n) => (n[2] === '1' ? '~' : '')).join('')}`).join(' ');
     const segni = (t, k = 'clef') => (M.leggi(t).find((x) => x[0] === 'markers') ?? []).slice(1).filter((x) => String(x[1]).startsWith(`${k}-`)).map((x) => `${x[0].join('.')}=${x[1]}`).sort().join(' ');
     window.stato = () => { const t = B.testo(); return { note: nomi(t), segni: segni(t), testo: t }; };
@@ -33,6 +33,8 @@ for (let seme = seme0; seme < seme0 + quanti; seme++) {
       for (const k of B.chiavi.caselle()) for (const [x, y, w] of q) if (y > k.y0 - 6 && y < k.y1 + 6 && x + w / 2 > k.x0 + 3 && x - w / 2 < k.x1 - 3) l.push(`${k.q.chiave} ${k.q.v}.${k.q.m}.${k.q.p} (${Math.round(k.x0)}-${Math.round(k.x1)}) sopra la nota a ${Math.round(x)}`);
       return l;
     };
+    // Lo spazio preparato per le chiavi: non è un guasto finché nulla si copre, ma si conta quante volte manca.
+    window.spazi = () => { const f = (t) => [...M.accordi(M.leggi(t))].filter((x) => x.note.some((n) => /\u00a0/.test(JSON.stringify(n)))).map((x) => `${x.v}.${x.m}.${x.a}`).join(); return f(metro.mostrata(M.mostrata(B.testo()))) === f(B.testo({ mostrato: true })); };
   });
   const w = (ms = 120) => p.waitForTimeout(ms), registro = [], errore = async (che) => { guasti++; console.log(`GUASTO seme ${seme}, passo ${registro.length}: ${che}\n  brano: ${T}\n  azioni: ${registro.join(" ; ")}`); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}-${seme}.png` }); };
   let rotto = false;
@@ -53,14 +55,14 @@ for (let seme = seme0; seme < seme0 + quanti; seme++) {
       else { await p.mouse.move(...punto);
         if (azione === 'freccia') await p.keyboard.press(`${uno(['Alt+', 'Alt+Shift+', 'Control+Alt+'])}Arrow${dati.su ? 'Up' : 'Down'}`);
         else if (azione === 'cancella') await p.keyboard.press('Backspace');
-        else if (azione === 'scrivi') { await p.keyboard.press('Shift+N'); await p.keyboard.press(uno(['5', '6', '7'])); await p.keyboard.press(dati.lettera); await p.keyboard.press('Escape'); }
+        else if (azione === 'scrivi') { await p.keyboard.press('Shift+N'); await p.keyboard.press(uno(['5', '6', '7'])); await p.keyboard.press(dati.lettera); await p.keyboard.press('Escape'); await p.evaluate(() => base.inserimento?.attiva(false)); }
         else { await p.mouse.down(); for (let i = 1; i <= 4; i++) await p.mouse.move(punto[0], punto[1] + (dati.su ? -1 : 1) * dati.quanto * i / 4); await p.mouse.up(); } }
     }
     registro.push(`${azione} ${JSON.stringify({ ...dati, n: Object.values(n).join('.'), altro: Object.values(altro).join('.') })}`); if (String(r).startsWith('ECCEZIONE')) { await errore(r); break; } if (r !== true) { registro.pop(); rifiutate[azione] = (rifiutate[azione] ?? 0) + 1; for (const x of errori.splice(0)) avvisi[x] = (avvisi[x] ?? 0) + 1; if ((await p.evaluate(() => stato())).note !== prima.note) { await errore(`${azione} rifiutata, ma la musica è cambiata`); break; } continue; }
     await w(220); passi++; conta[azione] = (conta[azione] ?? 0) + 1;
     const dopo = await p.evaluate(() => stato()), male = await p.evaluate(() => controlla());
     if (['chiave', 'toglichiave', 'spostachiave'].includes(azione) && dopo.note !== prima.note) male.push(`la chiave cambia la musica:\n   ${prima.note}\n   ${dopo.note}`);
-    male.push(...await p.evaluate(() => coperte())); male.push(...errori.splice(0));
+    male.push(...await p.evaluate(() => coperte())); if (!(await p.evaluate(() => spazi()))) stretti[azione] = (stretti[azione] ?? 0) + 1; male.push(...errori.splice(0));
     // Un annulla e un ripristina.
     if (dopo.testo !== prima.testo) {
       const [x, y] = await p.evaluate(() => { const r = base.riquadro.tela.getBoundingClientRect(); return [r.left + 60, r.bottom - 6]; }); await p.mouse.move(x, y); await p.keyboard.press('Control+z'); await w(200); const ora = await p.evaluate(() => stato());
@@ -71,4 +73,4 @@ for (let seme = seme0; seme < seme0 + quanti; seme++) {
   }
   await chiudi();
 }
-console.log(`\n${passi} azioni su ${quanti} brani (${Object.entries(conta).map(([k, n]) => `${k} ${n}`).join(', ')}): ${guasti} guasti\nrifiutate: ${JSON.stringify(rifiutate)}; avvisi di bach in quelle: ${JSON.stringify(avvisi)}`); process.exit(guasti ? 1 : 0);
+console.log(`\n${passi} azioni su ${quanti} brani (${Object.entries(conta).map(([k, n]) => `${k} ${n}`).join(', ')}): ${guasti} guasti\nrifiutate: ${JSON.stringify(rifiutate)}; avvisi di bach in quelle: ${JSON.stringify(avvisi)}; spazio per le chiavi da rifare: ${JSON.stringify(stretti)}`); process.exit(guasti ? 1 : 0);

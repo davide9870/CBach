@@ -276,10 +276,11 @@ export function mostrata(testo, { spazio = 12 } = {}) {
   const visti = new Set(), dove = decorrenze(score, lista), larghe = new Map(), sotto = gradiPer(score, 'clef');
   for (const q of ottave(score)) q.marker[1] = `chiave-${q.tipo}`;
   const prime = spazio ? davanti(score, lista, dove) : new Map(), dietro = spazio > 0 && inCoda(testo, prime);
+  const rigo = righi(score), delRigo = (v) => rigo.flatMap((r, i) => (r === rigo[v - 1] ? [i + 1] : []));   // le voci dello stesso rigo
   for (const q of lista) {
-    const d = dove.get(q), inizio = d?.t < PARI, m = d && (inizio ? d.m - 1 : d.m), segno = `${q.v} ${m}`; q.largo = 0;
+    const d = attacco(score, q, dove.get(q)), inizio = d?.t < PARI, m = d && (inizio ? d.m - 1 : d.m), segno = `${q.v} ${m}`; q.largo = 0;
     // Due cambi possono chiedere spazio alla stessa misura: il secondo aggiunge solo ciò che manca.
-    const serve = spazio && !dietro && m >= 1 ? (inizio ? quantoLarga(score, q.v, m) : quantoLargaPausa(score, q.v, m, d.t)) : 0, gia = larghe.get(segno) ?? 100;
+    const serve = spazio && !dietro && m >= 1 ? Math.max(...delRigo(q.v).map((v) => (inizio ? quantoLarga(score, v, m) : quantoLargaPausa(score, v, m, d.t)))) : 0, gia = larghe.get(segno) ?? 100;
     if (serve > gia) { q.largo = Math.round(serve / gia * 100); larghe.set(segno, gia * q.largo / 100); q.m0 = m; allarga(score, q, q.largo / 100); }
     q.marker[1] = `chiave-${q.chiave}-${q.base}${dietro ? '-0' : q.largo ? `-${q.largo}` : ''}`;
   }
@@ -320,14 +321,21 @@ function quantoLarga(score, v, m) {
 // semibreve ne occupa almeno 107 circa, di più se le note sono fitte (misurato), e alla chiave ne servono 30.
 function quantoLargaPausa(score, v, m, t) {
   const l = [...accordi(score)].filter((x) => x.v === v && x.m === m && !x.grazia), i = l.findIndex((x) => x.t > t - PARI);
-  if (i < 1 || l[i].note.length) return 0;
+  if (i < 1 || l[i].note.length || l[i].t > t + PARI) return 0;
   const lunga = l.at(-1).t + l.at(-1).durata, posto = (l[i].t - l[i - 1].t) * Math.max(107, 20 * l.length / lunga);
   const quanto = Math.round(3000 / posto); return quanto > 105 ? Math.min(400, quanto) : 0;
+}
+// La chiave si disegna davanti al primo elemento che segue sul suo rigo: se il cambio cade dentro una nota tenuta, o in fondo
+// a una misura accorciata, quello può aprire la misura dopo.
+function attacco(score, q, d) {
+  if (!d) return d; const rigo = righi(score); let primo = null;
+  for (const x of accordi(score)) if (!x.grazia && rigo[x.v - 1] === rigo[q.v - 1] && !primaDi(x, d) && (!primo || primaDi(x, primo))) primo = x;
+  return primo ? { m: primo.m, t: primo.t } : d;
 }
 // La misura allargata: quella prima del cambio, o la sua se il cambio è a metà.
 function allarga(score, q, quanto) {
   if (!q.largo) return;
-  const d = q.m0 ? null : decorrenze(score, [q]).get(q), m = q.m0 ?? (d?.t < PARI ? d.m - 1 : d?.m), info = voci(score)[q.v - 1]?.filter(Array.isArray)[m - 1]?.[0]; if (!info) return;
+  const d = q.m0 ? null : attacco(score, q, decorrenze(score, [q]).get(q)), m = q.m0 ?? (d?.t < PARI ? d.m - 1 : d?.m), info = voci(score)[q.v - 1]?.filter(Array.isArray)[m - 1]?.[0]; if (!info) return;
   let w = info.find((x) => Array.isArray(x) && x[0] === 'widthfactor'); const nuovo = Math.round((w ? Number(w[1]) : 1) * quanto * 1e6) / 1e6;
   if (nuovo === 1) { if (w) info.splice(info.indexOf(w), 1); return; }
   if (!w) { while (info.length < 2) info.push([]); info.push(w = ['widthfactor', '1']); } w[1] = String(nuovo);
