@@ -352,17 +352,77 @@ function armatura(t, c) {
   return { messaggi: [`keys ${c.voci.map(() => nome).join(' ')}`], tuttoIlBrano: c.punto.misura > 1 };
 }
 
+// ---- Funzioni di bach (Shift+virgola): slot, parametri delle note, del rigo e dello score.
+// A che cosa si applica: uno slot alla prima nota scelta; i parametri di nota a tutte le note scelte; quelli di
+// rigo ai righi delle note scelte; quelli dello score a tutto.
+const DI_NOTA = { velocity: 'vel', pitch: 'pitch', cents: 'cents', name: 'name', tail: 'tail', tie: 'tie', mute: 'mute', solo: 'solo', lock: 'lock' };
+const DI_RIGO = { voicename: 'voicenames', stafflines: 'stafflines', midichannel: 'midichannels' };
+const ESEMPI = { velocity: '90, +10, -10', pitch: 'C#4', cents: '+50', name: 'text', tail: '+200', tie: 'on, off', mute: 'on, off', solo: 'on, off', lock: 'on, off' };
+function vociBach(c) {
+  return [
+    ...(c.slot ?? []).map(([n, nome]) => ({ testo: `slot ${n}`, cerca: `${n} ${nome}`, dice: `${nome || 'slot'} · first selected note` })),
+    ...Object.keys(DI_NOTA).map((k) => ({ testo: `${k} `, dice: `${ESEMPI[k]} · selected notes` })),
+    ...Object.keys(DI_RIGO).map((k) => ({ testo: `${k} `, dice: 'staff of the selected notes' })),
+    ...(c.attributi ?? []).filter((a) => !Object.hasOwn(DI_RIGO, a)).map((a) => ({ testo: `${a} `, dice: 'whole score' })),
+  ];
+}
+function bach(t, c) {
+  const scritto = t.trim(); if (!scritto) return no('Empty field');
+  const slot = /^(?:slot\s+)?(\d+)$/i.exec(scritto)?.[1] ?? (c.slot ?? []).find(([, n]) => n && n.toLowerCase() === scritto.toLowerCase().replace(/^slot\s+/, ''))?.[0];
+  if (slot !== undefined) {
+    const n = Number(slot); if (!(n >= 1 && n <= 30)) return no('Slots go from 1 to 30');
+    const prima = bersagli(c)[0]; if (!prima) return no(NESSUNA);
+    return { chiama: ['apriSlot', n, { voce: prima.voce, misura: prima.misura, indice: prima.indice }] };
+  }
+  const [, parola, valore = ''] = /^(\S+)(?:\s+(.*))?$/.exec(scritto), nome = parola.toLowerCase() === 'vel' ? 'velocity' : parola.toLowerCase();
+  if (Object.hasOwn(DI_RIGO, nome)) {
+    if (!valore) return no(`Write a value after ${nome}`);
+    const l = bersagli(c, { pause: true }), voci = [...new Set(l.length ? l.map((a) => a.voce) : [c.punto.voce])];
+    return { chiama: ['attributoRigo', DI_RIGO[nome], valore, voci] };
+  }
+  if (Object.hasOwn(DI_NOTA, nome)) {
+    const l = bersagli(c); if (!l.length) return no(NESSUNA);
+    const relativo = /^([+-])\s*(\d+(?:\.\d+)?)$/.exec(valore), numero = /^\d+(?:\.\d+)?$/.test(valore);
+    let messaggio;
+    if (nome === 'velocity' || nome === 'cents') {
+      if (!relativo && !numero && !(nome === 'cents' && /^-\d/.test(valore))) return no(`Write ${nome} ${ESEMPI[nome]}`);
+      messaggio = relativo ? `${nome} = ${nome} ${relativo[1]} ${relativo[2]}` : `${nome} = ${valore}`;
+    } else if (nome === 'pitch') {
+      // Nei nomi mostrati il Do centrale è C4; in bach è C5.
+      const m = /^([a-g])([#bqd]*)(-?\d+)$/i.exec(valore); if (!m) return no('Write a pitch like C#4');
+      messaggio = `pitch = ${m[1].toUpperCase()}${m[2]}${Number(m[3]) + 1}`;
+    } else if (nome === 'name') {
+      if (!valore) return no('Write the name');
+      messaggio = `name ${stringa(valore)}`;
+    } else if (nome === 'tail') {
+      if (!relativo) return no('Write a change in cents, like tail +200');
+      return chiudiScelta(l.flatMap((a) => ['unsel all', `sel tail if voice == ${a.voce} && measure == ${a.misura} && chordindex == ${a.indice}`, `cents = cents ${relativo[1]} ${relativo[2]}`]));
+    } else {
+      const si = /^(|on|1|yes)$/i.test(valore); if (!si && !/^(off|0|no)$/i.test(valore)) return no(`Write ${nome} on or ${nome} off`);
+      messaggio = nome === 'tie' ? `tie = ${si ? 1 : 0}` : `${nome} ${si ? 1 : 0}`;
+    }
+    return chiudiScelta(l.flatMap((a) => su(a, messaggio)));
+  }
+  const attributo = (c.attributi ?? []).find((a) => a.toLowerCase() === nome);
+  if (!attributo) return no('Unknown parameter: type a few letters and pick from the list');
+  if (!valore) return no(`Write a value after ${attributo}`);
+  return { chiama: ['attributoScore', attributo, valore] };
+}
+
 // Il solo elenco dei tasti (provvisori: si verificano tutti insieme alla fine) e dei popover.
+// voci(contesto): ciò che il menù di completamento propone.
+const proposte = (...l) => () => l.map((testo) => ({ testo }));
 export const POPOVER = [
-  { tasto: 'Shift+M', nome: 'Time signature', esempio: '3/4, 2+2+3/8', leggi: metro },
-  { tasto: 'Shift+T', nome: 'Tempo', esempio: 'q=72, Lento, rit.', leggi: tempo },
-  { tasto: 'Shift+D', nome: 'Dynamics', esempio: 'p, mf<f, >', leggi: dinamiche },
-  { tasto: 'Shift+O', nome: 'Ornaments', esempio: 'tr, mordent, gliss', leggi: (t, c) => (/^gliss(\.|ando)?$/i.test(t.trim()) && c.pronte.has('glissando') ? { chiama: ['glissando'] } : articola(t, c, ORNAMENTI, 'Unknown ornament. Try tr, turn, mordent, upper mordent, trem2, gliss')) },
-  { tasto: 'Shift+R', nome: 'Tremolo', esempio: '3, ///, 32, ///2, 0', leggi: tremolo },
-  { tasto: 'Shift+H', nome: 'Holds and pauses', esempio: 'fermata, breath', leggi: (t, c) => articola(t, c, CORONE, 'Try fermata, breath or caesura', { pause: true }, [[CORONE.fermata], Object.values(PAUSE_EXTRA)]) },
-  { tasto: 'Shift+P', nome: 'Playing techniques', esempio: 'pizz., sul pont.', leggi: tecnica },
-  { tasto: 'Shift+B', nome: 'Bars and barlines', esempio: '4, -2, double', leggi: battute },
-  { tasto: 'Shift+G', nome: 'Tuplet', esempio: '3, 5:4', leggi: gruppo },
-  { tasto: 'Shift+C', nome: 'Clef', esempio: 'treble, alto, 8va', leggi: chiave },
-  { tasto: 'Shift+K', nome: 'Key signature', esempio: 'D, Bm', leggi: armatura },
+  { tasto: 'Shift+M', nome: 'Time signature', voci: proposte('4/4', '3/4', '2/4', '6/8', '5/8', '7/8', '2+2+3/8', '2/2', '3/8', '9/8', '12/8'), esempio: '3/4, 2+2+3/8', leggi: metro },
+  { tasto: 'Shift+T', nome: 'Tempo', voci: proposte('q=60', 'q=90', 'q=120', 'Lento', 'Adagio', 'Andante', 'Moderato', 'Allegro', 'Presto', 'rit.', 'accel.', 'a tempo'), esempio: 'q=72, Lento, rit.', leggi: tempo },
+  { tasto: 'Shift+D', nome: 'Dynamics', voci: proposte('ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff', 'sfz', 'fp', '<', '>', 'p<', 'f>', 'o<', '>o'), esempio: 'p, mf<f, >', leggi: dinamiche },
+  { tasto: 'Shift+O', nome: 'Ornaments', voci: () => Object.keys(ORNAMENTI).concat('gliss').map((testo) => ({ testo })), esempio: 'tr, mordent, gliss', leggi: (t, c) => (/^gliss(\.|ando)?$/i.test(t.trim()) && c.pronte.has('glissando') ? { chiama: ['glissando'] } : articola(t, c, ORNAMENTI, 'Unknown ornament. Try tr, turn, mordent, upper mordent, trem2, gliss')) },
+  { tasto: 'Shift+R', nome: 'Tremolo', voci: proposte('1', '2', '3', '4', '//', '///', '32', '///2', '0'), esempio: '3, ///, 32, ///2, 0', leggi: tremolo },
+  { tasto: 'Shift+H', nome: 'Holds and pauses', voci: () => Object.keys(CORONE).concat(Object.keys(PAUSE_EXTRA)).map((testo) => ({ testo })), esempio: 'fermata, breath', leggi: (t, c) => articola(t, c, CORONE, 'Try fermata, breath or caesura', { pause: true }, [[CORONE.fermata], Object.values(PAUSE_EXTRA)]) },
+  { tasto: 'Shift+P', nome: 'Playing techniques', voci: (c) => [...(c.tecniche ?? []).map((t) => ({ testo: t.nome, cerca: `${t.nome} ${t.breve}`, dice: t.breve })), ...['pizz.', 'arco', 'sul pont.', 'sul tasto', 'con sord.', 'senza sord.', 'col legno', 'ord.', 'none'].filter((n) => !(c.tecniche ?? []).some((t) => t.nome === n)).map((testo) => ({ testo }))], esempio: 'pizz., sul pont.', leggi: tecnica },
+  { tasto: 'Shift+B', nome: 'Bars and barlines', voci: () => ['+1', '-1', ...Object.keys(STANGHETTE)].map((testo) => ({ testo })), esempio: '4, -2, double', leggi: battute },
+  { tasto: 'Shift+G', nome: 'Tuplet', voci: proposte('3', '5', '6', '7', '3:2', '5:4', '6:4', '7:4', '7:8', '2:3', '4:3'), esempio: '3, 5:4', leggi: gruppo },
+  { tasto: 'Shift+C', nome: 'Clef', voci: proposte('treble', 'bass', 'alto', 'tenor', '8va', '8vb', '15ma', 'none'), esempio: 'treble, alto, 8va', leggi: chiave },
+  { tasto: 'Shift+K', nome: 'Key signature', voci: proposte('C', 'G', 'D', 'A', 'E', 'B', 'F', 'Bb', 'Eb', 'Ab', 'Am', 'Em', 'Dm', 'Gm', 'Cm', 'none'), esempio: 'D, Bm', leggi: armatura },
+  { tasto: 'Shift+,', nome: 'bach', voci: vociBach, esempio: 'slot 22, velocity 90, zoom 150', leggi: bach },
 ];

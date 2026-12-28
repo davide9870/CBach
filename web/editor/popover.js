@@ -8,7 +8,7 @@
 //   posizione(punto)  → { x, y } in punti sopra la tela, dove mettere il campo
 //   casa, tela        l'elemento che contiene il campo e quello a cui torna il fuoco
 import { POPOVER } from './testi.js';
-import { segni } from './filtro.js';
+import { segni, TRASPORTATI } from './filtro.js';
 import { trascinaDinamiche, velocitaDopoTaglio } from './dinamiche.js';
 import { leggi } from '../script/llll.js';
 import { proteggi } from '../condividi.js';
@@ -46,7 +46,7 @@ export function creaPopover(editor) {
     const { x, y } = editor.posizione(editor.contesto().punto) ?? { x: 8, y: 0 };   // punto fuori vista
     const scatola = document.createElement('div'), campo = document.createElement('input'), nota = document.createElement('div');
     scatola.className = 'cbach-popover';
-    scatola.style.cssText = 'position:absolute;z-index:5;display:flex;flex-direction:column;gap:3px;padding:5px 6px;background:#fff;color:#111;border:1px solid #888;border-radius:6px;box-shadow:0 2px 8px #0003;font:12px/1.3 system-ui,sans-serif';
+    scatola.style.cssText = 'position:absolute;z-index:50;display:flex;flex-direction:column;gap:3px;padding:5px 6px;background:#fff;color:#111;border:1px solid #888;border-radius:6px;box-shadow:0 2px 8px #0003;font:12px/1.3 system-ui,sans-serif';
     const titolo = document.createElement('label');
     titolo.textContent = definizione.nome;
     campo.setAttribute('aria-label', definizione.nome);
@@ -54,12 +54,32 @@ export function creaPopover(editor) {
     campo.autocomplete = 'off'; campo.spellcheck = false; campo.autocapitalize = 'off';
     campo.style.cssText = 'width:150px;font:13px system-ui,sans-serif;padding:2px 4px';
     nota.setAttribute('role', 'alert');
+    // Il menù di completamento: si filtra con ciò che si scrive; frecce per scegliere, Invio o Tab, o un clic.
+    const menu = document.createElement('div'), contesto = editor.contesto(), tutte = definizione.voci?.(contesto) ?? [];
+    menu.setAttribute('role', 'listbox'); menu.setAttribute('aria-label', 'Suggestions'); menu.style.cssText = 'max-height:132px;overflow:auto;display:flex;flex-direction:column';
+    let viste = [], scelta = -1;
+    const mostra = () => {
+      const q = campo.value.trim().toLowerCase(), dove = (v) => (v.cerca ? `${v.testo} ${v.cerca}` : v.testo).toLowerCase(), peso = (v) => (v.testo.toLowerCase().startsWith(q) ? 2 : Number(dove(v).split(' ').some((p) => p.startsWith(q))));
+      viste = tutte.filter((v) => dove(v).includes(q) && v.testo.trim().toLowerCase() !== q).sort((a, b) => peso(b) - peso(a)); scelta = -1;
+      menu.replaceChildren(...viste.map((v) => {
+        const riga = document.createElement('div'), sotto = document.createElement('span'); riga.setAttribute('role', 'option'); riga.textContent = v.testo.trim();
+        sotto.textContent = v.dice ? `  ${v.dice}` : ''; sotto.style.cssText = 'color:#777;font-size:11px'; riga.append(sotto); riga.style.cssText = 'padding:1px 4px;cursor:pointer;white-space:nowrap';
+        riga.addEventListener('pointerdown', (e) => { e.preventDefault(); prendi(v); }); return riga;
+      }));
+    };
+    const segna = (i) => { scelta = i; [...menu.children].forEach((r, k) => { r.setAttribute('aria-selected', String(k === i)); r.style.background = k === i ? '#dce8fb' : ''; }); menu.children[i]?.scrollIntoView({ block: 'nearest' }); };
+    // Una voce che vuole un valore («velocity ») riempie il campo e aspetta; le altre si eseguono.
+    const prendi = (v) => { campo.value = v.testo; nota.textContent = ''; if (v.testo.endsWith(' ')) { mostra(); campo.focus(); } else esegui(); };
+    const esegui = () => { const errore = conferma(definizione, campo.value); if (errore) { nota.textContent = errore; campo.select(); } else chiudi(); };
     nota.style.cssText = 'color:#b00020;max-width:200px';
-    scatola.append(titolo, campo, nota);
+    scatola.append(titolo, campo, nota, menu);
+    mostra();
+    // Fisso sulla finestra: il riquadro è basso e taglierebbe il menù. Sopra il punto se c'è posto, altrimenti sotto il rigo.
+    const r = editor.casa.getBoundingClientRect(), alto = scatola.offsetHeight, sopra = r.top + y - alto - 6;
+    scatola.style.position = 'fixed';
+    scatola.style.left = `${Math.max(0, Math.min(r.left + x, window.innerWidth - scatola.offsetWidth - 4))}px`;
+    scatola.style.top = `${Math.max(0, Math.min(sopra >= 0 ? sopra : r.top + y + 60, window.innerHeight - alto - 4))}px`;
     editor.casa.append(scatola);
-    // Il campo resta dentro il riquadro anche vicino ai bordi.
-    scatola.style.left = `${Math.max(0, Math.min(x, editor.casa.clientWidth - scatola.offsetWidth))}px`;
-    scatola.style.top = `${y - scatola.offsetHeight - 6 >= 0 ? y - scatola.offsetHeight - 6 : y + 60}px`;   // senza posto sopra, sotto il rigo
     aperto = { scatola, campo, nota, definizione };
 
     // I tasti scritti nel campo non devono arrivare a bach né all'editor.
@@ -68,13 +88,11 @@ export function creaPopover(editor) {
     campo.addEventListener('keydown', (e) => {
       if (e.isComposing) return;
       if (e.key === 'Escape') { e.preventDefault(); chiudi(); }
-      else if (e.key === 'Enter') {
-        e.preventDefault();
-        const errore = conferma(definizione, campo.value);
-        if (errore) { nota.textContent = errore; campo.select(); } else chiudi();
-      }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (viste.length) segna(e.key === 'ArrowDown' ? (scelta + 1) % viste.length : (scelta <= 0 ? viste.length : scelta) - 1); }
+      else if (e.key === 'Tab' && viste.length) { e.preventDefault(); const v = viste[Math.max(0, scelta)]; campo.value = v.testo; mostra(); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (viste[scelta]) prendi(viste[scelta]); else esegui(); }
     });
-    campo.addEventListener('input', () => { nota.textContent = ''; });
+    campo.addEventListener('input', () => { nota.textContent = ''; mostra(); });
     campo.focus({ preventScroll: true });
   }
 
@@ -145,6 +163,31 @@ export function attacca(base) {
   // Chiavi e armature che valgono per tutto il brano: quelle della musica vera.
   const delBrano = (nome) => new RegExp(`\\[\\s*${nome}\\s+([^\\[\\]]+?)\\s*\\]`).exec(base.testo())?.[1].split(/\s+/) ?? nomi(nome);
 
+  const nomiSlot = () => {
+    const testata = leggi(base.testo()).find((e) => Array.isArray(e) && e[0] === 'slotinfo')?.slice(1) ?? [];
+    const nomi = new Map(testata.map((x) => [Number(x[0]), [x.find((e) => Array.isArray(e) && e[0] === 'name')?.slice(1) ?? []].flat(9).join(' ').replace(/^"|"$/g, '')]));
+    return Array.from({ length: 30 }, (_, i) => [i + 1, nomi.get(i + 1) ?? '']);
+  };
+  // La finestra di uno slot, sulla prima nota scelta.
+  base.apriSlot = (n, a) => {
+    motore.invia(oggetto, 0, 'unsel all'); motore.invia(oggetto, 0, `sel chord ${a.voce} ${a.misura} ${a.indice}`); motore.invia(oggetto, 0, `openslotwin ${n}`);
+    motore.avanza(0); base.ridisegna(); return { ok: true };
+  };
+  // bach non annulla le impostazioni, salvo quelle che viaggiano con la musica.
+  const imposta = (nome, valore) => {
+    if (TRASPORTATI.has(nome)) return base.azione([`${nome} ${valore}`], { muto: true });
+    const prima = String(motore.leggi(oggetto, nome));
+    try { motore.cambia(oggetto, nome, valore); motore.avanza(0); } catch (e) { return { ok: false, errore: e.message }; }
+    base.ridisegna(); return { ok: true, avvisi: [String(motore.leggi(oggetto, nome)) === prima ? `${nome} is already ${prima}` : `${nome}: was ${prima} (not undoable)`] };
+  };
+  base.attributoScore = imposta;
+  base.attributoRigo = (nome, valore, voci) => {
+    const quante = base.musica().length, ora = String(motore.leggi(oggetto, nome) ?? '').match(/"[^"]*"|\S+/g) ?? [];
+    const vuoto = nome === 'voicenames' ? '""' : nome === 'stafflines' ? '5' : '1';
+    const lista = Array.from({ length: quante }, (_, i) => ora[i] ?? ora.at(-1) ?? vuoto);
+    for (const v of voci) lista[v - 1] = nome === 'voicenames' && /\s/.test(valore) ? `"${valore.replaceAll('"', '')}"` : valore;
+    return imposta(nome, lista.join(' '));
+  };
   const editor = {
     casa: riquadro.tela.parentElement, tela: riquadro.tela,
     contesto() {
@@ -152,7 +195,7 @@ export function attacca(base) {
       return {
         punto: { voce: p.voce, misura: p.misura, pos: p.posizione },
         scelta: base.scelta(), voci: vociDa(base.musica()), chiavi: delBrano('clefs'), armature: delBrano('keys'),
-        pronte: new Set([...ALTRE.filter((n) => base.offerto(n)), ...(base.scorrimento?.togliMisure ? ['misure'] : [])]), articolazioni: segni, tecniche: base.tecniche?.elenco() ?? [],
+        pronte: new Set([...ALTRE.filter((n) => base.offerto(n)), ...(base.scorrimento?.togliMisure ? ['misure'] : [])]), articolazioni: segni, tecniche: base.tecniche?.elenco() ?? [], slot: nomiSlot(), attributi: motore.attributi(oggetto).filter((a) => a.categoria && !a.alias_di && !a.sola_lettura).map((a) => a.nome),
         ottavaScelta: !!base.chiavi?.ottavaScelta?.(),
       };
     },

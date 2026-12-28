@@ -257,7 +257,7 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   }
   // Con Alt o Maiusc il segno cambia: per lettere e cifre conta anche il posto sulla tastiera.
   const uguale = (c, e) => c.shift === e.shiftKey && c.alt === e.altKey && c.mod === (MAC ? e.metaKey : e.ctrlKey) && !(MAC ? e.ctrlKey : e.metaKey)
-    && (e.key.toLowerCase() === c.tasto.toLowerCase() || (/^[a-z]$/.test(c.tasto) && (e.altKey || !/^[a-z]$/i.test(e.key)) && e.code === `Key${c.tasto.toUpperCase()}`) || (/^\d$/.test(c.tasto) && e.code === `Digit${c.tasto}`));
+    && (e.key.toLowerCase() === c.tasto.toLowerCase() || (c.tasto === ',' && e.code === 'Comma') || (/^[a-z]$/.test(c.tasto) && (e.altKey || !/^[a-z]$/i.test(e.key)) && e.code === `Key${c.tasto.toUpperCase()}`) || (/^\d$/.test(c.tasto) && e.code === `Digit${c.tasto}`));
   function aggiungiTasto(tasto, f) {
     const t = { c: combinazione(tasto), f }; tasti.push(t);
     return () => { const i = tasti.indexOf(t); if (i >= 0) tasti.splice(i, 1); };
