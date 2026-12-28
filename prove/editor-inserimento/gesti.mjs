@@ -1,7 +1,7 @@
 // gesti.mjs — inserimento e griglia nella pagina vera: mouse e tasti simulati in Chromium.
 //   APP=/percorso/app USCITA=/tmp node prove/editor-inserimento/gesti.mjs     (immagini in USCITA)
 import { pagina } from '../editor/pagina.mjs';
-// Con un numero (0-12) fa solo quella parte: le parti non dipendono l'una dall'altra.
+// Con un numero (0-13) fa solo quella parte: le parti non dipendono l'una dall'altra.
 const PARTE = process.argv[2], USCITA = process.env.USCITA ?? '/tmp';
 let fatte = 0, guaste = 0; const vero = (v, nome, x = '') => { fatte++; if (!v) guaste++; console.log(v ? 'ok    ' : 'ERRORE', nome, v ? '' : `\n         ${x}`); };
 const N = 'C C# D Eb E F F# G Ab A Bb B'.split(' ');
@@ -181,5 +181,16 @@ if (PARTE === undefined || PARTE === '12') { console.log('— Note più brevi in
   await s.p.evaluate(() => { base.scegli([]); base.mettiPunto({ voce: 1, misura: 1, posizione: [0, 1] }); }); await s.tasti('Shift+N', '5', 'g', 'a', '4', 'g', 'a', 'g', 'a'); await uguale(s, '1/12:G5 1/12:A5 1/24:G5 1/24:A5 1/24:G5 1/24:A5 1/6:E5 1/20:C5 1/20:D5 1/20:E5 1/20:F5 1/20:G5 1/4:A5', 'crome e semicrome scritte nella terzina di quarti'); vero(await gruppi() === 2, 'due gruppi, interi', String(await gruppi()));
   await s.clic(1, 1, '3/5', 4, 2); await s.tasti('3'); await s.clic(1, 1, '7/10', 4, 2); await uguale(s, '1/12:G5 1/12:A5 1/24:G5 1/24:A5 1/24:G5 1/24:A5 1/6:E5 1/20:C5 1/20:D5 1/20:B4 1/20:F5 1/40:B4 1/40:G5 1/4:A5'.replaceAll('B4', (await s.dice()).split(' ')[9].split(':')[1]), 'clic nella quintina: semicroma, poi biscroma'); vero(await gruppi() === 2, 'due gruppi, interi', String(await gruppi()));
   await s.foto('ins-20'); await s.tasti('Escape'); await fine(s); }
+
+if (PARTE === undefined || PARTE === '13') { console.log('— Alterazioni sulle note già scritte');
+  const s = await apri('score [ [ [[4 4] [[1/4 60]]] [1/4 [C5 100] [E5 90]] [1/4 [D5 100]] [g [1/8 [G5 100]]] [1/2 [Bb5 100 1 [slots [22 stacc]]]] ] [ [[4 4]] [1/4 [Bb5 100]] [3/4 [F#5 100]] ] ]');
+  const nomi = () => s.p.evaluate(() => base.musica()[0].flatMap((m) => m.accordi).map((a) => (a.grazia ? 'g' : '') + a.note.map((n) => n.nome + (n.legata ? '~' : '') + (n.llll.some((x) => x[0] === 'graphic') ? '?' : '')).join('+')).join(' ')), vale = async (atteso, nome) => { const d = await nomi(); vero(d === atteso, nome, `esce   ${d}\n         atteso ${atteso}`); };
+  const scegli = (...l) => s.p.evaluate((l) => base.scegli(l.map(([misura, indice, ...note]) => ({ voce: 1, misura, indice, ...(note.length ? { note } : {}) }))), l), B = (t) => s.p.locator(`button[aria-label^="${t}"]`), inizio = await nomi();
+  vero(await B('Sharp').isDisabled(), 'senza note scelte i pulsanti sono spenti'); await scegli([1, 1, 2]); await s.tasti('=', '='); await vale('C5+Eq5 D5 gG5 Bb5~ Bb5 F#5', '= due volte su una nota di un accordo: un quarto sopra'); await s.tasti('=', '='); await vale(inizio, 'altre due volte: di nuovo naturale');
+  await scegli([1, 2]); await s.tasti('-', '-', '-'); await vale('C5+E5 Dbd5 gG5 Bb5~ Bb5 F#5', '- tre volte: tre quarti sotto'); await s.tasti('0'); await vale(inizio, '0: naturale'); await s.tasti('Control+z'); await vale('C5+E5 Dbd5 gG5 Bb5~ Bb5 F#5', 'un passo di annulla'); await s.tasti('0');
+  await scegli([1, 3]); await s.tasti('='); await vale('C5+E5 D5 gG#5 Bb5~ Bb5 F#5', 'acciaccatura'); await s.tasti('Control+z');
+  await scegli([2, 1]); await B('Quarter tone flat').click(); await s.p.waitForTimeout(60); await vale('C5+E5 D5 gG5 Bd5~ Bd5 F#5', 'pulsante su una nota legata: cambiano tutte e due, ancora legate'); vero((await s.dice()).includes('!22'), 'lo slot resta', await s.dice()); await s.tasti('Control+z');
+  await scegli([1, 1], [1, 2], [2, 2]); await B('Quarter tone sharp').click(); await s.p.waitForTimeout(60); await vale('Cq5+Eq5 Dq5 gG5 Bb5~ Bb5 Fq5', 'più note scelte: ognuna sulla sua riga'); await s.foto('ins-21'); await s.tasti('Control+z'); await vale(inizio, 'un solo Cmd Z');
+  await s.tasti('Escape'); await s.p.evaluate(() => base.scegli([])); await s.tasti('=', '-'); await vale(inizio, 'senza note scelte i tasti non fanno niente'); await fine(s); }
 
 console.log(`\n${fatte} prove, ${guaste} errori`); process.exit(guaste ? 1 : 0);
