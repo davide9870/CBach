@@ -101,7 +101,7 @@ export function creaTecniche(base) {
   const conTecnica = (voce) => stato().note.filter((n) => n.voce === voce && n.testi.length);
   // Le file di tecniche legate di una voce: ognuna un elenco di note.
   const file = (voce) => conTecnica(voce).reduce((l, n) => { if (l.at(-1)?.at(-1)?.linea) l.at(-1).push(n); else l.push([n]); return l; }, []).filter((f) => f.length > 1);
-  const scelte = () => { const l = base.scelta(); return stato().note.filter((n) => l.some((a) => uguale(a, n))); };
+  const scelte = () => { const l = [...base.scelta(), ...segniScelti()]; return stato().note.filter((n) => l.some((a) => uguale(a, n))); };
   function daUnire() {
     const coppie = [];
     for (const [voce, suoi] of Map.groupBy(scelte().filter((n) => n.testi.length), (n) => n.voce)) {
@@ -156,10 +156,12 @@ export function creaTecniche(base) {
   }
 
   // ---- Disegno
-  let caselle = [], fatte = 0, scelta = null, tirata = null;   // scelta: { voce, misura, indice, testo }
+  let caselle = [], fatte = 0, scelta = null, altre = [], tirata = null;   // scelta: { voce, misura, indice, testo }; altre: i segni aggiunti con Cmd o Shift
+  const segniScelti = () => (scelta ? [scelta, ...altre] : []);
+  const fra = (l, s) => l.some((x) => uguale(x, s) && x.testo === s.testo);
   const uguale = (a, b) => !!a && !!b && a.voce === b.voce && a.misura === b.misura && a.indice === b.indice;
   const casella = (x, y) => (base.acceso ? caselle.findLast((k) => x >= k.x0 - 2 && x <= k.x1 + 2 && y >= k.y0 - 2 && y <= k.y1 + 2) ?? null : null);
-  const scegli = (s) => { if (!s && !scelta) return; scelta = s && { voce: s.voce, misura: s.misura, indice: s.indice, testo: s.testo }; base.riquadro.livello.chiedi(); };
+  const scegli = (s) => { if (!s && !scelta) return; altre = []; scelta = s && { voce: s.voce, misura: s.misura, indice: s.indice, testo: s.testo }; base.riquadro.livello.chiedi(); };
   const delSuoRigo = (s) => stato().note.filter((n) => n.voce === s.voce);
   const scriviPila = (n, testi) => ['unsel all', `sel chord ${n.voce} ${n.misura} ${n.indice}`, testi.length ? `setslot [${SLOT} ${stringa(testi.join('|'))}]` : `eraseslot ${SLOT}`];
   // Porta il segno scelto su un'altra nota della voce (meta), o lo toglie (null). Un solo annulla.
@@ -172,8 +174,13 @@ export function creaTecniche(base) {
   }
   const gesti = {
     giu(x, y, e) {
-      if (e.button || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) return false;
-      const k = casella(x, y); if (!k) { scegli(null); return false; }
+      if (e.button || e.altKey || e.ctrlKey) return false;
+      const k = casella(x, y); if (!k) { if (!e.shiftKey && !e.metaKey) scegli(null); return false; }
+      // Come in Dorico, Cmd (o Shift) e clic aggiunge un segno a quelli scelti, o lo toglie: poi il tasto destro li lega.
+      if ((e.shiftKey || e.metaKey) && scelta) {
+        const tutte = segniScelti(), ora = fra(tutte, k.s) ? tutte.filter((s) => !fra([s], k.s)) : [...tutte, { voce: k.s.voce, misura: k.s.misura, indice: k.s.indice, testo: k.s.testo }];
+        [scelta = null, ...altre] = ora; base.riquadro.livello.chiedi(); return true;
+      }
       motore.invia(oggetto, 0, 'unsel all'); motore.avanza(0); scegli(k.s); tirata = { x, mossa: false, meta: null, mete: null }; return true;
     },
     trascina(x) {
@@ -201,7 +208,7 @@ export function creaTecniche(base) {
     c.save(); c.fillStyle = colore.length >= 3 && colore.every(Number.isFinite) ? `rgba(${colore.slice(0, 3).map((x) => Math.round(x * 255))},${colore[3] ?? 1})` : '#000'; c.textBaseline = 'alphabetic';
     c.strokeStyle = `rgb(${(motore.leggi(oggetto, 'bgcolor') ?? '1 1 1').split(' ').slice(0, 3).map((x) => Math.round(Number(x) * 255))})`; c.lineJoin = 'round';   // un bordo chiaro stacca il segno dal righello
     for (const s of scritte) {
-      const mio = uguale(s, scelta) && s.testo === scelta.testo, dove = mio && tirata?.meta ? { ...s, ...tirata.meta.n } : s;
+      const primo = uguale(s, scelta) && s.testo === scelta.testo, mio = fra(segniScelti(), s), dove = primo && tirata?.meta ? { ...s, ...tirata.meta.n } : s;
       const rigo = righi[dove.voce]?.[dove.misura - 1]; if (!rigo || Number(rigo[0][1]) < 0 || Number(rigo[0][0]) > w) continue;
       const pos = motore.posizioni(oggetto, dove.id, dove.id), p = pos.accordi.find((a) => a.id === dove.id); if (!p?.note.length) continue;
       const [y0, y1] = rigo[1].map(Number), n = linee[s.voce - 1] ?? linee[0] ?? 5, testa = p.note[0][2];
@@ -247,7 +254,7 @@ export function creaTecniche(base) {
     c.restore();
   }
   if (base.riquadro) via.push(base.riquadro.livello.aggiungi({ disegna, ...gesti }), base.su('acceso', () => { fresco = false; base.riquadro.livello.chiedi(); }), () => { clearTimeout(attesa); if (mio) motore.cambia(oggetto, 'showannotations', '1'); });
-  return { elenco, salva, stato, testoSlot, unisci: () => lega(daUnire(), true), slega: () => lega(daSlegare(), false), daUnire, daSlegare, sotto: casella, linee: () => fatte, caselle: () => caselle, scelta: () => scelta, chiudi() { via.forEach((f) => f()); } };
+  return { elenco, salva, stato, testoSlot, unisci: () => lega(daUnire(), true), slega: () => lega(daSlegare(), false), daUnire, daSlegare, sotto: casella, linee: () => fatte, caselle: () => caselle, scelta: () => scelta, segniScelti, chiudi() { via.forEach((f) => f()); } };
 }
 
 // ---- Dove c'è posto: si parte dalla nota e ci si allontana finché nel disegno di bach non c'è nulla (articolazioni,

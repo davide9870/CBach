@@ -141,14 +141,16 @@ export function attacca(base) {
       let scelti = base.scelta();
       // Il tasto destro su una tecnica vale sulla sua nota, se non è già fra le scelte.
       const sua = base.tecniche?.sotto(x, y)?.s;
-      if (sua) { if (!scelti.some((a) => a.voce === sua.voce && a.misura === sua.misura && a.indice === sua.indice)) base.scegli([{ voce: sua.voce, misura: sua.misura, indice: sua.indice }]); scelti = base.scelta(); }
+      const fraScelti = sua && base.tecniche.segniScelti().some((a) => a.voce === sua.voce && a.misura === sua.misura && a.indice === sua.indice && a.testo === sua.testo);
+      if (fraScelti) { /* più segni scelti: il menu vale su tutti */ }
+      else if (sua) { if (!scelti.some((a) => a.voce === sua.voce && a.misura === sua.misura && a.indice === sua.indice)) base.scegli([{ voce: sua.voce, misura: sua.misura, indice: sua.indice }]); scelti = base.scelta(); }
       else if (suTesta) {
         const prima = scelti; base.testeNota.cambia(t); const sua = base.scelta()[0];
         // Una nota già scelta lascia la scelta com'è.
         if (sua && prima.some((a) => a.voce === sua.voce && a.misura === sua.misura && a.indice === sua.indice)) base.scegli(prima);
         scelti = base.scelta();
       }
-      if (!scelti.length && !base.glissando?.parte.sotto(x, y)) return false;
+      if (!scelti.length && !fraScelti && !base.glissando?.parte.sotto(x, y)) return false;
       menu?.via(); apri(x, y, e); return true;
     },
     prima(e) { if (!menu) return false; menu.tasto(e); return true; },
