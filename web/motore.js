@@ -26,6 +26,19 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
   const esito = e => ({ esito: e, errore: e ? errore() : '' });
   const testo = p => p ? M.testo(p) : null;
   if (M._web_avvia()) throw new Error(errore());
+  // Le acciaccature: per loro «posizioni» del ponte dà il gambo, e con lui le teste, spostati verso dentro di due
+  // teste, perché parte da un punto d'allineamento diverso da quello che bach usa per disegnare. Si riportano qui.
+  // In bach un'acciaccatura è l'accordo senza durata; senza testa (slot 23 «none») lo spostamento non c'è.
+  function posizioni(o, primo, ultimo) {
+    const r = JSON.parse(testo(M._web_posizioni(o, primo, ultimo)) ?? '{"accordi":[]}');
+    if (!r.accordi.length) return r;
+    const grazie = new Set(JSON.parse(testo(M._web_accordi(o, 0)) ?? '[]').filter(a => a.durata === 0).map(a => a.id));
+    for (const a of r.accordi) {
+      const d = grazie.has(a.id) ? 2 * a.gambo * Math.max(0, ...a.note.map(n => n[2])) : 0; if (!d) continue;
+      a.x += d; for (const n of a.note) n[0] += d; for (const q of a.alterazioni) { q[0] += d; q[2] += d; }
+    }
+    return r;
+  }
   return {
     schermo, file: M.FS, base,
     crea(tipo, argomenti = '') { const o = con([tipo, argomenti], M._web_crea); if (!o) throw new Error(errore()); return o; },
@@ -63,7 +76,7 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     firma: (o, slot) => M._web_firma(o, slot),
     occupato: o => M._web_occupato(o) === 1,
     accordi: (o, slot) => JSON.parse(testo(M._web_accordi(o, slot)) ?? '[]'),
-    posizioni: (o, primo, ultimo) => JSON.parse(testo(M._web_posizioni(o, primo, ultimo)) ?? '{"accordi":[]}'),
+    posizioni,
     scriviSlot: (o, slot, info, contenuti, undo) => con([info, contenuti], (p, q) => M._web_scrivi_slot(o, slot, p, q, undo ? 1 : 0) === 0),
     errore,
     // cosa: 'uscita' (oggetto, uscita, llll), 'console' (oggetto o null, livello, testo),
