@@ -14,6 +14,11 @@
 //                se la chiave è a metà misura, davanti a una pausa, è allargata la sua)
 // Un «clef-…» messo in uno score già mostrato (per esempio con addmarker) è un cambio nuovo:
 // mostrata(vera(testo)) lo mette in opera.
+//
+// I segni di ottava usano lo stesso passaggio, voce per voce: la musica vera ha le altezze che si sentono,
+// lo score mostrato quelle scritte sotto il segno. Quattro nomi di marker:
+//   clef-8va, clef-8vb, clef-15ma   da qui vale il segno (chiave-8va… nello score mostrato)
+//   clef-loco                       da qui non vale più (chiave-loco)
 
 // Grado (ottava × 7 + lettera, con il Do centrale C5 di bach) della nota sulla linea più bassa,
 // segno di Bravura, linea su cui sta (0 è la più bassa) e come si scrive in MusicXML.
@@ -172,6 +177,59 @@ export function segniMancanti(elenco) {
   });
   return dati;
 }
+// ---- I segni di ottava
+export const OTTAVE = { '8va': 7, '8vb': -7, '15ma': 14, loco: 0 };   // gradi fra la nota scritta e quella che si sente
+export function ottave(score, nome = 'clef') {
+  const l = []; if (!parte(score, 'markers')) return l;
+  for (const k of parte(score, 'markers').slice(1)) {
+    const [dove, x] = k, i = Array.isArray(dove) && typeof x === 'string' && x.startsWith(`${nome}-`) ? x.slice(nome.length + 1) : ''; if (!Object.hasOwn(OTTAVE, i)) continue;
+    l.push({ v: +dove[0], m: +dove[1], p: dove[2] ?? '0', t: numero(dove[2] ?? 0), tipo: i, marker: k });
+  }
+  return l.sort((a, b) => a.v - b.v || a.m - b.m || a.t - b.t);
+}
+// Per ogni accordo il marker che vale lì, o null. Le note legate restano tutte come la prima: sullo schermo devono
+// avere la stessa altezza, altrimenti bach toglie la legatura.
+export function* conOttava(score, lista = ottave(score), tutti = accordi(score)) {
+  let voce = 0, suoi = [], i = 0, qui = null, legata = false;
+  for (const x of tutti) {
+    if (x.v !== voce) { voce = x.v; suoi = lista.filter((q) => q.v === voce); i = 0; qui = null; legata = false; }
+    while (i < suoi.length && !primaDi(x, suoi[i])) i++;
+    const vale = suoi[i - 1]?.tipo === 'loco' ? null : suoi[i - 1] ?? null;
+    if (x.grazia) { yield [x, vale]; continue; }
+    if (!legata) qui = vale;
+    yield [x, qui]; legata = x.note.some((n) => n[2] === '1');
+  }
+}
+const gradiPer = (score, nome) => { const l = ottave(score, nome); return new Map(l.length ? [...conOttava(score, l)].map(([x, q]) => [x.corpo, q ? OTTAVE[q.tipo] : 0]) : []); };
+// Mette (tipo) o toglie (null) il segno sugli accordi dati, [{ v, m, a }]. Le note restano dove sono sul rigo e cambia
+// il suono, come ha scelto Davide; con «suono» resterebbe fermo il suono e si sposterebbero le note.
+// posizione(x) dà la frazione esatta di un accordo. testo e risposta: la musica vera.
+export function mettiOttava(testo, scelti, tipo, posizione, fermo = 'rigo') {
+  if (tipo !== null && !(OTTAVE[tipo])) throw new Error(`unknown octave line “${tipo}”: use 8va, 8vb or 15ma`);
+  const score = leggi(testo), tutti = [...accordi(score)], prima = new Map([...conOttava(score, ottave(score), tutti)].map(([x, q]) => [x, q]));
+  let k = parte(score, 'markers'); if (!k) score.splice(1, 0, k = ['markers']); let tolti = 0;
+  for (const [v, l] of Map.groupBy(scelti, (x) => x.v)) {
+    const fila = tutti.filter((x) => x.v === v), dove = l.map((x) => fila.findIndex((y) => y.m === x.m && y.a === x.a)).filter((i) => i >= 0 && fila[i].note.length); if (!dove.length) continue;
+    let da = Math.min(...dove), a = Math.max(...dove);
+    // Senza tipo si toglie tutto il segno, non un pezzo.
+    if (tipo === null) { const segni = new Set(dove.map((i) => prima.get(fila[i])).filter(Boolean)); if (!segni.size) continue; tolti++; const suoi = fila.flatMap((x, i) => (segni.has(prima.get(x)) ? [i] : [])); da = suoi[0]; a = suoi.at(-1); }
+    const legate = (i) => { let j = i + 1; while (fila[j]?.grazia) j++; return fila[i].note.some((n) => n[2] === '1') && fila[j] ? j : 0; };
+    // Tutta la catena legata; un'acciaccatura sta alla posizione della sua nota, e il segno le prende insieme.
+    let testa = da; while (fila[testa].grazia && fila[testa + 1]) testa++;
+    for (let i = da - 1; i >= 0; i--) if (fila[i].grazia) { if (primaDi(fila[i], fila[testa])) break; da = i; } else if (legate(i) === testa) da = testa = i; else break;
+    while (fila[a].grazia && fila[a + 1]) a++;
+    for (let j; (j = legate(a));) a = j;
+    let fine = a + 1; const dopo = fila[fine], poi = dopo ? prima.get(dopo)?.tipo ?? 'loco' : null;
+    for (const q of ottave(score)) if (q.v === v && !primaDi(q, fila[da]) && (!dopo || !primaDi(dopo, q))) k.splice(k.indexOf(q.marker), 1);
+    const metti = (x, nome) => k.push([[String(v), String(x.m), posizione(x)], `clef-${nome}`, 'none']);
+    metti(fila[da], tipo ?? 'loco'); if (dopo) metti(dopo, poi);
+    let ora = 'loco'; for (const q of ottave(score)) if (q.v === v) { if (q.tipo === ora) k.splice(k.indexOf(q.marker), 1); ora = q.tipo; }
+  }
+  if (tipo === null && !tolti) throw new Error('there is no octave line here');
+  if (fermo === 'rigo') for (const [x, q] of conOttava(score, ottave(score), tutti)) { const d = (q ? OTTAVE[q.tipo] : 0) - (prima.get(x) ? OTTAVE[prima.get(x).tipo] : 0); for (const n of x.note) sposta(n, d); }
+  if (k.length === 1) score.splice(score.indexOf(k), 1);
+  return scrivi(score);
+}
 // Di quanti gradi sono spostate le note sotto un cambio.
 export const scarto = (chiave, base) => (chiave === base ? 0 : CHIAVI[base].basso - CHIAVI[chiave].basso);
 
@@ -198,8 +256,9 @@ export function conSpazio(nota, quanto) {
 // ---- Avanti e indietro
 export function vera(testo) {
   if (!/\bchiave-/.test(testo)) return testo;
-  const score = leggi(testo), tutti = cambi(score), fatti = tutti.filter((q) => q.base), rigo = righi(score), k = parte(score, 'markers');
-  for (const [x, q] of conCambio(score, fatti)) for (const n of x.note) { if (q) sposta(n, -scarto(q.chiave, q.base)); senzaSpazio(n); }
+  const score = leggi(testo), tutti = cambi(score), fatti = tutti.filter((q) => q.base), rigo = righi(score), k = parte(score, 'markers'), sotto = gradiPer(score, 'chiave');
+  for (const [x, q] of conCambio(score, fatti)) for (const n of x.note) { sposta(n, (sotto.get(x.corpo) ?? 0) - (q ? scarto(q.chiave, q.base) : 0)); senzaSpazio(n); }
+  for (const q of ottave(score, 'chiave')) q.marker[1] = `clef-${q.tipo}`;
   for (const q of fatti) allarga(score, q, 100 / q.largo);
   // Un cambio nuovo nello stesso punto prende il posto di quello che c'era.
   for (const q of fatti) { if (tutti.some((z) => !z.base && rigo[z.v - 1] === rigo[q.v - 1] && z.m === q.m && Math.abs(z.t - q.t) < PARI)) k.splice(k.indexOf(q.marker), 1); else q.marker[1] = `clef-${q.chiave}`; }
@@ -213,7 +272,8 @@ export function mostrata(testo, { spazio = 12 } = {}) {
     q.base = iniziali[q.v - 1] ?? 'G';
     if (!CHIAVI[q.base]) throw new Error(`clef changes need a voice with a single staff (voice ${q.v} is ${q.base})`);
   }
-  const visti = new Set(), dove = decorrenze(score, lista), larghe = new Map();
+  const visti = new Set(), dove = decorrenze(score, lista), larghe = new Map(), sotto = gradiPer(score, 'clef');
+  for (const q of ottave(score)) q.marker[1] = `chiave-${q.tipo}`;
   for (const q of lista) {
     const d = dove.get(q), inizio = d?.t < PARI, m = d && (inizio ? d.m - 1 : d.m), segno = `${q.v} ${m}`; q.largo = 0;
     // Due cambi possono chiedere spazio alla stessa misura: il secondo aggiunge solo ciò che manca.
@@ -222,10 +282,11 @@ export function mostrata(testo, { spazio = 12 } = {}) {
     q.marker[1] = `chiave-${q.chiave}-${q.base}${q.largo ? `-${q.largo}` : ''}`;
   }
   // Dove la pagina aggiungerà un'alterazione (segniMancanti) serve un po' di posto in più.
-  const prima = [...conCambio(score, lista, dove)].map(([x, q]) => ({ ...x, q, note: x.note.map((n) => { const c = [...n]; if (q) sposta(c, scarto(q.chiave, q.base)); return c; }) }));
+  const prima = [...conCambio(score, lista, dove)].map(([x, q]) => ({ ...x, q, note: x.note.map((n) => { const c = [...n]; sposta(c, (q ? scarto(q.chiave, q.base) : 0) - (sotto.get(x.corpo) ?? 0)); return c; }) }));
   const strette = new Set(segniMancanti(prima).map(([i]) => prima[i].corpo));
-  for (const [x, q] of conCambio(score, lista, dove)) if (q) {
-    for (const n of x.note) sposta(n, scarto(q.chiave, q.base));
+  for (const [x, q] of conCambio(score, lista, dove)) {
+    for (const n of x.note) sposta(n, (q ? scarto(q.chiave, q.base) : 0) - (sotto.get(x.corpo) ?? 0));
+    if (!q) continue;
     const segno = `${x.v} ${lista.indexOf(q)}`;
     if (!visti.has(segno)) { visti.add(segno); if (x.t > PARI && x.note.length) conSpazio(x.note[0], spazio + (strette.has(x.corpo) ? 6 : 0)); }
   }
@@ -257,7 +318,8 @@ function allarga(score, q, quanto) {
 // Si sposta anche «graphic», l'altezza disegnata, che bach scrive quando non coincide con quella vera.
 function sposta(nota, gradi) {
   if (!gradi) return;
-  nota[0] = spostaNome(eNome(nota[0]) ? nota[0] : nomeAutomatico(Number(nota[0])), gradi);
+  if (gradi % 7 === 0 && eCents(nota[0])) nota[0] = String(Math.round((Number(nota[0]) + gradi / 7 * 1200) * 1e6) / 1e6);   // ottave intere: i cents restano cents
+  else nota[0] = spostaNome(eNome(nota[0]) ? nota[0] : nomeAutomatico(Number(nota[0])), gradi);
   const g = nota.find((x) => Array.isArray(x) && x[0] === 'graphic'); if (g && eNome(g[1])) g[1] = spostaNome(g[1], gradi);
 }
 
@@ -307,6 +369,35 @@ export function conChiavi(testo, cambi, parti = []) {
         return segni + n;
       });
       return qui.length && !resto ? fatto.replace(/<\/measure>$/, `${qui.map(segno).join('')}</measure>`) : qui.length ? fatto + qui.map(segno).join('') + resto : fatto + resto;
+    });
+  });
+}
+
+// I segni di ottava nel MusicXML scritto da bach. Le altezze là sono quelle che si sentono, come vuole il formato:
+// il segno dice di quanto si scrivono spostate. tratti: [{ v, tipo, da: { m, t }, a: { m, t } }], a è l'ultima nota.
+export function conOttaveXml(testo, tratti, parti = []) {
+  if (!tratti.length) return testo;
+  const inizio = []; let v = 1; for (const n of parti.length ? parti : [1]) { inizio.push([v, v + n]); v += n; }
+  let p = 0;
+  return testo.replace(/<part\s[^>]*>[\s\S]*?<\/part>/g, (P) => {
+    const [da] = inizio[p] ?? [p + 1]; p++; let m = 0, div = 1;
+    return P.replace(/<measure[\s>][\s\S]*?<\/measure>/g, (M) => {
+      m++; div = Number(/<divisions>(\d+)/.exec(M)?.[1] ?? div); let voce = da - 1;
+      // Le voci della parte vengono una dopo l'altra, divise da <backup>.
+      return M.split(/(?=<backup[\s>])/).map((pezzo) => {
+        voce++; const suoi = tratti.filter((x) => x.v === voce); if (!suoi.length) return pezzo;
+        const segno = (x, tipo) => `<direction placement="${OTTAVE[x.tipo] > 0 ? 'above' : 'below'}"><direction-type><octave-shift type="${tipo}" size="${x.tipo === '15ma' ? 15 : 8}"/></direction-type></direction>`;
+        const qui = (q, t) => q.m === m && Math.abs(q.t * 4 * div - t) < .01, note = [...pezzo.matchAll(/<note[\s>][\s\S]*?<\/note>/g)], aggiunte = []; let t = 0;
+        note.forEach((n, i) => {
+          if (/<chord\s*\/>/.test(n[0])) return;
+          for (const x of suoi) if (qui(x.da, t) && !x.aperto) { x.aperto = true; aggiunte.push([n.index, segno(x, OTTAVE[x.tipo] > 0 ? 'down' : 'up')]); }
+          if (/<grace/.test(n[0])) return;
+          let j = i; while (note[j + 1] && /<chord\s*\/>/.test(note[j + 1][0])) j++;
+          for (const x of suoi) if (qui(x.a, t)) aggiunte.push([note[j].index + note[j][0].length, segno(x, 'stop')]);
+          t += Number(/<duration>(\d+)/.exec(n[0])?.[1] ?? 0);
+        });
+        return aggiunte.sort((a, b) => b[0] - a[0]).reduce((s, [i, x]) => s.slice(0, i) + x + s.slice(i), pezzo);
+      }).join('');
     });
   });
 }

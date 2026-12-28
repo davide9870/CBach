@@ -225,6 +225,9 @@ function gruppo(t, c) {
 export const CHIAVI = { g: 'G', treble: 'G', violin: 'G', f: 'F', bass: 'F', alto: 'Alto', tenor: 'Tenor', soprano: 'Soprano', mezzo: 'Mezzo', 'mezzo soprano': 'Mezzo', baritone: 'Barytone', barytone: 'Barytone', percussion: 'Percussion', perc: 'Percussion', g8va: 'G8va', g8vb: 'G8vb', g15ma: 'G15ma', g15mb: 'G15mb', f8va: 'F8va', f8vb: 'F8vb', f15ma: 'F15ma', f15mb: 'F15mb', 'treble 8va': 'G8va', 'treble 8vb': 'G8vb', 'bass 8va': 'F8va', 'bass 8vb': 'F8vb', grand: 'FG', fg: 'FG' };
 const aInizio = (c) => c.punto.misura === 1 && c.punto.pos[0] === 0;
 function chiave(t, c) {
+  // I segni di ottava, come in Dorico: 8va, 8vb e 15ma sulle note scelte; loco li toglie, e anche none se lì non c'è un cambio di chiave.
+  const segno = /^(8va|8vb|15ma|loco)$/i.exec(t.trim())?.[1].toLowerCase() ?? (/^(none|-)$/i.test(t.trim()) && c.ottavaScelta ? 'loco' : null);
+  if (segno && c.pronte.has('ottava')) return { chiama: ['ottava', segno === 'loco' ? null : segno] };
   if (/^(none|-)$/i.test(t.trim()) && c.pronte.has('cambiaChiave')) return { chiama: ['cambiaChiave', c.punto, null] };   // toglie il cambio che sta lì
   const nome = CHIAVI[t.trim().toLowerCase().replace(/\s*clef$/, '').replace(/\s+/g, ' ')];
   if (!nome) return no('Unknown clef. Try treble, bass, alto, tenor, G8vb…');
@@ -262,6 +265,6 @@ export const POPOVER = [
   { tasto: 'Shift+P', nome: 'Playing techniques', esempio: 'pizz., sul pont.', leggi: tecnica },
   { tasto: 'Shift+B', nome: 'Bars and barlines', esempio: '4, -2, double', leggi: battute },
   { tasto: 'Shift+G', nome: 'Tuplet', esempio: '3, 5:4', leggi: gruppo },
-  { tasto: 'Shift+C', nome: 'Clef', esempio: 'treble, alto', leggi: chiave },
+  { tasto: 'Shift+C', nome: 'Clef', esempio: 'treble, alto, 8va', leggi: chiave },
   { tasto: 'Shift+K', nome: 'Key signature', esempio: 'D, Bm', leggi: armatura },
 ];
