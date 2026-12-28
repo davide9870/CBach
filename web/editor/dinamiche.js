@@ -3,7 +3,7 @@
 // altro, in un solo annulla. La forcella segue, perché bach la tira fino al segno seguente.
 // Un clic senza trascinare sceglie la nota della dinamica.
 import { piu } from './base.js';
-import { allaFine, segnoScritto, velocita } from './testi.js';
+import { allaFine, segnoScritto, velocita, CALCOLA } from './testi.js';
 
 const SCRITTA = { '|': '' };
 const chi = (a) => `${a.voce} ${a.misura} ${a.indice}`;
@@ -103,4 +103,36 @@ export function trascinaDinamiche(base) {
       if (b) { ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(b.x, q.y0); ctx.lineTo(b.x, q.y1 + 2.5 * sp); ctx.stroke(); ctx.setLineDash([]); }
     },
   };
+}
+
+// Anche cancellando o incollando note le velocity tornano a seguire le dinamiche, nello stesso annulla.
+export function velocitaDopoTaglio(base, proteggi) {
+  const conSegni = (a) => (a.slot.get(20) ?? []).length > 0;
+  const tutti = () => base.musica().flat().flatMap((m) => m.accordi);
+  // Ciò che passa da un'azione dell'editor (togliere misure, incollarne).
+  const dopoAzione = base.rifinisci(({ dopo, scelti, messaggi, prova }) => {
+    if (!messaggi.some((m) => /^(delete|cut|paste)\b/.test(m)) || messaggi.includes('dynamics2velocities') || !tutti().some(conSegni)) return null;
+    let testo = prova(proteggi(dopo));
+    for (const m of CALCOLA) testo = prova(m);
+    return { testo, scelti };
+  });
+  // Canc e Backspace di bach non passano dall'editor: si prende il tasto solo se si cancella una dinamica.
+  function cancella() {
+    if (base.inserimento?.attivo || base.scorrimento?.attivo) return false;
+    const scelti = base.scelta(), nomi = new Set(scelti.map(chi)), tolti = (a) => nomi.has(chi(a)) && conSegni(a);
+    if (!tutti().some(tolti)) return false;
+    const stato = base.musica().map((v) => {
+      let prima = false, dopo = false;
+      return v.flatMap((m) => m.accordi).filter((a) => !a.pausa && !a.grazia).map((a) => {
+        prima ||= conSegni(a); dopo ||= conSegni(a) && !nomi.has(chi(a));
+        return { a, prima, dopo };
+      });
+    });
+    // Prima di cancellare: dopo, le pause possono cambiare i numeri degli accordi.
+    const tornano = velocita(stato).slice(0, -CALCOLA.length);
+    base.azione([...tornano, 'unsel all', ...scelti.map((a) => `sel chord ${chi(a)}`), 'delete', ...CALCOLA]);
+    base.ridisegna();
+    return true;
+  }
+  return [dopoAzione, base.aggiungiTasto('Backspace', cancella), base.aggiungiTasto('Delete', cancella)];
 }

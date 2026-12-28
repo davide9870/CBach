@@ -118,15 +118,18 @@ function entrante(lista, i) {
   return null;
 }
 
-// Le velocity seguono le dinamiche scritte, con la funzione di bach. «voci» ha un elenco per voce di
-// { a, prima, dopo }: se l'accordo aveva e avrà una dinamica sopra di sé. Le note rimaste senza
-// (prima della prima dinamica) tornano a 100, perché bach le lascerebbe com'erano.
+// Le velocity seguono le dinamiche scritte, con la funzione di bach. Per bach «o» vale 1, cioè muto:
+// quelle note restano udibili, piano come un «ppp».
+const PIANISSIMO = 27;
+export const CALCOLA = ['dynamics2velocities', 'unsel all', 'sel note if velocity < 2', `velocity = ${PIANISSIMO}`, 'unsel all'];
+// «voci» ha un elenco per voce di { a, prima, dopo }: se l'accordo aveva e avrà una dinamica sopra di sé.
+// Le note rimaste senza (prima della prima dinamica) tornano a 100, perché bach le lascerebbe com'erano.
 export function velocita(voci) {
   const libere = voci.flatMap((l) => {
     const i = l.findIndex((x) => x.prima), j = l.findIndex((x) => x.dopo);
     return i < 0 || (j >= 0 && j <= i) ? [] : l.slice(i, j < 0 ? l.length : j).map((x) => `sel chord ${nomeAccordo(x.a)}`);
   });
-  return [...(libere.length ? ['unsel all', ...libere, 'velocity = 100', 'unsel all'] : []), 'dynamics2velocities'];
+  return [...(libere.length ? ['unsel all', ...libere, 'velocity = 100', 'unsel all'] : []), ...CALCOLA];
 }
 
 function seguente(c, a) {

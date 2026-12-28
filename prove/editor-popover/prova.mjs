@@ -81,6 +81,7 @@ for (const [nome, testo, scelte, atteso] of [
   await scegli([[1, 2]]); await dinamica('o<mf'); await scegli([[1, 1]]); await dinamica('o<p');
   const catena = await slot(), voluta = JSON.stringify(['auto o < / 1. p', 'auto o <', 'auto mf', '', '']);
   attendi(catena === voluta, `o<p e o<mf in ordine inverso${catena === voluta ? '' : ` ${catena}`}`);
+  attendi(await vel() === '27 27 81 81', `le note che partono da «o» si sentono piano: ${await vel()}`);
   await annulla(); await annulla(); attendi(await corpo() === prima, 'catena dal niente: annullata');
 }
 await voce('trillo, con l’accento che resta', 'Shift+O', 'tr', (t) => /22 acc tr/.test(t));
