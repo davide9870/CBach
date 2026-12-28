@@ -165,6 +165,7 @@ vero(C.nome(35, 'q', 'CM') === 'Cq5' && C.nome(35, '#q', 'CM') === 'C#q5' && C.n
   gruppo('trentaduesimi in una quintina', Q, n('3/4', 'C5'), [ins(1, '1/20', '1/32', 'D5')], '1/20 1/40 1/40 1/20 1/20 1/20 3/4 | 0-1/4 5:4 n5', '0 1/40 1/20 3/40 1/10 1/8 3/20 7/40 1/5 9/40');
   gruppo('trentaduesimi in una sestina', S6, n('3/4', 'C5'), [ins(1, '0', '1/32', 'D5')], '1/48 1/48 1/24 1/24 1/24 1/24 1/24 3/4 | 0-1/4 3:2 n6', '0 1/48 1/24 1/16 1/12 5/48 1/8 7/48 1/6 3/16 5/24 11/48');
   gruppo('forbici in una terzina di quarti', T4, n('1/2', 'C5'), [su('tagliaScelte', [1, '1/6']), su('tagliaScelte', [1, '1/6'])], '1/6 1/24 1/24 1/12 1/6 1/2 | 0-1/2 3:2 n3', '0 1/24 1/12 1/8 1/6 5/24 1/4 7/24 1/3 3/8 5/12 11/24');
+  gruppo('nota puntata in una terzina: il gruppo non si accorcia', int(p('1/12', 3)), n('3/4', 'C5'), [ins(1, '1/24', '1/8', 'D5'), ins(1, '1/8', '3/16', 'E5')], '1/24 1/12 1/8 3/4 | 0-1/4 3:2 n3', '0 1/24 1/12 1/8 1/6 5/24');
   gruppo('valore più breve in una quintina', Q, n('3/4', 'C5'), [su('cambiaFigura', [1, '1/10'], val('1/32'))], '1/20 1/20 1/40 -1/40 1/20 1/20 3/4 | 0-1/4 5:4 n5', '0 1/40 1/20 3/40 1/10 1/8 3/20 7/40 1/5 9/40'); }
 
 // Un'alterazione vale fino a fine misura

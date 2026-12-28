@@ -1,6 +1,6 @@
 // inserimento.js — scrivere note come in Dorico: griglia, cursore, clic agganciato, durate con i numeri,
 // accordi, pause, punto, acciaccature, legatura di valore, gruppi irregolari, forbici, Alt e frecce.
-// A inserimento spento, con note scelte: i valori e il punto ne cambiano la figura, T le lega, U le divide.
+// A inserimento spento, con note scelte: i valori e il punto ne cambiano la figura, le alterazioni l'altezza, T le lega, U le divide.
 // I conti e i messaggi per bach sono in inserimento-calcoli.js; qui ci sono tasti, disegno e pulsanti.
 //
 // Offre agli altri fili base.gruppo('5:4') -> { ok, errore }; con { muto: true } l'errore lo mostra chi chiama.
@@ -112,7 +112,7 @@ export function attacca(base) {
     const p = base.punto(); if (stato.grado !== null || !p) return stato.grado ?? 35;
     const v = voci(), da = assoluto(v), e = v[p.voce - 1].eventi.findLast((q) => !q.pausa && C.cfr(q.da, da) < 0), n = e?.resto.find(Array.isArray)?.[0];
     if (n) return Math.round(C.cents(n) / 1200 * 7);
-    return C.gradoA(chiave(p), .5, 0, 1);
+    return C.gradoA(chiave(p), .5, 0, 1) + (base.ottavaA?.(p) ?? 0);
   }
   const lettera = (l, ottava) => scriviGrado(C.piuVicino(l, riferimento(), ottava));
 
@@ -163,6 +163,19 @@ export function attacca(base) {
     return [...dentro.values()].map(({ a, note }) => ({ voce: a.voce, misura: a.misura, indice: a.indice, posizione: a.posizione, durata: a.durata, pausa: a.pausa, grazia: a.grazia, note: [...note].sort((x, y) => x - y) }));
   }
   base.legate = legate; via.push(() => { if (base.legate === legate) delete base.legate; });
+  // Un'alterazione alle note scelte, anche acciaccature e note di un accordo: la nota resta sulla sua riga, le legate la seguono.
+  // giro: il tasto premuto di nuovo passa all'alterazione dopo, contando dalla prima nota scelta.
+  function altera(s, giro = null) {
+    const l = legate(base.scelta().filter((a) => !a.pausa)), m = base.musica(), perNome = new Map(); if (!l.length) return no('Select a note first');
+    const parti = (n) => /^([A-G])(\D*?)(-?\d+)$/.exec(n.nome.replace(/[+-]\d.*$/, '')) ?? [];
+    const note = l.flatMap((a) => { const tutte = m[a.voce - 1][a.misura - 1].accordi.find((x) => x.indice === a.indice).note; return (a.note.length ? a.note : tutte.map((_, i) => i + 1)).map((k) => ({ a, k, p: parti(tutte[k - 1]) })); });
+    if (note.some((n) => !n.p[1])) return no('These notes have no accidental that can be changed here');
+    if (giro) { const g = GIRO[giro]; s = g[(g.indexOf(note[0].p[2]) + 1) % g.length]; }
+    const segno = !s || s === 'n' ? '' : s;
+    for (const { a, k, p } of note) if (p[2] !== segno) { const n = p[1] + segno + p[3]; perNome.set(n, [...perNome.get(n) ?? [], `sel note ${a.voce} ${a.misura} ${a.indice} ${k}`]); }
+    if (!perNome.size) return { ok: true, errore: '' };
+    quartiDiTono(segno); const e = base.azione([...perNome].flatMap(([n, q]) => ['unsel all', ...q, `pitch = ${n}`])); if (e.ok) base.scegli(l); aggiorna(); return e;
+  }
   function scegliLegate() { const l = base.scelta(), quante = (x) => x.reduce((n, a) => n + (a.note.length || 1), 0); if (!l.length) return; const t = legate(l); if (quante(t) > quante(l)) base.scegli(t); }
   if (riquadro) {
     // Prima di ogni altra parte: sulle frecce, e quando si comincia a trascinare una testa.
@@ -273,7 +286,7 @@ export function attacca(base) {
     if (fine.m === griglia.voci[r.voce - 1].misure.length && x > fine.x1 + 2) return { voce: r.voce, misura: fine.m, posizione: griglia.voci[r.voce - 1].misure.at(-1).durata, x: fine.x1, y0: r.y0, y1: r.y1 };
     return { voce: r.voce, misura: l.m, posizione: l.p, x: l.x, y0: l.y0, y1: l.y1 };
   }
-  const gradoIn = (p, y) => C.gradoA(chiave(p), y, p.y0, p.y1);
+  const gradoIn = (p, y) => C.gradoA(chiave(p), y, p.y0, p.y1) + (base.ottavaA?.(p) ?? 0);   // l'altezza che si sente, anche sotto un segno di ottava
 
   // ---- Disegno e mouse
   let fantasma = null;
@@ -298,7 +311,7 @@ export function attacca(base) {
     if (fantasma && stato.attiva) {
       const { p: f, y } = fantasma; c.strokeStyle = c.fillStyle = ARANCIO; c.lineWidth = 1.2;
       if (stato.forbici) { c.setLineDash([3, 3]); c.beginPath(); c.moveTo(f.x, f.y0 - 8); c.lineTo(f.x, f.y1 + 8); c.stroke(); return; }
-      const g = gradoIn(f, y), k = chiave(f), passo = scala({ ...f, m: f.misura }), yy = C.yDi(k, g, f.y0, f.y1), x = f.x, grande = stato.grazia ? .65 : 1;
+      const g = gradoIn(f, y), k = chiave(f), passo = scala({ ...f, m: f.misura }), yy = C.yDi(k, g - (base.ottavaA?.(f) ?? 0), f.y0, f.y1), x = f.x, grande = stato.grazia ? .65 : 1;
       c.globalAlpha = .55; c.beginPath(); c.ellipse(x, yy, passo * 1.25 * grande, passo * .95 * grande, -.35, 0, 7); c.fill(); c.globalAlpha = 1;
       c.beginPath(); for (let t = f.y0 - 2 * passo; t >= yy - .5; t -= 2 * passo) { c.moveTo(x - passo * 2, t); c.lineTo(x + passo * 2, t); } for (let t = f.y1 + 2 * passo; t <= yy + .5; t += 2 * passo) { c.moveTo(x - passo * 2, t); c.lineTo(x + passo * 2, t); } c.stroke();
     }
@@ -335,8 +348,8 @@ export function attacca(base) {
     const da = assoluto(v), m = C.cfr(da, v[n - 1].lunga) > 0 ? v[n - 1].lunga : da; stato.gruppo = null; stato.grado = null; vaiA(v, n, m); aggiorna();
   }
   const cambiaUnita = (n) => { const i = UNITA.findIndex(([, u]) => u === C.testo(stato.unita)); stato.unita = C.leggiFr(UNITA[Math.max(0, Math.min(UNITA.length - 1, i + n))][1]); aggiorna(); };
-  const segno = (s) => { stato.segno = stato.segno === s ? null : s; if (stato.segno) quartiDiTono(stato.segno); aggiorna(); };
-  const prossimo = (s) => { const g = GIRO[s]; stato.segno = g[(g.indexOf(stato.segno) + 1) % g.length]; if (stato.segno) quartiDiTono(stato.segno); aggiorna(); };
+  const segno = (s) => { if (!stato.attiva) return altera(s); stato.segno = stato.segno === s ? null : s; if (stato.segno) quartiDiTono(stato.segno); aggiorna(); };
+  const prossimo = (s) => { if (!stato.attiva) return altera(null, s); const g = GIRO[s]; stato.segno = g[(g.indexOf(stato.segno) + 1) % g.length]; if (stato.segno) quartiDiTono(stato.segno); aggiorna(); };
   // Con la divisione in semitoni bach mostrerebbe un'altra alterazione, e la scriverebbe nella nota: serve quella in quarti.
   function quartiDiTono(s) { if (/[qd]/.test(s) && Number(motore.leggi(oggetto, 'tonedivision')) % 4) motore.cambia(oggetto, 'tonedivision', '4'); }
   const comandi = {
@@ -348,9 +361,9 @@ export function attacca(base) {
     diesis: () => prossimo('#'), bemolle: () => prossimo('b'), bequadro: () => prossimo('n'), piuFitta: () => cambiaUnita(1), piuLarga: () => cambiaUnita(-1),
   };
   for (const [t, c] of Object.entries(TASTI.sempre)) via.push(base.aggiungiTasto(t, () => { comandi[c](); }));
-  const SU_SCELTE = new Set([...FIGURE.map(([d]) => d), 'punto', 'lega', 'forbici']);
+  const SU_SCELTE = new Set([...FIGURE.map(([d]) => d), 'punto', 'lega', 'forbici', 'diesis', 'bemolle', 'bequadro']);
   for (const [t, c] of Object.entries(TASTI.inserimento)) via.push(base.aggiungiTasto(t, () => {
-    if (!stato.attiva && !(SU_SCELTE.has(c) && scelte().length)) return false;
+    if (!stato.attiva && !(SU_SCELTE.has(c) && (/^(diesis|bemolle|bequadro)$/.test(c) ? base.scelta().some((a) => !a.pausa) : scelte().length))) return false;
     if (comandi[c]) comandi[c](); else figura(C.leggiFr(c));
   }));
   for (const l of 'abcdefg') for (const [m, o] of OTTAVE) via.push(base.aggiungiTasto(m + l, () => { if (!stato.attiva) return false; lettera(l, o); }));
@@ -401,14 +414,14 @@ export function attacca(base) {
       const premi = (n, si) => tasti[n].setAttribute('aria-pressed', String(!!si));
       premi('inserimento', stato.attiva); for (const [d] of FIGURE) premi(d, stato.attiva && d === C.testo(stato.figura)); premi('punto', stato.attiva && stato.punto);
       for (const [s] of [...SEGNI, ...QUARTI]) premi(`segno${s}`, stato.segno === s); premi('accordo', stato.accordo); premi('acciaccature', stato.grazia); premi('forbici', stato.forbici);
-      for (const n of [...[...SEGNI, ...QUARTI].map(([s]) => `segno${s}`), 'pausa', 'accordo', 'acciaccature']) tasti[n].disabled = !stato.attiva;
+      for (const n of ['pausa', 'accordo', 'acciaccature']) tasti[n].disabled = !stato.attiva;
       abilita();
       const g = stato.gruppo; tasti.gruppi.textContent = g ? `${g.x}:${g.y}` : '3:2'; premi('gruppi', g); tasti.unita.value = C.testo(stato.unita);
     }
     if (!stato.attiva) fantasma = null; base.ridisegna();
   }
-  // Valori, punto e legatura servono anche alle note scelte.
-  function abilita() { const si = stato.attiva || motore.accordi(oggetto, 0).some((a) => a.scelto); for (const n of [...FIGURE.map(([d]) => d), 'punto', 'lega']) if (tasti[n].disabled === si) tasti[n].disabled = !si; }
+  // Valori, alterazioni, punto e legatura servono anche alle note scelte.
+  function abilita() { const si = stato.attiva || motore.accordi(oggetto, 0).some((a) => a.scelto); for (const n of [...FIGURE.map(([d]) => d), ...[...SEGNI, ...QUARTI].map(([q]) => `segno${q}`), 'punto', 'lega']) if (tasti[n].disabled === si) tasti[n].disabled = !si; }
   if (riquadro) {
     via.push(base.aggiungiDisegno({ disegna() { if (barra && !stato.attiva && !base.ascolto?.staSuonando?.(oggetto)) abilita(); } }));
     costruisci(); aggiorna();

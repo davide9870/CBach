@@ -42,11 +42,11 @@ const DEFINITI = {
 for (const n of Object.keys(DEFINITI)) ammessi.add(n);
 
 // «articulationinfo» sostituisce tutto l'elenco: si tengono i segni che la persona ha già definito.
-export function definizioni(base) {
+export function definizioni(base, elenco = DEFINITI) {
   const info = leggi(base.testo()).find((e) => Array.isArray(e) && e[0] === 'articulationinfo') ?? ['articulationinfo'];
   const nomi = new Set(info.slice(1).flatMap((a) => (Array.isArray(a) ? a.filter((c) => c[0] === 'fullname' || c[0] === 'shortname').map((c) => c[1]) : [])));
-  const mancano = Object.keys(DEFINITI).filter((n) => !nomi.has(n)); if (!mancano.length) return [];
-  return [`score [articulationinfo ${info.slice(1).map(scrivi1).join(' ')} ${mancano.map((n) => `[${DEFINITI[n]}]`).join(' ')}]`];
+  const mancano = Object.keys(elenco).filter((n) => !nomi.has(n)); if (!mancano.length) return [];
+  return [`score [articulationinfo ${info.slice(1).map(scrivi1).join(' ')} ${mancano.map((n) => `[${elenco[n]}]`).join(' ')}]`];
 }
 const scrivi1 = (l) => (Array.isArray(l) ? `[ ${scrivi(l)} ]` : l);
 
