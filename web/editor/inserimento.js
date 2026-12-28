@@ -357,7 +357,7 @@ export function attacca(base) {
   function fraGrazie(x, voce) {
     for (const [k, g] of calcola().grazie) {
       const [v, m, p] = k.split(' '), r = griglia.righi.find((q) => q.voce === +v && q.m === +m); if (+v !== voce || !r) continue;
-      if (x >= g.xs[0] - 9 && x <= Math.max(g.xs.at(-1) + 9, g.prima ? 0 : (g.nota ?? 0) - 7)) return { voce: +v, misura: +m, posizione: C.leggiFr(p), k: g.xs.filter((q) => q < x - 2).length, x, y0: r.y0, y1: r.y1 };
+      if (x >= g.xs[0] - 9 && x <= Math.max(g.xs.at(-1) + 9, g.prima ? 0 : (g.nota ?? 0) - 7)) return { voce: +v, misura: +m, posizione: C.leggiFr(p), k: g.xs.filter((q) => q < x - 2).length, g, r, x, y0: r.y0, y1: r.y1 };
     }
     return null;
   }
@@ -403,6 +403,7 @@ export function attacca(base) {
       const { p: f, y } = fantasma; c.strokeStyle = c.fillStyle = ARANCIO; c.lineWidth = 1.2;
       if (stato.forbici) { c.setLineDash([3, 3]); c.beginPath(); c.moveTo(f.x, f.y0 - 8); c.lineTo(f.x, f.y1 + 8); c.stroke(); return; }
       const g = gradoIn(f, y), k = chiave(f), passo = scala({ ...f, m: f.misura }), yy = C.yDi(k, g - (base.ottavaA?.(f) ?? 0), f.y0, f.y1), x = f.x, grande = stato.grazia ? .65 : 1;
+      if (f.posto) { c.setLineDash([3, 3]); c.beginPath(); c.moveTo(x, f.y0 - 10); c.lineTo(x, f.y1 + 10); c.stroke(); c.setLineDash([]); }
       c.globalAlpha = .55; c.beginPath(); c.ellipse(x, yy, passo * 1.25 * grande, passo * .95 * grande, -.35, 0, 7); c.fill(); c.globalAlpha = 1;
       c.beginPath(); for (let t = f.y0 - 2 * passo; t >= yy - .5; t -= 2 * passo) { c.moveTo(x - passo * 2, t); c.lineTo(x + passo * 2, t); } for (let t = f.y1 + 2 * passo; t <= yy + .5; t += 2 * passo) { c.moveTo(x - passo * 2, t); c.lineTo(x + passo * 2, t); } c.stroke();
     }
@@ -412,7 +413,13 @@ export function attacca(base) {
     disegna,
     muove(x, y, e) {
       if (!stato.attiva || e.metaKey || e.ctrlKey || base.chiavi?.lineaSotto(x, y)) { if (fantasma) { fantasma = null; base.ridisegna(); } return false; }
-      const p = aggancia(x, y); fantasma = p && { p, y }; base.ridisegna(); return p ? 'crosshair' : false;
+      let p = aggancia(x, y);
+      // Con le acciaccature accese il fantasma sta nel posto del gruppo dove entrerà la nota, non sulla nota che segue.
+      if (p && stato.grazia) {
+        const tra = fraGrazie(x, p.voce), g = tra ? tra.g : gruppoIn(p), r = tra ? tra.r : griglia.righi.find((q) => q.voce === p.voce && q.m === p.misura);
+        if (g && r) { const k = tra ? tra.k : g.xs.length; p = { ...(tra ?? p), x: xPosto(g, k, r), posto: true }; }
+      }
+      fantasma = p && { p, y }; base.ridisegna(); return p ? 'crosshair' : false;
     },
     giu(x, y, e) {
       if (!stato.attiva || e.button !== 0 || e.metaKey || e.ctrlKey) return false;
