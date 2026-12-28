@@ -10,7 +10,7 @@ import { creaBase } from './base.js';
 import { leggi } from '../script/llll.js';
 
 // Nell'ordine in cui si attaccano: per tasti e gesti vince l'ultima.
-const PARTI = ['scorrimento', 'forza', 'chiavi', 'armature', 'metro', 'glissando', 'segni', 'aspetto', 'teste', 'tremolo', 'frecce', 'suona', 'clic', 'inserimento', 'popover', 'misure-chiavi', 'misure', 'tecniche', 'impostazioni'];
+const PARTI = ['scorrimento', 'forza', 'chiavi', 'armature', 'metro', 'glissando', 'segni', 'aspetto', 'altrorigo', 'teste', 'tremolo', 'frecce', 'suona', 'clic', 'inserimento', 'popover', 'misure-chiavi', 'misure', 'tecniche', 'impostazioni'];
 
 // Con questi marker lo score mostrato non è la musica vera (chiavi e armature a metà brano): le parti
 // si attaccano anche a editor spento, altrimenti si vedrebbero note spostate senza la loro chiave.
@@ -43,7 +43,7 @@ export function creaEditor({ motore, oggetto, ...altro }) {
   function guarda() {
     attesa = 0; if (chiuso || caricato) return;
     const testa = leggi(motore.chiedi(oggetto, 'dump header')?.[0]?.[1] ?? ''), parte = (n) => testa.find((e) => Array.isArray(e) && e[0] === n) ?? [];
-    const glissandi = parte('slotinfo').some((s) => Array.isArray(s) && s.some((c) => Array.isArray(c) && c[0] === 'name' && (c[1] === 'glissando' || c[1] === 'senzapunto')));
+    const glissandi = parte('slotinfo').some((s) => Array.isArray(s) && s.some((c) => Array.isArray(c) && c[0] === 'name' && (c[1] === 'glissando' || c[1] === 'senzapunto' || c[1] === 'altrorigo')));
     const tecniche = parte('articulationinfo').some((a) => Array.isArray(a) && a.some((c) => Array.isArray(c) && c[1] === 'playingtechnique'));
     const tremoli = parte('articulationinfo').some((s) => Array.isArray(s) && s.some((c) => Array.isArray(c) && c[0] === 'fullname' && /^dtrem\d$/.test(c[1])));   // fra due note: le teste da sole ingannano
     if (glissandi || tremoli || tecniche || parte('markers').flat(3).some((x) => SERVONO.test(x))) attacca();

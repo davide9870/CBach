@@ -341,7 +341,7 @@ function allarga(score, q, quanto) {
   if (!w) { while (info.length < 2) info.push([]); info.push(w = ['widthfactor', '1']); } w[1] = String(nuovo);
 }
 // Si sposta anche «graphic», l'altezza disegnata, che bach scrive quando non coincide con quella vera.
-function sposta(nota, gradi) {
+export function sposta(nota, gradi) {
   if (!gradi) return;
   if (gradi % 7 === 0 && eCents(nota[0])) nota[0] = String(Math.round((Number(nota[0]) + gradi / 7 * 1200) * 1e6) / 1e6);   // ottave intere: i cents restano cents
   else nota[0] = spostaNome(eNome(nota[0]) ? nota[0] : nomeAutomatico(Number(nota[0])), gradi);

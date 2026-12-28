@@ -169,7 +169,7 @@ export function attacca(base) {
   // ---- Alterazioni. bach conta le righe del rigo: dopo un cambio a metà misura può tacerne una che serve.
   // Per ogni accordo con segni da aggiungere: { a, segni: [{ x, y, cents }], bordo } (x è il bordo destro).
   function aggiunte() {
-    const m = new Map(); if (attivi.some((f) => f()) || motore.leggi(o, 'accidentalsgraphic') !== '1') return m;   // con le armature ci pensa la loro parte
+    const m = new Map(); if (base.armature?.attive?.() || motore.leggi(o, 'accidentalsgraphic') !== '1') return m;   // con le armature ci pensa la loro parte
     const { elenco } = posti(), griglia = passo() / 2;
     for (const [i, note] of segniMancanti(elenco)) {
       const a = elenco[i], p = puntiDi(a), r = rigo(a.v, a.m); if (!p || !r) continue;
@@ -332,9 +332,9 @@ export function attacca(base) {
   }
 
   // ---- Altezze vere, nota per nota
-  const perNota = [];
+  const perNota = [], perTesta = [];   // perTesta: (nome, nota in llll) → nome, per ciò che vale per la singola testa
   // dove: { v, m, t, q, s } come in posti()
-  const daMostrare = (nome, d) => { const n = perNota.reduce((x, f) => f(x, { voce: d.v, misura: d.m, posizione: d.t }), nome); return spostaNome(n, (d.q ? scarto(d.q.chiave, d.q.base) : 0) - (d.s ? OTTAVE[d.s.tipo] : 0)); };
+  const daMostrare = (nome, d, k) => { const n = perTesta.reduce((x, f) => f(x, d.note[k - 1]), perNota.reduce((x, f) => f(x, { voce: d.v, misura: d.m, posizione: d.t }), nome)); return spostaNome(n, (d.q ? scarto(d.q.chiave, d.q.base) : 0) - (d.s ? OTTAVE[d.s.tipo] : 0)); };
   let musica = null; via.push(motore.su('cambio', (x) => { if (x === o) musica = null; }));
   const accordoVero = (v, m, a) => (musica ??= base.musica())[v - 1]?.[m - 1]?.accordi[a - 1];
   const nomeVero = (v, m, a, k) => accordoVero(v, m, a)?.note[k - 1]?.nome ?? null;
@@ -465,7 +465,7 @@ export function attacca(base) {
       // Un messaggio per altezza. Le note legate fra loro stanno nello stesso, scritte come la prima (così anche in
       // armature.js): bach toglie la legatura appena due altezze sono diverse.
       if (quanto) for (const [, insieme] of Map.groupBy(ordine, (n) => n.gruppo)) {
-        const { d, cents } = insieme[0], nome = grafia(cents + quanto, d.v, base.armaturaA?.({ voce: d.v, misura: d.m, posizione: d.t })), mostrato = daMostrare(nome, d); let k = `${cents} ${mostrato}`;
+        const { d, cents } = insieme[0], nome = grafia(cents + quanto, d.v, base.armaturaA?.({ voce: d.v, misura: d.m, posizione: d.t })), mostrato = daMostrare(nome, d, insieme[0].k); let k = `${cents} ${mostrato}`;
         while (messaggi.get(k)?.note.some((n) => insieme.some((q) => q.d === n.d))) k += '+';
         if (!messaggi.has(k)) messaggi.set(k, { mostrato, nome, note: [] }); messaggi.get(k).note.push(...insieme);
       }
@@ -584,9 +584,9 @@ export function attacca(base) {
     return !cambi().some((q) => q.v === l[0].voce && q.m === l[0].misura && Math.abs(q.t - n / d) < 1e-9) && l.some((a) => tutti.some((x) => x.s && x.v === a.voce && x.m === a.misura && x.a === a.indice));
   }
   base.chiaveA = ({ voce, misura, posizione }) => { const [n, d] = raz(posizione); return alPunto(voce, misura, n / d); };
-  base.chiavi = { attivo, cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, attivi, xml, daCorreggere, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto, caselle: () => caselle, ottavaScelta, linee: () => linee, lineaSotto: (x, y) => !!lineaSotto(x, y), sottoOttava, scelta: () => { const q = cambioScelto(); return q && { voce: q.v, misura: q.m, posizione: raz(q.p), chiave: q.chiave }; } };
+  base.chiavi = { attivo, cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, perTesta, attivi, xml, daCorreggere, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto, caselle: () => caselle, ottavaScelta, linee: () => linee, lineaSotto: (x, y) => !!lineaSotto(x, y), sottoOttava, scelta: () => { const q = cambioScelto(); return q && { voce: q.v, misura: q.m, posizione: raz(q.p), chiave: q.chiave }; } };
   // Un altro nome per la stessa altezza, dal menu del tasto destro.
-  function altroNome(n, nome) { manda(o, 'unsel all'); manda(o, `sel note ${n.v} ${n.m} ${n.a} ${n.k}`); manda(o, `pitch = ${daMostrare(nome, n)}`); motore.avanza(0); }
+  function altroNome(n, nome) { manda(o, 'unsel all'); manda(o, `sel note ${n.v} ${n.m} ${n.a} ${n.k}`); manda(o, `pitch = ${daMostrare(nome, n, n.k)}`); motore.avanza(0); }
   let parti = null;
   if (riquadro) {
     parti = attaccaBach({ base, attivo, musicaVera, consegnata, manda, indirizzi, sullaVera, sotto, nomeVero, scriviNome: altroNome }); via.push(parti.smetti);
