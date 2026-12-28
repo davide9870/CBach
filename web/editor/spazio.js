@@ -3,6 +3,9 @@
 // Il dato è l'attributo «voicespacing» di bach; il riquadro cresce con lui (altezza.js). Il valore che c'era prima
 // resta il minimo, e ci si torna quando le note rientrano.
 // Con note mostrate sull'altro rigo (altrorigo.js) lo spazio fra i righi non cambia: il loro posto dipende da quello.
+// Come in Dorico le dinamiche stanno più in fuori delle note e delle linee di 8vb, tutte su una riga per brano:
+// è l'attributo «dynamicsvadj» di bach (vale per tutti i righi), e conta anche per lo spazio fra i righi.
+//   base.spazio.scostamento   di quanti pixel le dinamiche sono scese sotto il loro posto di partenza
 //   base.spazio.ingombri      Set di funzioni () => [{ voce, x0, x1, y0, y1 }]: altri segni da contare, in pixel
 //   base.spazio.adatta()      subito, senza aspettare
 import { leggi } from '../script/llll.js';
@@ -14,6 +17,7 @@ const ATTESA = 80;       // ms
 
 export function attacca(base) {
   const { motore, oggetto: o } = base, ingombri = new Set(), via = []; let minimi = null, scritto = '', firma = '', attesa = 0;
+  let dinMinima = null, dinScritta = "", scostamento = 0;
   const numeri = () => (motore.leggi(o, 'voicespacing') ?? '').trim().split(/\s+/).map(Number);
   const testo = (l) => l.map((v) => String(Math.round(v * 100) / 100)).join(' ');
   const righi = () => leggi(motore.chiedi(o, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1).map((v) => v?.[0]?.[1]?.map(Number)).filter((r) => r?.[1] > r?.[0]);
@@ -27,12 +31,36 @@ export function attacca(base) {
         l.push({ voce, x0: a.x - r, x1: a.x + r, y0: Math.min(...cime) - r * .8, y1: Math.max(...cime) + r * .8 });
       }
     for (const f of ingombri) l.push(...f());
+    // Le linee di 8va e 8vb (chiavi.js).
+    for (const x of base.chiavi?.postoOttave() ?? []) l.push({ voce: x.s.v, x0: x.x0, x1: x.x1, y0: x.y0, y1: x.y1, ottava: true });
     return l;
+  }
+  // Scende la riga delle dinamiche sotto tutto ciò che hanno sopra, e la aggiunge alle cose da contare.
+  function dinamiche(r, s) {
+    // bach dà gli slot di dinamica solo nel testo: gli accordi si accoppiano per ordine, pause escluse.
+    const tutti = Map.groupBy(motore.accordi(o, 0), (a) => a.voce), con = new Set();
+    base.musica().forEach((v, i) => v.flatMap((m) => m.accordi.filter((a) => !a.pausa)).forEach((a, k) => { if (a.slot.get(20)?.length) con.add(tutti.get(i + 1)?.[k]?.id); }));
+    if (!r.length) return;
+    const vadj = motore.leggi(o, 'dynamicsvadj'); if (vadj !== dinScritta) dinMinima = -Number(vadj);
+    const alto = r[0][1] - r[0][0], u = RIGO / alto, sp = alto / 4, mezza = .2 * Number(motore.leggi(o, 'dynamicsfontsize') || 12) / u;
+    const voci = new Map(); for (const a of motore.accordi(o, 0)) if (con.has(a.id)) voci.set(a.voce, [...voci.get(a.voce) ?? [], a.id]);
+    let serve = 0; const tratti = [];
+    for (const [voce, ids] of voci) {
+      const x = ids.flatMap((id) => motore.posizioni(o, id, id).accordi.map((q) => q.x)), x0 = Math.min(...x) - sp, x1 = Math.max(...x) + 4 * sp, fondo = r[voce - 1]?.[1]; if (fondo === undefined) continue;
+      for (const b of s) if (b.voce === voce && b.x1 > x0 && b.x0 < x1) serve = Math.max(serve, b.y1 - fondo + mezza + .3 * sp);
+      tratti.push({ voce, x0, x1, fondo });
+    }
+    const quanto = Math.max(dinMinima * (1 / u), serve), nuovo = Math.round(quanto * u * 10) / 10;
+    if (Math.abs(nuovo - -Number(vadj)) >= 1) { motore.cambia(o, 'dynamicsvadj', String(-nuovo)); motore.disegna(o); }
+    dinScritta = motore.leggi(o, 'dynamicsvadj'); scostamento = Math.max(0, (-Number(dinScritta) - dinMinima) / u);
+    const giu = -Number(dinScritta) / u;
+    for (const t of tratti) s.push({ voce: t.voce, x0: t.x0, x1: t.x1, y0: t.fondo + giu - mezza, y1: t.fondo + giu + mezza });
   }
   // Quanto manca (o avanza) in ogni posto, nell'unità di bach.
   function serve(ora) {
     const r = righi(), h = base.riquadro ? motore.altezza(o) : 0; if (!r.length) return null;
-    const s = scatole(), alto = r[0][1] - r[0][0], u = RIGO / alto, m = MARGINE * alto, largo = COLONNA * alto, nuovi = [...ora];
+    const s = scatole(); dinamiche(r, s);
+    const alto = r[0][1] - r[0][0], u = RIGO / alto, m = MARGINE * alto, largo = COLONNA * alto, nuovi = [...ora];
     while (nuovi.length <= r.length) nuovi.push(26);
     nuovi[0] += (m - Math.min(r[0][0] - m, ...s.map((b) => b.y0))) * u;
     if (!base.altroRigo?.attive()) for (let v = 1; v < r.length; v++) {
@@ -62,8 +90,8 @@ export function attacca(base) {
   }
   const impronta = () => `${motore.leggi(o, 'voicespacing')} ${motore.leggi(o, 'clefs')} ${motore.leggi(o, 'vzoom')} ${(motore.chiedi(o, 'dump body') ?? []).map(([, t]) => t).join(' ')}`;
   const chiedi = (ms = ATTESA) => { attesa ||= setTimeout(() => { attesa = 0; if (base.acceso && impronta() !== firma) adatta(); }, ms); };
-  via.push(motore.su('cambio', (x) => { if (x === o) chiedi(); }), base.su('acceso', (si) => { if (si) { firma = ''; chiedi(); } }), base.su('azione', () => chiedi()));
-  base.spazio = { ingombri, adatta, chiedi() { firma = ''; chiedi(); } };
+  via.push(motore.su('cambio', (x) => { if (x === o) chiedi(); }), base.su('acceso', (si) => { if (si) { firma = ''; chiedi(); } }), base.su("azione", () => { firma = ""; chiedi(); }));
+  base.spazio = { ingombri, get scostamento() { return base.acceso ? scostamento : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
   chiedi();
   return () => { clearTimeout(attesa); via.forEach((f) => f()); delete base.spazio; };
 }
