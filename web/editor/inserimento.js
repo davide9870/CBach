@@ -124,7 +124,9 @@ export function attacca(base) {
   const nomi22 = (a) => a.note.flatMap((n) => n.slot.get(22) ?? []).flat(9).map(String);
   const fila = (voce) => base.musica()[voce - 1].flatMap((m, b) => m.accordi.filter((a) => !a.grazia).map((a) => ({ ...a, voce, misura: b + 1 })));
   const comuni = (a, b) => a.note.flatMap((n, k) => (b.note.some((q) => Math.abs(q.cents - n.cents) < 1) ? [k + 1] : []));
-  const coinvolto = (f, i) => [i, i + 1].some((k) => f[k] && nomi22(f[k]).some((x) => /^d?trem/.test(x))) || nomi22(f[i - 1] ?? { note: [] }).some((x) => /^dtrem/.test(x));
+  // Anche la seconda nota con dei dati suoi (l'inizio di un glissando, una dinamica…): unite in una figura sola, li perderebbe.
+  const porta = (a) => !!a && a.note.some((n) => [...n.slot.values()].some((x) => [x].flat(9).length));
+  const coinvolto = (f, i) => porta(f[i + 1]) || [i, i + 1].some((k) => f[k] && nomi22(f[k]).some((x) => /^d?trem/.test(x))) || nomi22(f[i - 1] ?? { note: [] }).some((x) => /^dtrem/.test(x));
   function legaNativa(a, b) {
     const k = comuni(a, b); if (!k.length || k.every((n) => a.note[n - 1].legata)) return false;
     let forza = []; try { const r = cambiaForzate(proteggi(base.testo()), [a, b]); if (r.forzata) forza = [r.testo]; } catch { /* in un gruppo irregolare non si forza */ }

@@ -1257,3 +1257,9 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 ### 28 dicembre — Chord e acciaccature
 - Fatto: con «Chord» acceso le note si aggiungono all'acciaccatura che precede il cursore, anche se è acceso dopo averla scritta; il clic sopra una testa aggiunge a quella (`web/editor/inserimento.js`).
 - Provato: `finale/acciaccature.mjs` e `editor-inserimento/gesti.mjs` in Chromium. Non provato: Mac.
+
+### 28 dicembre — Glissandi scelti e cancellati, legature, forcelle indipendenti
+- Fatto: un clic sulla linea sceglie un glissando e Canc lo toglie, le note restano (`glissando.js`). Legare una nota a una che ha un glissando o un altro segno suo non lo perde più: le due figure restano separate con la legatura (`inserimento.js`). Le forcelle si trascinano da sole, dal mezzo o dai capi, sui punti della griglia; le dinamiche con la lettera restano ferme (`dinamiche.js`). Un capo a metà nota usa la posizione relativa dello slot 20 e il segno invisibile «|».
+- Limiti: la forcella non scavalca il segno precedente né il seguente. Per un «|» bach avvisa che non ha una velocity.
+- Trovato: bach disegna la dinamica di un'acciaccatura spostata a destra di una quantità che cresce con lo zoom orizzontale; correggerlo richiede di modificare bach (chiesto a Davide).
+- Provato: Chromium, mouse e tasti simulati. Non provato: Mac, Max, ascolto.

@@ -13,6 +13,8 @@
 // Comando: «gliss» nel campo degli ornamenti (Shift+O, testi.js) o il pulsante. Nessun tasto suo.
 // L'anticipo sta nell'inspector, fra i parametri aggiunti (cbach.glissandoearly, aggiunte.js).
 //
+// Un clic sulla linea sceglie il glissando e Canc lo toglie; le note restano.
+//
 //   base.glissando()     come g.comanda(); è anche quello che chiama il campo degli ornamenti
 //   const g = glissandoDi(base);     anche base.glissando.parte
 //   g.comanda()          sulle note scelte: ognuna con la seguente scelta (se è una sola, con la nota dopo);
@@ -316,6 +318,26 @@ export function creaGlissando(base) {
     attesa = setTimeout(correggi, 0);   // bach ha rifatto la spaziatura: si ricontrolla
   }
 
+  // ---- Scelta della linea: il clic la sceglie, Canc toglie quel glissando soltanto.
+  let tracciate = [], marcato = '';   // marcato: la sigla dell'accordo di partenza
+  const sotto = (x, y) => tracciate.find((t) => x >= t.x0 && x <= t.x1 && Math.abs(t.f(x) - y) <= 5)?.chi ?? '';
+  const segna = (chi) => { if (chi === marcato) return; marcato = chi; base.riquadro.livello.chiedi(); };
+  function cancella_() {
+    if (!marcato || base.scorrimento?.attivo) return false;
+    const voci_ = voci(), slot = trovaSlot(base.testo()).mio, chi = marcato; segna('');
+    for (const f of voci_) for (const t of slot ? tratti(f, slot) : []) if (sigla(t.testa) === chi) { base.azione(togli([[f, f.indexOf(t.da), f.indexOf(t.a)]], slot)); base.ridisegna(); return true; }
+    return false;
+  }
+  const gesti = {
+    giu(x, y, e) {
+      if (e.button || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) return false;
+      const chi = base.acceso ? sotto(x, y) : ''; if (chi) base.scegli([]);
+      segna(chi); return !!chi;
+    },
+    muove: (x, y) => (base.acceso && sotto(x, y) ? 'pointer' : false),
+    prima(e) { if (marcato && !/^(Backspace|Delete|Shift|Control|Alt|Meta)$/.test(e.key)) segna(''); return false; },
+  };
+
   // ---- Disegno
 
   const rgba = (t, altro) => { const v = (t ?? '').split(' ').map(Number); return v.length >= 3 && v.every(Number.isFinite) ? `rgba(${v.slice(0, 3).map((c) => Math.round(c * 255))},${v[3] ?? 1})` : altro; };
@@ -331,6 +353,7 @@ export function creaGlissando(base) {
     c.restore();
   }
   function disegna(c, w, h) {
+    tracciate = [];
     const s = leggiStato(); giro ||= setTimeout(avverti, 0); orfane(c, s); if (!s.tratti.length) return;
     const visti = s.tratti.map((t) => [t, misura(t)]).filter(([, g]) => g);
     // Altezze, teste e spaziatura non sono nella firma: si vedono dalle posizioni.
@@ -343,7 +366,7 @@ export function creaGlissando(base) {
     const segni = [];
     for (const [t, g] of visti) t.mezzo.forEach((a, i) => copri(c, g, a, g.mezzo[i], sfondo, nero, scelti.has(a.id) ? rosso : nero, segni));
     for (const f of segni) f();
-    for (const [t, g] of visti) linea(c, t, g, scelti.has(t.da.id) ? rosso : nero);
+    for (const [t, g] of visti) linea(c, t, g, scelti.has(t.da.id) || (marcato === sigla(t.testa) && !base.perImmagine) ? rosso : nero);
     c.restore();
   }
   const fuori = (g, y) => { const r = g.righi; if (y < r[0][0] - 1.5 * g.passo) return -1; if (y > r.at(-1)[1] + 1.5 * g.passo) return 1; return 0; };
@@ -407,6 +430,7 @@ export function creaGlissando(base) {
       let x1 = Math.min(zx - zw / 2, ...(tagli(g, zy) ? [zx - .95 * a] : []), ...g.Z.alterazioni.map((r) => r[0])) - .3 * a;
       if (x1 - x0 < .6 * sp) { x0 = ax + aw / 2 + 1; x1 = Math.max(x0 + 1, Math.min(zx - zw / 2, ...g.Z.alterazioni.map((r) => r[0])) - 1); }   // note molto vicine
       c.beginPath(); c.moveTo(x0, f(x0)); c.lineTo(x1, f(x1)); c.stroke();
+      tracciate.push({ chi: sigla(t.testa), x0, x1, f });
     });
   }
 
@@ -425,7 +449,7 @@ export function creaGlissando(base) {
     const tratti_ = s.tratti.map((t) => { const voce = voci.findIndex((f) => f[0].voce === t.da.voce), posto = (a) => voci[voce].findIndex((b) => b.misura === a.misura && b.indice === a.indice); return { voce, da: posto(t.da), a: posto(t.a), note: Math.min(t.da.note.length, t.a.note.length) }; });
     return { tratti: tratti_, quanti: voci.map((f) => f.length) };
   }
-  const g = { comanda, anticipo, perXml, stato: () => leggiStato(true), correggi, modifica: suono.modifica, chiudi() { clearTimeout(attesa); via.forEach((f) => f()); fatti.delete(base); } };
+  const g = { comanda, anticipo, gesti, cancellaScelto: cancella_, tracciate: () => tracciate, perXml, stato: () => leggiStato(true), correggi, modifica: suono.modifica, chiudi() { clearTimeout(attesa); via.forEach((f) => f()); fatti.delete(base); } };
   fatti.set(base, g); return g;
 }
 
@@ -496,6 +520,7 @@ function creaSuono(base, stato) {
 export function attacca(base) {
   const g = creaGlissando(base), comando = (_, opzioni) => g.comanda(opzioni), b = barraDi(base);
   base.glissando = Object.assign(comando, { parte: g });
+  const tolti = [base.aggiungiDisegno(g.gesti), base.aggiungiTasto('Backspace', g.cancellaScelto), base.aggiungiTasto('Delete', g.cancellaScelto)];
   const via = [base.offri('glissando', comando), () => { if (base.glissando === comando) delete base.glissando; }];
   // Il MusicXML di bach non ha questi glissandi: si aggiungono quando lo si esporta.
   if (base.chiavi?.xml) {
@@ -504,5 +529,5 @@ export function attacca(base) {
     via.push(() => { for (const [l, f] of [[base.chiavi?.xml, xml], [base.chiavi?.daCorreggere, serve]]) { const i = l?.indexOf(f) ?? -1; if (i >= 0) l.splice(i, 1); } });
   }
   if (b) { const p = pulsante('Glissando', 'Glissando between the selected notes (or Shift+O, gliss)', () => g.comanda()); b.prepend(p); via.push(() => p.remove()); }
-  return () => { via.forEach((f) => f()); g.chiudi(); };
+  return () => { [...via, ...tolti].forEach((f) => f()); g.chiudi(); };
 }

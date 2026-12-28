@@ -1,0 +1,22 @@
+// gliss-scelta.mjs — un clic sulla linea sceglie il glissando, Canc lo toglie; legare la nota non lo cancella.
+import { pagina } from '../pagina.mjs';
+let no = 0; const ok = (si, t, a = '') => { console.log(`${si ? 'ok ' : 'NO '} ${t}${si ? '' : ` ${a}`}`); if (!si) no++; };
+const q = (n) => `[1/4 [${n} 100]] `;
+const { p, errori, chiudi } = await pagina(`score [ [ [[4 4]] ${q(6200)}${q(6200)}${q(6900)}${q(6000)} ] [ [[4 4]] ${q(6000)}${q(7900)}${q(6000)}${q(6000)} ] ]`), w = () => p.waitForTimeout(700);
+const tratti = () => p.evaluate(() => base.glissando.parte.stato().tratti.map((t) => `${t.testa.misura}.${t.testa.indice}>${t.a.indice}`).join(' '));
+const note = () => p.evaluate(() => base.musica()[0].map((m) => m.accordi.map((a) => a.note.map((x) => x.nome).join('+')).join(' ')).join(' | '));
+const scegli = (l) => p.evaluate((l) => base.scegli(l.map(([misura, indice]) => ({ voce: 1, misura, indice }))), l);
+await p.waitForTimeout(500);
+await scegli([[1, 2], [1, 3]]); await p.evaluate(() => { base.accendi(true); base.glissando(); }); await w();
+await scegli([[2, 1], [2, 2]]); await p.evaluate(() => base.glissando()); await w();
+ok(await tratti() === '1.2>3 2.1>2', 'due glissandi', await tratti());
+const clic = async (i) => { const [x, y] = await p.evaluate((i) => { const t = base.glissando.parte.tracciate()[i], r = base.riquadro.tela.getBoundingClientRect(), x = (t.x0 + t.x1) / 2; return [r.x + x, r.y + t.f(x)]; }, i); await p.mouse.click(x, y); await p.waitForTimeout(300); };
+const prima = await note();
+await clic(1); await p.keyboard.press('Delete'); await w();
+ok(await tratti() === '1.2>3', 'clic sulla linea e Canc: va via solo quel glissando', await tratti()); ok(await note() === prima, 'le note restano', await note());
+await p.evaluate(() => base.annulla()); await w(); ok(await tratti() === '1.2>3 2.1>2', 'un Cmd Z lo rimette', await tratti());
+await scegli([[1, 1]]); await p.evaluate(() => base.riquadro.tela.focus()); await p.keyboard.press('t'); await w();
+ok(await tratti() === '1.1>3 2.1>2', 'legando la nota precedente il glissando resta', `${await tratti()} ${await note()}`);
+await clic(0); await p.keyboard.press('Backspace'); await w(); ok(await tratti() === '2.1>2', 'Canc su un glissando da una nota legata', await tratti());
+ok(!errori.length, 'nessun errore', errori.join(' '));
+console.log(no ? `${no} NO` : 'tutto ok'); await chiudi(); process.exit(no ? 1 : 0);
