@@ -335,16 +335,83 @@ export function lega({ voci, attivo = null }, { voce: v, da }, scritta) {
   return { messaggi: consegna(voci, v, linea, attivo && { ...attivo, nato: true }), da: poi };
 }
 
-// Forbici: due suoni al posto di uno. Il taglio è quello di bach.
+// Forbici: due suoni al posto di uno. Il taglio è quello di bach; all'inizio di una nota si divide a metà.
 export function taglia({ voci }, { voce: v, da }) {
   const voce = voci[v - 1], i = eventoIn(voce, da), e = voce.eventi[i];
   if (!e || e.pausa) return { errore: 'No note to cut here' };
   if (cfr(e.da, da) === 0) {
-    const p = voce.eventi[i - 1]; if (!p || !note(e).some((n) => note(p).some((q) => legata(q) && uguali(q[0], n[0])))) return { errore: 'A note already starts here' };
+    const p = voce.eventi[i - 1]; if (!p || !note(e).some((n) => note(p).some((q) => legata(q) && uguali(q[0], n[0])))) return { ...tagliaScelte({ voci }, [{ voce: v, da }]), da };
     const linea = new Linea(voce); linea.eventi[i - 1] = slega(p); linea.tocca(p.da, da);
     return { messaggi: consegna(voci, v, linea, null), da };
   }
   const { m, p } = aMisura(voce, da); return { messaggi: [`slice [${v} ${m} ${testo(p)}]`], da };
+}
+
+// ---- Azioni sulle note scelte, [{ voce, da }]. Rispondono { messaggi, scelti } oppure { errore }.
+// I suoni scelti di una voce, in ordine: { a, b: primo e ultimo evento; da, fino }.
+function suoniScelti(voce, scelti) {
+  const inizi = new Set(scelti.map((s) => eventoIn(voce, s.da)).filter((i) => i >= 0 && !voce.eventi[i].pausa).map((i) => catena(voce.eventi, i)[0]));
+  return [...inizi].sort((x, y) => x - y).map((a) => { const b = catena(voce.eventi, a)[1]; return { a, b, da: voce.eventi[a].da, fino: fine(voce.eventi[b]) }; });
+}
+function perVoce(voci, scelti, fai) {
+  const messaggi = [], poi = []; let errore = '';
+  for (const v of new Set(scelti.map((s) => s.voce))) {
+    const voce = voci[v - 1], linea = new Linea(voce), suoni = suoniScelti(voce, scelti.filter((s) => s.voce === v)); if (!suoni.length) continue;
+    const r = fai(voce, linea, suoni); if (r?.errore) { errore ||= r.errore; if (r.ferma) return { errore }; }
+    poi.push(...(r?.scelti ?? suoni.map((s) => s.da)).map((da) => ({ voce: v, da }))); if (!linea.zone.length) continue;
+    messaggi.push(...consegna(voci, v, linea, null));
+    if (cfr(linea.lunga, voce.lunga) > 0) voci = voci.map((q) => (q.misure.length === voce.misure.length && q !== voce ? allungata(q, linea.lunga, voce) : q));
+  }
+  return messaggi.length ? { messaggi, scelti: poi } : { errore: errore || 'Select a note first' };
+}
+// Le note di seguito a un'altra: stesse altezze, senza i dati della prima.
+const seguito = (e, da, d) => ({ da, d, pausa: false, grazie: [], resto: note(e).map((n) => [n[0], n[1], '0']) });
+const conLegature = (e, si) => ({ ...e, resto: e.resto.map((n) => (note(e).includes(n) ? [n[0], n[1], si ? '1' : '0', ...n.slice(3)] : n)) });
+
+// Una nota legata si stacca in ogni punto di legatura, una nota sola si divide a metà.
+export function tagliaScelte({ voci }, scelti) {
+  return perVoce(voci, scelti, (voce, linea, suoni) => ({ scelti: suoni.flatMap(({ a, b, da, fino }) => {
+    if (b > a) { for (let i = a; i < b; i++) linea.eventi[i] = slega(linea.eventi[i]); linea.tocca(da, fino); return voce.eventi.slice(a, b + 1).map((e) => e.da); }
+    const e = voce.eventi[a], d = per(e.d, [1, 2]), { coda, ...senza } = slega(e);
+    linea.metti(da, fino, [{ ...senza, d }, { ...seguito(e, piu(da, d), d), coda }]); return [da, piu(da, d)];
+  }) }));
+}
+
+// Legatura di valore fra note già scritte. Con più note scelte si legano fra loro quelle vicine e uguali; una sola si lega
+// alla seguente o, se è diversa, alla precedente.
+export function legaScelte({ voci }, scelti) {
+  return perVoce(voci, scelti, (voce, linea, suoni) => {
+    const ev = voce.eventi; let gia = false, fatte = 0;
+    const unisci = (i) => {
+      const e = ev[i], dopo = ev[i + 1]; if (!e || !dopo || e.pausa || dopo.pausa) return false;
+      const u = note(e).filter((n) => note(dopo).some((q) => uguali(q[0], n[0]))); if (!u.length) return false;
+      if (u.every(legata)) { gia = true; return false; }
+      linea.eventi[i] = { ...e, resto: e.resto.map((n) => (u.includes(n) ? [n[0], n[1], '1', ...n.slice(3)] : n)) }; linea.tocca(e.da, fine(dopo)); fatte++; return true;
+    };
+    if (suoni.length === 1) unisci(suoni[0].b) || unisci(suoni[0].a - 1);
+    else suoni.forEach((s, k) => { if (suoni[k + 1]?.a === s.b + 1) unisci(s.b); });
+    if (!fatte) return { errore: gia ? 'These notes are already tied' : 'To tie, two notes next to each other must have the same pitch' };
+  });
+}
+
+// La figura delle note già scritte: una durata scritta, oppure null per mettere o togliere il punto. Una nota più lunga copre ciò
+// che segue, ma si ferma alla prossima nota scelta; una più corta lascia una pausa.
+export function cambiaFigura({ voci }, scelti, figura_) {
+  return perVoce(voci, scelti, (voce, linea, suoni) => {
+    const elenco = cornici(voce); let cambia = false;
+    for (let k = 0; k < suoni.length; k++) {
+      const { a, b, da, fino } = suoni[k], ev = voce.eventi.slice(a, b + 1); let scritta = figura_;
+      if (!scritta) {
+        const ora = ev.reduce((q, e) => piu(q, per(e.d, tratto(elenco, e.da).scala)), ZERO), n = dispari(ora[0]);
+        if (!figura(ora) || n === 7) return { errore: 'This note cannot be dotted', ferma: true }; scritta = per(ora, n === 3 ? [2, 3] : [3, 2]);
+      }
+      const { pezzi } = stendi(elenco, da, scritta), nuovi = [], alt = suoni[k + 1]?.da; let qui = da;
+      for (const d of pezzi) { const p = alt ? minimo(d, meno(alt, qui)) : d; if (cfr(p, ZERO) <= 0) break; nuovi.push(nuovi.length ? seguito(ev[0], qui, p) : { ...ev[0], coda: undefined, d: p }); qui = piu(qui, p); }
+      if (cfr(qui, fino) === 0) continue;
+      cambia = true; linea.libera(da, fino); linea.scrivi(da, nuovi.map((e, i) => conLegature(e, i < nuovi.length - 1)));
+    }
+    if (!cambia) return { errore: 'Nothing to change: the notes already have this value, or the next selected note leaves no room' };
+  });
 }
 
 // Alt e freccia: i suoni scelti ([{ voce, da }]) si spostano di un'unità, avanti (1) o indietro (-1).

@@ -57,7 +57,6 @@ caso('legatura senza nota prima', mus([`4 4 ; ${r('1/1')}`]), lega('1/2', '1/4')
 const cut = (da) => (c) => C.taglia(c, { voce: 1, da: f(da) });
 caso('forbici', A, cut('11/8'), '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 3/8:G5 1/8:G5~ 1/2:G5');
 caso('forbici fra due note legate', mus([`4 4 ; ${n('1/2', 'C5')} ; ${n('1/2', 'E5', ' 1')}`, `4 4 ; ${n('1/2', 'E5')} ; ${n('1/2', 'F5')}`]), cut('1'), '1/2:C5 1/2:E5 | 1/2:E5 1/2:F5');
-caso('forbici dove comincia una nota', A, cut('1/4'), '', { errore: true });
 caso('forbici su una pausa', mus([`4 4 ; ${r('1/1')}`]), cut('1/4'), '', { errore: true });
 
 const mosse = (u, verso, ...s) => (c) => C.sposta(c, s.map(([voce, da]) => ({ voce, da: f(da) })), f(u), verso);
@@ -121,6 +120,35 @@ caso('acciaccatura dentro una terzina', T, acc('1/12', 'B5'), '1/12:C5 g1/12:D5 
 { const s = score(A), tutto = () => s.base.musica()[0][0].accordi.map((a) => (a.grazia ? 'g' : '') + C.testo(a.durata) + ':' + a.note.map((x) => nomi(String(x.cents))).join('+')).join(' '), leggi = () => C.daMusica(s.base.musica()), fa = (a) => { const e = s.base.azione(a({ voci: leggi() }).messaggi); if (!e.ok) vero(false, '  azione', e.errore); };
   fa(acc('1/4', 'B5')); fa(acc('1/4', 'C6', '1/16')); fa(acc('1/4', 'E6', '1/16', true)); vero(tutto() === '1/4:C5 g1/8:B5 g1/16:C6+E6 1/4:D5 1/4:E5 1/4:F5', 'due acciaccature, la seconda un accordo', tutto());
   fa(ins(1, '1/4', '1/4', 'A5')); vero(tutto() === '1/4:C5 g1/8:B5 g1/16:C6+E6 1/4:A5 1/4:E5 1/4:F5', 'una nota nuova al loro posto le tiene', tutto()); s.base.chiudi(); }
+
+// Note già scritte, a inserimento spento
+const su = (f_, ...l) => { const altro = typeof l.at(-1) === 'object' && !Array.isArray(l.at(-1)) ? l.pop().x : undefined; return (c) => C[f_](c, l.map(([voce, da]) => ({ voce, da: f(da) })), altro === undefined ? null : altro && f(altro)); }, val = (x) => ({ x });
+const LEG = mus([`4 4 ; ${n('1/4', 'C5')} ; ${n('3/4', 'E5', ' 1')}`, `4 4 ; ${n('1/4', 'E5')} ; ${n('1/4', 'E5')} ; ${n('1/2', 'G5', sl('[22 stacc]'))}`]);
+caso('forbici su una nota scelta: due metà', A, su('tagliaScelte', [1, '1/4']), '1/4:C5 1/8:D5 1/8:D5 1/4:E5 1/4:F5 | 1:G5');
+caso('forbici: gli slot restano alla prima metà', LEG, su('tagliaScelte', [1, '3/2']), '1/4:C5 3/4:E5~ | 1/4:E5 1/4:E5 1/4:G5!22 1/4:G5');
+caso('forbici su una nota legata scelta: si stacca', LEG, su('tagliaScelte', [1, '1']), '1/4:C5 3/4:E5 | 1/4:E5 1/4:E5 1/2:G5!22');
+caso('forbici su due note scelte', A, su('tagliaScelte', [1, '0'], [1, '1']), '1/8:C5 1/8:C5 1/4:D5 1/4:E5 1/4:F5 | 1/2:G5 1/2:G5');
+caso('forbici al cursore, all’inizio di una nota: a metà', A, cut('1/4'), '1/4:C5 1/8:D5 1/8:D5 1/4:E5 1/4:F5 | 1:G5');
+caso('forbici in una terzina', T, su('tagliaScelte', [1, '1/12']), '1/12:C5 1/24:D5 1/24:D5 1/12:E5 1/4:F5 1/2:G5');
+caso('T su una nota: si lega alla seguente uguale', LEG, su('legaScelte', [1, '1']), '1/4:C5 3/4:E5~ | 1/2:E5 1/2:G5!22');
+caso('T sulla seconda di due uguali: si lega alla prima', LEG, su('legaScelte', [1, '5/4']), '1/4:C5 3/4:E5~ | 1/2:E5 1/2:G5!22');
+caso('T oltre la stanghetta', mus([`4 4 ; ${n('1/1', 'C5')}`, `4 4 ; ${n('1/1', 'C5')}`, `4 4 ; ${n('1/1', 'C5')}`]), su('legaScelte', [1, '0'], [1, '1']), '1:C5~ | 1:C5 | 1:C5');
+caso('T su due note diverse', A, su('legaScelte', [1, '0'], [1, '1/4']), '', { errore: true });
+caso('T fra accordi: solo le altezze comuni', mus([`4 4 ; [1/2 [C5 100] [E5 100]] ; [1/2 [C5 100] [F5 100]]`]), su('legaScelte', [1, '0']), '1/2:C5~+E5 1/2:C5+F5');
+caso('valore più breve: resta una pausa', A, su('cambiaFigura', [1, '1/4'], val('1/8')), '1/4:C5 1/8:D5 -1/8 1/4:E5 1/4:F5 | 1:G5');
+caso('valore più lungo: copre chi segue', A, su('cambiaFigura', [1, '1/4'], val('1/2')), '1/4:C5 1/2:D5 1/4:F5 | 1:G5');
+caso('valore più lungo, oltre la stanghetta: il resto rimane nota', A, su('cambiaFigura', [1, '3/4'], val('1/2')), '1/4:C5 1/4:D5 1/4:E5 1/4:F5~ | 1/4:F5 3/4:G5');
+caso('valore più lungo in fondo: una misura in più', A, su('cambiaFigura', [1, '1'], val('2')), '1/4:C5 1/4:D5 1/4:E5 1/4:F5 | 1:G5~ | 1:G5');
+caso('più note scelte: più brevi', A, su('cambiaFigura', [1, '0'], [1, '1/4'], [1, '1/2'], [1, '3/4'], val('1/16')), '1/16:C5 -3/16 1/16:D5 -3/16 1/16:E5 -3/16 1/16:F5 -3/16 | 1:G5');
+caso('due note scelte: la prima si ferma alla seconda', A, su('cambiaFigura', [1, '0'], [1, '1/2'], val('1/1')), '1/2:C5 1/2:E5~ | 1/2:E5 1/2:G5');
+caso('nota legata oltre la stanghetta: cambia tutta', LEG, su('cambiaFigura', [1, '1'], val('1/4')), '1/4:C5 1/4:E5 -1/2 | -1/4 1/4:E5 1/2:G5!22');
+caso('punto messo', A, su('cambiaFigura', [1, '1/4'], val(null)), '1/4:C5 3/8:D5 1/8:E5 1/4:F5 | 1:G5');
+caso('punto tolto', mus([`4 4 ; ${n('3/8', 'C5')} ; ${n('5/8', 'D5')}`]), su('cambiaFigura', [1, '0'], val(null)), '1/4:C5 -1/8 1/8:D5~ 1/2:D5');
+caso('valore uguale: avviso', A, su('cambiaFigura', [1, '0'], val('1/4')), '', { errore: true });
+caso('in una terzina il valore è scritto: 1/4', T, su('cambiaFigura', [1, '0'], val('1/4')), '1/6:C5 1/12:E5 1/4:F5 1/2:G5');
+caso('valore con acciaccature e slot', mus([`4 4 ; [g ${n('1/8', 'B5')}] ; ${n('1/4', 'C5', sl('[22 stacc]'))} ; ${r('3/4')}`]), su('cambiaFigura', [1, '0'], val('1/2')), 'g1/2:C5!22 -1/2');
+caso('valore in due voci', mus([`4 4 ; ${n('1/1', 'C6')}`], [`4 4 ; ${n('1/1', 'C5')}`]), su('cambiaFigura', [1, '0'], [2, '0'], val('2')), '1:C6~ | 1:C6 // 1:C5~ | 1:C5');
+vero(C.nome(35, 'q', 'CM') === 'Cq5' && C.nome(35, '#q', 'CM') === 'C#q5' && C.nome(35, 'bd', 'CM') === 'Cbd5' && C.nome(35, 'd', 'CM') === 'Cd5', 'nomi in quarti di tono');
 
 // Un'alterazione vale fino a fine misura
 { const v = C.leggiVoci(corpo(score(mus([`4 4 ; ${n('1/4', 'F#5')} ; ${n('1/4', 'Bb5')} ; [g ${n('1/8', 'C#6')}] ; ${n('1/4', 'F5')} ; ${r('1/4')}`, `4 4 ; ${r('1/1')}`])).oggetto))[0], g = { F5: 38, F6: 45, B5: 41, C6: 42, D5: 36 }, a = (da, x, si) => C.alterazionePrima(v, f(da), g[x], si);
