@@ -31,7 +31,7 @@ const firma = () => ev(() => {
   for (const mi of base.musica()[0]) for (const a of mi.accordi) { if (a.pausa) { legata = false; continue; } for (const n of a.note) {
     const slot = [...n.slot].filter(([k]) => ![21, 29].includes(Number(k)) || Number(k) === 29 && /inizio|fine/.test(JSON.stringify(n.slot.get(k)))).map(([k, v]) => `${k}:${JSON.stringify(v).replace(/"(inizio|fine)",\s*"?\d+"?/g, '$1')}`);
     const lunga = Math.abs(a.durata[0] / a.durata[1]);
-    if (n.cents < 6700 || /none/.test(JSON.stringify(n.slot.get(23) ?? n.slot.get('23') ?? '')))   // le note nascoste dei glissandi seguono la linea
+    if (n.cents < 6700 || !window.tutte && /none/.test(JSON.stringify(n.slot.get(23) ?? n.slot.get('23') ?? '')))   // le note nascoste dei glissandi seguono la linea
       { legata = false; continue; }
     if (legata && out.length && out.at(-1).c === n.cents) { out.at(-1).d += lunga; out.at(-1).s.push(...slot); } else out.push({ c: n.cents, d: lunga, s: slot }); legata = n.legata ?? n.legatura;
   } }
@@ -64,6 +64,9 @@ for (const [segno, metti] of Object.entries(SEGNI)) {
   for (const r of righe) console.log(r);
 }
 // Due segni sulle stesse note: il secondo non toglie il primo e il suo annulla riporta esattamente al primo.
+// Attesi: una dinamica prende il posto di un’altra; le note nascoste dai glissandi tengono i loro segni; le forbici cambiano la testa bianca del tremolo.
+const ATTESI = /^(dinamica e poi forcella|forcella e poi dinamica|tremolo fra due e poi forbici)$/;
+if (process.env.DUE) await ev(() => { window.tutte = true; });
 if (process.env.DUE) for (const [a, mettiA] of Object.entries(SEGNI)) for (const [b, mettiB] of Object.entries(SEGNI)) {
   if (a === b || (solo && a !== solo)) continue; const guai = []; errori.length = 0;
   try {
@@ -72,7 +75,7 @@ if (process.env.DUE) for (const [a, mettiA] of Object.entries(SEGNI)) for (const
     const t1 = await ev(() => base.testo()), f1 = await firma(), c1 = await contorno(), detto = await ev(() => avvisi.splice(0));
     if (t0 === t1) { if (detto.length) { rifiuti++; console.log(`    ${a} e poi ${b}: rifiutata, «${detto.at(-1)}»`); } else { no++; console.log(`NO  ${a} e poi ${b}: il secondo non fa nulla`); } continue; }
     const pezzi = (l) => l.flatMap((x) => (/\((.*)\)/.exec(x)[1].match(/\d+:(?:(?! \d+:).)*/g) ?? [])), tolti = pezzi(f0).filter((x) => !pezzi(f1).includes(x) && !pezzi(f1).some((y) => y.split(':')[0] === x.split(':')[0] && [...x.matchAll(/"([^"]+)"/g)].every((z) => y.includes(z[1]))));
-    if (tolti.length) guai.push(`spariscono ${tolti.join(' ')}`); if (c1.coppie < c0.coppie) guai.push('sparisce il tremolo fra due'); if (c0.chiavi && !c1.chiavi.includes(c0.chiavi)) guai.push(`chiavi ${c0.chiavi} → ${c1.chiavi}`);
+    if (tolti.length && !ATTESI.test(`${a} e poi ${b}`)) guai.push(`spariscono ${tolti.join(' ')}`); if (c1.coppie < c0.coppie) guai.push('sparisce il tremolo fra due'); if (c0.chiavi && !c1.chiavi.includes(c0.chiavi)) guai.push(`chiavi ${c0.chiavi} → ${c1.chiavi}`);
     const n = (t) => t.replace(/\[ articulationinfo .*?(?=\[ noteheadinfo)/s, ''); await ev(() => base.annulla()); await calma(100); if (n(await ev(() => base.testo())) !== n(t0)) guai.push('un annulla non riporta al primo');
     const e = errori.filter((x) => !/no initial dynamics|velocity assignment/.test(x)); if (e.length) guai.push(`errore: ${e[0].slice(0, 120)}`);
   } catch (e) { guai.push(`eccezione: ${String(e.message ?? e).split('\n')[0].slice(0, 160)}`); }
