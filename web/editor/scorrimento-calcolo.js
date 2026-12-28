@@ -424,7 +424,11 @@ export function togliMisure(s, da, a = da) {
   if (a - da + 1 >= c) no('The score needs at least one bar');
   const voci = s.voci.map((v) => {
     const testa = v.misure.slice(0, da - 1), via = v.misure.slice(da - 1, a), coda = v.misure.slice(a);
-    if (testa.length && via.length) testa.push(slegaMisura(testa.pop(), coda.length ? eventi(coda[0].corpo, 0).lista[0] : null));
+    // La legatura verso le misure tolte resta solo se continuava attraverso tutte fino a quelle dopo.
+    if (testa.length && via.length) {
+      const passa = via.every((m) => eventi(m.corpo, 0).lista.every((e) => e.x && !pausa(e.x) && tutteLegate(e.x)));
+      testa.push(slegaMisura(testa.pop(), passa && coda.length ? eventi(coda[0].corpo, 0).lista[0] : null));
+    }
     // Tolto l'inizio del brano, il tempo che valeva lì resta.
     if (!testa.length && coda.length) { const t = via.flatMap((m) => tempi(m.info[1])).at(-1), dopo = tempi(coda[0].info[1]); if (t && !dopo.some((x) => segno(raz(x[2] ?? '0')) === 0)) coda[0] = { ...coda[0], info: [coda[0].info[0], [scriviTempo(t.slice(0, 2), ZERO), ...dopo], ...coda[0].info.slice(2)] }; }
     let misure = [...testa, ...coda]; if (!misure.length) misure = [vuota(via[0]?.info[0] ?? ['4', '4'])];

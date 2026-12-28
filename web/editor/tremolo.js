@@ -20,7 +20,7 @@ import { barraDi, catena, definizioni } from './segni.js';
 import { segni as ammessi } from './filtro.js';
 
 const MIEI = /^d?trem(olo)?[1-4]$/, DOPPIO = /^dtrem([1-4])$/, SINGOLO = /^trem(?:olo)?([1-4])$/;
-const QUALCUNO = /\[ 22 [^\][]*dtrem/, TESTE = new Set(['white', 'whole', 'doublewhole']);
+const QUALCUNO = /\[ 22 [^\][]*d?trem[1-4]/, TESTE = new Set(['white', 'whole', 'doublewhole']);
 const PIU_CORTO = 30;   // ms: sotto, le ripetizioni si dimezzano
 
 const blocco = (n, resto) => `[fullname ${n}] [shortname ${n}] [font Bravura] [basept 24] ${resto}`;
@@ -87,8 +87,16 @@ export function ordina(prima, dopo) {
   musica.forEach((v, iv) => {
     const grezzi = voci[iv].filter(Array.isArray).flatMap((m) => accordiIn(m).map((x) => x.e)), f = v.flatMap((m) => m.accordi), testa = new Map(), buoni = new Set();
     for (const p of coppieDi(f)) { buoni.add(p.i); testa.set(p.i, testaPer(p.f)); testa.set(p.i + 1, testaPer(p.f)); }
+    // Una nota divisa (metro nuovo, forbici, legatura) porta il tremolo su tutti i suoi pezzi, con i tagli adattati.
+    const codeDi = (a) => figura(a.durata).code; let velocita = 0;
     f.forEach((a, i) => {
       const note = grezzi[i].slice(1).filter(eNota), orfano = !buoni.has(i);
+      const suo = a.pausa || a.grazia ? 0 : tagliDi(a, SINGOLO), continua = i > 0 && velocita && !a.pausa && legata(f[i - 1]);
+      if (suo) velocita = codeDi(a) + suo;
+      else if (continua) {
+        const k = 0, nome = `trem${Math.max(1, Math.min(4, velocita - codeDi(a)))}`;
+        mettiSlot(note[k], '22', [...a.note[k].slot.get(22) ?? [], nome]); cambiato = true;
+      } else velocita = 0;
       a.note.forEach((n, k) => {
         const ora = n.slot.get(23)?.[0] ?? null, vuole = testa.has(i) ? testa.get(i) : null;
         if ((ora === null || TESTE.has(ora)) && ora !== vuole) { mettiSlot(note[k], '23', vuole ? [vuole] : []); cambiato = true; }
