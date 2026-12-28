@@ -12,7 +12,7 @@ export const BRANO = [`score [clefs G F] [keys CM CM] [ ${su.map(m).join(' ')} ]
 export const TASTI = [
   ['Shift+M', 'Time signature; none removes the change there'], ['Shift+T', 'Tempo'], ['Shift+D', 'Dynamics; the velocities follow them'], ['Drag a dynamic', 'Move it to another note'], ['Shift+O', 'Ornaments; gliss for a glissando between the selected notes'],
   ['Shift+H', 'Holds and pauses'], ['Shift+P', 'Playing techniques'], ['Shift+B', 'Bars and barlines'],
-  ['Shift+G', 'Tuplet'], ['Shift+C', 'Clef'], ['Click or drag a clef', 'Select or move a clef change; Backspace removes it, the Clef menu changes it'], ['Shift+K', 'Key signature'],
+  ['Shift+G', 'Tuplet'], ['Shift+C', 'Clef; 8va, 8vb or 15ma over the selected notes, none removes it'], ['Click or drag a clef', 'Select or move a clef change; Backspace removes it, the Clef menu changes it'], ['Shift+K', 'Key signature'], ['Shift+R', 'Tremolo: 1 to 4 (or / to ////) on each note, 32 between two notes, 0 removes it'],
   ['Shift+N (Esc to leave)', 'Note input'], ['A … G', 'In note input: write a note (Shift+Alt: octave up, Alt: octave down)'], ['/', 'In note input: grace notes'], ['O', 'Force duration on the selected notes; in note input, on and off'],
   ['1 … 9 and .', 'Note value, 1/128 to breve (6 = quarter), and dot: next note in note input, selected notes outside it'], ['T', 'Tie: to the next note of the same pitch'], ['U', 'Scissors: split at the caret, or the selected notes in two; on a tied note, remove the tie'], [', Q', 'In note input: rest, chord'],
   ['= - 0', 'In note input: sharp, flat, natural; press = or - again for quarter tones'], ['[ ]', 'In note input: finer or wider grid'],
