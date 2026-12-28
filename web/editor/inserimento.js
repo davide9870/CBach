@@ -535,6 +535,11 @@ export function attacca(base) {
     via.push(base.su('acceso', (si) => { barra.hidden = !si; if (!si) attiva(false); }), () => barra.remove());
   }
   // Per le prove e per gli altri fili.
-  base.inserimento = { stato, comandi, attiva, scrivi, lettera, gruppo, taglia, sposta, aggancia, calcola, get attivo() { return stato.attiva; } };
+  // La griglia come la si vede: per il file delle impostazioni.
+  function impostaGriglia(si, unita) {
+    stato.griglia = !!si; if (UNITA.some(([, u]) => u === unita)) stato.unita = C.leggiFr(unita);
+    if (tasti.griglia) tasti.griglia.checked = stato.griglia; aggiorna();
+  }
+  base.inserimento = { stato, comandi, attiva, impostaGriglia, leggiGriglia: () => ({ visibile: stato.griglia, unita: C.testo(stato.unita) }), scrivi, lettera, gruppo, taglia, sposta, aggancia, calcola, get attivo() { return stato.attiva; } };
   return () => { via.forEach((f) => f()); delete base.inserimento; };
 }

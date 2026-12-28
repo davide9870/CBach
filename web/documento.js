@@ -57,7 +57,7 @@ export function creaDocumento({ motore, oggetto, tipo, nome: modulo = tipo, elem
 // Negli artifact un file si salva solo con la capacità «downloads», che accetta poche
 // estensioni: gli altri vanno in uno zip. Altrove basta un collegamento. Dà il nome salvato.
 const AMMESSE = ['txt', 'png', 'svg', 'pdf', 'json', 'zip'];
-async function consegna(filename, byte) {
+export async function consegna(filename, byte) {
   if (window.claude?.use) {
     const salva = await window.claude.use('downloads');
     if (!salva) throw new Error('this view cannot save files. Use Copy llll.');

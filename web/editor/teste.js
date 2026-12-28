@@ -34,7 +34,9 @@ export function creaTeste(base) {
   const { motore, oggetto } = base;
   const elenco = () => {
     const t = leggi(motore.chiedi(oggetto, 'dump header')?.[0]?.[1] ?? ''), info = t.find((e) => Array.isArray(e) && e[0] === 'noteheadinfo') ?? [];
-    return info.slice(1).filter(Array.isArray).map((l) => { const c = campo(l, 'char').map(Number); return { nome: testoDi(campo(l, 'fullname')[0]), nera: c[0], bianca: c[1], intera: c[2] }; }).filter((t) => t.nome);
+    return info.slice(1).filter(Array.isArray).map((l) => { const c = campo(l, 'char').map(Number); 
+    // bach non ripete in coda un segno uguale al precedente.
+    return { nome: testoDi(campo(l, 'fullname')[0]), nera: c[0], bianca: c[1] ?? c[0], intera: c[2] ?? c[1] ?? c[0] }; }).filter((t) => t.nome);
   };
   function salva(nuovo) {
     const lista = nuovo.map((t) => ({ ...t, nome: t.nome.trim() })), male = controllaTeste(lista); if (male) return { ok: false, ...male };
