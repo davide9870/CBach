@@ -118,15 +118,18 @@ function entrante(lista, i) {
   return null;
 }
 
-// Le velocity seguono le dinamiche scritte, con la funzione di bach. «voci» ha un elenco per voce di
-// { a, prima, dopo }: se l'accordo aveva e avrà una dinamica sopra di sé. Le note rimaste senza
-// (prima della prima dinamica) tornano a 100, perché bach le lascerebbe com'erano.
+// Le velocity seguono le dinamiche scritte, con la funzione di bach. Per bach «o» vale 1, cioè muto:
+// quelle note restano udibili, piano come un «ppp».
+const PIANISSIMO = 27;
+export const CALCOLA = ['dynamics2velocities', 'unsel all', 'sel note if velocity < 2', `velocity = ${PIANISSIMO}`, 'unsel all'];
+// «voci» ha un elenco per voce di { a, prima, dopo }: se l'accordo aveva e avrà una dinamica sopra di sé.
+// Le note rimaste senza (prima della prima dinamica) tornano a 100, perché bach le lascerebbe com'erano.
 export function velocita(voci) {
   const libere = voci.flatMap((l) => {
     const i = l.findIndex((x) => x.prima), j = l.findIndex((x) => x.dopo);
     return i < 0 || (j >= 0 && j <= i) ? [] : l.slice(i, j < 0 ? l.length : j).map((x) => `sel chord ${nomeAccordo(x.a)}`);
   });
-  return [...(libere.length ? ['unsel all', ...libere, 'velocity = 100', 'unsel all'] : []), 'dynamics2velocities'];
+  return [...(libere.length ? ['unsel all', ...libere, 'velocity = 100', 'unsel all'] : []), ...CALCOLA];
 }
 
 function seguente(c, a) {
@@ -253,9 +256,20 @@ function articola(t, c, nomi, errore, opzioni, generi = [Object.values(nomi)]) {
   }));
 }
 
+// ---- Tremoli, con le scritte di Dorico: «3» o «///» su ogni nota, «32» o «///2» fra due note, «0» toglie
+function tremolo(t, c) {
+  const s = t.replaceAll(' ', '').toLowerCase().replaceAll('\\', '/');
+  if (!c.pronte.has('tremolo')) return no('Tremolos are not available yet');
+  if (/^(0|clear|none|-)$/.test(s)) return { chiama: ['tremolo', 0, false] };
+  const m = /^(?:([1-4])|(\/{1,4}))(2?)$/.exec(s);
+  if (!m) return no('Try 3 or /// on each note, 32 or ///2 between two notes, 0 to remove');
+  return { chiama: ['tremolo', m[1] ? Number(m[1]) : m[2].length, m[3] === '2'] };
+}
+
 // ---- Tecniche esecutive (slot 24)
 function tecnica(t, c) {
-  const s = t.trim().replace(/\s+/g, ' ');
+  const scritto = t.trim().replace(/\s+/g, ' '), uguale = (x) => x && x.toLowerCase() === scritto.toLowerCase();
+  const s = c.tecniche?.find((x) => uguale(x.breve) || uguale(x.nome))?.nome ?? scritto;   // il testo breve di una tecnica diventa quello intero
   if (!s) return no('Empty field');
   if (s.length > 80) return no('Too long: at most 80 characters');
   const l = bersagli(c); if (!l.length) return no(NESSUNA);
@@ -337,6 +351,7 @@ export const POPOVER = [
   { tasto: 'Shift+T', nome: 'Tempo', esempio: 'q=72, Lento, rit.', leggi: tempo },
   { tasto: 'Shift+D', nome: 'Dynamics', esempio: 'p, mf<f, >', leggi: dinamiche },
   { tasto: 'Shift+O', nome: 'Ornaments', esempio: 'tr, mordent, gliss', leggi: (t, c) => (/^gliss(\.|ando)?$/i.test(t.trim()) && c.pronte.has('glissando') ? { chiama: ['glissando'] } : articola(t, c, ORNAMENTI, 'Unknown ornament. Try tr, turn, mordent, upper mordent, trem2, gliss')) },
+  { tasto: 'Shift+R', nome: 'Tremolo', esempio: '3, ///, 32, ///2, 0', leggi: tremolo },
   { tasto: 'Shift+H', nome: 'Holds and pauses', esempio: 'fermata, breath', leggi: (t, c) => articola(t, c, CORONE, 'Try fermata, breath or caesura', { pause: true }, [[CORONE.fermata], Object.values(PAUSE_EXTRA)]) },
   { tasto: 'Shift+P', nome: 'Playing techniques', esempio: 'pizz., sul pont.', leggi: tecnica },
   { tasto: 'Shift+B', nome: 'Bars and barlines', esempio: '4, -2, double', leggi: battute },

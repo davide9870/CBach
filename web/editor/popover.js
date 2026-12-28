@@ -9,11 +9,12 @@
 //   casa, tela        l'elemento che contiene il campo e quello a cui torna il fuoco
 import { POPOVER } from './testi.js';
 import { segni } from './filtro.js';
-import { trascinaDinamiche } from './dinamiche.js';
+import { trascinaDinamiche, velocitaDopoTaglio } from './dinamiche.js';
 import { leggi } from '../script/llll.js';
+import { proteggi } from '../condividi.js';
 
 // Le funzioni delle altre parti che il popover sa usare.
-const ALTRE = ['gruppo', 'cambiaMetro', 'cambiaChiave', 'ottava', 'cambiaArmatura', 'glissando'];
+const ALTRE = ['gruppo', 'cambiaMetro', 'cambiaChiave', 'ottava', 'cambiaArmatura', 'glissando', 'tremolo'];
 
 export function creaPopover(editor) {
   let aperto = null;
@@ -151,7 +152,7 @@ export function attacca(base) {
       return {
         punto: { voce: p.voce, misura: p.misura, pos: p.posizione },
         scelta: base.scelta(), voci: vociDa(base.musica()), chiavi: delBrano('clefs'), armature: delBrano('keys'),
-        pronte: new Set([...ALTRE.filter((n) => base.offerto(n)), ...(base.scorrimento?.togliMisure ? ['misure'] : [])]), articolazioni: segni,
+        pronte: new Set([...ALTRE.filter((n) => base.offerto(n)), ...(base.scorrimento?.togliMisure ? ['misure'] : [])]), articolazioni: segni, tecniche: base.tecniche?.elenco() ?? [],
         ottavaScelta: !!base.chiavi?.ottavaScelta?.(),
       };
     },
@@ -171,6 +172,7 @@ export function attacca(base) {
   };
   const popover = base.popover = creaPopover(editor);
   const via = popover.tasti.map(([tasto, apri]) => base.aggiungiTasto(tasto, apri));
+  via.push(...velocitaDopoTaglio(base, proteggi));
   via.push(base.aggiungiDisegno((ctx, larga, alta) => {
     const marker = (motore.chiedi(oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ');
     const dove = (p) => { const q = base.posto({ voce: p.voce, misura: p.misura, posizione: p.pos }); return q && { x: q.x, y: q.y0, y1: q.y1 }; };

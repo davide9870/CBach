@@ -194,5 +194,26 @@ await prova('inspector: tutti, solo i scelti, valori diversi, annulla, i prossim
 await prova('inspector: valore sbagliato rifiutato e detto, messaggio cbach.glissandoearly', async () => { const a = await anticipi(); await scrivi('5000'); assert.match(await p.locator('.cbach-aggiunte [role=alert]').textContent(), /0 to 1000/); assert.equal(await anticipi(), a); assert.equal(await mostrato(), '80'); await invia('unsel all'); await invia('cbach.glissandoearly 120'); assert.equal(await anticipi(), '120 120 120'); await quiete(200); assert.equal(await mostrato(), '120'); await invia('cbach.glissandoearly 60'); });
 await prova('l\'inspector non fa lavorare la pagina da ferma', async () => { await quiete(); const n = await fai(async () => { let n = 0; const via = base.motore.su('cambio', () => { n++; }); await new Promise((f) => setTimeout(f, 700)); via(); return n; }); assert.ok(n < 3, `${n} avvisi`); });
 await carica(DUE); await collega([[1, 1, 1], [1, 1, 4]]); await collega([[1, 2, 1], [1, 2, 2]]); await invia('unsel all'); await quiete(); await foto('spesso');
+// Dopo una correzione delle note nascoste ogni modifica di bach si annulla e si ripete, anche su quelle note.
+const preme = async (t) => { await p.locator('canvas').first().focus(); await p.keyboard.press(t); await quiete(450); }, testo = () => fai(() => base.testo());
+const nota = async (n) => { await invia('unsel all'); await invia(`sel chord 1 1 ${n}`); };
+for (const n of [1, 2, 3, 4]) await prova(`annulla dopo una correzione, nota ${n}`, async () => {
+  await carica(DUE); await collega([[1, 1, 1], [1, 1, 4]]); const t0 = await altezze();
+  await nota(4); await preme('Alt+ArrowUp'); await preme('Alt+ArrowUp'); await preme('Alt+ArrowUp'); await preme('Alt+ArrowUp'); const a = await testo();
+  await nota(n); await preme('Alt+s'); const b = await testo(); assert.notEqual(a, b);
+  await preme('Control+z'); assert.equal(await testo(), a); for (let i = 0; i < 4; i++) await preme('Control+z'); assert.equal(await altezze(), t0);
+  for (let i = 0; i < 4; i++) await preme('Control+Shift+z'); assert.equal(await testo(), a); await preme('Control+Shift+z'); assert.equal(await testo(), b);
+});
+await prova('annulla dopo una correzione, trascinando la partenza', async () => {
+  await carica(DUE); await collega([[1, 1, 1], [1, 1, 4]]); const t0 = await altezze(); await nota(4); await preme('Alt+ArrowUp'); const a = await altezze();
+  const [x, y] = await fai(() => { const l = base.motore.accordi(base.oggetto, 0)[0].id, q = base.motore.posizioni(base.oggetto, l, l).accordi.find((a) => a.id === l).note[0], r = base.riquadro.tela.getBoundingClientRect(); return [r.left + q[0], r.top + q[1]]; });
+  await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y - 12, { steps: 4 }); await p.mouse.move(x, y - 24, { steps: 4 }); await p.mouse.up(); await quiete(500); const b = await altezze(); assert.notEqual(a, b);
+  await preme('Control+z'); assert.equal(await altezze(), a); await preme('Control+z'); assert.equal(await altezze(), t0);
+});
+await prova('un clic su una nota corretta non costa un annulla a vuoto', async () => {
+  await carica(DUE); await collega([[1, 1, 1], [1, 1, 4]]); const t0 = await altezze(); await nota(4); await preme('Alt+ArrowUp'); assert.notEqual(await altezze(), t0);
+  const [x, y] = await fai(() => { const l = base.motore.accordi(base.oggetto, 0)[0].id, q = base.motore.posizioni(base.oggetto, l, l).accordi.find((a) => a.id === l).note[0], r = base.riquadro.tela.getBoundingClientRect(); return [r.left + q[0], r.top + q[1]]; });
+  await p.mouse.click(x, y); await quiete(450); await preme('Control+z'); assert.equal(await altezze(), t0);
+});
 await prova('nessun errore nella pagina', () => { assert.deepEqual(errori, []); });
 await chiudi(); console.log(`\n${riuscite} riuscite, ${fallite} fallite`); process.exit(fallite ? 1 : 0);
