@@ -112,7 +112,7 @@ export function attacca(base) {
     const p = base.punto(); if (stato.grado !== null || !p) return stato.grado ?? 35;
     const v = voci(), da = assoluto(v), e = v[p.voce - 1].eventi.findLast((q) => !q.pausa && C.cfr(q.da, da) < 0), n = e?.resto.find(Array.isArray)?.[0];
     if (n) return Math.round(C.cents(n) / 1200 * 7);
-    return C.gradoA(chiave(p), .5, 0, 1);
+    return C.gradoA(chiave(p), .5, 0, 1) + (base.ottavaA?.(p) ?? 0);
   }
   const lettera = (l, ottava) => scriviGrado(C.piuVicino(l, riferimento(), ottava));
 
@@ -273,7 +273,7 @@ export function attacca(base) {
     if (fine.m === griglia.voci[r.voce - 1].misure.length && x > fine.x1 + 2) return { voce: r.voce, misura: fine.m, posizione: griglia.voci[r.voce - 1].misure.at(-1).durata, x: fine.x1, y0: r.y0, y1: r.y1 };
     return { voce: r.voce, misura: l.m, posizione: l.p, x: l.x, y0: l.y0, y1: l.y1 };
   }
-  const gradoIn = (p, y) => C.gradoA(chiave(p), y, p.y0, p.y1);
+  const gradoIn = (p, y) => C.gradoA(chiave(p), y, p.y0, p.y1) + (base.ottavaA?.(p) ?? 0);   // l'altezza che si sente, anche sotto un segno di ottava
 
   // ---- Disegno e mouse
   let fantasma = null;
@@ -298,7 +298,7 @@ export function attacca(base) {
     if (fantasma && stato.attiva) {
       const { p: f, y } = fantasma; c.strokeStyle = c.fillStyle = ARANCIO; c.lineWidth = 1.2;
       if (stato.forbici) { c.setLineDash([3, 3]); c.beginPath(); c.moveTo(f.x, f.y0 - 8); c.lineTo(f.x, f.y1 + 8); c.stroke(); return; }
-      const g = gradoIn(f, y), k = chiave(f), passo = scala({ ...f, m: f.misura }), yy = C.yDi(k, g, f.y0, f.y1), x = f.x, grande = stato.grazia ? .65 : 1;
+      const g = gradoIn(f, y), k = chiave(f), passo = scala({ ...f, m: f.misura }), yy = C.yDi(k, g - (base.ottavaA?.(f) ?? 0), f.y0, f.y1), x = f.x, grande = stato.grazia ? .65 : 1;
       c.globalAlpha = .55; c.beginPath(); c.ellipse(x, yy, passo * 1.25 * grande, passo * .95 * grande, -.35, 0, 7); c.fill(); c.globalAlpha = 1;
       c.beginPath(); for (let t = f.y0 - 2 * passo; t >= yy - .5; t -= 2 * passo) { c.moveTo(x - passo * 2, t); c.lineTo(x + passo * 2, t); } for (let t = f.y1 + 2 * passo; t <= yy + .5; t += 2 * passo) { c.moveTo(x - passo * 2, t); c.lineTo(x + passo * 2, t); } c.stroke();
     }
