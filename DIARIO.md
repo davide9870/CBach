@@ -1015,6 +1015,10 @@ Prossimo passo: prova di Davide; un pulsante nella barra dell'inserimento (filo 
 
 **P si ferma alla fine delle note scelte** (chiesto da Davide): «play selection» di bach andava avanti in silenzio fino in fondo al brano; `suona.js` calcola la fine dell'ultima nota scelta, legature comprese, e lì manda «stop». Provato in `frecce.mjs` con due note, due righi, una nota legata. Uniti anche i tre punti del filo C sul glissando.
 
+**Cmd clic** (Davide: compariva un riquadro con due maniglie). È il «dilation rectangle» di bach: nasce con Cmd e un piccolo trascinamento dal vuoto, resta aperto e il gesto dopo sposta le altezze. Con l'editor acceso non si apre più, nemmeno premendo Cmd a trascinamento cominciato: Cmd e trascina aggiunge alla scelta le note del riquadro. Vale come clic sulla nota anche il gambo; sul vuoto Cmd clic non aggiunge più misure (c'è Bars, Add). A editor spento è tutto come in bach. Provato in Chromium con Ctrl, che lì sta al posto di Cmd.
+
+**Velocity e dinamiche.** Misurato il suono in uscita: velocity 20, 60, 100, 127 suonano sempre più forti con Sine e Piano. Le dinamiche scritte invece non cambiano le velocity. Davide le vuole automatiche: lo fa il filo D con «dynamics2velocities».
+
 **Unita la striscia delle misure (filo F).** Con il filo F presente, Bars Add e Delete e il campo Shift+B usano `base.scorrimento.aggiungiMisure` e `togliMisure`, così chiavi, tempi e marker seguono la musica (`testi.js`, `popover.js`).
 
 ## 28 dicembre 2026 — Editor, filo F: striscia delle misure e cambio di metro come in Dorico
