@@ -1361,3 +1361,6 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 ## 2026-12-28 — La «testa» di troppo sul glissando
 - A grandezza piccola, l'allungamento dei gambi senza testa (fatto oggi) copiava anche un pezzo di rigo: sembrava una testa quadrata. Ora legge solo centro e spessore del gambo, in mezzo a uno spazio, e disegna il tratto (web/editor/glissando.js).
 - Provato in Chromium, non sul Mac.
+
+## 2026-12-28 — Griglia senza numeri
+- Tolti i numeri delle pulsazioni, richiesta di Davide: restano le lineette (web/editor/inserimento.js). Provato in Chromium, non sul Mac.
