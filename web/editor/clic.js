@@ -71,7 +71,14 @@ export function attacca(base) {
     giu(x, y, e) {
       vuoto = false; if (e.button !== 0) return false;
       clic = null;
-      if (!conCmd(e)) { vuoto = cursore(x, y, 0) === 'default'; if (vuoto && !e.shiftKey && !e.altKey && !base.inserimento?.attivo) clic = [e.clientX, e.clientY, x, y]; return false; }
+      if (!conCmd(e)) {
+        vuoto = cursore(x, y, 0) === 'default';
+        if (!vuoto || e.shiftKey || e.altKey || base.inserimento?.attivo) return false;
+        // Con lo zoom diverso da 100, e sulle acciaccature, bach cerca la testa accanto a dove la disegna: la nota si sceglie da qui.
+        const l = teste(), t = sotto(l, x, y);
+        if (t && Math.hypot((t.x - x) / (t.largo * .7), (t.y - y) / (t.largo * .5)) <= 1 && !slotAperto(l)) { vuoto = false; base.scegli([]); cambia([t], false); return true; }
+        clic = [e.clientX, e.clientY, x, y]; return false;
+      }
       if (e.altKey || e.shiftKey || (MAC && e.ctrlKey)) return false;
       const l = teste(); if (slotAperto(l)) return false;
       const t = sotto(l, x, y), testa = t && Math.hypot((t.x - x) / (t.largo * .7), (t.y - y) / (t.largo * .5)) <= 1;

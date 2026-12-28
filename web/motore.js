@@ -26,15 +26,17 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
   const esito = e => ({ esito: e, errore: e ? errore() : '' });
   const testo = p => p ? M.testo(p) : null;
   if (M._web_avvia()) throw new Error(errore());
-  // Le acciaccature: per loro «posizioni» del ponte dà il gambo, e con lui le teste, spostati verso dentro di due
-  // teste, perché parte da un punto d'allineamento diverso da quello che bach usa per disegnare. Si riportano qui.
-  // In bach un'acciaccatura è l'accordo senza durata; senza testa (slot 23 «none») lo spostamento non c'è.
+  // Le acciaccature: per loro «posizioni» del ponte dà il gambo, e con lui le teste, spostati verso dentro, perché
+  // parte da un punto d'allineamento diverso da quello che bach usa per disegnare. Lo scarto, misurato sullo score
+  // (da 100 a 300 di zoom), è 5/7 della testa per lo zoom; senza testa (slot 23 «none») non c'è. In bach
+  // un'acciaccatura è l'accordo senza durata.
   function posizioni(o, primo, ultimo) {
     const r = JSON.parse(testo(M._web_posizioni(o, primo, ultimo)) ?? '{"accordi":[]}');
     if (!r.accordi.length) return r;
     const grazie = new Set(JSON.parse(testo(M._web_accordi(o, 0)) ?? '[]').filter(a => a.durata === 0).map(a => a.id));
+    const zoom = grazie.size ? Number(con(['zoom'], p => testo(M._web_leggi(o, p)))) / 100 || 1 : 1;
     for (const a of r.accordi) {
-      const d = grazie.has(a.id) ? 2 * a.gambo * Math.max(0, ...a.note.map(n => n[2])) : 0; if (!d) continue;
+      const d = grazie.has(a.id) ? a.gambo * Math.max(0, ...a.note.map(n => n[2])) * 5 / 7 * zoom : 0; if (!d) continue;
       a.x += d; for (const n of a.note) n[0] += d; for (const q of a.alterazioni) { q[0] += d; q[2] += d; }
     }
     return r;

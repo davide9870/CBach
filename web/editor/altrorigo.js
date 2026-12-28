@@ -132,6 +132,7 @@ export function attacca(base) {
         const altro = r[v + (d > 0 ? -1 : 1)]?.[b]?.[1], nota = p.note[k]; if (!altro || !nota) continue;
         const [x, y, largo] = nota, w = largo || sp * 1.2, giu = altro[0] > casa[0];
         c.fillStyle = fondo();
+        let gambo = null;   // il gambo della nota: [x, larghezza] come lo si legge dalla tela
         // Le righe che bach tira fuori dal nostro rigo fino alla nota si coprono.
         for (let q = giu ? casa[1] + sp : casa[0] - sp; giu ? q < y + .3 * sp : q > y - .3 * sp; q += giu ? sp : -sp) {
           if (q > altro[0] - sp / 2 && q < altro[1] + sp / 2) continue;                     // righe dell'altro rigo
@@ -139,8 +140,10 @@ export function attacca(base) {
           // Il taglio si copre per intero; il gambo, se passa di lì, si ridisegna.
           const da = x - w / 2 - sp, a1 = x + w / 2 + sp, gambi = gambiIn(da, a1, q);
           c.fillStyle = fondo(); c.fillRect(da, q - (Math.abs(q - y) < sp ? .8 : 1.3), a1 - da, Math.abs(q - y) < sp ? 1.6 : 2.6);
-          c.fillStyle = '#000'; for (const [gx, largo] of gambi) c.fillRect(gx, q - 1.4, largo, 2.8);
+          c.fillStyle = '#000'; for (const [gx, spesso] of gambi) if (p.gambo && Math.abs(gx + spesso / 2 - p.x) < 2.5) gambo ??= [gx, spesso]; else c.fillRect(gx, q - 1.4, spesso, 2.8);
         }
+        // Il gambo della nota stessa si ridisegna intero: quello sottile delle acciaccature, letto dalla tela, restava a tratti.
+        if (p.gambo && Number.isFinite(p.punta)) { const [gx, spesso] = gambo ?? [p.x - .5, 1]; c.fillStyle = '#000'; c.fillRect(gx, Math.min(y, p.punta), spesso, Math.abs(p.punta - y)); }
         // I tagli del rigo d'arrivo, che bach non conosce.
         const [da, a1] = [x - w / 2 - .4 * sp, x + w / 2 + .4 * sp]; c.fillStyle = '#000';
         for (let q = altro[0] - sp; q >= y - .3 * sp; q -= sp) c.fillRect(da, q - .5, a1 - da, 1);
