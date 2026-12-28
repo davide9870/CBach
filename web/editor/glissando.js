@@ -449,8 +449,14 @@ export function creaGlissando(base) {
     }
     segni.push(() => {
       if (p.gambo) {   // una nota più corta della linea più vicina alla punta ci arriva
-        const fino = p.gambo > 0 ? alto : basso, da = (p.gambo > 0 ? p.note[0][1] : p.note.at(-1)[1]) - 2 * Math.sign(p.gambo);
-        if (p.gambo * (fino - da) > 0) { c.strokeStyle = colore; c.lineWidth = 1; c.beginPath(); c.moveTo(p.x, da); c.lineTo(p.x, fino); c.stroke(); }
+        // Un tratto disegnato da noi accanto al gambo di bach si vedrebbe come un segmento a parte.
+        const fino = p.gambo > 0 ? alto : basso, punta = p.gambo > 0 ? p.note[0][1] : p.note.at(-1)[1], da = punta - 2 * Math.sign(p.gambo);
+        if (p.gambo * (fino - da) > 0) {   // si allunga il gambo di bach ripetendo una sua riga di punti: nessuno scalino
+          let yr = punta - 3 * p.gambo; const passo = 2 * g.passo;
+          if (g.righi.some(([r0, r1]) => yr > r0 - 1.5 && yr < r1 + 1.5 && Math.abs(yr - r0 - passo * Math.round((yr - r0) / passo)) < 1.2)) yr -= 2.4 * p.gambo;
+          const k = c.getTransform().a, x = Math.round((p.x - 2) * k), l = Math.round(4 * k);
+          c.drawImage(base.riquadro.tela, x, Math.round(yr * k), l, 1, x / k, Math.min(da, fino), l / k, Math.abs(fino - da));
+        }
       }
       if (!a.punti) return;
       // Il punto sta dalla parte del gambo, nello spazio libero più vicino alla linea.

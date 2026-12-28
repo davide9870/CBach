@@ -319,12 +319,14 @@ export function attacca(base) {
       const lista = voce.flatMap((m) => m.accordi), mie = per.get(iv + 1) ?? []; let k = 0;
       const id = lista.map((a) => (a.pausa ? null : mie[k++]?.id)), suoni = id.filter((q) => q != null); if (!suoni.length || !lista.some((a) => a.grazia)) return;
       const x = new Map(motore.posizioni(oggetto, suoni[0], suoni.at(-1)).accordi.map((a) => [a.id, a.note[0]?.[0] ?? a.x]));
+      // «timetopixel» di una pausa con acciaccature dà anche lui l'inizio del gruppo: il suo posto lo dice «dumpnotepixelpos».
+      const pixel = C.parse(chiedi('dumpnotepixelpos')).slice(1)[iv] ?? [], pausa = (a) => { const q = (pixel[a.misura - 1] ?? []).filter(Array.isArray)[a.indice - 1]; return q ? Number(q[0]) : null; };
       let xs = [], misura = 0;
       lista.forEach((a, n) => {
         if (a.grazia) { if (!xs.length) misura = a.misura; if (x.has(id[n])) xs.push(x.get(id[n])); return; }
         if (!xs.length) return;
         const dopo = a.misura !== misura;   // il gruppo sta nella misura di prima
-        out.set(`${iv + 1} ${a.misura} ${C.testo(a.posizione)}`, { xs, nota: a.pausa ? null : x.get(id[n]), prima: dopo }); xs = [];
+        out.set(`${iv + 1} ${a.misura} ${C.testo(a.posizione)}`, { xs, nota: a.pausa ? pausa(a) : x.get(id[n]), prima: dopo }); xs = [];
       });
     });
     return out;
@@ -350,7 +352,7 @@ export function attacca(base) {
   // Il cursore usa le stesse misure della griglia; fuori vista risponde null.
   const gruppoIn = (p) => calcola().grazie.get(`${p.voce} ${p.misura} ${C.testo(p.posizione)}`);
   // Il posto k fra le acciaccature: 0 prima della prima, xs.length fra l'ultima e la nota.
-  const xPosto = ({ xs, nota, prima }, k, r) => (k <= 0 ? xs[0] - 6 : k < xs.length ? (xs[k - 1] + xs[k]) / 2 + 3 : (xs.at(-1) + (prima ? r.x0 + 6 : nota ?? xs.at(-1) + 14)) / 2 + 2);
+  const xPosto = ({ xs, nota, prima }, k, r) => (k <= 0 ? xs[0] - 6 : k < xs.length ? (xs[k - 1] + xs[k]) / 2 : (xs.at(-1) + (prima ? r.x0 + 6 : nota ?? xs.at(-1) + 14)) / 2 + 2);
   const postoDi = (p) => {
     const r = calcola().righi.find((q) => q.voce === p.voce && q.m === p.misura); if (!r) return r;
     const g = stato.grazia && gruppoIn(p), c = base.punto(), qui = g && c && c.voce === p.voce && c.misura === p.misura && C.cfr(c.posizione, p.posizione) === 0;
@@ -391,7 +393,7 @@ export function attacca(base) {
       const capo = new Map(); for (const l of griglia.linee) { const k = conRigo(l); if (!capo.has(k) || l.voce === mia) capo.set(k, l.voce); }
       c.font = '9px Arial, sans-serif'; c.textAlign = 'center';
       for (const l of griglia.linee) if (capo.get(conRigo(l)) === l.voce) {
-        const coperta = base.chiavi?.sottoOttava ?? (() => false), alta = l.y0 - (l.forte ? 17 : 12);   // dove c'è un segno di ottava la griglia lascia il posto
+        const ottava = base.chiavi?.sottoOttava ?? (() => false), coperta = (...z) => ottava(...z) || base.spazio?.coperta?.(...z), alta = l.y0 - (l.forte ? 17 : 12);   // dove c'è un segno di ottava la griglia lascia il posto
         if (!coperta(l.x, alta, l.x, l.y0 - 5, true)) { c.strokeStyle = l.forte ? BLU : CHIARO; c.lineWidth = 1; c.beginPath(); c.moveTo(l.x, alta); c.lineTo(l.x, l.y0 - 5); c.stroke(); }
         const n = l.p[0] * 1 / l.p[1] * tempo(l); if (l.forte && !visti.has(l) && !coperta(l.x - 4, l.y0 - 27, l.x + 4, l.y0 - 19)) { visti.add(l); c.fillStyle = BLU; c.fillText(String(Math.round(n) + 1), l.x, l.y0 - 19); }
       }
@@ -420,7 +422,7 @@ export function attacca(base) {
       // Con le acciaccature accese il fantasma sta nel posto del gruppo dove entrerà la nota, non sulla nota che segue.
       if (p && stato.grazia) {
         const tra = fraGrazie(x, p.voce), g = tra ? tra.g : gruppoIn(p), r = tra ? tra.r : griglia.righi.find((q) => q.voce === p.voce && q.m === p.misura);
-        if (g && r) { const k = tra ? tra.k : g.xs.length; p = { ...(tra ?? p), x: xPosto(g, k, r), posto: true }; }
+        if (g && r) { const k = tra ? tra.k : g.xs.length, sopra = stato.accordo && k > 0; p = { ...(tra ?? p), x: sopra ? g.xs[k - 1] : xPosto(g, k, r), posto: !sopra }; }
       }
       fantasma = p && { p, y }; base.ridisegna(); return p ? 'crosshair' : false;
     },

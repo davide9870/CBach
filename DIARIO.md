@@ -1351,3 +1351,9 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 ## 2026-12-28 — Griglia dopo «Flip Stem», trillo
 - Girando un gambo la testa si spostava e la griglia non stava più sulle note: ora il ponte rifà anche la spaziatura (ponte/gambi.cpp). Prova finale/griglia-gambi.mjs.
 - Il trillo si sente (web/editor/trillo.js): la nota si alterna con la nota di sopra senza alterazioni, un colpo ogni 80 ms circa, finendo sulla nota scritta. Tace dentro un glissando o con un tremolo. Prova finale/trillo.mjs (elenco delle note dell'ascolto, non a orecchio). Non fatto: scegliere l'alterazione della nota superiore e la velocità.
+
+## 2026-12-28 — Acciaccature, teste nascoste, trillo che si toccava
+- Una pausa preceduta da acciaccature: griglia e cursore stavano sull'inizio del gruppo; ora sulla pausa (inserimento.js, prova finale/griglia-grazie-pausa.mjs). Il cursore fra due acciaccature sta a metà fra le teste; con «Chord» acceso sta sulla testa. Il «>» blu è il segno di «Insert mode», non un errore.
+- Trattini in più sui gambi delle note senza testa: il pezzo mancante del gambo ora ripete i punti disegnati da bach (glissando.js). Da ferma la pagina non ridisegna (contato), il lampeggio visto da Davide non si è riprodotto in altro modo.
+- Trillo: la linea ondulata conta nello spazio fra i righi, e la griglia lascia il posto a trillo e dinamiche (spazio.js).
+- Provato in Chromium, non sul Mac.

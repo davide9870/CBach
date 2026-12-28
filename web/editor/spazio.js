@@ -39,7 +39,13 @@ export function attacca(base) {
   function dinamiche(r, s) {
     // bach dà gli slot di dinamica solo nel testo: gli accordi si accoppiano per ordine, pause escluse.
     const tutti = Map.groupBy(motore.accordi(o, 0), (a) => a.voce), con = new Set();
-    base.musica().forEach((v, i) => v.flatMap((m) => m.accordi.filter((a) => !a.pausa)).forEach((a, k) => { if (a.slot.get(20)?.length) con.add(tutti.get(i + 1)?.[k]?.id); }));
+    conTrillo = new Set();
+    base.musica().forEach((v, i) => v.flatMap((m) => m.accordi.filter((a) => !a.pausa)).forEach((a, k) => {
+      const id = tutti.get(i + 1)?.[k]?.id;
+      if (a.slot.get(20)?.length) con.add(id);
+      if (a.note.some((n) => (n.slot.get(22) ?? []).flat(9).some((z) => /^(tr|trill)$/i.test(String(z))))) conTrillo.add(id);
+    }));
+    conDinamica = con; s.push(...trilli());
     if (!r.length) return;
     const vadj = motore.leggi(o, 'dynamicsvadj'); if (vadj !== dinScritta) dinMinima = -Number(vadj);
     const alto = r[0][1] - r[0][0], u = RIGO / alto, sp = alto / 4, mezza = .2 * Number(motore.leggi(o, 'dynamicsfontsize') || 12) / u;
@@ -55,6 +61,36 @@ export function attacca(base) {
     dinScritta = motore.leggi(o, 'dynamicsvadj'); scostamento = Math.max(0, (-Number(dinScritta) - dinMinima) / u);
     const giu = -Number(dinScritta) / u;
     for (const t of tratti) s.push({ voce: t.voce, x0: t.x0, x1: t.x1, y0: t.fondo + giu - mezza, y1: t.fondo + giu + mezza });
+  }
+  // La linea ondulata del trillo sta sopra il rigo (o la nota) fino alla nota seguente: conta nello spazio fra i righi.
+  let conTrillo = new Set(), conDinamica = new Set();
+  function trilli() {
+    const l = [], r = leggi(motore.chiedi(o, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1);
+    for (const [voce, suoi] of Map.groupBy(motore.accordi(o, 0), (a) => a.voce)) {
+      if (!suoi.some((a) => conTrillo.has(a.id))) continue;
+      const q = motore.posizioni(o, suoi[0].id, suoi.at(-1).id).accordi;
+      q.forEach((a, i) => {
+        if (!conTrillo.has(a.id)) return;
+        const m = (r[voce - 1] ?? []).find((z) => a.x >= Number(z[0][0]) && a.x <= Number(z[0][1])); if (!m) return;
+        const [y0, y1] = m[1].map(Number), sp = (y1 - y0) / 4, cima = Math.min(y0, ...a.note.map((n) => n[1])), fine = Math.min(q[i + 1]?.x ?? Infinity, Number(m[0][1]));
+        l.push({ voce, x0: a.x - 1.5 * sp, x1: fine - .5 * sp, y0: cima - 2.6 * sp, y1: cima - .4 * sp });
+      });
+    }
+    return l;
+  }
+  // Vero se lì c'è un trillo o la riga delle dinamiche: la griglia lascia il posto.
+  function coperta(x0, y0, x1, y1) {
+    if (!conTrillo.size && !conDinamica.size) return false;
+    const l = conTrillo.size ? trilli() : [];
+    if (conDinamica.size) {
+      const r = righi(), mezza = .2 * Number(motore.leggi(o, 'dynamicsfontsize') || 12), giu = -Number(motore.leggi(o, 'dynamicsvadj'));
+      for (const [voce, suoi] of Map.groupBy(motore.accordi(o, 0), (a) => a.voce)) {
+        const mie = suoi.filter((a) => conDinamica.has(a.id)), fondo = r[voce - 1]?.[1]; if (!mie.length || fondo === undefined) continue;
+        const x = mie.flatMap((a) => motore.posizioni(o, a.id, a.id).accordi.map((q) => q.x)), sp = (r[voce - 1][1] - r[voce - 1][0]) / 4, y = fondo + giu * (r[0][1] - r[0][0]) / RIGO;
+        l.push({ x0: Math.min(...x) - sp, x1: Math.max(...x) + 3 * sp, y0: y - mezza, y1: y + mezza });
+      }
+    }
+    return l.some((b) => x1 >= b.x0 && x0 <= b.x1 && y1 >= b.y0 && y0 <= b.y1);
   }
   // Il metronomo e le scritte di tempo (rit., Lento) stanno sopra tutto ciò che il primo rigo ha sotto di loro:
   // salgono insieme, su una riga sola, con l'attributo «tempovadj» di bach (le scritte le disegna la pagina).
@@ -81,7 +117,7 @@ export function attacca(base) {
   // Quanto manca (o avanza) in ogni posto, nell'unità di bach.
   function serve(ora) {
     const r = righi(), h = base.riquadro ? motore.altezza(o) : 0; if (!r.length) return null;
-    const s = scatole(); tempi(r, s); dinamiche(r, s);
+    const s = scatole(); dinamiche(r, s); tempi(r, s);
     const alto = r[0][1] - r[0][0], u = RIGO / alto, m = MARGINE * alto, largo = COLONNA * alto, nuovi = [...ora];
     while (nuovi.length <= r.length) nuovi.push(26);
     nuovi[0] += (m - Math.min(r[0][0] - m, ...s.map((b) => b.y0))) * u;
@@ -115,7 +151,7 @@ export function attacca(base) {
   const impronta = () => `${motore.leggi(o, 'voicespacing')} ${motore.leggi(o, 'clefs')} ${motore.leggi(o, 'vzoom')} ${(motore.chiedi(o, 'dump body') ?? []).map(([, t]) => t).join(' ')}`;
   const chiedi = (ms = ATTESA) => { attesa ||= setTimeout(() => { attesa = 0; if (base.acceso && impronta() !== firma) adatta(); }, ms); };
   via.push(motore.su('cambio', (x) => { if (x === o) chiedi(); }), base.su('acceso', (si) => { if (si) { firma = ''; chiedi(); } }), base.su("azione", () => { firma = ""; chiedi(); }));
-  base.spazio = { ingombri, get scostamento() { return base.acceso ? scostamento : 0; }, get alzataTempi() { return base.acceso ? alzata : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
+  base.spazio = { ingombri, coperta: (...z) => base.acceso && coperta(...z), get scostamento() { return base.acceso ? scostamento : 0; }, get alzataTempi() { return base.acceso ? alzata : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
   chiedi();
   return () => { clearTimeout(attesa); via.forEach((f) => f()); delete base.spazio; };
 }
