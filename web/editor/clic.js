@@ -3,6 +3,7 @@
 // Sul vuoto Cmd clic non fa nulla: in bach aggiunge misure, e basta mancare di poco una nota. Trascinando
 // dal vuoto aggiunge alla scelta le note del riquadro. bach lì apre il suo «dilation rectangle», che resta
 // aperto e sposta le altezze al gesto dopo: non si apre nemmeno premendo Cmd a trascinamento cominciato.
+// Il rigo (la voce) si sceglie cliccando la chiave; un clic sul rigo vuoto non sceglie la misura.
 // Sulle pause, sugli altri segni di bach e con uno slot aperto Cmd clic resta quello di bach.
 import { leggi } from '../script/llll.js';
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
@@ -36,7 +37,7 @@ export function attacca(base) {
   }
   function suPausa(x, y, largo) {
     const voci = leggi(motore.chiedi(oggetto, 'dumpnotepixelpos')?.[0]?.[1] ?? '').slice(1);
-    return voci.flat(2).some((a) => Array.isArray(a) && !a[2]?.length && Math.abs(a[0] - x) < largo && Math.abs(a[1] - y) < largo * 2);
+    return voci.flat(2).some((a) => Array.isArray(a) && !a[2]?.length && Math.abs(a[0] - x) < largo && y - a[1] > -largo * 2 && y - a[1] < largo * 4);   // il punto della pausa sta sopra il suo segno
   }
   // Che cosa c'è sotto il puntatore lo dice bach, con il cursore che sceglie.
   const cursore = (x, y, mod) => { motore.mouse(oggetto, MUOVE, x, y, 0, mod, 0, 0); motore.avanza(0); return tela.style.cursor; };
@@ -57,11 +58,20 @@ export function attacca(base) {
     base.scegli(scelti); base.ridisegna();
   }
 
-  let zona = null, vuoto = false;
+  // Il rigo si sceglie solo dalla chiave: un clic sul rigo, in bach, sceglie la misura, e qui la si lascia andare.
+  // A destra della chiave vuol dire oltre l'inizio della prima misura, preso a brano non scorso.
+  let chiave = 35;
+  const oltreChiave = (x) => {
+    const da = Number(leggi(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '')[1]?.[0]?.[0]?.[0]);
+    if (da > 0) chiave = Math.max(20, da);
+    return x >= chiave;
+  };
+  let zona = null, vuoto = false, clic = null;
   const via = base.aggiungiDisegno({
     giu(x, y, e) {
       vuoto = false; if (e.button !== 0) return false;
-      if (!conCmd(e)) { vuoto = cursore(x, y, 0) === 'default'; return false; }
+      clic = null;
+      if (!conCmd(e)) { vuoto = cursore(x, y, 0) === 'default'; if (vuoto && !e.shiftKey && !e.altKey && !base.inserimento?.attivo) clic = [e.clientX, e.clientY, x, y]; return false; }
       if (e.altKey || e.shiftKey || (MAC && e.ctrlKey)) return false;
       const l = teste(); if (slotAperto(l)) return false;
       const t = sotto(l, x, y), testa = t && Math.hypot((t.x - x) / (t.largo * .7), (t.y - y) / (t.largo * .5)) <= 1;
@@ -84,8 +94,13 @@ export function attacca(base) {
     },
   });
 
-  // Trascinamento cominciato sul vuoto senza Cmd: il Cmd premuto dopo a bach non arriva.
   const fine = new AbortController();
+  window.addEventListener('pointerup', (e) => {
+    const c = clic; clic = null; if (!c || Math.hypot(e.clientX - c[0], e.clientY - c[1]) >= 4) return;
+    setTimeout(() => { if (!fine.signal.aborted && oltreChiave(c[2]) && !suPausa(c[2], c[3], 10)) base.scegli([]); }, 0);
+  }, { capture: true, signal: fine.signal });
+
+  // Trascinamento cominciato sul vuoto senza Cmd: il Cmd premuto dopo a bach non arriva.
   for (const nome of ['pointermove', 'pointerup']) window.addEventListener(nome, (e) => {
     if (!vuoto || e.target !== tela || !conCmd(e)) { if (nome === 'pointerup') vuoto = false; return; }
     e.stopImmediatePropagation(); e.preventDefault();
