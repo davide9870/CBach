@@ -7,6 +7,7 @@
 //
 //   base.altroRigo.sposta(-1 | 1)   sopra o sotto le note scelte; sulle note già spostate le riporta a casa
 import { leggi, scrivi } from '../script/llll.js';
+import { leggiMusica } from './base.js';
 import { proteggi } from '../condividi.js';
 import { accordi, sposta as spostaNota, spostaNome } from './mostrato.js';
 import { barraDi, pulsante } from './segni.js';
@@ -148,7 +149,9 @@ export function attacca(base) {
     if (!attive()) return;
     if (chiavi() !== viste) attesa ||= setTimeout(rimetti, 60);
     const { mio } = slot(leggi(base.testo({ mostrato: true }))), r = righe(), ids = motore.accordi(o, mio);
-    const musica = base.musica(), resti = []; let i = 0;
+    // Il brano si legge dal corpo, non con base.musica(): quella dà un avviso «cambio» che fa ridisegnare, e da
+    // chiamata dentro il disegno la pagina ridisegnava senza fine (le linee lampeggiavano).
+    const musica = leggiMusica((motore.chiedi(o, 'dump body') ?? []).map(([, t]) => t).join(' ')), resti = []; let i = 0;
     const perVoce = Map.groupBy(ids, (a) => a.voce);
     musica.forEach((voce, v) => { i = 0; const suoi = perVoce.get(v + 1) ?? []; voce.forEach((mis, b) => mis.accordi.forEach((a) => {
       if (a.pausa) return; const id = suoi[i++]?.id;

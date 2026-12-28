@@ -17,6 +17,7 @@ import { pila, testoDi } from './tecniche.js';
 const no = (errore) => ({ errore });
 const mcd = (a, b) => (b ? mcd(b, a % b) : Math.abs(a));
 const fr = (n, d = 1) => { const g = mcd(n, d) || 1; return [n / g, d / g]; };
+const meno = (x, [n, d]) => piu(x, fr(-n, d));
 const piu = ([a, b], [c, d]) => fr(a * d + c * b, b * d);
 const confronta = ([a, b], [c, d]) => Math.sign(a * d - c * b);
 export const testoFr = ([a, b]) => (a === 0 ? '0' : b === 1 ? `${a}/1` : `${a}/${b}`);
@@ -86,9 +87,18 @@ function tempo(t, c) {
   } else if (s.includes('=')) return no('Write it as q=72, q.=60 or 1/8=120');
   if (!cifra && !s) return no('Empty field');
   if (!cifra && /^[\d.,]+$/.test(s)) return no('Write it as q=72');
-  const { misura, pos } = c.punto, messaggi = [];
+  let { misura, pos } = c.punto, lunga = '';
+  const messaggi = [];
+  // Come in Dorico «rit.», «rall.», «accel.» dati a più note vanno dalla prima alla fine dell'ultima.
+  const scelte = /^(rit|rall|acc|string|allarg)/i.test(s) && c.scelta.length > 1 ? bersagli(c, { pause: true }) : [];
+  if (scelte.length > 1) {
+    const inOrdine = [...scelte].sort((a, b) => a.misura - b.misura || confronta(a.pos, b.pos)), da = inOrdine[0], a = inOrdine.at(-1);
+    let quanto = meno(piu(a.pos, a.dur), da.pos);
+    for (let k = da.misura; k < a.misura; k++) quanto = piu(quanto, durataMetro(misuraDi(c, 1, k).metro));
+    if (confronta(da.pos, a.pos) || da.misura !== a.misura) { misura = da.misura; pos = da.pos; lunga = ` ${testoFr(quanto)}`; }
+  }
   if (cifra) messaggi.push(`addtempo ${misura} [${testoFr(cifra.figura)} ${cifra.bpm} ${testoFr(pos)}]`);
-  if (s) messaggi.push(`addmarker [${misura} ${testoFr(pos)}] [tempotext ${stringa(s)}]`, 'showmarkers 0');
+  if (s) messaggi.push(`addmarker [${misura} ${testoFr(pos)}] [tempotext ${stringa(s)}${lunga}]`, 'showmarkers 0');
   return { messaggi };
 }
 

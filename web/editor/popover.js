@@ -10,6 +10,8 @@
 import { POPOVER } from './testi.js';
 import { segni, TRASPORTATI } from './filtro.js';
 import { trascinaDinamiche, velocitaDopoTaglio } from './dinamiche.js';
+import { tempi, testiDiTempo } from './tempi.js';
+export { testiDiTempo };
 import { leggi } from '../script/llll.js';
 import { proteggi } from '../condividi.js';
 
@@ -103,16 +105,6 @@ export function creaPopover(editor) {
 
 // «Lento», «rit.»: marker di bach nascosti (showmarkers 0) con nome [tempotext "…"],
 // scritti dalla pagina sopra il rigo. «testo» è la risposta a «dump markers» o l'intestazione.
-export function testiDiTempo(testo) {
-  const trovati = [];
-  const re = /\[\s*(\d+)\s+(\d+)\s+(-?[\d./]+)\s*\]\s*\[\s*tempotext\s+("(?:[^"\\]|\\.)*"|[^\s\[\]]+)\s*\]/g;
-  for (const m of testo.matchAll(re)) {
-    const [n, d = 1] = m[3].split('/').map(Number);
-    const scritta = m[4].startsWith('"') ? m[4].slice(1, -1).replace(/\\(.)/g, '$1') : m[4];
-    trovati.push({ voce: Number(m[1]), misura: Number(m[2]), pos: [n, d], testo: scritta });
-  }
-  return trovati;
-}
 export function disegnaTesti(ctx, testi, posizione) {
   ctx.fillStyle = '#000';
   ctx.font = 'italic bold 14px "Times New Roman", serif';
@@ -229,6 +221,7 @@ export function attacca(base) {
     }
   }));
   via.push(base.aggiungiDisegno(trascinaDinamiche(base)));
+  via.push(base.aggiungiDisegno(tempi(base)));
   via.push(base.su('acceso', (si) => { if (!si) popover.chiudi(); }));
   return () => { popover.chiudi(); via.forEach((f) => f()); delete base.popover; };
 }

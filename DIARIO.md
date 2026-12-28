@@ -1332,3 +1332,7 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 - «End Voice» / «Restart Voice» nel tasto destro (web/editor/voci.js): la voce aggiunta non mostra pause nelle misure senza note.
 - Dinamiche: «p<<f» disegna la forcella con la punta svasata, che bach ha già di suo (crescendo esponenziale). bach non è modificato.
 - Provato: prove in prove/editor e prove/editor/finale in Chromium. Non provato: Mac, ascolto a orecchio.
+- Linee lampeggianti: con una nota sull'altro rigo la pagina ridisegnava senza fine (base.musica() dentro il disegno, in altrorigo.js e voci.js). Ora legge dal corpo del brano: da ferma, zero ridisegni.
+- Cmd o Shift clic scelgono più tecniche, poi «Group Playing Techniques».
+- Tempi (web/editor/tempi.js): «rit.» e le cifre di metronomo si trascinano (non il primo tempo); «rit.», «rall.», «accel.» su più note hanno linea tratteggiata e gancio. La lunghezza sta nel marker: [tempotext "rit." 3/4].
+

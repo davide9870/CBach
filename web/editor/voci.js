@@ -5,6 +5,7 @@
 // Il dato di «End Voice» è uno slot di bach, «finevoce», di tipo int, sulle note dell'ultimo accordo.
 //   base.finevoce.stato()      null se non si applica; altrimenti { chiusa } per il menu
 //   base.finevoce()            mette o toglie, sulle note scelte o (in inserimento) sull'ultima prima del cursore
+import { leggiMusica } from './base.js';
 import { leggi } from '../script/llll.js';
 
 const NOME = 'finevoce', ULTIMO = 30;
@@ -36,7 +37,8 @@ export function attacca(base) {
   // ---- Disegno: via le pause in più
   function disegna(c) {
     const voci = aggiunte(); if (!voci.size) return;
-    const musica = base.musica(), { mio } = slot(), dove = leggi(chiedi('dumpnotepixelpos')).slice(1), righi = leggi(chiedi('dumpmeasurepixelpos')).slice(1);
+    // Letto dal corpo: base.musica() nel disegno lo farebbe ripartire senza fine.
+    const musica = leggiMusica((motore.chiedi(base.oggetto, 'dump body') ?? []).map(([, t]) => t).join(' ')), { mio } = slot(), dove = leggi(chiedi('dumpnotepixelpos')).slice(1), righi = leggi(chiedi('dumpmeasurepixelpos')).slice(1);
     const tela = base.riquadro.tela, d = c.getTransform().a;
     for (const v of voci) (musica[v - 1] ?? []).forEach((m, j) => {
       const fine = mio ? m.accordi.findLastIndex((a) => chiude(a, mio)) : -1, vuota = m.accordi.every((a) => a.pausa);
