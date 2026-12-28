@@ -253,6 +253,16 @@ function articola(t, c, nomi, errore, opzioni, generi = [Object.values(nomi)]) {
   }));
 }
 
+// ---- Tremoli, con le scritte di Dorico: «3» o «///» su ogni nota, «32» o «///2» fra due note, «0» toglie
+function tremolo(t, c) {
+  const s = t.replaceAll(' ', '').toLowerCase().replaceAll('\\', '/');
+  if (!c.pronte.has('tremolo')) return no('Tremolos are not available yet');
+  if (/^(0|clear|none|-)$/.test(s)) return { chiama: ['tremolo', 0, false] };
+  const m = /^(?:([1-4])|(\/{1,4}))(2?)$/.exec(s);
+  if (!m) return no('Try 3 or /// on each note, 32 or ///2 between two notes, 0 to remove');
+  return { chiama: ['tremolo', m[1] ? Number(m[1]) : m[2].length, m[3] === '2'] };
+}
+
 // ---- Tecniche esecutive (slot 24)
 function tecnica(t, c) {
   const s = t.trim().replace(/\s+/g, ' ');
@@ -337,6 +347,7 @@ export const POPOVER = [
   { tasto: 'Shift+T', nome: 'Tempo', esempio: 'q=72, Lento, rit.', leggi: tempo },
   { tasto: 'Shift+D', nome: 'Dynamics', esempio: 'p, mf<f, >', leggi: dinamiche },
   { tasto: 'Shift+O', nome: 'Ornaments', esempio: 'tr, mordent, gliss', leggi: (t, c) => (/^gliss(\.|ando)?$/i.test(t.trim()) && c.pronte.has('glissando') ? { chiama: ['glissando'] } : articola(t, c, ORNAMENTI, 'Unknown ornament. Try tr, turn, mordent, upper mordent, trem2, gliss')) },
+  { tasto: 'Shift+R', nome: 'Tremolo', esempio: '3, ///, 32, ///2, 0', leggi: tremolo },
   { tasto: 'Shift+H', nome: 'Holds and pauses', esempio: 'fermata, breath', leggi: (t, c) => articola(t, c, CORONE, 'Try fermata, breath or caesura', { pause: true }, [[CORONE.fermata], Object.values(PAUSE_EXTRA)]) },
   { tasto: 'Shift+P', nome: 'Playing techniques', esempio: 'pizz., sul pont.', leggi: tecnica },
   { tasto: 'Shift+B', nome: 'Bars and barlines', esempio: '4, -2, double', leggi: battute },
