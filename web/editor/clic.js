@@ -20,6 +20,10 @@ export function attacca(base) {
       const dove = new Map(motore.posizioni(oggetto, suoi[0].id, suoi.at(-1).id).accordi.map((a) => [a.id, a]));
       suoi.forEach((a, i) => dove.get(a.id)?.note.forEach(([x, y, largo], k) => l.push({ voce, i, nota: k + 1, x, y, largo })));
     }
+    // Una nota con la testa nascosta (dentro un glissando) ha larghezza 0: vale quella delle altre, altrimenti
+    // il clic non la troverebbe e arriverebbe a bach, che la cancella.
+    const misura = l.reduce((m, t) => Math.max(m, t.largo), 0) || 8;
+    for (const t of l) t.largo ||= misura;
     return l;
   }
   function sotto(l, x, y) {
@@ -63,7 +67,8 @@ export function attacca(base) {
       const t = sotto(l, x, y), testa = t && Math.hypot((t.x - x) / (t.largo * .7), (t.y - y) / (t.largo * .5)) <= 1;
       if (!testa && suPausa(x, y, l[0]?.largo ?? 8)) return false;
       if (t) { cambia([t], true); return true; }
-      const c = cursore(x, y, CMD); if (c !== 'default' && !c.includes('cursor_addpoint')) return false;
+      const c = cursore(x, y, CMD); if (c.includes('cursor_delete')) return true;   // qualunque cosa sia, con Cmd non si cancella
+      if (c !== 'default' && !c.includes('cursor_addpoint')) return false;
       zona = { x, y, x1: x, y1: y }; return true;
     },
     trascina(x, y) { if (zona) { zona.x1 = x; zona.y1 = y; base.ridisegna(); } },
