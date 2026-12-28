@@ -69,6 +69,12 @@ await prova('errori: si leggono nella finestra, che resta aperta, e nulla cambia
   await nome.fill('uno'); await D().getByLabel('Popover text').fill('u'); await bottone('Duplicate').click(); await D().getByLabel('Popover text').fill('UNO'); await ok(); assert.match(await errore(), /used by two/);
   assert.equal(await fai(() => base.testo()), prima); await bottone('Cancel').click();
 });
+await prova('nomi che bach non terrebbe (numeri, parentesi, nil) e oltre il suo limite: rifiutati, nulla cambia', async () => {
+  await pulisci(); const prima = await fai(() => base.testo());
+  for (const n of ['123', '0', '(x)', 'nil', 'a [b']) { const r = await salva([tecnica(n, { codice: ARCO })]); assert.equal(r.ok, false, n); assert.ok(r.errore, n); }
+  const r = await salva(Array.from({ length: 120 }, (_, i) => tecnica('t' + i, { codice: ARCO }))); assert.match(r.errore, /keeps only \d+/);
+  await quiete(); assert.equal(await fai(() => base.testo()), prima);
+});
 await prova('Type Text: sotto lo disegna la pagina, sopra bach', async () => {
   await pulisci(); await scegli([1, 1, 1]); await popover('arco'); await salva([tecnica('arco', { breve: 'a' })]); await quiete(); assert.equal(await attributo(), '1'); assert.equal(await viste(), '');
   await salva([tecnica('arco', { breve: 'a', sotto: true })]); await quiete(); const [s] = await scritte(); assert.equal(s.testo, 'arco'); const y1 = await fai(() => base.posto({ voce: 1, misura: 1, posizione: '0' }).y1); assert.ok(s.su > y1, `${s.su} ${y1}`);

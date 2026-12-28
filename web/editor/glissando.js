@@ -317,8 +317,19 @@ export function creaGlissando(base) {
   // ---- Disegno
 
   const rgba = (t, altro) => { const v = (t ?? '').split(' ').map(Number); return v.length >= 3 && v.every(Number.isFinite) ? `rgba(${v.slice(0, 3).map((c) => Math.round(c * 255))},${v[3] ?? 1})` : altro; };
+  // Una nota senza testa rimasta senza il suo glissando (cancellato un estremo, messa una pausa in mezzo) sarebbe
+  // invisibile: la pagina ne segna la testa in grigio, come Dorico per le teste nascoste. La musica non cambia.
+  function orfane(c, s) {
+    const coperte = new Set(s.tratti.flatMap((t) => t.mezzo.map((a) => a.id)));
+    c.save(); c.strokeStyle = '#9a9a9a'; c.lineWidth = 1.2;
+    for (const a of s.voci.flat()) if (!a.pausa && nascosto(a) && !coperte.has(a.id)) {
+      const q = motore.posizioni(oggetto, a.id, a.id).accordi, sp = q.length && righi(a.voce, q)?.passo; if (!sp) continue;
+      for (const [x, y] of q.find((p) => p.id === a.id)?.note ?? []) { c.beginPath(); c.ellipse(x, y, 1.25 * sp, .9 * sp, -0.35, 0, 2 * Math.PI); c.stroke(); }
+    }
+    c.restore();
+  }
   function disegna(c, w, h) {
-    const s = leggiStato(); giro ||= setTimeout(avverti, 0); if (!s.tratti.length) return;
+    const s = leggiStato(); giro ||= setTimeout(avverti, 0); orfane(c, s); if (!s.tratti.length) return;
     const visti = s.tratti.map((t) => [t, misura(t)]).filter(([, g]) => g);
     // Altezze, teste e spaziatura non sono nella firma: si vedono dalle posizioni.
     const forma = visti.map(([, g]) => [g.A, ...g.mezzo, g.Z].map((p) => `${p.id},${p.note},${p.gambo},${p.alterazioni.length},${(p.x - g.A.x).toFixed(1)}`)).join('|');

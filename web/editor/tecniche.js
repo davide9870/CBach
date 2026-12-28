@@ -34,6 +34,7 @@ export function controlla(elenco) {
     const no = (errore) => ({ indice, errore });
     if (!t.nome.trim()) return no('Give the technique a name: it is the text kept in the slot');
     if (/["\\]/.test(t.nome + t.breve)) return no('Quotes and backslashes cannot be used here');
+    if (![t.nome, t.breve].every((s) => [...s].reduce((d, c) => (d < 0 ? d : d + (c === '[' ? 1 : c === ']' ? -1 : 0)), 0) === 0)) return no('A square bracket is open and never closed');
     if (t.nome.length > 80 || t.breve.length > 80) return no('Too long: at most 80 characters');
     if (ammessi.has(uguale(t.nome))) return no(`“${t.nome.trim()}” is already the name of an articulation in bach`);
     if (t.simbolo && !t.codice) return no('Choose a symbol, or show the technique as text');
@@ -63,6 +64,9 @@ export function creaTecniche(base) {
   function salva(nuovo, cambiati = new Map()) {
     const lista = nuovo.map((t) => ({ ...t, nome: t.nome.trim(), breve: t.breve.trim() })), male = controlla(lista); if (male) return { ok: false, ...male };
     const prima = elenco(), scelti = base.scelta(), messaggi = [messaggio(lista)];
+    // bach non dice se scarta un nome (un numero intero, le parentesi) o le definizioni oltre il suo limite: si prova senza passo di annulla.
+    manda(lista); const tenute = new Set(elenco().map((t) => t.nome)), persa = lista.findIndex((t) => !tenute.has(t.nome)); manda(prima);
+    if (persa >= 0) return { ok: false, indice: persa, errore: tenute.size && persa >= tenute.size ? `Too many techniques: bach keeps only ${tenute.size} in a score` : `bach cannot keep the name “${lista[persa].nome}”: use letters too, and no parentheses` };
     base.musica().forEach((voce, v) => voce.forEach((m, b) => m.accordi.forEach((a, i) => a.note.forEach((n, k) => {
       const t = cambiati.get(testoSlot(n)); if (t !== undefined) messaggi.push('unsel all', `sel note ${v + 1} ${b + 1} ${i + 1} ${k + 1}`, `setslot [${SLOT} ${stringa(t.trim())}]`);
     }))));
@@ -125,7 +129,7 @@ export function creaTecniche(base) {
       c.font = codice ? `${4 * sp}px "${font}"` : `${punti * sp / 6}px ${carattere}`;
       const q = c.measureText(segno), su = q.actualBoundingBoxAscent, giu = q.actualBoundingBoxDescent, sx = q.actualBoundingBoxLeft, dx = q.actualBoundingBoxRight;
       const x = codice ? X - (dx - sx) / 2 : X - testa / 2 - sp / 4, spazio = codice ? .5 * sp : .05 * sp;
-      ostacoli.immagine ??= pixel(base.riquadro.tela);
+      ostacoli.immagine ??= pixel(base.riquadro.tela, c.canvas);
       // Una nota senza gambo per bach è alta come se l'avesse: valgono le teste. Non si va mai oltre il rigo vicino.
       const teste = p.note.map((t) => t[1]), su0 = p.gambo ? p.alto : Math.min(...teste) - sp / 2, giu0 = p.gambo ? p.basso : Math.max(...teste) + sp / 2;
       const altri = righi.slice(1).map((v) => v[s.misura - 1]?.[1]?.map(Number)).filter(Boolean), fine = sotto ? Math.min(h, ...altri.map((r) => r[0]).filter((q) => q > y1)) : Math.max(0, ...altri.map((r) => r[1]).filter((q) => q < y0));
@@ -142,9 +146,9 @@ export function creaTecniche(base) {
 // dinamiche, note di altre voci) e nessuna scritta già messa. Restituisce il bordo in alto.
 // Si legge da una copia: leggere spesso dalla tela rallenterebbe il disegno di bach.
 const copia = globalThis.document?.createElement('canvas');
-function pixel(tela) {
+function pixel(tela, sopra) {   // bach, e sopra ciò che le altre parti hanno già scritto (ottave, linee…)
   const { width: w, height: h } = tela; copia.width = w; copia.height = h;
-  const c = copia.getContext('2d', { willReadFrequently: true }); c.drawImage(tela, 0, 0); return { dati: c.getImageData(0, 0, w, h).data, w, h };
+  const c = copia.getContext('2d', { willReadFrequently: true }); c.drawImage(tela, 0, 0); if (sopra !== tela) c.drawImage(sopra, 0, 0, w, h); return { dati: c.getImageData(0, 0, w, h).data, w, h };
 }
 function posto({ x, largo, alto, spazio, sotto, da, fine, d }, { immagine, presi }) {
   const verso = sotto ? 1 : -1, inizio = sotto ? da : da - alto, passo = 1 / d, x0 = x - spazio / 2, x1 = x + largo + spazio / 2;
