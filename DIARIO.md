@@ -1367,3 +1367,16 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 
 ## 2026-12-28 — Nomi dei righi
 - Shift+, «voicename» dava «unbalanced brackets» da due righi in su: bach restituisce i nomi fra parentesi (web/editor/popover.js). Un nome di due parole si vede su due righe. Provato in Chromium, non sul Mac.
+
+## 2026-12-28 (sera) — righi e strumenti, parentesi, linea ondulata, brano di prova
+
+**Fatto** (codice di bach non toccato):
+- «Add instrument…» / «Remove instrument» / «Rename staff» e «Bracket», «Brace», «Sub-bracket», «Remove bracket» (`web/editor/righi.js`). I gruppi stanno in un marker di bach (`staffgroup …`); nel MusicXML sono `part-group`.
+- «Wavy line» (`web/editor/linee.js`): su una nota sola o fra due, segno di Bravura orizzontale; suono che scorre di un semitono sopra e sotto, con velocità nell'inspector («Wavy line speed», `cbach.wavyspeed`, anche nel file delle impostazioni) e variazioni a caso. Nel MusicXML `glissando` ondulato o `wavy-line`.
+- `web/ascolto/ascolto.js`: un colpo può avere una sua curva d'altezza.
+- Corretto: il bottone ♭ dell'inserimento copriva i pulsanti della riga sopra.
+- Brano di prova nuovo nella pagina (`prove/editor/finale/prova.js`) e MusicXML in `export-dorico/`.
+
+**Provato**: in Chromium, con schermate e controllo del MusicXML; prove trillo, gliss-xml, voci, correzioni, segni, impostazioni, xml-dorico, popover-bach, spazio, collisioni passate. In Dorico guardato solo il comportamento di parentesi e linee.
+**Non provato**: Mac, ascolto a orecchio, apertura dell'XML in Dorico.
+**Da fare**: `glissando.mjs` ha 1 prova su 39 fallita («Play da metà glissando e Play della selezione»), causa non ancora cercata; nel brano le dinamiche del rigo di sopra finiscono sul rigo di sotto e «Lento» si sovrappone alla cifra di metronomo.
