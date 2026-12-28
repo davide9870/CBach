@@ -1013,6 +1013,8 @@ Prossimo passo: prova di Davide; un pulsante nella barra dell'inserimento (filo 
 
 **Da sapere.** Due voci sullo stesso rigo: `numparts 2`; bach gira i gambi e in inserimento le frecce su e giù cambiano voce.
 
+**P si ferma alla fine delle note scelte** (chiesto da Davide): «play selection» di bach andava avanti in silenzio fino in fondo al brano; `suona.js` calcola la fine dell'ultima nota scelta, legature comprese, e lì manda «stop». Provato in `frecce.mjs` con due note, due righi, una nota legata. Uniti anche i tre punti del filo C sul glissando.
+
 **Unita la striscia delle misure (filo F).** Con il filo F presente, Bars Add e Delete e il campo Shift+B usano `base.scorrimento.aggiungiMisure` e `togliMisure`, così chiavi, tempi e marker seguono la musica (`testi.js`, `popover.js`).
 
 ## 28 dicembre 2026 — Editor, filo F: striscia delle misure e cambio di metro come in Dorico
