@@ -1257,3 +1257,7 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 ### 28 dicembre — Chord e acciaccature
 - Fatto: con «Chord» acceso le note si aggiungono all'acciaccatura che precede il cursore, anche se è stato acceso dopo averla scritta (`web/editor/inserimento.js`).
 - Provato: `finale/acciaccature.mjs` e `editor-inserimento/gesti.mjs` in Chromium, tasti simulati. Non provato: Mac.
+
+### 28 dicembre — Chord e acciaccature
+- Fatto: con «Chord» acceso le note si aggiungono all'acciaccatura che precede il cursore, anche se è acceso dopo averla scritta; il clic sopra una testa aggiunge a quella (`web/editor/inserimento.js`).
+- Provato: `finale/acciaccature.mjs` e `editor-inserimento/gesti.mjs` in Chromium. Non provato: Mac.

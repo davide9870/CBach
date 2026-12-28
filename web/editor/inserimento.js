@@ -357,7 +357,7 @@ export function attacca(base) {
   function fraGrazie(x, voce) {
     for (const [k, g] of calcola().grazie) {
       const [v, m, p] = k.split(' '), r = griglia.righi.find((q) => q.voce === +v && q.m === +m); if (+v !== voce || !r) continue;
-      if (x >= g.xs[0] - 9 && x <= Math.max(g.xs.at(-1) + 9, g.prima ? 0 : (g.nota ?? 0) - 7)) return { voce: +v, misura: +m, posizione: C.leggiFr(p), k: g.xs.filter((q) => q < x - 2).length, g, r, x, y0: r.y0, y1: r.y1 };
+      if (x >= g.xs[0] - 9 && x <= Math.max(g.xs.at(-1) + 9, g.prima ? 0 : (g.nota ?? 0) - 7)) return { voce: +v, misura: +m, posizione: C.leggiFr(p), k: g.xs.filter((q) => q < x + (stato.accordo ? 6 : -2)).length, g, r, x, y0: r.y0, y1: r.y1 };
     }
     return null;
   }
