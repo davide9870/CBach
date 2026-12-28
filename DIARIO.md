@@ -1026,6 +1026,8 @@ Prossimo passo: prova di Davide; un pulsante nella barra dell'inserimento (filo 
 
 **Uniti** anche le chiavi trascinabili (filo E) e il cambio di metro a misure intere (filo F). Il menu Clef cambia o toglie la chiave scelta con un clic. Le 18 prove dell'editor passano sull'unione.
 
+**Nella striscia delle misure resta solo Delete** (chiesto da Davide): tolti Select e Add; per aggiungere c'è Add nella barra sopra.
+
 **Unita la striscia delle misure (filo F).** Con il filo F presente, Bars Add e Delete e il campo Shift+B usano `base.scorrimento.aggiungiMisure` e `togliMisure`, così chiavi, tempi e marker seguono la musica (`testi.js`, `popover.js`).
 
 ## 28 dicembre 2026 — Editor, filo F: striscia delle misure e cambio di metro come in Dorico
