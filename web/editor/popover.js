@@ -126,7 +126,7 @@ export function vociDa(musica) {
   return musica.map((v) => v.map((m) => ({
     metro: { sopra: m.metro[0], sotto: Number(m.metro[1]) },
     accordi: m.accordi.map((a) => ({ indice: a.indice, pos: a.posizione, dur: a.durata, pausa: a.pausa, acciaccatura: a.grazia, note: a.note.length,
-      slot: { 20: a.slot.get(20), 22: a.note.length ? [...new Set(a.note.flatMap((n) => n.slot.get(22) ?? []))] : a.slot.get(22) } })),
+      slot: { 20: a.slot.get(20), 22: a.note.length ? [...new Set(a.note.flatMap((n) => n.slot.get(22) ?? []))] : a.slot.get(22), 24: a.note.flatMap((n) => n.slot.get(24) ?? []) } })),
   })));
 }
 

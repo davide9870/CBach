@@ -1,0 +1,28 @@
+// Playing techniques impilate con il tucking index, scelte con un clic e spostate con le frecce e con il mouse.
+import { pagina } from '../pagina.mjs';
+const n = (x) => `[1/4 [${x} 100 0]]`;
+const { p, errori, chiudi } = await pagina(`score [ [ [[4 4]] ${n('C5')} ${n('D5')} ${n('E5')} ${n('F5')} ] ]`, { opzioni: { viewport: { width: 1100, height: 470 } } });
+let male = 0; const vero = (nome, si, x = '') => { if (!si) male++; console.log(`${si ? 'ok ' : 'NO '} ${nome}${si ? '' : ` ${JSON.stringify(x)}`}`); };
+const w = (t = 600) => p.waitForTimeout(t), f = (g, a) => p.evaluate(g, a);
+const testi = () => f(() => base.tecniche.stato().note.map((q) => q.testi.join('+')).join(','));
+const metti = async (t) => { await f(() => { base.scegli([{ voce: 1, misura: 1, indice: 2 }]); base.riquadro.tela.focus(); }); await p.keyboard.press('Shift+P'); await w(200); await p.keyboard.type(t); await p.keyboard.press('Enter'); await w(); };
+await f(() => base.accendi(true)); await w();
+await f(() => base.tecniche.salva([{ nome: 'pizz', breve: '', font: 'Bravura', codice: 0, sotto: false, ordine: 2 }, { nome: 'arco', breve: '', font: 'Bravura', codice: 0, sotto: false, ordine: 1 }]));
+await metti('pizz'); await metti('arco');
+vero('due tecniche sulla stessa nota', (await testi()) === ',pizz+arco,,', await testi());
+const box = async (t) => f((t) => { const k = base.tecniche.caselle().find((c) => c.s.testo === t), r = base.riquadro.tela.getBoundingClientRect(); return k && { x: (k.x0 + k.x1) / 2 + r.x, y: (k.y0 + k.y1) / 2 + r.y }; }, t);
+const a = await box('arco'), z = await box('pizz'); vero('indice più basso, più vicino al rigo', a && z && a.y > z.y, [a, z]);
+await p.screenshot({ path: '/tmp/pila.png' });
+await f(() => base.scegli([])); await p.mouse.click(z.x, z.y); await w(200); await p.keyboard.press('ArrowRight'); await w();
+vero('freccia destra: va sulla nota dopo', (await testi()) === ',arco,pizz,', await testi());
+await p.keyboard.press('ArrowRight'); await w(); vero('e ancora', (await testi()) === ',arco,,pizz', await testi());
+await p.keyboard.press('ArrowLeft'); await w(); vero('freccia sinistra', (await testi()) === ',arco,pizz,', await testi());
+await f(() => base.annulla()); await w(); vero('un solo annulla', (await testi()) === ',arco,,pizz', await testi());
+const q = await box('pizz'), r = await box('arco'); await p.mouse.move(q.x, q.y); await p.mouse.down(); await p.mouse.move(r.x, q.y, { steps: 8 }); await p.mouse.up(); await w();
+vero('trascinata sulla seconda nota', (await testi()) === ',arco+pizz,,', await testi());
+const k = await box('arco'); await p.mouse.click(k.x, k.y); await w(200); await p.keyboard.press('Backspace'); await w(); vero('Backspace toglie solo quella', (await testi()) === ',pizz,,', await testi());
+await metti('arco'); await metti('-pizz'); vero('«-pizz» toglie una', (await testi()) === ',arco,,', await testi());
+await f(() => base.inserimento.attiva(true)); await w(); const prima = await f(() => base.testo()), h = await box('arco');
+await p.mouse.click(h.x, h.y); await w(200); await p.keyboard.press('ArrowRight'); await w(); vero('anche in inserimento, senza scrivere note', (await testi()) === ',,arco,' && (await f(() => base.musica()[0][0].accordi.length)) === 4, await testi());
+vero('nessun errore', !errori.filter((e) => !/bell|dynamic|microtonal|hairpin/.test(e)).length, errori.slice(0, 3));
+await chiudi(); console.log(male ? `${male} NO` : 'tutto ok'); process.exit(male ? 1 : 0);

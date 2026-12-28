@@ -55,12 +55,13 @@ export function apriFinestra(base, tecniche) {
   const breve = h('input', { type: 'text', 'aria-label': 'Popover text', autocomplete: 'off', spellcheck: 'false', oninput: () => { attuale().breve = breve.value; } });
   const radio = (gruppo, testo, valore, f) => h('label', {}, h('input', { type: 'radio', name: gruppo, value: valore, onchange: f }), ` ${testo}`);
   const tipo = h('div', { class: 'scelte', role: 'radiogroup', 'aria-label': 'Type' }, radio('cbach-tipo', 'Text', 'testo', cambiaTipo), radio('cbach-tipo', 'Glyph', 'segno', cambiaTipo));
+  const ordine = h('input', { type: 'number', min: '0', max: '99', step: '1', 'aria-label': 'Tucking index', title: 'Stacking order: lower is closer to the staff', oninput: () => { attuale().ordine = Math.max(0, Math.min(99, Math.round(Number(ordine.value)) || 0)); } });
   const lato = h('div', { class: 'scelte', role: 'radiogroup', 'aria-label': 'Placement' }, radio('cbach-lato', 'Above', 'sopra', cambiaLato), radio('cbach-lato', 'Below', 'sotto', cambiaLato));
   const font = h('select', { 'aria-label': 'Font', onchange: () => { attuale().font = font.value; attuale().codice = 0; mostraGruppi(); mostraGlifi(); mostraElenco(); anteprima(); } }, ...FONT.map((f) => new Option(f, f)));
   const gruppo = h('select', { 'aria-label': 'Range', onchange: () => { cerca.value = ''; mostraGlifi(); } }), cerca = h('input', { type: 'search', 'aria-label': 'Search symbols', placeholder: 'Search all ranges', oninput: () => mostraGlifi() });
   const glifi = h('div', { class: 'glifi', role: 'group', 'aria-label': 'Symbols' }), quale = h('div', { class: 'nome', 'aria-live': 'polite' }), tela = h('canvas', { role: 'img', 'aria-label': 'Preview' });
   const riga = (testo, c) => [h('span', {}, testo), c], perSegno = [...riga('Font', font), ...riga('Range', gruppo), ...riga('Search', cerca), glifi, quale];
-  const destra = h('fieldset', { class: 'destra' }, ...riga('Name', nome), ...riga('Popover text', breve), tela, ...riga('Type', tipo), ...riga('Placement', lato), ...perSegno);
+  const destra = h('fieldset', { class: 'destra' }, ...riga('Name', nome), ...riga('Popover text', breve), tela, ...riga('Type', tipo), ...riga('Placement', lato), ...riga('Tucking index', ordine), ...perSegno);
   const togli = h('button', { type: 'button', onclick: () => { lista.splice(scelta, 1); scegli(Math.min(scelta, lista.length - 1)); } }, 'Delete'), copia = h('button', { type: 'button', onclick: () => aggiungi({ ...attuale(), nome: libero(attuale().nome), breve: '' }) }, 'Duplicate');
   const finestra = h('dialog', { class: 'cbach-tecniche', 'aria-label': 'Edit Playing Techniques' },
     h('style', {}, STILE), h('h2', {}, 'Edit Playing Techniques'),
@@ -71,7 +72,7 @@ export function apriFinestra(base, tecniche) {
   // Una tecnica nuova prende il testo della nota scelta, se non è già associato.
   function nuova() {
     const testo = base.scelta().flatMap((a) => a.accordo.note.map(tecniche.testoSlot)).find((t) => t && !/["\\]/.test(t) && !lista.some((x) => x.nome === t));
-    return { nome: testo ?? libero('new technique'), breve: '', font: FONT[0], codice: 0, simbolo: true, sotto: false };
+    return { nome: testo ?? libero('new technique'), breve: '', font: FONT[0], codice: 0, simbolo: true, sotto: false, ordine: 0 };
   }
   function aggiungi(t) { lista.push({ ...t, vecchio: null }); scegli(lista.length - 1); nome.focus(); nome.select(); }
   function cambiaTipo(e) { attuale().simbolo = e.target.value === 'segno'; mostraTipo(); mostraElenco(); anteprima(); }
@@ -108,7 +109,7 @@ export function apriFinestra(base, tecniche) {
   }
   function scegli(i) {
     scelta = i; const t = attuale(); destra.disabled = togli.disabled = copia.disabled = !t; errore.textContent = ''; mostraElenco();
-    nome.value = t?.nome ?? ''; breve.value = t?.breve ?? ''; cerca.value = '';
+    nome.value = t?.nome ?? ''; ordine.value = String(t?.ordine ?? 0); breve.value = t?.breve ?? ''; cerca.value = '';
     if (t) { if (!FONT.includes(t.font)) t.font = FONT[0]; font.value = t.font; tipo.querySelector(`[value=${t.simbolo ? 'segno' : 'testo'}]`).checked = true; lato.querySelector(`[value=${t.sotto ? 'sotto' : 'sopra'}]`).checked = true; mostraGruppi(); mostraGlifi(); glifi.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' }); }
     mostraTipo(); anteprima();
   }

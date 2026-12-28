@@ -12,6 +12,7 @@
 //   chiavi, armature: un nome per voce
 //   pronte:  le funzioni delle altre parti che esistono già (un Set di nomi)
 // I testi per chi usa il programma sono in inglese.
+import { pila, testoDi } from './tecniche.js';
 
 const no = (errore) => ({ errore });
 const mcd = (a, b) => (b ? mcd(b, a % b) : Math.abs(a));
@@ -275,7 +276,13 @@ function tecnica(t, c) {
   const l = bersagli(c); if (!l.length) return no(NESSUNA);
   // Senza scelta di più note il testo va sulla prima; con più voci, sulla prima di ciascuna.
   const prime = [...new Set(l.map((a) => a.voce))].map((v) => l.find((a) => a.voce === v));
-  return chiudiScelta(prime.flatMap((a) => su(a, /^(none|-)$/i.test(s) ? 'eraseslot 24' : `setslot [24 ${stringa(s)}]`)));
+  // Un testo nuovo si aggiunge a quelli che la nota ha già; «none» toglie tutto, «-pizz» solo quello.
+  const via = s.startsWith('-') ? s.slice(1).trim().toLowerCase() : null, senza = c.tecniche?.find((x) => [x.breve, x.nome].some((n) => n && n.toLowerCase() === via))?.nome.toLowerCase() ?? via;
+  return chiudiScelta(prime.flatMap((a) => {
+    const ora = pila((a.slot?.[24] ?? []).map((x) => [x].flat(9).map(testoDi).join(' ')).join('|'));
+    const poi = /^(none|-)$/i.test(s) ? [] : via !== null ? ora.filter((x) => x.toLowerCase() !== senza) : pila([...ora, s].join('|'));
+    return su(a, poi.length ? `setslot [24 ${stringa(poi.join('|'))}]` : 'eraseslot 24');
+  }));
 }
 
 // ---- Stanghette e battute: «4» o «+4» aggiunge dopo, «-2» toglie da qui, «double», «final»…

@@ -27,8 +27,8 @@ const D = () => p.locator('dialog.cbach-tecniche'), apri = async () => { await p
 const popover = async (t) => { await p.locator('canvas').first().focus(); await p.keyboard.press('Shift+P'); const c = p.getByLabel('Playing techniques', { exact: true }); await c.fill(t); await c.press('Enter'); await quiete(); return c; };
 const pulisci = async () => { await quiete(100); if (await D().count()) await bottone('Cancel').click(); await invia('zoom 200', 'vzoom Auto', BRANO, 'unsel all'); await salva([]); await quiete(); };
 
-await prova('un testo senza associazione resta testo, e lo disegna bach', async () => {
-  await pulisci(); await scegli([1, 1, 1]); await popover('sul pont.'); assert.equal((await testi()).split(' /')[0], 'sul pont.|||||'); assert.equal(await attributo(), '1'); assert.equal(await viste(), '');
+await prova('un testo senza associazione resta testo; con l’editor acceso lo scrive la pagina, per poterlo spostare', async () => {
+  await pulisci(); await scegli([1, 1, 1]); await popover('sul pont.'); assert.equal((await testi()).split(' /')[0], 'sul pont.|||||'); assert.equal(await attributo(), '0'); assert.equal(await viste(), 'sul pont.');
 });
 await prova('finestra: New propone il testo della nota scelta, Search trova, OK associa', async () => {
   await pulisci(); await scegli([1, 1, 2]); await popover('pizz'); await scegli([1, 1, 2]); await apri(); assert.match(await D().textContent(), /No techniques in this score yet/);
@@ -44,7 +44,7 @@ await prova('Shift+P con il testo breve o il nome, maiuscole comprese: nello slo
 });
 await prova('un annulla e un ripeti per ogni passo: testo, poi associazione', async () => {
   await pulisci(); await scegli([1, 1, 1]); await popover('arco'); assert.ok((await salva([tecnica('arco', { codice: ARCO })])).ok); await quiete(); assert.equal(await viste(), 'E610');
-  await fai(() => { base.annulla(); }); await quiete(); assert.deepEqual(await elenco(), []); assert.equal(await viste(), ''); assert.equal(await attributo(), '1'); assert.match(await testi(), /^arco/);
+  await fai(() => { base.annulla(); }); await quiete(); assert.deepEqual(await elenco(), []); assert.equal(await viste(), 'arco'); assert.equal(await attributo(), '0'); assert.match(await testi(), /^arco/);
   await fai(() => { base.annulla(); }); await quiete(); assert.doesNotMatch(await testi(), /arco/);
   await fai(() => { base.annulla(true); }); await quiete(); assert.deepEqual(await elenco(), []); await fai(() => { base.annulla(true); }); await quiete(); assert.equal((await elenco()).length, 1); assert.equal(await viste(), 'E610');
 });
@@ -56,7 +56,7 @@ await prova('cambiare nome cambia anche le note scritte, in un passo solo', asyn
 await prova('Delete: sulle note resta il testo; Duplicate: un nome nuovo', async () => {
   await pulisci(); await scegli([1, 1, 1]); await popover('arco'); await salva([tecnica('arco', { codice: ARCO, breve: 'ar' })]); await apri(); await bottone('Duplicate').click(); await bottone('OK').click(); await quiete();
   assert.deepEqual((await elenco()).map((t) => [t.nome, t.breve, t.codice]), [['arco', 'ar', ARCO], ['arco 2', '', ARCO]]);
-  await apri(); await bottone('Delete').click(); await bottone('Delete').click(); await bottone('OK').click(); await quiete(); assert.deepEqual(await elenco(), []); assert.match(await testi(), /^arco/); assert.equal(await attributo(), '1'); assert.equal(await viste(), '');
+  await apri(); await bottone('Delete').click(); await bottone('Delete').click(); await bottone('OK').click(); await quiete(); assert.deepEqual(await elenco(), []); assert.match(await testi(), /^arco/); assert.equal(await attributo(), '0'); assert.equal(await viste(), 'arco');
 });
 await prova('Cancel ed Esc non cambiano nulla', async () => {
   await pulisci(); const prima = await fai(() => base.testo());
@@ -76,7 +76,7 @@ await prova('nomi che bach non terrebbe (numeri, parentesi, nil) e oltre il suo 
   await quiete(); assert.equal(await fai(() => base.testo()), prima);
 });
 await prova('Type Text: sotto lo disegna la pagina, sopra bach', async () => {
-  await pulisci(); await scegli([1, 1, 1]); await popover('arco'); await salva([tecnica('arco', { breve: 'a' })]); await quiete(); assert.equal(await attributo(), '1'); assert.equal(await viste(), '');
+  await pulisci(); await scegli([1, 1, 1]); await popover('arco'); await salva([tecnica('arco', { breve: 'a' })]); await quiete(); assert.equal(await attributo(), '0'); assert.equal(await viste(), 'arco');
   await salva([tecnica('arco', { breve: 'a', sotto: true })]); await quiete(); const [s] = await scritte(); assert.equal(s.testo, 'arco'); const y1 = await fai(() => base.posto({ voce: 1, misura: 1, posizione: '0' }).y1); assert.ok(s.su > y1, `${s.su} ${y1}`);
 });
 await prova('November for bach', async () => {
