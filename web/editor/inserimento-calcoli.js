@@ -525,15 +525,27 @@ export function sposta({ voci }, scelti, unita, verso) {
     const voce = voci[v - 1], ev = voce.eventi, elenco = cornici(voce), linea = new Linea(voce);
     const suoni = [...inizi].sort((a, b) => a - b).map((i) => { const [a, b] = catena(ev, i); return { da: ev[a].da, a: fine(ev[b]), eventi: ev.slice(a, b + 1) }; });
     const blocchi = [], presi = new Set();
+    // Un gruppo dentro un altro, scelto tutto intero, si sposta come un blocco dentro quello che lo contiene.
+    const annidati = (lista, scala, padre) => {
+      for (const c of lista) {
+        const s = per(scala, fr(c.x, c.y)), miei = suoni.filter((q) => cfr(q.da, c.a) < 0 && cfr(q.a, c.da) > 0 && !presi.has(q));
+        const dentro = ev.filter((e) => cfr(e.da, c.a) < 0 && cfr(fine(e), c.da) > 0);
+        // Il gruppo di fuori, se è tutto scelto, lo sposta il giro qui sotto.
+        const tutto = miei.length > 0 && miei.every((q) => cfr(q.da, c.da) >= 0 && cfr(q.a, c.a) <= 0) && dentro.every((e) => e.pausa || miei.some((q) => q.eventi.includes(e)));
+        if (tutto && padre) { blocchi.push({ da: c.da, a: c.a, eventi: dentro, intero: c, padre, passo: per(diviso(unita, scala), [verso, 1]) }); miei.forEach((q) => presi.add(q)); }
+        else if (!tutto) annidati(c.dentro, s, c);
+      }
+    };
+    annidati(elenco, UNO, null);
     // Un gruppo irregolare scelto tutto intero si sposta come un blocco solo.
     for (const c of elenco) {
-      const dentro = ev.filter((e) => cfr(e.da, c.a) < 0 && cfr(fine(e), c.da) > 0), miei = suoni.filter((s) => cfr(s.da, c.a) < 0 && cfr(s.a, c.da) > 0);
+      const dentro = ev.filter((e) => cfr(e.da, c.a) < 0 && cfr(fine(e), c.da) > 0), miei = suoni.filter((s) => cfr(s.da, c.a) < 0 && cfr(s.a, c.da) > 0 && !presi.has(s));
       const passo = per(diviso(unita, tratto(elenco, c.da).scala), [verso, 1]);
       // Se nel gruppo c'è posto, le note si muovono lì dentro; altrimenti si sposta il gruppo.
       if (miei.length && dentro.some((e) => e.pausa) && miei.every((s) => cfr(piu(s.da, passo), c.da) >= 0 && cfr(piu(s.a, passo), c.a) <= 0)) continue;
       if (miei.length && miei.every((s) => cfr(s.da, c.da) >= 0 && cfr(s.a, c.a) <= 0) && dentro.every((e) => e.pausa || miei.some((s) => s.eventi.includes(e)))) { blocchi.push({ da: c.da, a: c.a, eventi: dentro, intero: c }); miei.forEach((s) => presi.add(s)); }
     }
-    const interi = blocchi.map((b) => b.intero), altri = elenco.filter((c) => !interi.includes(c));
+    const interi = blocchi.filter((b) => !b.padre).map((b) => b.intero), altri = elenco.filter((c) => !interi.includes(c));
     for (const s of suoni) if (!presi.has(s)) {
       const t = tratto(elenco, s.da), passo = per(diviso(unita, t.scala), [verso, 1]), da = piu(s.da, passo), a = piu(s.a, passo), c = t.cornice;
       if (c && (cfr(s.a, c.a) > 0 || cfr(da, c.da) < 0 || cfr(a, c.a) > 0)) return { errore: ROMPE };
@@ -543,17 +555,20 @@ export function sposta({ voci }, scelti, unita, verso) {
     for (const b of blocchi) {
       b.passo ??= per(unita, [verso, 1]); b.nuovo = piu(b.da, b.passo); const a = piu(b.a, b.passo);
       if (cfr(b.nuovo, ZERO) < 0) return { errore: 'This is the start of the score' };
-      if (!b.cornice && altri.some((c) => cfr(b.nuovo, c.a) < 0 && cfr(a, c.da) > 0 && !(cfr(b.nuovo, c.da) <= 0 && cfr(a, c.a) >= 0))) return { errore: ROMPE };
+      if (b.padre) {   // resta nel gruppo che lo contiene, senza montare su un altro gruppo
+        if (cfr(b.nuovo, b.padre.da) < 0 || cfr(a, b.padre.a) > 0 || b.padre.dentro.some((q) => q !== b.intero && cfr(b.nuovo, q.a) < 0 && cfr(a, q.da) > 0)) return { errore: ROMPE };
+      } else if (!b.cornice && altri.some((c) => cfr(b.nuovo, c.a) < 0 && cfr(a, c.da) > 0 && !(cfr(b.nuovo, c.da) <= 0 && cfr(a, c.a) >= 0))) return { errore: ROMPE };
     }
     blocchi.sort((p, q) => cfr(p.da, q.da));
     for (const b of blocchi) linea.libera(b.da, b.a);
-    for (const b of blocchi) { linea.scrivi(b.nuovo, unita_(b.eventi, !b.intero).map((e) => ({ ...e, da: piu(e.da, b.passo) }))); if (b.intero) linea.cornici.push(portata(b.intero, b.passo)); nuovi.push({ voce: v, da: b.nuovo, ...(b.intero ? { suoni: suoni.filter((s) => cfr(s.da, b.da) >= 0 && cfr(s.a, b.a) <= 0).map((s) => piu(s.da, b.passo)) } : {}) }); }
+    for (const b of blocchi) { linea.scrivi(b.nuovo, unita_(b.eventi, !b.intero).map((e) => ({ ...e, da: piu(e.da, b.passo) }))); if (b.padre) linea.cornici = scambia(linea.cornici, b.intero, portata(b.intero, b.passo)); else if (b.intero) linea.cornici.push(portata(b.intero, b.passo)); nuovi.push({ voce: v, da: b.nuovo, ...(b.intero ? { suoni: suoni.filter((s) => cfr(s.da, b.da) >= 0 && cfr(s.a, b.a) <= 0).map((s) => piu(s.da, b.passo)) } : {}) }); }
     messaggi.push(...consegna(voci, v, linea, null));
     // Le misure aggiunte per una voce servono già alle altre.
     if (cfr(linea.lunga, voce.lunga) > 0) voci = voci.map((q) => (q.misure.length === voce.misure.length && q !== voce ? allungata(q, linea.lunga, voce) : q));
   }
   return { messaggi, scelti: nuovi.flatMap((n) => (n.suoni ? n.suoni.map((da) => ({ voce: n.voce, da })) : [n])) };
 }
+const scambia = (lista, vecchio, nuovo) => lista.map((c) => (c === vecchio ? nuovo : { ...c, dentro: scambia(c.dentro, vecchio, nuovo) }));
 const portata = (c, passo) => ({ ...c, da: piu(c.da, passo), a: piu(c.a, passo), dentro: c.dentro.map((q) => portata(q, passo)) });
 function allungata(q, fino, prima) {
   const u = prima.misure.at(-1), mia = q.misure.at(-1); let n = 0; for (let l = prima.lunga; cfr(l, fino) < 0; l = piu(l, u.durata)) n++;
