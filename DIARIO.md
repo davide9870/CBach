@@ -1216,3 +1216,14 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Provato** (Chromium, mouse e tasti simulati): azioni a caso `prove/editor/chiavi-caso.mjs`, l'ultimo giro 66 brani e circa 1260 azioni, un caso aperto; `ottave-pagina` 17, `chiavi-pagina` 23, `armature` 22, `segni` 28, `glissando` 39, `frecce` 36, `misure-pagina` 42, `scorrimento-chiavi` 36; `finale/coppie` 259 (1 rifiutata con avviso), `finale/mischiati` e `finale/ascolto-incroci` senza guasti; `finale/filo-e-insoliti` 6 (MusicXML, PNG). **Non provato:** Mac, Max, suono all'orecchio, MusicXML aperto in Dorico o MuseScore.
 
 **Limiti.** Con due voci sullo stesso rigo e note fitte la chiave può toccare di pochi punti la nota che segue (seme 707 della prova a caso). Scrivere la chiave già in vigore a metà brano aggiunge un cambio ripetuto.
+
+## 28 dicembre 2026 — Editor: correzioni dalle prove di Davide (mattina)
+
+**Fatto.** I numeri delle durate seguono il Dorico di Davide (5 = semiminima). Acciaccature: griglia allineata alle note, cursore fra ogni nota del gruppo, pulsante «Grace |» per portarle prima della stanghetta. Gruppi irregolari uno dentro l'altro, anche tre livelli e due gruppi di seguito. Pulsante «Force». Segno di ottava trascinabile dai due capi. Playing techniques: più d'una per nota (nello slot 24 separate da «|»), ordine con il «tucking index» (finestra Techniques), clic e frecce o mouse per spostarle; con l'editor acceso i testi dello slot 24 li scrive la pagina. Legatura da e verso un tremolo senza perderlo (figura forzata più la legatura di bach). Il glissando attraversa le acciaccature. Popover di bach (Shift+virgola): slot per numero sulla prima nota scelta, parametri di nota sulle scelte, di rigo sui righi scelti, dello score su tutto; menù di completamento in tutti i popover.
+
+**Limiti.** Gli attributi di rigo e di score cambiati dal popover non si annullano con Cmd Z (bach non li annulla): l'avviso lo dice. Con «tie on» bach riunisce in una figura due note uguali, come sempre.
+
+**Provato** in Chromium su Linux con tasti e mouse simulati. **Non provato:** Mac, tastiera italiana (Shift+virgola), ascolto a orecchio, Dorico.
+
+### Problemi da risolvere in futuro
+- Una terzina fatta di due sole crome puntate perde la parentesi (limite di bach). Caso che Davide non usa di norma; non si corregge per ora (28/12).
