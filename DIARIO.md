@@ -1250,4 +1250,6 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 
 **Limiti.** Le collisioni gestite sono solo quelle di dinamiche e 8vb (la freccia evita da sé i numeri di misura). Le travature a mano bloccano la misura («Reset Beaming» la rende a bach); bach non unisce oltre la stanghetta.
 
-**Non provato:** Mac, Max, tastiera italiana, suono all'orecchio.
+**Trovati riprovando e corretti:** un nome doppio nel codice rompeva il salvataggio delle teste personalizzate; con due voci sullo stesso rigo lo spazio automatico rimpiccioliva lo score.
+
+**Provato** in Chromium su Linux, mouse e tasti simulati: 47 prove, tutte passate; pagina di prova aggiornata; lista per il Mac fino alla riga 62. **Non provato:** Mac, Max, tastiera italiana, suono all'orecchio.
