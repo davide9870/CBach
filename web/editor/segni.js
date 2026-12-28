@@ -10,10 +10,12 @@
 //   definizioni(base)                    [] o il messaggio da mettere PRIMA di un «setslot [22 breath]»
 //                                        (nomi: breath, caesura, stress) nella stessa base.azione
 import { leggi, scrivi } from '../script/llll.js';
+import { leggiMusica } from './base.js';
 import { segni as ammessi } from './filtro.js';
 
 // ---- Tasti provvisori.
-const TASTI = { 'Alt+Shift+A': (s) => s.articola('stress') };
+// Alt+F è il tasto della corona di bach: la sua sta sotto le note e finisce sulle dinamiche, qui va sopra.
+const TASTI = { 'Alt+Shift+A': (s) => s.articola('stress'), 'Alt+F': (s) => s.articola('fermup') };
 // I tasti delle articolazioni sono quelli di bach, e li esegue bach. Solo se fra le note scelte ce n'è
 // una legata passano di qui, perché bach metterebbe il segno su ognuna.
 // In cbach la Z tenuta premuta vale come Alt (web/interazione.js): qui pure.
@@ -25,11 +27,13 @@ export const ARTICOLAZIONI = [
   ['acc', 'Accent', '\uE4A0', 'forza'], ['mart', 'Marcato', '\uE4AC', 'forza'], ['stress', 'Stress', '\uE4B6', 'stress'],
   ['stacc', 'Staccato', '\uE4A2', 'durata'], ['staccmo', 'Staccatissimo', '\uE4A6', 'durata'], ['port', 'Tenuto', '\uE4A4', 'durata'], ['portstacc', 'Tenuto-staccato', '\uE4B2', 'durata'],
   ['breath', 'Breath mark', '\uE4CE', 'respiro'], ['caesura', 'Caesura', '\uE4D1', 'respiro'],
+  ['fermup', 'Fermata', '\uE4C0', 'corona'], ['fermshort', 'Short fermata (triangle)', '\uE4C4', 'corona'], ['fermlong', 'Long fermata (square)', '\uE4C6', 'corona'],
 ];
 // I segni di bach che ne valgono due, e i nomi lunghi: si sciolgono prima di aggiungere o togliere.
 const SCIOGLI = { accstacc: ['acc', 'stacc'], accport: ['acc', 'port'], martstacc: ['mart', 'stacc'], accentstaccato: ['acc', 'stacc'], accentportato: ['acc', 'port'], martellatostaccato: ['mart', 'stacc'],
   accent: ['acc'], martellato: ['mart'], staccato: ['stacc'], staccatissimo: ['staccmo'], portato: ['port'], por: ['port'], portatostaccato: ['portstacc'] };
-const GRUPPO = new Map(ARTICOLAZIONI.map(([n, , , g]) => [n, g]));
+// «ferm» è la corona di bach (sotto le note): mettendo una delle nostre se ne va.
+const GRUPPO = new Map([...ARTICOLAZIONI.map(([n, , , g]) => [n, g]), ['ferm', 'corona']]);
 // Su note legate, come in Dorico: la forza sta sulla prima, durata e respiro sull'ultima.
 const ULTIMA = new Set(['durata', 'respiro']);
 
@@ -38,6 +42,9 @@ const DEFINITI = {
   stress: '[fullname stress] [shortname stress] [font Bravura] [basept 24] [position noteside] [mainchar 58550] [flippedchar 58551] [mainheight 5] [flippedheight 5] [mainyshift 50] [flippedyshift 46] [options outsidestaff centerovernote] [xmlarticulations stress]',
   breath: '[fullname breath] [shortname breath] [font Bravura] [basept 24] [position abovenote] [mainchar 58574] [mainheight 5] [mainxshift 16] [mainyshift 46] [options outsidestaff] [xmlarticulations breath-mark]',
   caesura: '[fullname caesura] [shortname caesura] [font Bravura] [basept 24] [position abovenote] [mainchar 58577] [mainheight 5] [mainxshift 16] [mainyshift 42] [options outsidestaff] [xmlarticulations caesura]',
+  fermup: '[fullname fermup] [shortname fermup] [font Bravura] [basept 24] [position abovenote] [mainchar 58560] [mainheight 5] [mainyshift 62] [options outsidestaff centerovernote] [xmlarticulations fermata-normal]',
+  fermshort: '[fullname fermshort] [shortname fermshort] [font Bravura] [basept 24] [position abovenote] [mainchar 58564] [mainheight 5] [mainyshift 62] [options outsidestaff centerovernote] [xmlarticulations fermata-angled]',
+  fermlong: '[fullname fermlong] [shortname fermlong] [font Bravura] [basept 24] [position abovenote] [mainchar 58566] [mainheight 5] [mainyshift 62] [options outsidestaff centerovernote] [xmlarticulations fermata-square]',
 };
 for (const n of Object.keys(DEFINITI)) ammessi.add(n);
 
@@ -129,7 +136,35 @@ export function pulsante(testo, titolo, f, bravura = false) {
   p.addEventListener('mousedown', (e) => e.preventDefault()); p.addEventListener('click', f); return p;
 }
 
+// La corona nell'ascolto: quanti secondi in più si resta, per tipo (0 = ignorata). «ferm» è quella di bach.
+const TIPI = { fermshort: 'short', fermup: 'normal', ferm: 'normal', fermata: 'normal', fermlong: 'long' };
+export function soste(base) {
+  const { motore, oggetto } = base, secondi = { short: 2, normal: 4, long: 6 };
+  function elenco() {
+    // «dump body» si legge senza avvisi di cambiamento, a differenza di base.musica().
+    const testo = (motore.chiedi(oggetto, 'dump body') ?? []).map(([, t]) => t).join(' ');
+    if (!/\bferm(up|short|long|ata)?\b/.test(testo)) return [];
+    const musica = leggiMusica(testo), fine = new Map();
+    for (const [voce, suoni] of Map.groupBy(motore.accordi(oggetto, 0), (a) => a.voce)) {
+      const scritti = musica[voce - 1].flatMap((m) => m.accordi).filter((a) => !a.pausa);
+      suoni.forEach((a, i) => {
+        const d = Math.max(0, ...(scritti[i]?.note ?? []).flatMap((n) => n.slot.get(22) ?? []).flat(9).map((x) => secondi[TIPI[x]] ?? 0));
+        if (d) { const t = Math.round(a.onset + a.durata); fine.set(t, Math.max(fine.get(t) ?? 0, d * 1000)); }
+      });
+    }
+    return [...fine].map(([t, d]) => ({ t, d }));
+  }
+  // Senza argomento dice i secondi, con un numero li cambia.
+  return (tipo, v) => {
+    if (v === undefined) return tipo ? secondi[tipo] : elenco;
+    if (!(v >= 0 && v <= 60)) return { ok: false, errore: 'A fermata takes from 0 to 60 extra seconds' };
+    secondi[tipo] = v; base.ascolto?.cambio(oggetto); return { ok: true, errore: '' };
+  };
+}
+
 export function attacca(base) {
+  const corona = soste(base), elenco = corona(), mia = (o) => (o === base.oggetto ? elenco() : []);
+  base.corona = corona; base.ascolto?.soste.push(mia);
   const segni = creaSegni(base), via = Object.entries(TASTI).map(([t, f]) => base.aggiungiTasto(t, () => { f(segni); })), b = barraDi(base);
   let z = false;
   const guarda = (e) => { if (e.type === 'blur' || e.key === 'Meta') z = false; else if (e.code === 'KeyZ' || /^z$/i.test(e.key)) z = e.type === 'keydown' && !e.metaKey && !e.ctrlKey && !e.altKey; };
@@ -138,6 +173,7 @@ export function attacca(base) {
     via.push(base.aggiungiTasto(t, legato(nomi, () => true)));
     if (!t.endsWith('Z')) via.push(base.aggiungiTasto(t.replace('Alt+', ''), legato(nomi, () => z)));
   }
+  via.push(base.aggiungiTasto('F', () => { if (!z) return false; segni.articola('fermup'); }));
   if (base.riquadro) for (const t of ['keydown', 'keyup', 'blur']) { addEventListener(t, guarda, true); via.push(() => removeEventListener(t, guarda, true)); }
   if (b) {
     const gruppo = document.createElement('span'); gruppo.style.cssText = 'display:inline-flex;gap:2px;align-items:center';
@@ -152,5 +188,5 @@ export function attacca(base) {
     s.addEventListener('change', () => { const v = s.value; s.value = ''; if (v === '+edit') { base.teste?.apri(); return; } if (v) segni.testa(v); base.riquadro.tela.focus({ preventScroll: true }); });
     b.append(gruppo, s); via.push(() => { gruppo.remove(); s.remove(); });
   }
-  return () => { via.forEach((f) => f()); fatti.delete(base); };
+  return () => { via.forEach((f) => f()); fatti.delete(base); const i = base.ascolto?.soste.indexOf(mia) ?? -1; if (i >= 0) base.ascolto.soste.splice(i, 1); delete base.corona; };
 }

@@ -212,6 +212,16 @@ export function attacca(base) {
     if (testo === spezzate) return;
     spezzate = testo; motore.schermo.stanghette = nuovo; base.riquadro.chiedi();
   }
+  // bach scrive il nome accanto al primo rigo: con due righi va a metà della graffa, come in Dorico.
+  let spostati = '';
+  function centraNomi(righe, p, lista, x) {
+    const n = nomi(), nuovo = Number.isFinite(x) ? [...secondi(lista, (q) => n[(p[q - 1]?.da ?? 0) - 1])].flatMap((q) => {
+      const su = righe[(p[q - 2]?.da ?? 0) - 1], giu = righe[(p[q - 1]?.da ?? 0) - 1], testo = n[(p[q - 2]?.da ?? 0) - 1]; if (!su || !giu || !testo) return [];
+      const sp = (su[1] - su[0]) / 4; return [{ testo, x, y0: su[0] - 2 * sp, y1: su[1] + 2 * sp, dx: -.6 * sp, dy: (giu[0] - su[0]) / 2 }];
+    }) : [], testo = JSON.stringify(nuovo);
+    if (testo === spostati) return;
+    spostati = testo; motore.schermo.nomi = nuovo.length ? nuovo : null; base.riquadro.chiedi();
+  }
   function disegna(ctx) {
     const lista = elenco();
     const righe = leggi(chiedi('dumpmeasurepixelpos')).slice(1).filter((v) => Array.isArray(v?.[0])).map((v) => v[0][1].map(Number));
@@ -219,7 +229,7 @@ export function attacca(base) {
     const p = parti(righe.length);
     stanghette(righe, p, lista);
     if (righe.length < 2 && !lista.length) return;
-    const sp = Math.min(...righe.map(([a, b]) => (b - a) / 4)), x = inizio(ctx, righe[0][0]); if (!Number.isFinite(x)) return;
+    const sp = Math.min(...righe.map(([a, b]) => (b - a) / 4)), x = inizio(ctx, righe[0][0]); centraNomi(righe, p, lista, x); if (!Number.isFinite(x)) return;
     ctx.save(); ctx.fillStyle = ctx.strokeStyle = '#000'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
     // La linea d'inizio sistema unisce tutti i righi.
     if (righe.at(-1)[1] - righe[0][0] > 5 * sp) { ctx.lineWidth = Math.max(1, .14 * sp); ctx.beginPath(); ctx.moveTo(x, righe[0][0]); ctx.lineTo(x, righe.at(-1)[1]); ctx.stroke(); }
@@ -287,5 +297,5 @@ export function attacca(base) {
     );
     b.append(gruppo); via.push(() => gruppo.remove());
   }
-  return () => { via.forEach((f) => f()); motore.schermo.stanghette = null; delete base.righi; };
+  return () => { via.forEach((f) => f()); motore.schermo.stanghette = motore.schermo.nomi = null; delete base.righi; };
 }

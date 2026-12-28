@@ -22,7 +22,8 @@ cbach.slur   (add or remove a slur on the selected notes)`;
 const AIUTO_SCORE = `
 cbach.editor [0|1]   (Dorico-style editing: more keys and signs on the score)
 cbach.glissandoearly [ms]   (selected glissandi, or all of them; needs the editor)
-cbach.wavyspeed [1 … 20]   (slides per second of the wavy lines; needs the editor)`;
+cbach.wavyspeed [1 … 20]   (slides per second of the wavy lines; needs the editor)
+cbach.fermatashort | cbach.fermata | cbach.fermatalong [0 … 60]   (extra seconds in playback; 0 ignores it; needs the editor)`;
 const AIUTO_ROLL = `
 cbach.grid [0|1]
 cbach.tempo [quarter notes per minute]
@@ -80,6 +81,12 @@ export function creaComandi({ modulo, motore, interfaccia, rinomina, elimina, ca
       const l = editor.linee;
       if (resto) { if (!l) return male('cbach.wavyspeed: turn the editor on first (cbach.editor 1)'); const r = l.velocita(Number(resto)); if (!r.ok) return male(r.errore); }
       return bene(`cbach.wavyspeed ${l ? l.velocita() : ''}`.trim());
+    }
+    const corona = { fermatashort: 'short', fermata: 'normal', fermatalong: 'long' }[nome];
+    if (corona && editor) {
+      const c = editor.corona;
+      if (resto) { if (!c) return male(`cbach.${nome}: turn the editor on first (cbach.editor 1)`); const r = c(corona, Number(resto)); if (!r.ok) return male(r.errore); }
+      return bene(`cbach.${nome} ${c ? c(corona) : ''}`.trim());
     }
     if (modulo.tipo !== 'roll') return male(`cbach.${nome} is not a message of a score`);
     if (nome === 'grid') return scatola(griglia.mostra, 'cbach.grid', resto);
@@ -140,6 +147,7 @@ export function creaSezione({ modulo, esegui }) {
   if (modulo.tipo === 'score') {
     righe.push(riga('Glissando arrives early, ms', 'glissandoearly', { type: 'number', min: 0, max: 1000, step: 10 }, 'How long before the arrival note a glissando reaches its pitch. For the selected glissandi, or for all of them.'));
     righe.push(riga('Wavy line speed, slides per second', 'wavyspeed', { type: 'number', min: 1, max: 20, step: 1 }, 'How fast the voice slides around the note on wavy lines. Each slide varies a little at random.'));
+    for (const [nome, tipo] of [['fermatashort', 'Short (triangle)'], ['fermata', 'Normal'], ['fermatalong', 'Long (square)']]) righe.push(riga(`${tipo} fermata, extra seconds`, nome, { type: 'number', min: 0, max: 60, step: .5 }, 'How much longer playback waits on this fermata. 0 ignores it.'));
     modulo.elemento.addEventListener('cbach-valore', () => aggiorna());
   }
   const griglia = modulo.tipo === 'roll' ? h('div', { class: 'cbach-griglia' }) : null;
@@ -150,6 +158,7 @@ export function creaSezione({ modulo, esegui }) {
     const presto = righe.find((r) => r.nome === 'glissandoearly');
     if (presto) { v.glissandoearly = esegui('cbach.glissandoearly')?.testo.split(' ')[1] ?? ''; presto.campo.placeholder = v.glissandoearly; if (v.glissandoearly === 'mixed') v.glissandoearly = ''; }
     if (righe.some((r) => r.nome === 'wavyspeed')) v.wavyspeed = esegui('cbach.wavyspeed')?.testo.split(' ')[1] ?? '';
+    for (const n of ['fermatashort', 'fermata', 'fermatalong']) if (righe.some((r) => r.nome === n)) v[n] = esegui(`cbach.${n}`)?.testo.split(' ')[1] ?? '';
     tutto.checked = esegui('cbach.interface')?.testo.endsWith('1') ?? false;
     for (const { nome, campo } of righe) if (document.activeElement !== campo) campo.value = v[nome];
     // «auto» si trascina partendo dall'altezza che si vede.

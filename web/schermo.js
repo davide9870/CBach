@@ -19,6 +19,8 @@ export class Schermo {
     // Le stanghette da spezzare fra un gruppo di righi e l'altro (editor/righi.js): { da, a, tratti: [[y0, y1]] }, in punti.
     // Vale solo per le linee verticali che vanno dal primo rigo all'ultimo, cioè le stanghette.
     this.stanghette = null;
+    // I nomi da spostare (righi.js): [{ testo, x, y0, y1, dx, dy }]: vale per la scritta uguale, a sinistra di x e alta fra y0 e y1.
+    this.nomi = null;
   }
   // Un canvas della pagina: restituisce il numero da dare a motore.disegna.
   registra(tela) { const id = ++this.ultima; this.#metti(id, tela, 1); return id; }
@@ -81,7 +83,8 @@ export class Schermo {
           const famiglia = testo(n[i + 11], n[i + 12]), d = this.tele.get(id).densita;
           const y = famiglia === 'Bravura' ? n[i + 10] : Math.ceil(n[i + 10] * d - 1e-6) / d;
           g.fillStyle = colore(n, i + 2); g.font = this.font(famiglia, n[i + 6], n[i + 7], n[i + 8]);
-          g.fillText(testo(n[i + 13], n[i + 14]), n[i + 9], y); i += 15; break;
+          const scritta = testo(n[i + 13], n[i + 14]), v = this.nomi?.find((v) => v.testo === scritta && n[i + 9] < v.x && y > v.y0 && y < v.y1);
+          g.fillText(scritta, n[i + 9] + (v?.dx ?? 0), y + (v?.dy ?? 0)); i += 15; break;
         }
         case 6: {
           const o = this.tele.get(n[i + 2]), d = o.densita;

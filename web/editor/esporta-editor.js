@@ -169,6 +169,7 @@ export function completaXml(base, testo) {
     const nome = q.querySelector('part-name')?.textContent.trim().replace(/ \d+$/, ''), strumento = q.querySelector('instrument-name');
     if (nome && strumento) strumento.textContent = nome;
   }
+  corone(doc);
   acciaccature(doc);
   senzaTesta(doc, str, musica);
   unMetronomo(str);
@@ -191,8 +192,16 @@ export function completaXml(base, testo) {
   return out.startsWith('<?xml') ? out : `<?xml version="1.0" encoding="utf-8"?>\n${out}`;
 }
 
+// bach scrive le corone dell'editor come articolazioni col nostro nome: in MusicXML sono «fermata».
+function corone(doc) {
+  for (const n of doc.querySelectorAll('articulations > fermata-normal, articulations > fermata-angled, articulations > fermata-square')) {
+    const lista = n.parentElement, f = doc.createElement('fermata'); f.setAttribute('type', 'upright'); f.textContent = n.tagName.slice(8);
+    lista.before(f); n.remove(); if (!lista.childElementCount) lista.remove();
+  }
+}
+
 // Vero se c'è qualcosa da aggiungere: serve a chi sceglie quale file scrivere.
 export function daCompletare(base) {
   const marker = (base.motore.chiedi(base.oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ');
-  return !!(base.altroRigo?.slot?.() || base.finevoce?.slot?.() || marker.includes('tempotext') || marker.includes('staffgroup') || (base.motore.chiedi(base.oggetto, 'dump body') ?? []).some(([, t]) => /\[ ?g /.test(t)));
+  return !!(base.altroRigo?.slot?.() || base.finevoce?.slot?.() || marker.includes('tempotext') || marker.includes('staffgroup') || (base.motore.chiedi(base.oggetto, 'dump body') ?? []).some(([, t]) => /\[ ?g |\bferm(up|short|long)\b/.test(t)));
 }

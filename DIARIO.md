@@ -1381,6 +1381,14 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Non provato**: Mac, ascolto a orecchio, apertura dell'XML in Dorico.
 **Da fare**: `glissando.mjs` ha 1 prova su 39 fallita («Play da metà glissando e Play della selezione»), causa non ancora cercata; nel brano le dinamiche del rigo di sopra finiscono sul rigo di sotto e «Lento» si sovrappone alla cifra di metronomo.
 
+## 2026-12-29 (notte) — corone, nome del piano, linea ondulata, tempo
+
+**Fatto.** Corone nostre sopra il rigo: normale, triangolare, quadrata (segni definiti con «articulationinfo»; la «ferm» di bach sta sotto le note e finiva sulle dinamiche, e non si può ridefinire). Alt F mette la nostra. Nell'ascolto la corona ferma il tempo per 4, 2 o 6 secondi in più (inspector, messaggi cbach.fermata*, file delle impostazioni; 0 la ignora): `web/ascolto/ascolto.js` ha le «soste». In MusicXML escono come <fermata>. Nome dello strumento a due righi a metà graffa (`schermo.js`, nostro). Linea ondulata più grande. Il primo metronomo si trascina se non sta all'inizio.
+**Imparato.** Il metronomo scritto con Shift T va sulla nota scelta: per questo può non stare all'inizio.
+**Provato** in Chromium: disegno delle corone, XML, sosta misurata sugli istanti delle note, nome, prove dell'editor e dell'ascolto (glissandi 38 su 39: il guasto di prima; ascolto 58 su 58, una prova è fallita una volta e poi passata).
+**Non provato.** Mac, a orecchio, XML in Dorico, sosta con P su una selezione, con loop (vale solo al primo giro).
+**Da fare.** Scorrimento: per andare oltre servirebbe far scorrere l'immagine già disegnata invece di ridisegnare.
+
 ## 2026-12-28 (notte) — pianoforte, stanghette, ordine dei righi, collisioni, Dorico
 
 **Fatto**
