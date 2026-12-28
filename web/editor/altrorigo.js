@@ -12,7 +12,7 @@ import { proteggi } from '../condividi.js';
 import { accordi, sposta as spostaNota, spostaNome } from './mostrato.js';
 import { barraDi, pulsante } from './segni.js';
 
-const NOME = 'altrorigo', ULTIMO = 30, GIA = 1000;
+const NOME = 'altrorigo', ULTIMO = 30, GIA = 1000, ROSSO = '#d40000';
 // Il grado della riga più bassa di ogni chiave (Do centrale di bach = 35).
 const FONDO = { G: 37, F: 25, Alto: 31, Tenor: 29, Soprano: 35, Mezzo: 33 };
 
@@ -199,7 +199,10 @@ export function attacca(base) {
         // Togliendo le righe che sfiorano una testa se ne schiaccia il bordo: la testa si rimette com'era.
         for (const [nx, ny] of p.note) {
           const { tela } = base.riquadro, k = c.getTransform().a;
-          c.save(); c.beginPath(); c.ellipse(nx, ny, .62 * sp, .48 * sp, -.35, 0, 2 * Math.PI); c.clip(); c.drawImage(tela, 0, 0, tela.width / k, tela.height / k); c.restore();
+          c.save(); c.beginPath(); c.ellipse(nx, ny, .62 * sp, .48 * sp, -.35, 0, 2 * Math.PI); c.clip(); c.drawImage(tela, 0, 0, tela.width / k, tela.height / k);
+          // Le note spostate di rigo si vedono in rosso (solo sullo schermo: musica ed esportazione non cambiano).
+          if (spostate.some(([j]) => p.note[j]?.[0] === nx && p.note[j]?.[1] === ny)) { c.globalCompositeOperation = 'lighten'; c.fillStyle = ROSSO; c.fillRect(nx - sp, ny - sp, 2 * sp, 2 * sp); }
+          c.restore();
         }
         // I tagli del rigo d'arrivo, che bach non conosce.
         const [da, a1] = [x - w / 2 - .4 * sp, x + w / 2 + .4 * sp]; c.fillStyle = '#000';

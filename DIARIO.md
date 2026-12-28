@@ -1381,6 +1381,14 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Non provato**: Mac, ascolto a orecchio, apertura dell'XML in Dorico.
 **Da fare**: `glissando.mjs` ha 1 prova su 39 fallita («Play da metà glissando e Play della selezione»), causa non ancora cercata; nel brano le dinamiche del rigo di sopra finiscono sul rigo di sotto e «Lento» si sovrappone alla cifra di metronomo.
 
+## 2026-12-29 (notte) — corone, nome del piano, linea ondulata, tempo
+
+**Fatto.** Corone nostre sopra il rigo: normale, triangolare, quadrata (segni definiti con «articulationinfo»; la «ferm» di bach sta sotto le note e finiva sulle dinamiche, e non si può ridefinire). Alt F mette la nostra. Nell'ascolto la corona ferma il tempo per 4, 2 o 6 secondi in più (inspector, messaggi cbach.fermata*, file delle impostazioni; 0 la ignora): `web/ascolto/ascolto.js` ha le «soste». In MusicXML escono come <fermata>. Nome dello strumento a due righi a metà graffa (`schermo.js`, nostro). Linea ondulata più grande. Il primo metronomo si trascina se non sta all'inizio.
+**Imparato.** Il metronomo scritto con Shift T va sulla nota scelta: per questo può non stare all'inizio.
+**Provato** in Chromium: disegno delle corone, XML, sosta misurata sugli istanti delle note, nome, prove dell'editor e dell'ascolto (glissandi 38 su 39: il guasto di prima; ascolto 58 su 58, una prova è fallita una volta e poi passata).
+**Non provato.** Mac, a orecchio, XML in Dorico, sosta con P su una selezione, con loop (vale solo al primo giro).
+**Da fare.** Scorrimento: per andare oltre servirebbe far scorrere l'immagine già disegnata invece di ridisegnare.
+
 ## 2026-12-28 (notte) — pianoforte, stanghette, ordine dei righi, collisioni, Dorico
 
 **Fatto**
@@ -1417,3 +1425,17 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Non provato**: altri progetti veri di Dorico (ce n'è uno solo), altre versioni, brani lunghi, tecniche con un segno prese da un progetto vero, Mac, ascolto a orecchio.
 
 **Prossimo passo**: prova di Davide; poi un piccolo `.dorico` scritto da noi (poche note, forcella svasata, freccia) da aprire nel suo Dorico.
+
+## 2026-12-29 (notte) — note di altro rigo in rosso e brano di prova completo
+
+**Fatto**
+- Le note spostate su un altro rigo hanno la testa rossa (`web/editor/altrorigo.js`). È solo disegno sullo schermo: dati e MusicXML non cambiano.
+- I nomi delle corone nei popover Shift+H e Shift+P usano le corone nuove, quelle sopra il rigo (`testi.js`, `popover.js`).
+- La pagina di prova ha ora un brano di 16 battute con le funzioni dell'editor (`prove/editor/finale/prova.js`).
+- Lo scorrimento più fluido è segnato nel documento dei test fra le «Modifiche eventuali».
+- Nessuna modifica al codice di bach, nessun parametro nuovo nel file delle impostazioni.
+
+**Provato** (Chromium): segni 28/0 e le prove finali altrorigo, popover-bach, xml-dorico, correzioni, collisioni, impostazioni, spazio, incroci, voci, linea-tecniche. Brano ricaricato da zero e guardato.
+
+**Non provato**: Mac, Dorico, ascolto a orecchio del brano nuovo. Nel brano non ci sono due voci sullo stesso rigo.
+

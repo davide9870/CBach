@@ -66,7 +66,7 @@ export function tempi(base) {
       const q = dove(t.misura, t.pos), z = scarto(t); if (q && x >= q.x + z - 4 && x <= q.x + z + 8 + 8 * t.testo.length && y >= q.y0 - 32 - su() && y <= q.y0 - 10 - su()) return { marker: t, x: q.x };
     }
     for (const [i, t] of cifre().entries()) {
-      const q = dove(t.misura, t.pos); if (!q || i === 0) continue;           // il primo tempo non si sposta
+      const q = dove(t.misura, t.pos); if (!q || (i === 0 && t.misura === 1 && !t.pos[0])) continue;   // il primo tempo, se sta all'inizio, non si sposta
       const sp = (q.y1 - q.y0) / 4;
       if (x >= q.x - 1.5 * sp && x <= q.x + 8 * sp && y >= q.y0 - 9 * sp - su() && y <= q.y0 - 2.5 * sp - su()) return { cifra: t, x: q.x };
     }

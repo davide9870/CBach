@@ -83,7 +83,7 @@ export function attacca(base) {
     const sp = Math.min(...righe.map(([a, b]) => (b - a) / 4));
     // Il segno del glissando ondulato di Bravura, ripetuto: resta orizzontale all'altezza della nota di partenza,
     // perché la voce gira attorno a quella nota.
-    ctx.save(); ctx.fillStyle = '#000'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.font = `${4 * sp}px Bravura`;
+    ctx.save(); ctx.fillStyle = '#000'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.font = `${5.5 * sp}px Bravura`;
     const m = ctx.measureText(SEGMENTO), passo = m.width, mezzo = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
     for (const l of tutte) {
       const q = new Map(motore.posizioni(oggetto, l.da.id, l.a.id).accordi.map((p) => [p.id, p])), A = q.get(l.da.id), Z = q.get(l.a.id); if (!A || !Z || !passo) continue;

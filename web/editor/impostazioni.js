@@ -20,7 +20,7 @@ export function attacca(base) {
       format: FORMATO, version: VERSIONE,
       noteheads: base.teste?.elenco() ?? [],
       playingTechniques: (base.tecniche?.elenco() ?? []).map(({ nome, breve, font, codice, sotto, ordine = 0 }) => ({ nome, breve, font, codice, sotto, ordine })),
-      editor: { dorico: base.acceso, grid: griglia, glissandoEarly: gliss?.anticipo() ?? null, wavySpeed: base.linee?.velocita() ?? null, forceDuration: !!base.forza?.attivo },
+      editor: { dorico: base.acceso, grid: griglia, glissandoEarly: gliss?.anticipo() ?? null, wavySpeed: base.linee?.velocita() ?? null, forceDuration: !!base.forza?.attivo, fermatas: base.corona ? { short: base.corona('short'), normal: base.corona('normal'), long: base.corona('long') } : null },
       score: { ...Object.fromEntries(VISTA.map((n) => [n, motore.leggi(oggetto, n)]).filter(([, v]) => v !== null)), ...(suono() ? { sound: suono().value } : {}) },
     };
   }
@@ -49,6 +49,7 @@ export function attacca(base) {
     if (e.grid) base.inserimento?.impostaGriglia(e.grid.visibile, e.grid.unita);
     if (Number.isFinite(e.glissandoEarly) && base.glissando?.parte) { const scelti = base.scelta(); base.scegli([]); const r = base.glissando.parte.anticipo(e.glissandoEarly); base.scegli(scelti); if (!r.ok) avvisi.push(`Glissando: ${r.errore}`); }
     if (Number.isFinite(e.wavySpeed) && base.linee) { const r = base.linee.velocita(e.wavySpeed); if (!r.ok) avvisi.push(`Wavy line: ${r.errore}`); }
+    for (const t of ['short', 'normal', 'long']) if (Number.isFinite(e.fermatas?.[t]) && base.corona) { const r = base.corona(t, e.fermatas[t]); if (!r.ok) avvisi.push(r.errore); }
     if (typeof e.forceDuration === 'boolean') base.forza?.accendi(e.forceDuration);
     base.ridisegna(); base.riquadro?.chiedi();
     if (e.dorico === false) base.accendi(false);

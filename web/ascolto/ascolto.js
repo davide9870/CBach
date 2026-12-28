@@ -25,9 +25,12 @@ export class Ascolto {
     // Può cambiare onset, durata, prolunga, cents, vel, breakpoints e slots. Il roll e lo score non cambiano.
     // Può anche dividere una nota in colpi: nota.colpi = [{ inizio, durata, cents, vel }, …], in ms dal suo inizio.
     this.modificatori = [];
+    // Le soste (corone): ogni funzione (oggetto) → [{ t, d }], ms della partitura in cui ci si ferma e per quanto.
+    // Il tempo di bach aspetta lì: cursore, note che vengono dopo e note ancora tenute si spostano di conseguenza.
+    this.soste = []; this.ferme = [];   // «ferme»: le soste dell'ascolto in corso, nell'orologio di bach
     this.#riparti();
   }
-  aggiungi(o, tipo) { this.oggetti.set(o, { o, tipo, uscita: tipo === "roll" ? 6 : 7, suona: false, suono: "sine", sporca: 1, note: new Map(), elenco: [], volume: .5, pausa: 0, cursore: 0, poi: [] }); }
+  aggiungi(o, tipo) { this.oggetti.set(o, { soste: [], o, tipo, uscita: tipo === "roll" ? 6 : 7, suona: false, suono: "sine", sporca: 1, note: new Map(), elenco: [], volume: .5, pausa: 0, cursore: 0, poi: [] }); }
   togli(o) { const s = this.oggetti.get(o); if (s) this.#zitto(s); this.oggetti.delete(o); }
   avvia() {
     const gesto = () => this.suoni.prepara();
@@ -53,7 +56,14 @@ export class Ascolto {
 
   #ora() { return this.audio ? this.suoni.ora : performance.now() / 1000; }
   // L'istante di bach T (ms) si sente a base + T/1000. Cambiare base non fa saltare bach.
-  #riparti() { this.base = this.#ora() + this.anticipo - this.ponte.adesso() / 1000; }
+  #riparti() { this.base = this.#ora() + this.anticipo - this.#udito(this.ponte.adesso()) / 1000; }
+  // L'istante di bach g si sente a base + udito(g); «orologio» è l'inverso e resta fermo durante una sosta.
+  #udito(g) { return this.ferme.reduce((x, f) => (f.g <= g + 2 ? x + f.d : x), g); }
+  #orologio(x) {
+    let fatto = 0;
+    for (const f of this.ferme) { if (x < f.g + fatto) break; if (x < f.g + fatto + f.d) return f.g - .5; fatto += f.d; }
+    return x - fatto;
+  }
   #qualcunoSuona() { for (const s of this.oggetti.values()) if (s.suona) return true; return false; }
 
   passo() {
@@ -61,10 +71,10 @@ export class Ascolto {
     const suona = this.#qualcunoSuona(), audio = this.suoni.pronto && (suona ? this.audio || this.suoni.contesto.state === "running" : this.suoni.contesto.state === "running");
     if (audio !== this.audio) { this.audio = audio; this.#riparti(); }
     if (suona) this.anticipo = document.hidden ? ANTICIPO_NASCOSTA : ANTICIPO;
-    let manca = (this.#ora() + this.anticipo - this.base) * 1000 - this.ponte.adesso();
+    let manca = this.#orologio((this.#ora() + this.anticipo - this.base) * 1000) - this.ponte.adesso();
     // A riposo, dopo una lunga assenza della pagina, il tempo perso non si recupera.
     if (!suona && manca > 1000) { this.#riparti(); manca = 0; }
-    this.ponte.ritardoCursore(suona ? (this.anticipo + this.suoni.latenza) * 1000 : 0);
+    this.ponte.ritardoCursore(suona ? (this.ferme.length ? this.#indietro() : (this.anticipo + this.suoni.latenza) * 1000) : 0);
     this.ponte.avanza(Math.max(0, manca));
     for (const s of this.oggetti.values()) {
       for (const f of s.poi.splice(0)) f();
@@ -75,8 +85,11 @@ export class Ascolto {
   // Dove si trova ciò che si sta sentendo, in ms; NaN da fermo.
   cursore(o) {
     const s = this.oggetti.get(o); if (!s?.suona) return NaN;
-    return this.ponte.cursore(o, this.ponte.adesso() - (this.#ora() - this.suoni.latenza - this.base) * 1000);
+    return this.ponte.cursore(o, this.#indietro());
   }
+
+  // Di quanti ms ciò che si sente è indietro rispetto a bach.
+  #indietro() { return this.ponte.adesso() - this.#orologio((this.#ora() - this.suoni.latenza - this.base) * 1000); }
 
   // ---- Avvisi del ponte
 
@@ -99,12 +112,13 @@ export class Ascolto {
     if (s.suona) this.#zitto(s);
     const soli = !this.#qualcunoSuona();
     s.suona = true; s.cursore = s.partenza ?? 0;
+    if (soli) { const ora = this.ponte.adesso(), da = s.partenza ?? 0; this.ferme = s.soste.filter((f) => f.t > da + 2).map((f) => ({ g: ora + f.t - da, d: f.d })).sort((a, b) => a.g - b.g); }
     if (!this.suoni.prontoPer(s.suono)) {   // SuperCollider si sta caricando: bach aspetta sulla prima nota
       if (!this.fermo) { this.fermo = true; this.suoni.prepara(s.suono).then(() => { this.fermo = false; this.#avanti(PRIMO); }); }
     } else if (soli) this.#avanti();
   }
   #avanti(anticipo = ANTICIPO) { this.audio = true; this.anticipo = anticipo; this.#riparti(); this.attesa?.splice(0).forEach((f) => f()); }
-  #finisce(s) { s.suona = false; if (!this.#qualcunoSuona()) { this.anticipo = PRONTO; this.#riparti(); } }
+  #finisce(s) { s.suona = false; if (!this.#qualcunoSuona()) { this.ferme = []; this.anticipo = PRONTO; this.#riparti(); } }
   #zitto(s) { if (s.canale) this.suoni.zittisci(s.canale); s.canale = null; if (this.attesa) this.attesa = this.attesa.filter((f) => f.di !== s); }
 
   // ---- Modificatori e player
@@ -122,6 +136,7 @@ export class Ascolto {
       for (const m of this.modificatori) note = m(note, s.o);
       if (note.length !== prima.length) throw Error("a playback modifier changed the number of notes");
       prima.forEach((p, i) => { const v = s.note.get(p.testo); if (v) v.push([p, note[i]]); else s.note.set(p.testo, [[p, note[i]]]); });
+      s.soste = this.soste.flatMap((f) => f(s.o));
       s.volume = .5 / Math.sqrt(Math.max(1, insieme(note)));
       // Mentre si modifica un pezzo lungo, l'elenco non si rifà a ogni ritocco.
       s.pausa = Math.min(500, 10 * (performance.now() - inizio));
@@ -149,9 +164,11 @@ export class Ascolto {
       const ora = this.#ora(), voci = this.suoni;
       s.canale ??= voci.canale();
       for (const [p, n, da] of coppie) {
-        const t = this.base + (quando + (da ? 0 : n.onset - p.onset)) / 1000, ritardo = ora + .004 - t;
+        const g = quando + (da ? 0 : n.onset - p.onset), t = this.base + this.#udito(g) / 1000, ritardo = ora + .004 - t;
         this.conta.note++; if (ritardo > 0) { this.conta.tardi++; this.conta.peggio = Math.max(this.conta.peggio, ritardo); }
-        const intera = suono(n, s.slot, { max: s.max, da });
+        // Chi sta suonando quando arriva una sosta si tiene più a lungo (i colpi di tremoli e linee ondulate no).
+        const tenuta = this.#udito(g + n.durata - da) - this.#udito(g) - (n.durata - da);
+        const intera = suono(tenuta > 0 && !n.colpi ? Object.create(Object.getPrototypeOf(n), { ...Object.getOwnPropertyDescriptors(n), durata: { value: n.durata + tenuta, enumerable: true } }) : n, s.slot, { max: s.max, da });
         if (!n.colpi) { voci.suona(s.suono, s.canale, intera, Math.max(t, ora + .004), s.volume); continue; }
         // Una nota divisa in colpi (i tremoli dell'editor): ognuno è una nota breve, con la forza che l'inviluppo ha lì.
         for (const k of n.colpi) {
