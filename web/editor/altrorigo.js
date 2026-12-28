@@ -127,15 +127,13 @@ export function attacca(base) {
 
   // ---- Disegno: bach tira i tagli addizionali dal rigo di casa fin sulla nota; fra i due righi si coprono.
   const fondo = () => { const v = (motore.leggi(o, 'bgcolor') ?? '').split(/\s+/).map(Number); return v.length >= 3 && v.every(Number.isFinite) ? `rgb(${v.slice(0, 3).map((x) => Math.round(x * 255))})` : '#fff'; };
-  // Le colonne scure sia sopra sia sotto la riga: lì passa un gambo. [ x, larghezza ]
-  const lente = globalThis.document?.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  function gambiIn(da, a, q) {
-    const { tela } = base.riquadro, k = tela.width / tela.clientWidth, n = Math.max(1, Math.round((a - da) * k));
-    lente.canvas.width = n; lente.canvas.height = 1;
-    const riga = (y) => { lente.clearRect(0, 0, n, 1); lente.drawImage(tela, Math.round(da * k), Math.round(y * k), n, 1, 0, 0, n, 1); return lente.getImageData(0, 0, n, 1).data; };
-    const sopra = riga(q - 2), sotto = riga(q + 2), scuro = (p, i) => p[i * 4 + 3] > 80 && p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2] < 450, out = [];
-    for (let i = 0, n = sopra.length / 4; i < n; i++) if (scuro(sopra, i) && scuro(sotto, i)) { let j = i; while (j + 1 < n && scuro(sopra, j + 1) && scuro(sotto, j + 1)) j++; out.push([da + i / k, (j - i + 1) / k]); i = j; }
-    return out;
+  // Toglie una riga orizzontale sottile allungandoci sopra ciò che c'è appena sopra e appena sotto: così teste,
+  // gambi e linee di glissando che la incrociano restano.
+  function cancella(c, x, q, largo) {
+    const { tela } = base.riquadro, k = c.getTransform().a, mezzo = Math.ceil(k), m = Math.round((q + .5) * k), s = Math.round(x * k), l = Math.round(largo * k);
+    c.save(); c.imageSmoothingEnabled = false;
+    for (const da of [m - mezzo - 1, m + mezzo]) if (da >= 0 && da < tela.height && l > 0) c.drawImage(tela, s, da, l, 1, s / k, (da < m ? m - mezzo : m) / k, l / k, mezzo / k);
+    c.restore();
   }
   function disegna(c) {
     if (!attive()) return;
@@ -151,23 +149,16 @@ export function attacca(base) {
       for (const [k, d] of spostate) {
         const altro = r[v + (d > 0 ? -1 : 1)]?.[b]?.[1], nota = p.note[k]; if (!altro || !nota) continue;
         const [x, y, largo] = nota, w = largo || sp * 1.2, giu = altro[0] > casa[0];
-        c.fillStyle = fondo();
-        let gambo = null;   // il gambo della nota: [x, larghezza] come lo si legge dalla tela
-        // Le righe che bach tira fuori dal nostro rigo fino alla nota si coprono.
+        // Le righe che bach tira fuori dal nostro rigo fino alla nota si tolgono.
         for (let q = giu ? casa[1] + sp : casa[0] - sp; giu ? q < y + .3 * sp : q > y - .3 * sp; q += giu ? sp : -sp) {
           if (q > altro[0] - sp / 2 && q < altro[1] + sp / 2) continue;                     // righe dell'altro rigo
-          if ((y < altro[0] && q >= y - .3 * sp && q < altro[0]) || (y > altro[1] && q <= y + .3 * sp && q > altro[1])) continue;   // tagli suoi: si ridisegnano sotto
-          // Il taglio si copre per intero; il gambo, se passa di lì, si ridisegna.
-          const da = x - w / 2 - sp, a1 = x + w / 2 + sp, gambi = gambiIn(da, a1, q);
-          // Su pixel interi dello schermo, e un po' più alto della riga: altrimenti ne resta un'ombra (schermi Retina).
-          const k = base.riquadro.tela.width / base.riquadro.tela.clientWidth, alta = Math.abs(q - y) < .4 * sp ? .9 : 1.8, q0 = Math.floor((q - alta) * k) / k;
-          c.fillStyle = fondo(); c.fillRect(da, q0, a1 - da, Math.ceil((q + alta) * k) / k - q0);
-          c.fillStyle = '#000'; for (const [gx, spesso] of gambi) if (p.gambo && Math.abs(gx + spesso / 2 - p.x) < 2.5) gambo ??= [gx, spesso]; else c.fillRect(gx, q0 - .5, spesso, 2 * (q - q0) + 1);
-        }
-        // Il gambo della nota stessa si ridisegna intero: quello sottile delle acciaccature, letto dalla tela, restava a tratti.
-        if (p.gambo && Number.isFinite(p.punta)) {   // con la sua sfumatura ai lati: ridisegnato stretto restava a trattini
-          const k = base.riquadro.tela.width / base.riquadro.tela.clientWidth, [gx, spesso] = gambo ?? [p.x - .5, 1], g0 = Math.floor(gx * k) / k;
-          c.fillStyle = '#000'; c.fillRect(g0, Math.min(y, p.punta), Math.ceil((gx + spesso) * k + (k > 1 ? 1 : 0)) / k - g0, Math.abs(p.punta - y));
+          // Solo ai lati delle teste: passando sopra una testa se ne porterebbe via un pezzo.
+          let tratti = [[x - w / 2 - sp, x + w / 2 + sp]];
+          for (const [nx, ny, nw] of p.note) if (Math.abs(q - ny) < .6 * sp) {
+            const a = nx - (nw || w) / 2, z = nx + (nw || w) / 2;
+            tratti = tratti.flatMap(([da, fino]) => [[da, Math.min(fino, a)], [Math.max(da, z), fino]]).filter(([da, fino]) => fino - da > .4);
+          }
+          for (const [da, fino] of tratti) cancella(c, da, q, fino - da);
         }
         // I tagli del rigo d'arrivo, che bach non conosce.
         const [da, a1] = [x - w / 2 - .4 * sp, x + w / 2 + .4 * sp]; c.fillStyle = '#000';

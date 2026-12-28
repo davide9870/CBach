@@ -191,7 +191,56 @@ export function creaTremolo(base) {
     if (quanti === 1) return { sp: h / Math.max(1, n - 1), linee: Array.from({ length: n }, (_, i) => y[0] + i * h / Math.max(1, n - 1)) };
     return { sp: null, linee: y };
   }
+  // ---- Tagli su una nota: bach (con le acciaccature e il gambo in giù, e sui gambi senza testa del glissando) li
+  // mette sopra le teste o sulla linea. Si tolgono i suoi e si ridisegnano nel tratto libero del gambo.
+  // limiti: id → y dove glissando.js ha fermato il gambo di una nota senza testa. Si chiama prima delle sue linee.
+  let gia = false;
+  function singoli(c, limiti = new Map()) {
+    const s = stato(); if (!s.singoli) return;
+    const nero = rgba('notecolor', '#000'), tela = base.riquadro.tela, d = c.getTransform().a;
+    const misure = leggi((motore.chiedi(oggetto, 'dumpmeasurepixelpos') ?? [])[0]?.[1] ?? '').slice(1);
+    for (const f of s.voci) f.forEach((a, i) => {
+      const tagli = a.pausa ? 0 : tagliDi(a, SINGOLO); if (!tagli) return;
+      const sp = righiDi(misure, a.voce, a.misura)?.sp; if (!sp) return;
+      let da = i, fin = i; while (a.gruppo && f[da - 1]?.gruppo === a.gruppo) da--; while (a.gruppo && f[fin + 1]?.gruppo === a.gruppo) fin++;
+      const p = motore.posizioni(oggetto, f[da].id, f[fin].id).accordi.find((q) => q.id === a.id); if (!p?.gambo) return;
+      const g = p.gambo, k = a.grazia ? .65 : 1, x = p.x, ys = p.note.map((n) => n[1]), fermo = limiti.get(a.id);
+      const vicina = fermo ?? (g > 0 ? Math.min(...ys) : Math.max(...ys)), lontana = g > 0 ? Math.max(...ys) : Math.min(...ys);
+      // Toglie la fascia [x0, x1] fra due altezze allungandoci la colonna accanto: rigo e tagli addizionali restano.
+      const togli = (x0, x1, y0, y1, fonte) => {
+        const t = Math.round(Math.min(y0, y1) * d), h = Math.round(Math.abs(y1 - y0) * d), l = Math.round((x1 - x0) * d); if (h < 1 || l < 1) return;
+        c.save(); c.imageSmoothingEnabled = false; c.drawImage(tela, Math.round(fonte * d), t, 1, h, Math.round(x0 * d) / d, t / d, l / d, h / d); c.restore();
+      };
+      const largo = .85 * sp * k, filo = Math.max(.5, .037 * sp), testa = .55 * sp * k, punta = p.punta + g * (a.gruppo ? .45 : 1) * sp * k;
+      const lati = (y0, y1) => { togli(x - largo, x - filo, y0, y1, x - largo - 1); togli(x + filo, x + largo, y0, y1, x + largo + 1); };
+      lati(punta, vicina - g * (fermo === undefined ? testa : 0));
+      // bach a volte li fa sporgere oltre la punta del gambo, o oltre la testa: lì la colonna accanto ha la stessa travatura.
+      // Al primo e all'ultimo gambo di una travatura solo verso l'interno, o la travatura si allungherebbe.
+      const primo = fin > da && i === da, ultimo = fin > da && i === fin;
+      if (g > 0 && !(a.grazia && i === da)) togli(primo ? x : x - largo, ultimo ? x : x + largo, p.punta + .25 * sp * k, p.punta - 1.2 * sp * k, ultimo ? x - largo - 1 : x + largo + 1);
+      if (fermo === undefined) togli(x - largo, x + largo, lontana + g * testa, lontana + g * 1.5 * sp * k, x + largo + 1);
+      if (fermo === undefined) {   // fra le teste, e dalla parte dove non ce ne sono
+        const teste = [...ys].sort((u, v) => u - v);
+        for (let n = 0; n + 1 < teste.length; n++) if (teste[n + 1] - teste[n] > 2 * testa) lati(teste[n] + testa, teste[n + 1] - testa);
+        const lato = g > 0 ? 1 : -1; togli(...(lato > 0 ? [x + filo, x + largo] : [x - largo, x - filo]), vicina + testa, lontana - testa, x + lato * (largo + 1));
+      } else {   // oltre la linea il gambo non c'è più: via anche il centro
+        const fine = g > 0 ? Math.max(...ys) : Math.min(...ys);
+        togli(x - largo, x + largo, fermo + g * filo, fine + g * testa, x + largo + 1);
+      }
+      // Il gambo si ripassa: dei tagli di bach resterebbe il pezzo di mezzo.
+      c.fillStyle = nero; c.fillRect(x - filo, Math.min(punta, vicina), 2 * filo, Math.abs(punta - vicina));
+      // I tagli, al centro del tratto libero; se è poco, si stringono.
+      const arrivo = vicina - g * (fermo === undefined ? testa : .15 * sp), lungo = Math.max(0, g * (arrivo - punta)), passo = Math.min(.62 * sp * k, lungo / (tagli + .2)), m = (punta + arrivo) / 2;
+      c.save(); c.fillStyle = nero;
+      for (let n = 0; n < tagli; n++) {
+        const y = m + (n - (tagli - 1) / 2) * passo, w = .6 * sp * k, sale = .2 * sp * k, h = Math.min(.18 * sp * k, passo * .3);
+        c.beginPath(); c.moveTo(x - w, y + sale - h); c.lineTo(x + w, y - sale - h); c.lineTo(x + w, y - sale + h); c.lineTo(x - w, y + sale + h); c.closePath(); c.fill();
+      }
+      c.restore();
+    });
+  }
   function disegna(c, W, H) {
+    if (!gia) singoli(c); gia = false;
     disegnate = []; const s = stato(); if (!s.coppie.length) return;
     const misure = leggi((motore.chiedi(oggetto, 'dumpmeasurepixelpos') ?? [])[0]?.[1] ?? '').slice(1);
     const nero = rgba('notecolor', '#000'), rosso = rgba('selectioncolor', '#c00'), sfondo = rgba('bgcolor', '#fff'), rigo = rgba('mainstaffcolor', '#000'), scelti = new Set(motore.accordi(oggetto, 0).filter((a) => a.scelto).map((a) => a.id));
@@ -293,7 +342,7 @@ export function creaTremolo(base) {
   if (base.ascolto) { base.ascolto.modificatori.push(modifica); via.push(() => { const m = base.ascolto.modificatori, i = m.indexOf(modifica); if (i >= 0) m.splice(i, 1); }); }
 
   if (base.chiavi?.xml) { base.chiavi.xml.push(conTremoli); base.chiavi.daCorreggere?.push(() => stato().singoli); }
-  comanda.coppie = () => disegnate; comanda.modifica = modifica; comanda.stato = stato;
+  comanda.coppie = () => disegnate; comanda.singoli = (c, limiti) => { singoli(c, limiti); gia = true; }; comanda.modifica = modifica; comanda.stato = stato;
   comanda.chiudi = () => via.forEach((f) => f());
   return comanda;
 }

@@ -399,6 +399,9 @@ export function creaGlissando(base) {
     const segni = [];
     for (const [t, g] of visti) t.mezzo.forEach((a, i) => copri(c, g, a, g.mezzo[i], sfondo, nero, scelti.has(a.id) ? rosso : nero, segni));
     for (const f of segni) f();
+    // I tagli di tremolo stanno fra la punta del gambo e la linea: si ridisegnano prima delle linee.
+    const fermi = new Map(); for (const [t, g] of visti) t.mezzo.forEach((a, i) => { const p = g.mezzo[i]; if (p.gambo) { const y = g.linee.map((f) => f(p.x)); fermi.set(a.id, p.gambo > 0 ? Math.min(...y) : Math.max(...y)); } });
+    base.tremolo?.singoli?.(c, fermi);
     for (const [t, g] of visti) linea(c, t, g, scelti.has(t.da.id) || (marcato === sigla(t.testa) && !base.perImmagine) ? rosso : nero);
     c.restore();
   }
@@ -421,6 +424,8 @@ export function creaGlissando(base) {
   function copri(c, g, a, p, sfondo, nero, colore, segni) {
     const sp = 2 * g.passo, X = p.note[0][0], xg = p.gambo ? p.x : X, y = g.linee.map((f) => f(xg)), alto = Math.min(...y), basso = Math.max(...y);
     c.fillStyle = sfondo;
+    // Il gambo si ferma alla linea più vicina alla punta: ciò che va oltre si toglie.
+    if (p.gambo) { const fine = p.gambo > 0 ? p.note[0][1] : p.note.at(-1)[1], fino = p.gambo > 0 ? alto : basso; if (p.gambo * (fine - fino) > .5) cancella(c, p.x, Math.min(fine, fino) - (p.gambo < 0 ? .5 * sp : 0), Math.abs(fine - fino) + .5 * sp, true); }
     for (const [nx, ny] of p.note) {
       // Tagli addizionali: stanno a uno spazio l'uno dall'altro, fuori dal rigo.
       const lato = fuori(g, ny), riga = lato < 0 ? g.righi[0][0] : g.righi.at(-1)[1], taglio = (q) => { if (!g.altri.some(([a, b]) => q > a - 2 && q < b + 2)) cancella(c, nx - 1.25 * sp, q, 2.6 * sp); };   // le righe dell'altro rigo restano
@@ -434,8 +439,6 @@ export function creaGlissando(base) {
         c.fillRect(nx + .34 * sp, da, (.62 + .55 * (a.punti - 1)) * sp, fino - da);
       }
     }
-    // Il gambo si ferma alla linea più vicina alla punta: ciò che va oltre si toglie.
-    if (p.gambo) { const fine = p.gambo > 0 ? p.note[0][1] : p.note.at(-1)[1], fino = p.gambo > 0 ? alto : basso; if (p.gambo * (fine - fino) > .5) cancella(c, p.x, Math.min(fine, fino) - (p.gambo < 0 ? .5 : 0), Math.abs(fine - fino) + .5, true); }
     for (const [x0, y0, x1, y1] of p.alterazioni) {   // solo se nessuna altezza le evitava
       c.fillStyle = sfondo; c.fillRect(x0 - .5, y0 - .5, x1 - x0 + 1, y1 - y0 + 1); c.fillStyle = nero;
       for (const r of g.righi) for (let q = r[0]; q <= r[1] + .1; q += sp) if (q > y0 - 1 && q < y1 + 1) c.fillRect(x0 - .5, q - .5, x1 - x0 + 1, 1);

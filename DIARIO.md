@@ -1307,3 +1307,11 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Fatto** (nessuna modifica a bach). Le note sull'altro rigo si ricalcolano quando cambia una chiave. Spariscono le ombre dei tagli addizionali e il gambo a trattini sugli schermi Retina; le note nascoste di un glissando non cancellano più le righe dell'altro rigo.
 
 **Provato** in Chromium, anche a schermo doppio (deviceScaleFactor 2): `altrorigo.mjs` e le prove del glissando. **Non provato:** Mac.
+
+## 28 dicembre 2026: ancora le note fra i righi, e i tagli di tremolo
+
+**Chiesto da Davide:** difetti anche spostando una nota sola fra i righi (gambo grosso a trattini, linea interrotta); tagli di tremolo sovrapposti a teste e linee.
+
+**Fatto** (nessuna modifica a bach). La correzione di prima sui righi era sbagliata: provata su un caso troppo semplice. Ora i tagli addizionali di troppo si tolgono allungando ciò che sta sopra e sotto, senza ridisegnare il gambo. I tagli di tremolo su una nota li ridisegna la pagina nel tratto libero del gambo (con le acciaccature e il gambo in giù bach li mette sopra le teste; sui gambi senza testa finivano sulla linea). A editor non caricato restano quelli di bach.
+
+**Provato** in Chromium a schermo doppio: casi a schermo, `altrorigo.mjs`, `tremolo.mjs`, `tremolo-pagina.mjs`, `lega-tremolo.mjs`, glissandi, travature. **Non provato:** Mac.
