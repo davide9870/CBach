@@ -10,7 +10,7 @@ import { creaBase } from './base.js';
 import { leggi } from '../script/llll.js';
 
 // Nell'ordine in cui si attaccano: per tasti e gesti vince l'ultima.
-const PARTI = ['scorrimento', 'forza', 'chiavi', 'armature', 'glissando', 'segni', 'frecce', 'inserimento', 'popover'];
+const PARTI = ['scorrimento', 'forza', 'chiavi', 'armature', 'glissando', 'segni', 'frecce', 'suona', 'clic', 'inserimento', 'popover', 'misure-chiavi', 'misure'];
 
 // Con questi marker lo score mostrato non è la musica vera (chiavi e armature a metà brano): le parti
 // si attaccano anche a editor spento, altrimenti si vedrebbero note spostate senza la loro chiave.
@@ -22,6 +22,7 @@ export function creaEditor({ motore, oggetto, ...altro }) {
   const editor = {
     pronto: Promise.resolve(), mancanti,
     get base() { return base ??= creaBase({ motore, oggetto, ...altro }); },
+    get glissando() { return base?.glissando?.parte ?? null; },   // per l'inspector (aggiunte.js)
     get acceso() { return base?.acceso ?? false; },
     accendi(si = true) { if (si) attacca(); return base ? base.accendi(si) : false; },
     chiudi() { chiuso = true; clearTimeout(attesa); smetti(); via.forEach((f) => f()); base?.chiudi(); },

@@ -9,10 +9,11 @@
 //   casa, tela        l'elemento che contiene il campo e quello a cui torna il fuoco
 import { POPOVER } from './testi.js';
 import { segni } from './filtro.js';
+import { trascinaDinamiche } from './dinamiche.js';
 import { leggi } from '../script/llll.js';
 
 // Le funzioni delle altre parti che il popover sa usare.
-const ALTRE = ['gruppo', 'cambiaMetro', 'cambiaChiave', 'cambiaArmatura'];
+const ALTRE = ['gruppo', 'cambiaMetro', 'cambiaChiave', 'cambiaArmatura', 'glissando'];
 
 export function creaPopover(editor) {
   let aperto = null;
@@ -76,7 +77,9 @@ export function creaPopover(editor) {
     campo.focus({ preventScroll: true });
   }
 
-  return { apri: (nome) => apri(POPOVER.find((p) => p.nome === nome || p.tasto === nome)), chiudi, aperto: () => aperto?.definizione.nome ?? null, tasti: POPOVER.map((p) => [p.tasto, () => apri(p)]) };
+  const trova = (nome) => POPOVER.find((p) => p.nome === nome || p.tasto === nome);
+  // esegui: come scrivere nel campo e premere Invio, senza aprirlo; risponde l'errore, o ''.
+  return { apri: (nome) => apri(trova(nome)), esegui: (nome, testo) => conferma(trova(nome), testo), chiudi, aperto: () => aperto?.definizione.nome ?? null, tasti: POPOVER.map((p) => [p.tasto, () => apri(p)]) };
 }
 
 // «Lento», «rit.»: marker di bach nascosti (showmarkers 0) con nome [tempotext "…"],
@@ -148,7 +151,7 @@ export function attacca(base) {
       return {
         punto: { voce: p.voce, misura: p.misura, pos: p.posizione },
         scelta: base.scelta(), voci: vociDa(base.musica()), chiavi: delBrano('clefs'), armature: delBrano('keys'),
-        pronte: new Set(ALTRE.filter((n) => base.offerto(n))), articolazioni: segni,
+        pronte: new Set([...ALTRE.filter((n) => base.offerto(n)), ...(base.scorrimento?.togliMisure ? ['misure'] : [])]), articolazioni: segni,
       };
     },
     esegui(messaggi) {
@@ -161,11 +164,11 @@ export function attacca(base) {
       base.ridisegna();
       return r;
     },
-    chiama: (nome, primo, ...altri) => base[nome](nome === 'cambiaChiave' ? punto() : primo, ...altri, { muto: true }),   // l'errore lo mostra il campo
+    chiama: (nome, primo, ...altri) => (/Misure$/.test(nome) ? base.scorrimento : base)[nome](nome === 'cambiaChiave' ? punto() : primo, ...altri, { muto: true }),   // l'errore lo mostra il campo
     posizione() { const q = base.posto(punto()); return q && { x: q.x, y: q.y0 }; },
     avviso: (t) => base.avvisa(t),
   };
-  const popover = creaPopover(editor);
+  const popover = base.popover = creaPopover(editor);
   const via = popover.tasti.map(([tasto, apri]) => base.aggiungiTasto(tasto, apri));
   via.push(base.aggiungiDisegno((ctx, larga, alta) => {
     const marker = (motore.chiedi(oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ');
@@ -179,6 +182,7 @@ export function attacca(base) {
       ctx.beginPath(); ctx.moveTo(p.x, p.y - 26); ctx.lineTo(p.x, p.y1); ctx.stroke(); ctx.fillText(t.testo, p.x + 3, p.y - 18);
     }
   }));
+  via.push(base.aggiungiDisegno(trascinaDinamiche(base)));
   via.push(base.su('acceso', (si) => { if (!si) popover.chiudi(); }));
-  return () => { popover.chiudi(); via.forEach((f) => f()); };
+  return () => { popover.chiudi(); via.forEach((f) => f()); delete base.popover; };
 }

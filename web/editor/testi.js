@@ -100,6 +100,8 @@ export function leggiDinamiche(t) {
   if (!forcelle.length && !segni[0]) return null;
   return { segni, forcelle };
 }
+// Un segno dello slot 20 messo alla fine della nota, non sotto il suo inizio.
+export const allaFine = (x) => x[0] !== 'auto' && Number(x[0]) >= 0.99;
 function seguente(c, a) {
   const v = c.voci[a.voce - 1];
   for (let m = a.misura; m <= v.length; m++) for (const x of v[m - 1].accordi)
@@ -115,28 +117,41 @@ function dinamiche(t, c) {
   if (!d) return no('Not a dynamic. Try p, mf, sfz, mf<f, < or p<f>p');
   const tutti = bersagli(c);
   if (!tutti.length) return no(NESSUNA);
-  const messaggi = [];
+  const scritte = new Map();   // accordo -> ciò che avrà nello slot 20
+  // In uno slot 20 un accordo può avere un segno all'inizio e uno alla fine ([1. o]).
+  const scrivi = (a, segno, forcella) => {
+    const k = `${a.voce} ${a.misura} ${a.indice}`;
+    if (!scritte.has(k)) scritte.set(k, { a, inizio: null, fine: (a.slot?.[20] ?? []).find(allaFine)?.join(' ') ?? null });
+    scritte.get(k).inizio = `auto ${segno}${forcella ? ` ${forcella}` : ''}`;
+  };
+  const chiudi = (a, segno) => {
+    const k = `${a.voce} ${a.misura} ${a.indice}`;
+    if (!scritte.has(k)) scritte.set(k, { a, inizio: (a.slot?.[20] ?? []).find((x) => !allaFine(x))?.join(' ') ?? null, fine: null });
+    scritte.get(k).fine = `1. ${segno}`;
+  };
   for (const voce of new Set(tutti.map((a) => a.voce))) {
     let l = tutti.filter((a) => a.voce === voce);
-    const scrivi = (a, segno, forcella) => messaggi.push(...su(a, `setslot [20 [auto ${segno}${forcella ? ` ${forcella}` : ''}]]`));
     if (!d.forcelle.length) { scrivi(l[0], d.segni[0]); continue; }
-    // Come in Dorico la forcella copre le note scelte e il segno d'arrivo sta sulla nota
-    // che segue; se non ce n'è, resta sull'ultima scelta.
-    const dopo = seguente(c, l.at(-1)), coperte = l.length;
+    const n = d.segni.length - 1, coperte = l.length;
+    // Come in Dorico la forcella copre le note scelte. Un segno d'arrivo sta sulla nota che
+    // segue (se non c'è, resta sull'ultima scelta); il cerchio del niente invece chiude la
+    // forcella alla fine dell'ultima scelta, e la nota dopo resta libera per un'altra dinamica.
+    const niente = d.segni[n] === 'o', dopo = niente ? null : seguente(c, l.at(-1));
     if (dopo) l = [...l, dopo];
-    if (l.length < d.segni.length) return no(`A hairpin like this needs ${d.segni.length - (dopo ? 1 : 0)} notes: select more`);
-    const n = d.segni.length - 1;
+    const servono = niente ? n : n + 1;
+    if (l.length < servono) return no(`A hairpin like this needs ${servono - (dopo ? 1 : 0)} notes: select more`);
     d.segni.forEach((segno, i) => {
+      if (i === n && niente) return chiudi(l.at(-1), 'o');
       // I segni di mezzo si spartiscono le note scelte.
-      const a = i === n ? l.at(-1) : l[Math.floor((i * Math.min(coperte, l.length - 1)) / n)];
+      const a = i === n ? l.at(-1) : l[Math.floor((i * Math.min(coperte, niente ? coperte : l.length - 1)) / n)];
       if (a !== dopo) return scrivi(a, segno || '|', d.forcelle[i] ?? '');
       // La nota d'arrivo non è fra le scelte: ciò che ha di suo resta.
-      const [, , suo] = a.slot?.[20]?.[0] ?? [];
-      if (!segno && a.slot?.[20]) return undefined;
-      return scrivi(a, segno || '|', suo === '<' || suo === '>' ? suo : '');
+      const suo = (a.slot?.[20] ?? []).find((x) => !allaFine(x));
+      if (!segno && suo) return undefined;
+      return scrivi(a, segno || '|', suo?.[2] === '<' || suo?.[2] === '>' ? suo[2] : '');
     });
   }
-  return chiudiScelta(messaggi);
+  return chiudiScelta([...scritte.values()].flatMap(({ a, inizio, fine }) => su(a, `setslot [20 ${[inizio, fine].filter(Boolean).map((x) => `[${x}]`).join(' ')}]`)));
 }
 
 // ---- Ornamenti, corone e respiri (slot 22)
@@ -184,8 +199,10 @@ function battute(t, c) {
     if (m[1] === '-') {
       const ultima = Math.min(quante, misura + n - 1);
       if (misura === 1 && ultima === quante) return no('The score needs at least one bar');
+      if (c.pronte.has('misure')) return { chiama: ['togliMisure', misura, ultima] };   // chiavi, tempi e marker seguono la musica
       return { messaggi: ['unsel all', `sel measure if measure >= ${misura} && measure <= ${ultima}`, 'delete'] };
     }
+    if (c.pronte.has('misure')) return { chiama: ['aggiungiMisure', misura, n] };
     const nuova = `[${testoMetro(c.voci[0][misura - 1].metro)}]`;
     return { messaggi: [`insertmeasures ${misura + 1} [${Array(n).fill(nuova).join(' ')}]`] };
   }
@@ -240,7 +257,7 @@ export const POPOVER = [
   { tasto: 'Shift+M', nome: 'Time signature', esempio: '3/4, 2+2+3/8', leggi: metro },
   { tasto: 'Shift+T', nome: 'Tempo', esempio: 'q=72, Lento, rit.', leggi: tempo },
   { tasto: 'Shift+D', nome: 'Dynamics', esempio: 'p, mf<f, >', leggi: dinamiche },
-  { tasto: 'Shift+O', nome: 'Ornaments', esempio: 'tr, mordent, turn', leggi: (t, c) => articola(t, c, ORNAMENTI, 'Unknown ornament. Try tr, turn, mordent, upper mordent, trem2') },
+  { tasto: 'Shift+O', nome: 'Ornaments', esempio: 'tr, mordent, gliss', leggi: (t, c) => (/^gliss(\.|ando)?$/i.test(t.trim()) && c.pronte.has('glissando') ? { chiama: ['glissando'] } : articola(t, c, ORNAMENTI, 'Unknown ornament. Try tr, turn, mordent, upper mordent, trem2, gliss')) },
   { tasto: 'Shift+H', nome: 'Holds and pauses', esempio: 'fermata, breath', leggi: (t, c) => articola(t, c, CORONE, 'Try fermata, breath or caesura', { pause: true }, [[CORONE.fermata], Object.values(PAUSE_EXTRA)]) },
   { tasto: 'Shift+P', nome: 'Playing techniques', esempio: 'pizz., sul pont.', leggi: tecnica },
   { tasto: 'Shift+B', nome: 'Bars and barlines', esempio: '4, -2, double', leggi: battute },

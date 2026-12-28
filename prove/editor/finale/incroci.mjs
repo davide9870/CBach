@@ -33,9 +33,9 @@ attendi(String(await suoni()) === String(s0.slice(1)), `modo inserimento, Canc p
 attendi(await f(() => base.chiaveA({ voce: 1, misura: 1, posizione: [3, 4] })) === 'G' && await f(() => base.chiaveA({ voce: 1, misura: 2, posizione: [0, 1] })) === 'F', 'e il cambio di chiave resta fermo, come in Dorico');
 await annulla(); attendi(await stato() === t0, 'canc: un solo annulla');
 await f(() => base.scorrimento.accendi(false));
-// Glissando (parte C) che attraversa il cambio di chiave, con Shift+L.
+// Glissando (parte C) che attraversa il cambio di chiave, con base.glissando().
 await f(() => { base.scegli([{ voce: 1, misura: 1, indice: 3 }, { voce: 1, misura: 2, indice: 2 }]); base.riquadro.tela.focus(); }); await w();
-const b = await p.locator('canvas').first().boundingBox(); await p.mouse.move(600, b.y + 60); await p.keyboard.press('Shift+L'); await p.waitForTimeout(900);
+const b = await p.locator('canvas').first().boundingBox(); await p.mouse.move(600, b.y + 60); await f(() => { base.glissando(); }); await p.waitForTimeout(900);
 const g = await suoni();
 attendi(/gliss/.test(await f(() => base.testo())) && g[2] === s0[2] && g[5] === s0[5], `glissando attraverso il cambio di chiave: partenza e arrivo restano (${g})`);
 // Le note nascoste stanno sulla linea disegnata (altezza sul rigo mostrato), quindi la loro altezza vera non si controlla: non suonano.
@@ -47,7 +47,7 @@ await p.evaluate(() => { base.mettiPunto({ voce: 1, misura: 2, posizione: [0, 1]
 await p.mouse.move(600, (await p.locator('canvas').first().boundingBox()).y + 60); await p.keyboard.press('Shift+K'); await p.keyboard.type('D'); await p.keyboard.press('Enter'); await w();
 attendi(await f(() => base.armaturaA({ voce: 1, misura: 2 })) === 'DM' && String(await suoni()) === String(s0), 'Shift+K dalla misura 2: armatura messa, altezze vere invariate');
 await f(() => base.scegli([{ voce: 1, misura: 1, indice: 1 }, { voce: 1, misura: 1, indice: 2 }])); r = await f(() => cbach.invia('score', 'cbach.slur')); await w();
-await f(() => base.scegli([{ voce: 1, misura: 1, indice: 3 }, { voce: 1, misura: 2, indice: 2 }])); await p.keyboard.press('Shift+L'); await p.waitForTimeout(900);
+await f(() => base.scegli([{ voce: 1, misura: 1, indice: 3 }, { voce: 1, misura: 2, indice: 2 }])); await f(() => { base.glissando(); }); await p.waitForTimeout(900);
 attendi(r.ok && /gliss/.test(await f(() => base.testo())), 'legatura e glissando insieme ad armatura e chiave');
 await f(() => base.scegli([])); await w();
 const png = await f(async () => Array.from(await (await import('/editor/immagine.js')).immagine(base)));
