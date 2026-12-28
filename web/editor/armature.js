@@ -54,13 +54,17 @@ export function attacca(base) {
   }
   base.armaturaA = armaturaA;
 
+  // Consegna un testo al posto dell'ultimo passo, così la riparazione si annulla insieme alla modifica che l'ha chiesta.
+  // Non «droplastundo» dopo: con la lista di annulla piena (50 passi) non unisce più.
+  function alPosto(testo) { manda('undo'); manda(proteggi(testo)); motore.avanza(0); }
+
   // Uno score appena arrivato con dei «key-…», o con un cambio di chiave e un'armatura che bach conterebbe male, si mostra come si deve.
   function rimetti() {
     if (motore.occupato(o) || base.ascolto?.staSuonando?.(o)) return;
     const testo = base.testo(), giusto = conChiavi(mostrata(testo, opzioni()), { spazio: SPAZI_CHIAVE }), ora = firma();
     const testa = (t) => { const l = leggi(t).slice(1).filter((e) => Array.isArray(e) && (e[0] === 'keys' || e[0] === 'markers')); return JSON.stringify(l.map((e) => (e[0] === 'keys' ? e : e.slice(1).map((m) => [Number(m[0]?.[0]), Number(m[0]?.[1]), m[1]]).filter((m) => /^(key|armatura)-/.test(m[2])).sort()))); };
     if (testa(giusto) === testa(base.testo({ mostrato: true })) || ora === rotto) return;
-    rotto = ora; manda(proteggi(giusto)); motore.avanza(0); manda('droplastundo'); letti = null;
+    rotto = ora; alPosto(giusto); letti = null;
   }
   let rotto = null;
 
@@ -90,7 +94,7 @@ export function attacca(base) {
     if (quante !== vociNote.length && vecchia.size && [...vecchia].some(([v, q]) => v !== q)) {
       const mk = testa(giusto, 'markers'); if (mk) { for (let i = mk.length - 1; i > 0; i--) if (/^(key|clef)-/.test(mk[i][1])) mk.splice(i, 1); for (const [v, q] of vecchia) for (const m of vociNote[q - 1]?.cambi ?? []) mk.push([[String(v), ...m[0].slice(1)], ...m.slice(1)]); storte = true; }
     }
-    if (storte) { manda(proteggi(conChiavi(mostrata(scrivi(giusto), opzioni()), { spazio: SPAZI_CHIAVE }))); motore.avanza(0); manda('droplastundo'); letti = null; fresco = null; ricorda(); return true; }
+    if (storte) { alPosto(conChiavi(mostrata(scrivi(giusto), opzioni()), { spazio: SPAZI_CHIAVE })); letti = null; fresco = null; ricorda(); return true; }
     ricorda(t, mostrato, viste, lette, id, giusto); return false;
   }
   function ricorda(t = testoOra(), mostrato = leggi(t), viste = null, lette = null, id = motore.accordi(o, 0), giusto = leggi(vera(senzaChiavi(t), opzioni()))) {

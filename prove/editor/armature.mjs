@@ -117,6 +117,14 @@ await prova('dopo l’immagine la vista torna dov’era, anche due volte', async
   for (const m of [5, 8]) { await invia(`inscreenpos 0.05 [${m}]`); await quiete(); const prima = await dove(m); for (let i = 0; i < 2; i++) { await fai(async () => { await (await import('/editor/immagine.js')).immagine(base); }); await quiete(); assert.ok(Math.abs(await dove(m) - prima) < .01, `misura ${m}: ${prima} → ${await dove(m)}`); } }
   await p.setViewportSize({ width: 1100, height: 600 }); await quiete();
 });
+await prova('lista di annulla piena: dopo una riparazione basta ancora un annulla', async () => {
+  const testo = () => fai(() => base.testo()), piena = () => fai(() => { const m = (t) => { base.motore.invia(base.oggetto, 0, t); base.motore.avanza(0); }; for (let i = 0; i < 60; i++) { m('unsel all'); m('sel chord 1 1 1'); m(`velocity = ${40 + i}`); } m('unsel all'); }).then(quiete);
+  const annulla = async () => { await sopra(); await p.keyboard.press('Control+z'); await quiete(); await p.waitForTimeout(150); };
+  for (const messaggi of [['sel measure 1 2', 'deletemeasures'], ['clearmarkers'], ['addmarker [1 3 0] key-EM']]) {
+    await apri(T); if (!messaggi[0].startsWith('add')) await cambia(...TRE); await piena(); const a = await testo(); for (const m of messaggi) await invia(m); await quiete(); await p.waitForTimeout(150); assert.notEqual(await testo(), a, messaggi.join());
+    await annulla(); assert.equal(await testo(), a, `annulla ${messaggi}`); await scoperti(); await annulla(); assert.notEqual(await testo(), a); assert.deepEqual(await nomi(), NOTE);
+  }
+});
 await prova('voci sullo stesso rigo', async () => {
   await apri(`score [ numparts 2 ] [ clefs G G ] [ ${M('E5 F5 G5 A5', '1/4')} ${M('B5 r F5 C6', '1/4')} ] [ ${M('C4 D4 E4 F4', '1/4')} ${M('F4 C5 F#4 G4', '1/4')} ]`);
   await cambia([2, 'D']); await scoperti(); if (process.env.FOTO) await p.screenshot({ path: `${process.env.FOTO}/stesso_rigo.png` }); return JSON.stringify([await segni(1), await segni(2), await armature()]);

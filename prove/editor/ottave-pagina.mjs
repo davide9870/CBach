@@ -40,7 +40,8 @@ await prova('ascolto: dalle note escono le altezze nuove', T, async () => {
 await prova('campo Shift+C e menu: 8va, none, 15ma, togliere; senza note scelte dice che cosa manca', T, async () => {
   const scrivi = async (t) => { await p.mouse.move(...await ev(() => testa(0))); await tasto('Shift+C'); await p.keyboard.type(t); await tasto('Enter'); };
   await ev(() => scegli([[1, 1, 1], [1, 1, 2]])); await scrivi('8va'); assert.equal(await vere(), 'C6 E6 F#5 A4+C5 G5 | G5 D5 - B4 | C5'); await scrivi('none'); assert.equal(await vere(), V); assert.equal(await segni(), '');
-  const menu = p.getByRole('combobox', { name: 'Octave line' }); await menu.selectOption('15ma'); await w(); assert.match(await vere(), /^C7 E7 F#5/); await menu.selectOption('loco'); await w(); assert.equal(await vere(), V);
+  const menu = p.getByRole('combobox', { name: 'Octave line' }); await menu.selectOption('15ma'); await w(); assert.match(await vere(), /^C7 E7 F#5/); await p.getByRole('combobox', { name: 'Clef' }).selectOption('none'); await w(); assert.match(await vere(), /^C7 E7 F#5/);   // toglie solo una chiave
+  await menu.selectOption('loco'); await w(); assert.equal(await vere(), V);
   await ev(() => scegli([])); assert.match(await ev(() => base.popover.esegui('Shift+C', '8va')) ?? '', /select the notes/); assert.equal(await vere(), V);
   // Con un cambio di chiave nello stesso punto «none» toglie prima la chiave, poi il segno.
   await ev(() => { base.cambiaChiave({ voce: 1, misura: 2, posizione: '1/4' }, 'F'); scegli([[1, 2, 2]]); base.ottava('8va'); }); await w();

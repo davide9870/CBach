@@ -54,6 +54,7 @@ export function leggiMetro(t) {
   return { sopra: n.length > 1 ? n : n[0], sotto };
 }
 function metro(t, c) {
+  if (/^(none|-)$/i.test(t.trim()) && c.pronte.has('misure')) return { chiama: ['togliMetro', c.punto.misura] };   // toglie il cambio che sta lì
   const nuovo = leggiMetro(t);
   if (!nuovo) return no('Not a time signature. Try 3/4, 5/8 or 2+2+3/8');
   const { misura } = c.punto;
@@ -228,7 +229,7 @@ function chiave(t, c) {
   // I segni di ottava, come in Dorico: 8va, 8vb e 15ma sulle note scelte; loco li toglie, e anche none se lì non c'è un cambio di chiave.
   const segno = /^(8va|8vb|15ma|loco)$/i.exec(t.trim())?.[1].toLowerCase() ?? (/^(none|-)$/i.test(t.trim()) && c.ottavaScelta ? 'loco' : null);
   if (segno && c.pronte.has('ottava')) return { chiama: ['ottava', segno === 'loco' ? null : segno] };
-  if (/^(none|-)$/i.test(t.trim()) && c.pronte.has('cambiaChiave')) return { chiama: ['cambiaChiave', c.punto, null] };   // toglie il cambio che sta lì
+  if (/^(none( clef)?|-)$/i.test(t.trim()) && c.pronte.has('cambiaChiave')) return { chiama: ['cambiaChiave', c.punto, null] };   // toglie il cambio che sta lì
   const nome = CHIAVI[t.trim().toLowerCase().replace(/\s*clef$/, '').replace(/\s+/g, ' ')];
   if (!nome) return no('Unknown clef. Try treble, bass, alto, tenor, G8vb…');
   if (!aInizio(c) && c.pronte.has('cambiaChiave')) return { chiama: ['cambiaChiave', c.punto, nome] };
