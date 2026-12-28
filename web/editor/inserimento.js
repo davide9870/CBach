@@ -367,11 +367,12 @@ export function attacca(base) {
   via.push(base.aggiungiDisegno({
     disegna,
     muove(x, y, e) {
-      if (!stato.attiva || e.metaKey || e.ctrlKey) { if (fantasma) { fantasma = null; base.ridisegna(); } return false; }
+      if (!stato.attiva || e.metaKey || e.ctrlKey || base.chiavi?.lineaSotto(x, y)) { if (fantasma) { fantasma = null; base.ridisegna(); } return false; }
       const p = aggancia(x, y); fantasma = p && { p, y }; base.ridisegna(); return p ? 'crosshair' : false;
     },
     giu(x, y, e) {
       if (!stato.attiva || e.button !== 0 || e.metaKey || e.ctrlKey) return false;
+      if (base.chiavi?.lineaSotto(x, y)) return false;   // il segno di ottava si sceglie e si trascina anche in inserimento
       let p = aggancia(x, y); if (!p) return false;
       const tra = stato.grazia && fraGrazie(x, p.voce); if (tra) p = tra;
       const qui = { voce: p.voce, misura: p.misura, posizione: p.posizione };

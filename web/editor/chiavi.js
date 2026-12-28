@@ -262,7 +262,10 @@ export function attacca(base) {
     return linee = l;
   }
   function disegnaOttave(c, W) {
-    for (const { s, tipo, su, sp, x0, fine, da, piede, riga } of postoOttave(W)) {
+    for (const linea of postoOttave(W)) {
+      let { s, tipo, su, sp, x0, fine, da, piede, riga } = linea;
+      // Mentre si trascina un capo, la linea segue la nota a cui si aggancerà.
+      const t = tirataSegno; if (t?.meta && t.l.s === s) { if (t.capo === 'da') { const passo = t.meta.x - sp * .6 - x0; x0 += passo; da += passo; } else fine = t.meta.x + sp; }
       c.fillStyle = c.strokeStyle = !base.perImmagine && segnoScelto && segnoScelto.v === s.v && segnoScelto.m === s.m && Math.abs(segnoScelto.t - s.t) < 1e-9 ? colore('selectioncolor', '#b020c0') : colore('textcolor', '#000');
       c.font = corpo(sp, .8); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(CIFRE[tipo], x0, piede);
       if (fine <= da) continue;
@@ -274,16 +277,43 @@ export function attacca(base) {
   const sottoOttava = (x0, y0, x1, y1, soloCifra = false) => postoOttave().some((l) => (x1 >= l.x0 && x0 <= l.da && y1 >= l.y0 && y0 <= l.y1) || (!soloCifra && x1 >= l.da && x0 <= l.fine && y0 <= l.riga + 1 && y1 >= l.riga - 1));
   // Un segno si sceglie con un clic e si toglie con Backspace.
   let segnoScelto = null;
+  // La cifra si trascina per spostare l'inizio, il gancio per spostare la fine: si aggancia alle note della stessa voce.
+  let tirataSegno = null;   // { l, capo: 'da' | 'a', x, mete, meta, mossa }
+  const capoSotto = (l, x) => (l.fine <= l.da ? (x > (l.x0 + l.x1) / 2 ? 'a' : 'da') : x <= l.da + 4 ? 'da' : x >= l.fine - 10 ? 'a' : null);
+  function meteSegno(l, capo) {
+    const m = base.musica(), primo = l.note[0], ultimo = l.note.at(-1), prima = (p, q) => p.m < q.m || (p.m === q.m && p.a <= q.a);
+    return posti().elenco.filter((n) => n.v === l.s.v && Number.isFinite(n.x) && m[n.v - 1]?.[n.m - 1]?.accordi[n.a - 1]?.pausa === false && (capo === 'da' ? prima(n, ultimo) : prima(primo, n)));
+  }
+  function spostaSegno({ l, capo, meta }) {
+    const n = { v: meta.v, m: meta.m, a: meta.a }, nuove = capo === 'da' ? [n, l.note.at(-1)] : [l.note[0], n];
+    const musica = base.musica(), posizione = (x) => testoRaz(musica[x.v - 1][x.m - 1].accordi[x.a - 1].posizione), scelti = base.scelta(); let testo;
+    try { testo = mettiOttava(mettiOttava(nomina(base.testo(), conNomi), l.note, null, posizione), nuove, l.tipo, posizione); } catch (e) { base.avvisa(e.message); return; }
+    if (consegna(testo).ok) base.scegli(scelti);
+  }
   const lineaSotto = (x, y) => linee.find((l) => x >= l.x0 - 2 && x <= l.x1 + 3 && y >= l.y0 && y <= l.y1) ?? null;
   function scegliSegno(s) { const n = s && { v: s.v, m: s.m, t: s.t }; if (!n && !segnoScelto) return; segnoScelto = n; riquadro.livello.chiedi(); }
   const suSegno = {
     giu(x, y, e) {
       if (e.button || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey || sotto(x, y)) return false;
       const l = lineaSotto(x, y); if (!l) return false;
-      manda(o, 'unsel all'); motore.avanza(0); scegliSegno(l.s); return true;
+      manda(o, 'unsel all'); motore.avanza(0); scegliSegno(l.s);
+      const capo = capoSotto(l, x); if (capo) tirataSegno = { l, capo, x, mete: meteSegno(l, capo), meta: null, mossa: false };
+      return true;
     },
-    trascina() {}, su() {}, muove: (x, y) => (lineaSotto(x, y) && !sotto(x, y) ? 'pointer' : false),
+    trascina(x) {
+      const t = tirataSegno; if (!t) return;
+      t.mossa ||= Math.abs(x - t.x) > 3; if (!t.mossa) return;
+      t.meta = vicina(t.mete, x); riquadro.livello.chiedi();
+    },
+    su(x, y, e) {
+      const t = tirataSegno; tirataSegno = null; if (!t) return;
+      const ora = t.capo === 'da' ? t.l.note[0] : t.l.note.at(-1);
+      if (e.type !== 'pointercancel' && t.meta && (t.meta.m !== ora.m || t.meta.a !== ora.a)) spostaSegno(t);
+      riquadro.livello.chiedi();
+    },
+    muove: (x, y) => { const l = !sotto(x, y) && lineaSotto(x, y); return l ? (capoSotto(l, x) ? 'ew-resize' : 'pointer') : false; },
     prima(e) {
+      if (tirataSegno) { if (e.key === 'Escape') { tirataSegno = null; riquadro.livello.chiedi(); } return true; }
       if (!segnoScelto || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey || !/^(Backspace|Delete|Escape)$/.test(e.key)) return false;
       const l = linee.find(({ s }) => s.v === segnoScelto.v && s.m === segnoScelto.m && Math.abs(s.t - segnoScelto.t) < 1e-9); scegliSegno(null);
       if (!l || base.scelta().length) return false;
@@ -554,7 +584,7 @@ export function attacca(base) {
     return !cambi().some((q) => q.v === l[0].voce && q.m === l[0].misura && Math.abs(q.t - n / d) < 1e-9) && l.some((a) => tutti.some((x) => x.s && x.v === a.voce && x.m === a.misura && x.a === a.indice));
   }
   base.chiaveA = ({ voce, misura, posizione }) => { const [n, d] = raz(posizione); return alPunto(voce, misura, n / d); };
-  base.chiavi = { attivo, cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, attivi, xml, daCorreggere, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto, caselle: () => caselle, ottavaScelta, linee: () => linee, sottoOttava, scelta: () => { const q = cambioScelto(); return q && { voce: q.v, misura: q.m, posizione: raz(q.p), chiave: q.chiave }; } };
+  base.chiavi = { attivo, cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, attivi, xml, daCorreggere, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto, caselle: () => caselle, ottavaScelta, linee: () => linee, lineaSotto: (x, y) => !!lineaSotto(x, y), sottoOttava, scelta: () => { const q = cambioScelto(); return q && { voce: q.v, misura: q.m, posizione: raz(q.p), chiave: q.chiave }; } };
   // Un altro nome per la stessa altezza, dal menu del tasto destro.
   function altroNome(n, nome) { manda(o, 'unsel all'); manda(o, `sel note ${n.v} ${n.m} ${n.a} ${n.k}`); manda(o, `pitch = ${daMostrare(nome, n)}`); motore.avanza(0); }
   let parti = null;
