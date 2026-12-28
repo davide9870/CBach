@@ -48,7 +48,7 @@ const h = (tag, proprieta = {}, ...figli) => { const e = Object.assign(document.
 
 export function attacca(base) {
   const { motore, oggetto, riquadro } = base, via = [];
-  const stato = { attiva: false, figura: C.leggiFr('1/4'), punto: false, accordo: false, segno: null, forbici: false, unita: C.leggiFr('1/8'), griglia: true, gruppo: null, grado: null, grazia: false, graziaAperta: false };
+  const stato = { attiva: false, figura: C.leggiFr('1/4'), punto: false, accordo: false, segno: null, forbici: false, unita: C.leggiFr('1/8'), griglia: true, gruppo: null, grado: null, grazia: false, graziaAperta: false, dentro: null };
   const chiedi = (m) => motore.chiedi(oggetto, m)?.[0]?.[1] ?? '';
   const voci = () => C.daMusica(base.musica(), base.testo());
   const scritta = () => (stato.punto ? C.per(stato.figura, [3, 2]) : stato.figura);
@@ -60,7 +60,7 @@ export function attacca(base) {
   // ---- Cursore. In bach un punto è voce, misura e posizione; nei conti è contato dall'inizio del brano.
   const assoluto = (v, p = base.punto()) => C.daMisura(v[p.voce - 1], p.misura, p.posizione);
   function vaiA(v, voce, da) {
-    stato.graziaAperta = false;
+    stato.graziaAperta = false; stato.dentro = null;
     const q = C.aMisura(v[voce - 1], da), quante = v[voce - 1].misure.length;
     // Subito dopo la fine il cursore sta sull'ultima stanghetta: lì una nota aggiunge una misura.
     base.mettiPunto(q.m > quante ? { voce, misura: quante, posizione: v[voce - 1].misure.at(-1).durata } : { voce, misura: q.m, posizione: q.p });
@@ -80,7 +80,7 @@ export function attacca(base) {
   const contesto = (v, voce) => ({ voci: v, attivo: stato.gruppo?.voce === voce ? stato.gruppo : null });
   function fai(r, dopo, muto = false) {
     if (r.errore) return no(r.errore, muto);
-    const e = base.azione(r.messaggi, { muto }); if (e.ok) dopo?.(voci()); aggiorna(); return e;
+    const e = base.azione(r.messaggi, { muto }); if (e.ok) dopo?.(voci(), r); aggiorna(); return e;
   }
 
   // ---- Scrivere nel punto. altezze vuoto: una pausa.
@@ -89,7 +89,7 @@ export function attacca(base) {
     const v = voci(), da = assoluto(v), c = contesto(v, p.voce);
     if (stato.grazia) {
       if (!altezze.length) return no('A grace note cannot be a rest');
-      return fai(C.acciaccatura(c, { voce: p.voce, da }, { altezza: altezze[0], scritta: scritta(), insieme: stato.accordo && stato.graziaAperta }), () => { stato.graziaAperta = true; });
+      return fai(C.acciaccatura(c, { voce: p.voce, da }, { altezza: altezze[0], scritta: scritta(), insieme: stato.accordo && stato.graziaAperta, dove: stato.dentro }), (dopo, r) => { stato.graziaAperta = true; if (stato.dentro !== null) stato.dentro = r.dove; });
     }
     if (stato.accordo && altezze.length) { const r = C.aggiungiAltezza(c, { voce: p.voce, da }, altezze[0]); if (r) return fai(r); }
     const nota = { altezze, scritta: scritta() }, poi = (r) => (dopo) => {
@@ -133,6 +133,16 @@ export function attacca(base) {
     const v = voci(); return fai(C.taglia({ voci: v }, { voce: p.voce, da: assoluto(v, p) }));
   }
 
+  // Come in Dorico: le acciaccature a inizio misura passano prima della stanghetta, e al contrario. Vale per il punto del
+  // cursore, o a inserimento spento per la nota o l'acciaccatura scelta.
+  const puntoStanghetta = () => (stato.attiva ? base.punto() : base.scelta()[0]);
+  function stanghetta() {
+    let p = puntoStanghetta(); if (!p) return no('Select the grace notes, or move the caret to them');
+    // Un'acciaccatura scelta prima della stanghetta sta in coda: il suo punto è l'inizio della misura dopo.
+    const v = voci(); let da = assoluto(v, p); if (C.cfr(da, v[p.voce - 1].lunga) > 0) return no('Move the caret to grace notes at the start of a bar');
+    const r = C.primaDellaStanghetta({ voci: v }, { voce: p.voce, da });
+    return fai(r, (dopo) => { if (stato.attiva) { stato.dentro = null; vaiA(dopo, p.voce, da); } });
+  }
   // ---- Note scelte
   const scelte = () => base.scelta().filter((a) => !a.pausa && !a.grazia);
   function scegliSuoni(v, suoni) {
@@ -238,27 +248,47 @@ export function attacca(base) {
   let griglia = { chiave: '', linee: [], righi: [], voci: null };
   function calcola() {
     const px = chiedi('dumpmeasurepixelpos'), g = stato.gruppo, corpo = chiedi('dump body'), k = [px, corpo, C.testo(stato.unita), g && [g.voce, g.da, g.a, g.x, g.y]].join('|'); if (k === griglia.chiave) return griglia;
-    const v = C.leggiVoci(corpo), mis = C.parse(px).slice(1), [a, b] = C.parse(chiedi('getdomainpixels')).slice(1).map(Number), out = [], righi = [];
+    const v = C.leggiVoci(corpo), grazie = leggiGrazie(corpo), mis = C.parse(px).slice(1), [a, b] = C.parse(chiedi('getdomainpixels')).slice(1).map(Number), out = [], righi = [];
     v.forEach((voce, i) => {
       const elenco = C.conAttivo(C.cornici(voce), g?.voce === i + 1 ? g : null);
       voce.misure.forEach((m, j) => {
         const q = mis[i]?.[j]; if (!q) return; const [x0, x1] = q[0].map(Number), [y0, y1] = q[1].map(Number); if (x1 < a - 40 || x0 > b + 40) return;
-        const r = { voce: i + 1, m: j + 1, x0, x1, y0, y1 }; r.punti = appoggi(v, i, j, r); righi.push(r);
+        const r = { voce: i + 1, m: j + 1, x0, x1, y0, y1 }; r.punti = appoggi(v, i, j, r, grazie); righi.push(r);
         for (const l of C.linee(voce, j + 1, stato.unita, elenco)) out.push({ ...l, voce: i + 1, m: j + 1, x: xIn(r.punti, l.p), y0, y1 });
       });
     });
-    return griglia = { chiave: k, linee: out, righi, voci: v };
+    return griglia = { chiave: k, linee: out, righi, voci: v, grazie };
   }
   // Dove cade ogni posizione di una misura. «timetopixel» di bach conta solo le note della propria voce, e in una misura
   // vuota parte dalla stanghetta: qui valgono gli attacchi di tutte le voci con la stessa misura, così le linee coincidono.
-  function appoggi(v, i, j, r) {
+  // Con le acciaccature «timetopixel» dà l'inizio del gruppo e non la nota. Per ogni punto «voce misura posizione» che ne ha:
+  // dove sta la nota (nota) e dove stanno le acciaccature (xs). Le acciaccature in coda a una misura, prima della
+  // stanghetta, valgono per l'inizio della seguente.
+  function leggiGrazie(corpo) {
+    const out = new Map(); if (!/\] g \[|\[ g /.test(corpo)) return out;
+    const per = Map.groupBy(motore.accordi(oggetto, 0), (a) => a.voce);
+    base.musica().forEach((voce, iv) => {
+      const lista = voce.flatMap((m) => m.accordi), mie = per.get(iv + 1) ?? []; let k = 0;
+      const id = lista.map((a) => (a.pausa ? null : mie[k++]?.id)), suoni = id.filter((q) => q != null); if (!suoni.length || !lista.some((a) => a.grazia)) return;
+      const x = new Map(motore.posizioni(oggetto, suoni[0], suoni.at(-1)).accordi.map((a) => [a.id, a.note[0]?.[0] ?? a.x]));
+      let xs = [], misura = 0;
+      lista.forEach((a, n) => {
+        if (a.grazia) { if (!xs.length) misura = a.misura; if (x.has(id[n])) xs.push(x.get(id[n])); return; }
+        if (!xs.length) return;
+        const dopo = a.misura !== misura;   // il gruppo sta nella misura di prima
+        out.set(`${iv + 1} ${a.misura} ${C.testo(a.posizione)}`, { xs, nota: a.pausa ? null : x.get(id[n]), prima: dopo }); xs = [];
+      });
+    });
+    return out;
+  }
+  function appoggi(v, i, j, r, grazie) {
     const mia = v[i].misure[j], punti = new Map([[1, r.x1]]), nota = (p) => p[0] / p[1] / (mia.durata[0] / mia.durata[1]);
     v.forEach((voce, k) => {
       const m = voce.misure[j]; if (!m || C.cfr(m.da, mia.da) || C.cfr(m.durata, mia.durata) || m.metro !== mia.metro) return;
       const fine = C.piu(m.da, m.durata);
       for (const e of voce.eventi) if (C.cfr(e.da, m.da) >= 0 && C.cfr(e.da, fine) < 0 && !(e.pausa && C.cfr(e.d, m.durata) === 0)) {
         const p = C.meno(e.da, m.da), f = nota(p); if (punti.has(f)) continue;
-        const x = Number(C.parse(chiedi(`timetopixel [${k + 1} ${j + 1} ${p[0] ? C.testo(p) : '1/100000'}]`)).at(-1)); if (Number.isFinite(x)) punti.set(f, x);
+        const x = grazie.get(`${k + 1} ${j + 1} ${C.testo(p)}`)?.nota ?? Number(C.parse(chiedi(`timetopixel [${k + 1} ${j + 1} ${p[0] ? C.testo(p) : '1/100000'}]`)).at(-1)); if (Number.isFinite(x)) punti.set(f, x);
       }
     });
     // Misura vuota: si lascia il posto al metro, se è scritto.
@@ -270,7 +300,22 @@ export function attacca(base) {
     return a + ((b - a) * (f - t0)) / (t1 - t0);
   }
   // Il cursore usa le stesse misure della griglia; fuori vista risponde null.
-  const postoDi = (p) => { const r = calcola().righi.find((q) => q.voce === p.voce && q.m === p.misura); return r && { x: xIn(r.punti, p.posizione), y0: r.y0, y1: r.y1 }; };
+  const gruppoIn = (p) => calcola().grazie.get(`${p.voce} ${p.misura} ${C.testo(p.posizione)}`);
+  // Il posto k fra le acciaccature: 0 prima della prima, xs.length fra l'ultima e la nota.
+  const xPosto = ({ xs, nota, prima }, k, r) => (k <= 0 ? xs[0] - 6 : k < xs.length ? (xs[k - 1] + xs[k]) / 2 + 3 : (xs.at(-1) + (prima ? r.x0 + 6 : nota ?? xs.at(-1) + 14)) / 2 + 2);
+  const postoDi = (p) => {
+    const r = calcola().righi.find((q) => q.voce === p.voce && q.m === p.misura); if (!r) return r;
+    const g = stato.grazia && gruppoIn(p), c = base.punto(), qui = g && c && c.voce === p.voce && c.misura === p.misura && C.cfr(c.posizione, p.posizione) === 0;
+    return { x: qui ? xPosto(g, stato.dentro ?? g.xs.length, r) : xIn(r.punti, p.posizione), y0: r.y0, y1: r.y1 };
+  };
+  // Il clic fra le acciaccature di una nota: il suo punto e il posto nel gruppo, o null.
+  function fraGrazie(x, voce) {
+    for (const [k, g] of calcola().grazie) {
+      const [v, m, p] = k.split(' '), r = griglia.righi.find((q) => q.voce === +v && q.m === +m); if (+v !== voce || !r) continue;
+      if (x >= g.xs[0] - 9 && x <= Math.max(g.xs.at(-1) + 9, g.prima ? 0 : (g.nota ?? 0) - 7)) return { voce: +v, misura: +m, posizione: C.leggiFr(p), k: g.xs.filter((q) => q < x - 2).length, x, y0: r.y0, y1: r.y1 };
+    }
+    return null;
+  }
   // Con più voci sullo stesso rigo comanda quella del cursore.
   function rigoA(y) {
     const { righi } = calcola(), mia = base.punto()?.voce, dista = (r) => Math.max(0, r.y0 - y, y - r.y1);
@@ -326,11 +371,12 @@ export function attacca(base) {
     },
     giu(x, y, e) {
       if (!stato.attiva || e.button !== 0 || e.metaKey || e.ctrlKey) return false;
-      const p = aggancia(x, y); if (!p) return false;
+      let p = aggancia(x, y); if (!p) return false;
+      const tra = stato.grazia && fraGrazie(x, p.voce); if (tra) p = tra;
       const qui = { voce: p.voce, misura: p.misura, posizione: p.posizione };
       if (stato.forbici) { taglia(qui); return true; }
       const prima = base.punto(); if (!prima || prima.voce !== qui.voce || prima.misura !== qui.misura || C.cfr(prima.posizione, qui.posizione)) stato.graziaAperta = false;
-      base.mettiPunto(qui); const v = voci(), da = assoluto(v);
+      base.mettiPunto(qui); stato.dentro = tra ? tra.k : null; const v = voci(), da = assoluto(v);
       if (stato.gruppo && (stato.gruppo.voce !== p.voce || C.cfr(da, stato.gruppo.da) < 0 || C.cfr(da, stato.gruppo.a) >= 0)) stato.gruppo = null;
       const esito = scriviGrado(gradoIn(p, y)); if (!esito.ok) base.mettiPunto(prima); return true;
     },
@@ -339,10 +385,15 @@ export function attacca(base) {
   // ---- Comandi: gli stessi per tasti e pulsanti
   function muovi(verso) {
     const p = base.punto(); if (!p) return;
+    const g = stato.grazia && gruppoIn(p);
+    if (g) { const k = (stato.dentro ?? g.xs.length) + verso; if (k >= 0 && k <= g.xs.length) { stato.dentro = k; stato.graziaAperta = false; return aggiorna(); } }
     const v = voci(), voce = v[p.voce - 1], da = assoluto(v), elenco = C.conAttivo(C.cornici(voce), stato.gruppo?.voce === p.voce ? stato.gruppo : null);
     const linee = [p.misura - 1, p.misura, p.misura + 1].filter((m) => voce.misure[m - 1]).flatMap((m) => C.linee(voce, m, stato.unita, elenco)).map((l) => l.da).concat([voce.lunga]);
     const poi = verso > 0 ? linee.find((t) => C.cfr(t, da) > 0) : linee.findLast((t) => C.cfr(t, da) < 0); if (!poi) return;
-    stato.grado = null; vaiA(v, p.voce, poi); if (stato.gruppo && (C.cfr(poi, stato.gruppo.da) < 0 || C.cfr(poi, stato.gruppo.a) >= 0)) stato.gruppo = null; aggiorna();
+    stato.grado = null; vaiA(v, p.voce, poi);
+    // Entrando da sinistra in un gruppo di acciaccature si parte dal primo posto.
+    if (stato.grazia && verso > 0 && gruppoIn(base.punto())) stato.dentro = 0;
+    if (stato.gruppo && (C.cfr(poi, stato.gruppo.da) < 0 || C.cfr(poi, stato.gruppo.a) >= 0)) stato.gruppo = null; aggiorna();
   }
   function altraVoce(verso) {
     const p = base.punto(), v = voci(); let n = p && p.voce + verso; while (v[n - 1] && !v[n - 1].misure.length) n += verso; if (!v[n - 1]) return;   // le voci senza misure si saltano
@@ -358,6 +409,7 @@ export function attacca(base) {
     destra: () => muovi(1), sinistra: () => muovi(-1), su: () => altraVoce(-1), giu: () => altraVoce(1),
     passo: () => { const p = base.punto(); if (!p) return; const v = voci(), voce = v[p.voce - 1], t = C.stendi(C.conAttivo(C.cornici(voce), contesto(v, p.voce).attivo), assoluto(v), scritta()).fine, poi = C.cfr(t, voce.lunga) > 0 ? voce.lunga : t; vaiA(v, p.voce, poi); segui(v, p.voce, poi); aggiorna(); },
     punto: () => { if (!stato.attiva) return suScelte(C.cambiaFigura, null); stato.punto = !stato.punto; aggiorna(); }, pausa: () => scrivi([]), lega: () => (stato.attiva ? lega() : suScelte(C.legaScelte)), accordo: () => { stato.accordo = !stato.accordo; stato.graziaAperta = false; aggiorna(); },
+    stanghetta,
     acciaccature: () => { stato.grazia = !stato.grazia; stato.graziaAperta = false; aggiorna(); }, forbici: () => (stato.attiva ? taglia() : suScelte(C.tagliaScelte)),
     diesis: () => prossimo('#'), bemolle: () => prossimo('b'), bequadro: () => prossimo('n'), piuFitta: () => cambiaUnita(1), piuLarga: () => cambiaUnita(-1),
   };
@@ -404,7 +456,7 @@ export function attacca(base) {
     barra.append(insieme('Input', pulsante('inserimento', 'Input', 'Note input (Shift+N)', comandi.inserimento)),
       insieme('Note value', ...FIGURE.map(([d, s, t]) => pulsante(d, s, t + tastoDi(d), () => figura(C.leggiFr(d)), 'segno figura')), pulsante('punto', '\uECB7', 'Dot (.)', comandi.punto, 'segno')),
       insieme('Accidental', ...[QUARTI[0], SEGNI[0], QUARTI[1], SEGNI[1], QUARTI[2], SEGNI[2], QUARTI[3]].map(([s, g, t, k]) => pulsante(`segno${s}`, g, `${t} (${k})`, () => segno(s), 'segno'))),
-      insieme('Notes', pulsante('pausa', '\uE4E5', 'Rest (,)', comandi.pausa, 'segno'), pulsante('lega', 'Tie', 'Tie to the previous note, or the selected notes (T)', comandi.lega), pulsante('accordo', 'Chord', 'Chord: add notes at the caret (Q)', comandi.accordo), pulsante('acciaccature', '\uE560', 'Grace notes: written before the note at the caret (/)', comandi.acciaccature, 'segno'), pulsante('forbici', FORBICI, 'Scissors: click where to cut a note (U cuts at the caret, or the selected notes)', () => { stato.forbici = !stato.forbici; if (stato.forbici && !stato.attiva) { attiva(true); stato.forbici = true; } aggiorna(); })),
+      insieme('Notes', pulsante('pausa', '\uE4E5', 'Rest (,)', comandi.pausa, 'segno'), pulsante('lega', 'Tie', 'Tie to the previous note, or the selected notes (T)', comandi.lega), pulsante('accordo', 'Chord', 'Chord: add notes at the caret (Q)', comandi.accordo), pulsante('acciaccature', '\uE560', 'Grace notes: written before the note at the caret (/)', comandi.acciaccature, 'segno'), pulsante('stanghetta', 'Grace |', 'Move the grace notes at the start of a bar before the barline, or back', comandi.stanghetta), pulsante('forbici', FORBICI, 'Scissors: click where to cut a note (U cuts at the caret, or the selected notes)', () => { stato.forbici = !stato.forbici; if (stato.forbici && !stato.attiva) { attiva(true); stato.forbici = true; } aggiorna(); })),
       insieme('Tuplet', apri, elenco),
       h('label', {}, mostra, 'Grid', unita));
     riquadro.tela.parentElement.before(barra);
@@ -416,6 +468,7 @@ export function attacca(base) {
       premi('inserimento', stato.attiva); for (const [d] of FIGURE) premi(d, stato.attiva && d === C.testo(stato.figura)); premi('punto', stato.attiva && stato.punto);
       for (const [s] of [...SEGNI, ...QUARTI]) premi(`segno${s}`, stato.segno === s); premi('accordo', stato.accordo); premi('acciaccature', stato.grazia); premi('forbici', stato.forbici);
       for (const n of ['pausa', 'accordo', 'acciaccature']) tasti[n].disabled = !stato.attiva;
+      const qui = puntoStanghetta(); premi('stanghetta', qui && calcola().grazie.get(`${qui.voce} ${qui.misura} ${C.testo(qui.posizione)}`)?.prima);
       abilita();
       const g = stato.gruppo; tasti.gruppi.textContent = g ? `${g.x}:${g.y}` : '3:2'; premi('gruppi', g); tasti.unita.value = C.testo(stato.unita);
     }

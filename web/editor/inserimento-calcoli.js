@@ -288,7 +288,7 @@ function consegna(voci, v, linea, attivo) {
       for (let i = 0; i < lista.length;) {
         const c = cs.find((q) => cfr(q.da, lista[i].da) === 0 && cfr(q.a, a) <= 0);
         if (c) { const mie = lista.filter((e) => cfr(e.da, c.da) >= 0 && cfr(e.da, c.a) < 0); out.push({ gruppo: true, a: c.a, t: `[${testaGruppo(c, mie.map((e) => e.d), sotto)} ${unita(c, parti(mie, c.dentro, true))}]` }); i += mie.length; }
-        else { const e = lista[i++]; out.push({ a: fine(e), t: [...e.grazie, scrivi([(e.pausa ? '-' : '') + testo(e.d), ...e.resto]), ...(e.coda ?? [])].join(' ') }); }
+        else { const e = lista[i++]; out.push({ a: fine(e), grazie: e.grazie.length, t: [...e.grazie, scrivi([(e.pausa ? '-' : '') + testo(e.d), ...e.resto]), ...(e.coda ?? [])].join(' ') }); }
       }
       return out;
     };
@@ -300,8 +300,9 @@ function consegna(voci, v, linea, attivo) {
     };
     const { m, p } = aMisura(nuova, da);
     // Dopo un gruppo che finisce sulla stanghetta serve un «overtype» a parte: tutto insieme a bach dà «division by zero».
+    // Anche davanti a una misura che comincia con acciaccature: tutto insieme, bach le metterebbe prima della stanghetta.
     const battute = []; let qui = da, gruppo = false;
-    for (const q of parti(dentro, elenco)) { if (!battute.length || (gruppo && misure.some((x) => cfr(x.da, qui) === 0))) battute.push({ da: qui, t: [] }); battute.at(-1).t.push(q.t); qui = q.a; gruppo = q.gruppo; }
+    for (const q of parti(dentro, elenco)) { if (!battute.length || ((gruppo || q.grazie) && misure.some((x) => cfr(x.da, qui) === 0))) battute.push({ da: qui, t: [] }); battute.at(-1).t.push(q.t); qui = q.a; gruppo = q.gruppo; }
     for (const b of battute) { const { m, p } = aMisura(nuova, b.da); messaggi.push(`overtype [[${v} ${m} ${testo(p)}]] [ [ ${b.t.join(' ')} ] ]`); }
   }
   return messaggi;
@@ -357,22 +358,47 @@ export function aggiungiAltezza({ voci, attivo = null }, { voce: v, da }, altezz
   return { messaggi: consegna(voci, v, linea, attivo), da: fine(voce.eventi[b]) };
 }
 
-// Un'acciaccatura davanti alla nota (o alla pausa) che comincia nel punto, dopo quelle che ci sono già.
-// insieme: l'altezza si aggiunge all'ultima acciaccatura, come accordo.
-export function acciaccatura({ voci, attivo = null }, { voce: v, da }, { altezza, scritta, velocity = 100, insieme = false }) {
+// Le acciaccature di un punto stanno davanti alla sua nota; a inizio misura possono stare prima della stanghetta, cioè in
+// coda alla misura di prima. Le note di un gruppo «[g …]», una per una.
+const graziate = (l) => l.flatMap((g) => parse(g)[0].slice(1));
+const gruppoG = (mie) => (mie.length ? [`[g ${mie.map(scrivi).join(' ')}]`] : []);
+// Dove stanno le acciaccature del punto da: { i, prima: true se prima della stanghetta, mie: le note }.
+export function acciaccatureIn(voce, da) {
+  const i = eventoIn(voce, da); if (i < 0) return { i, prima: false, mie: [] };
+  const e = voce.eventi[i], coda = i > 0 && cfr(e.da, da) === 0 ? voce.eventi[i - 1].coda : null;
+  return coda?.length && !e.grazie.length ? { i, prima: true, mie: graziate(coda) } : { i, prima: false, mie: graziate(cfr(e.da, da) === 0 ? e.grazie : []) };
+}
+function mettiGrazie(linea, i, prima, mie) {
+  if (prima) linea.eventi[i - 1] = { ...linea.eventi[i - 1], coda: gruppoG(mie) };
+  else linea.eventi[i] = { ...linea.eventi[i], grazie: gruppoG(mie) };
+}
+// Un'acciaccatura davanti alla nota (o alla pausa) che comincia nel punto. dove: fra quali, contando da 0; senza, dopo
+// quelle che ci sono. insieme: l'altezza si aggiunge all'acciaccatura che precede il posto, come accordo.
+export function acciaccatura({ voci, attivo = null }, { voce: v, da }, { altezza, scritta, velocity = 100, insieme = false, dove = null }) {
   const voce = voci[v - 1], linea = new Linea(voce); if (cfr(da, voce.lunga) >= 0) linea.allunga(piu(da, voce.misure.at(-1).durata));
   let i = eventoIn(linea, da); const e = linea.eventi[i];
   if (cfr(e.da, da) !== 0) {
     if (!e.pausa) return { errore: 'A grace note goes before a note: move the caret to where a note starts' };
     linea.eventi.splice(i++, 1, { ...e, d: meno(da, e.da), coda: undefined }, { ...e, da, d: meno(fine(e), da), grazie: [] });
   }
-  const nota = [altezza, String(velocity), '0'], mie = linea.eventi[i].grazie.flatMap((g) => parse(g)[0].slice(1)), ultima = mie.at(-1);
-  if (insieme && ultima) {
+  const { prima, mie } = acciaccatureIn(linea, da), nota = [altezza, String(velocity), '0'];
+  let k = dove === null ? mie.length : Math.max(0, Math.min(dove, mie.length));
+  if (insieme && mie[k - 1]) {
+    const ultima = mie[k - 1];
     if (ultima.some((n) => Array.isArray(n) && uguali(n[0], altezza))) return { errore: 'This pitch is already in the chord' };
     ultima.splice(ultima.findLastIndex(Array.isArray) + 1, 0, nota);
-  } else mie.push([testo(scritta), nota]);
-  linea.eventi[i] = { ...linea.eventi[i], grazie: [`[g ${mie.map(scrivi).join(' ')}]`] }; linea.tocca(da, fine(linea.eventi[i]));
-  return { messaggi: consegna(voci, v, linea, attivo), da };
+  } else { const vicina = dove === null ? null : mie[k - 1] ?? mie[k]; mie.splice(k++, 0, [vicina?.[0] ?? testo(scritta), nota]); }   // messa in mezzo al gruppo, prende la figura delle vicine
+  mettiGrazie(linea, i, prima, mie); linea.tocca(prima ? linea.eventi[i - 1].da : da, fine(linea.eventi[i]));
+  return { messaggi: consegna(voci, v, linea, attivo), da, dove: k };
+}
+// Il gruppo che sta a inizio misura passa prima della stanghetta, e al contrario.
+export function primaDellaStanghetta({ voci, attivo = null }, { voce: v, da }) {
+  const voce = voci[v - 1], linea = new Linea(voce), { i, prima, mie } = acciaccatureIn(voce, da);
+  if (!mie.length || cfr(voce.eventi[i].da, da) !== 0 || !voce.misure.some((m) => cfr(m.da, da) === 0)) return { errore: 'Move the caret to grace notes at the start of a bar' };
+  if (i === 0) return { errore: 'There is no barline before the first bar' };
+  if (!prima && voce.eventi[i - 1].coda?.length) return { errore: 'There are already grace notes before this barline' };
+  mettiGrazie(linea, i, prima, []); mettiGrazie(linea, i, !prima, mie); linea.tocca(voce.eventi[i - 1].da, fine(voce.eventi[i]));
+  return { messaggi: consegna(voci, v, linea, attivo), da, prima: !prima };
 }
 
 // Legatura di valore: la nota prima del punto si lega a quella dopo, se è uguale; altrimenti si allunga della durata attiva.
