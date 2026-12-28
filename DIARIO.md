@@ -929,8 +929,9 @@ Cambiano solo `inserimento.js`, `inserimento-calcoli.js` e le loro prove; bach, 
 - **«Arrive early»** non è più sopra lo score: è nell'inspector dello score, sezione «Added by cbach», riga «Glissando arrives early, ms». Vale per i glissandi scelti; se non ce n'è nessuno scelto, per tutti e per i prossimi. Se i valori sono diversi si legge `mixed`. Messaggio: `cbach.glissandoearly [ms]`.
 - **Linea più spessa**: 0,28 di spazio invece di 0,17. Davide ha scritto «il font del glissando più spezzo»: non c'è una scritta, quindi l'ho letto come la linea più spessa.
 - **Corretto**: con un glissando nel brano la pagina si ridisegnava di continuo anche da ferma, perché ogni controllo delle note nascoste ne chiedeva un altro. Ora da ferma non ridisegna.
+- **Corretto (segnalato dal filo E)**: dopo che l'editor aveva riallineato le note nascoste, una modifica fatta a una di quelle note, o alla partenza, non si annullava. bach le segna «già salvate» quando cambiano con `inhibitundo 1`. Ora, appena prima della modifica, `addmeasures 0` toglie quel segno; il passo vuoto che ne nasce ha un numero e si salta da solo annullando e ripetendo. Vale per tasti, mouse e campi della pagina. Resta fuori un messaggio mandato da Claude o da uno script proprio a quelle note.
 - File di altri toccati: `web/aggiunte.js` (la riga nell'inspector e il messaggio), una riga in `web/editor/editor.js`, `testi.js` e `popover.js` (d'accordo con il filo D), e tre prove che usavano Shift L. bach, ponte e finto Max non toccati.
-- **Provato** in Chromium con tasti simulati: `glissando.mjs` 33 prove (9 nuove), `segni.mjs` 28, `base-pagina.mjs` 10, `forza-pagina.mjs`, `finale/incroci.mjs`. **Non provato:** Max, Mac, app di Claude.
+- **Provato** in Chromium con tasti simulati: `glissando.mjs` 39 prove (15 nuove), `segni.mjs` 28, `base-pagina.mjs` 10, `forza-pagina.mjs`, `finale/incroci.mjs`. **Non provato:** Max, Mac, app di Claude.
 
 ## 27 dicembre 2026 — Editor in stile Dorico, filo H: armature a metà brano (ramo `claude/project-thread-ah594z`)
 

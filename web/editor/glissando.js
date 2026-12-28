@@ -235,6 +235,32 @@ export function creaGlissando(base) {
   // ---- Correzione: se si è spostata una nota o è cambiata la spaziatura, le note nascoste tornano sulla
   // linea. Non è un passo di annulla: dopo un annulla si rifà da sola.
   let attesa = 0, giri = 0, estremi = '', provati = new Map();
+  // Una nota cambiata fra «inhibitundo 1» e «inhibitundo 0» resta per bach «già salvata»: le modifiche fatte dopo a quella
+  // nota non si annullerebbero. «addmeasures 0» non cambia nulla e toglie quel segno, ma fa un passo vuoto e cancella ciò
+  // che si può ripetere: si manda appena prima della modifica. Il passo vuoto porta un numero (ponte/annulla.h): quando
+  // annullando o ripetendo si passa di lì senza che cambi nulla, si va avanti di un altro.
+  const segnate = new Set(), VUOTO = 1500000000; let vuoti = 0;
+  function pulisci() {
+    segnate.clear(); const scelti = base.scelta(); motore.invia(oggetto, 0, 'addmeasures 0'); motore.avanza(0);
+    motore.segnaPasso(oggetto, VUOTO + ++vuoti); base.scegli(scelti);
+  }
+  function salta(ripeti) {
+    const segno = motore.segno(oggetto, ripeti), prima = segno >= VUOTO && base.testo();
+    if (prima) setTimeout(() => {
+      if (motore.segno(oggetto, ripeti) === segno || base.testo() !== prima) return;
+      if (base.acceso) base.annulla(ripeti); else motore.invia(oggetto, 0, ripeti ? 'redo' : 'undo');
+    });
+  }
+  const senzaModifica = /^(Arrow.*|Escape|Tab|Enter|CapsLock|Home|End|Page.*| |p)$/;
+  function primaDi(e) {
+    if (motore.occupato(oggetto)) return;
+    const comando = e.metaKey || e.ctrlKey, tasto = e.type === 'keydown';
+    if (tasto && comando && e.code === 'KeyZ') return salta(e.shiftKey);
+    if (!segnate.size || (tasto && (/^(Shift|Control|Alt|Meta)$/.test(e.key) || (!e.altKey && !comando && senzaModifica.test(e.key))))) return;
+    const r = !tasto && e.target === base.riquadro.tela && e.target.getBoundingClientRect();
+    if (motore.accordi(oggetto, 0).some((a) => segnate.has(a.id) && (r ? vicino(a.id, e.clientX - r.left) : a.scelto))) pulisci();
+  }
+  const vicino = (id, x) => motore.posizioni(oggetto, id, id).accordi.some((q) => q.id === id && q.note.some(([nx]) => Math.abs(nx - x) < 15));
   function daCorreggere(tutti) {
     const m = [];
     for (const t of tutti) {
@@ -282,6 +308,7 @@ export function creaGlissando(base) {
     let m = giri < 8 ? daCorreggere(s.tratti) : []; if (!m.length) m = codeDaCorreggere(s.tratti); if (!m.length) return;
     giri++;
     const scelti = base.scelta(); motore.invia(oggetto, 0, 'inhibitundo 1');
+    for (const t of s.tratti) for (const a of [t.da, ...t.mezzo]) if (m.some((x) => x.startsWith(`sel note ${sigla(a)} `) || x.includes(`voice == ${a.voce} && measure == ${a.misura} && chordindex == ${a.indice} &&`))) segnate.add(a.id);
     try { for (const x of m) motore.invia(oggetto, 0, x); motore.avanza(0); } finally { motore.invia(oggetto, 0, 'inhibitundo 0'); }
     base.scegli(scelti); motore.disegna(oggetto); base.riquadro?.chiedi(); letto.firma = null;
     attesa = setTimeout(correggi, 0);   // bach ha rifatto la spaziatura: si ricontrolla
@@ -374,6 +401,7 @@ export function creaGlissando(base) {
   const suono = creaSuono(base, () => leggiStato(true));
   if (base.ascolto) base.ascolto.modificatori.push(suono.modifica);
   const via = [() => { const m = base.ascolto?.modificatori, i = m?.indexOf(suono.modifica) ?? -1; if (i >= 0) m.splice(i, 1); }, motore.su('uscita', (o, n, t) => { if (o === oggetto && t.startsWith('play')) suono.daCapo(); }), base.riquadro?.livello?.aggiungi({ disegna }) ?? (() => {})];
+  if (base.riquadro) for (const t of ['keydown', 'pointerdown']) { addEventListener(t, primaDi, true); via.push(() => removeEventListener(t, primaDi, true)); }
 
   via.push(() => clearTimeout(giro));
 
