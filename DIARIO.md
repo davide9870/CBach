@@ -1136,3 +1136,11 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Non provato:** Mac, Max (lì un tremolo fra due note mostra solo le teste), l'orecchio, il MusicXML aperto in altri programmi.
 
 **Non c'è:** il tremolo «z», quello fra tre o più note; dentro un glissando il tremolo si vede ma non suona; il MIDI esporta le note senza ripetizioni.
+
+## 28 dicembre 2026 — Editor, filo D: prove di tutti i campi e confronto con Dorico
+
+**Fatto.** Velocity ricalcolate anche con Canc (su una dinamica) e con le azioni dell'editor che cancellano o incollano; note che partono da «o» udibili (velocity 27, scelta di Davide); prove ripetibili dei campi (`prove/editor-popover/campi.mjs`). Report: `/mnt/project-files/editor-dorico/report/filo-d-campi-e-dinamiche.md`.
+
+**Provato.** 139 casi dei campi e 60 delle dinamiche nella pagina, sul ramo unito con tremoli e ottave: passa tutto tranne i gruppi 5:4 e 5. **Non provato.** Mac di Davide, ascolto a orecchio, Cmd V di bach (non ricalcola).
+
+**Prossimo passo.** Filo B: divisione per zero nei gruppi 5:4, 6:4, 7:4 su un quarto. Davide: scegliere le migliorie proposte nel report.
