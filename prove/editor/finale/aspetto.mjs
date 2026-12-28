@@ -1,0 +1,23 @@
+// Note invisibili e punto di valore nascosto: scelta, annulla, disegno e MusicXML.
+import { pagina } from '../pagina.mjs';
+const n = (x, d = '1/4') => `[${d} [${x} 100 0]]`;
+const { p, errori, chiudi } = await pagina(`score [ [ [[4 4]] ${n('C#5', '3/8')} ${n('D5', '1/8')} [1/2 [E5 100 0] [G5 100 0]] ] ]`, { opzioni: { viewport: { width: 900, height: 320 }, deviceScaleFactor: 2 } });
+let male = 0; const vero = (nome, si, x = '') => { if (!si) male++; console.log(`${si ? 'ok ' : 'NO '} ${nome}${si ? '' : ` ${JSON.stringify(x)}`}`); };
+const w = (t = 700) => p.waitForTimeout(t), f = (g, a) => p.evaluate(g, a);
+const foto = (nome) => p.locator('canvas').first().screenshot({ path: `/tmp/sp/${nome}.png` });
+const sul = (l, che) => f(([l, che]) => { base.scegli(l.map(([indice, note]) => ({ voce: 1, misura: 1, indice, ...(note ? { note } : {}) }))); const r = base.aspetto[che](); base.scegli([]); return r; }, [l, che]);
+await w(); const t0 = await f(() => base.testo()); await foto('a0');
+vero('nascondere due note', (await sul([[1], [3, [2]]], 'invisibile')).ok); await w(); await foto('a1');
+const slot = () => f(() => base.musica()[0][0].accordi.map((a) => a.note.map((q) => [...q.slot.keys()].join(',') || '-').join('+')).join(' '));
+vero('lo slot sta solo sulle note scelte', (await slot()) === '30 - -+30', await slot());
+let x = await f(() => new TextDecoder().decode(base.chiavi.musicxml()));
+vero('nel MusicXML due note non si stampano', (x.match(/<note[^>]*print-object="no"/g) ?? []).length === 2, x.match(/<note[^>]*>/g));
+vero('di nuovo per mostrarle', (await sul([[1], [3, [2]]], 'invisibile')).ok && (await slot()) === '- - -+-', await slot()); await w();
+await f(() => base.annulla()); await w(); vero('un solo annulla', (await slot()) === '30 - -+30', await slot());
+await f(() => base.annulla()); await w(); vero('e torna com’era', (await slot()) === '- - -+-', await slot());
+vero('punto nascosto', (await sul([[1]], 'senzaPunto')).ok); await w(); await foto('a2');
+x = await f(() => new TextDecoder().decode(base.chiavi.musicxml()));
+vero('il punto non si stampa nel MusicXML', x.includes('<dot print-object="no"/>'), x.match(/<dot[^>]*>/g));
+vero('la durata resta', (await f(() => base.musica()[0][0].accordi[0].durata.join('/'))) === '3/8');
+vero('nessun errore', !errori.filter((e) => !/bell|dynamic|microtonal|hairpin|unsupp/.test(e)).length, errori.slice(0, 3));
+await chiudi(); console.log(male ? `${male} NO` : 'tutto ok'); process.exit(male ? 1 : 0);

@@ -65,7 +65,7 @@ export function punti(misura) {
 }
 
 // Gli accordi di una voce in fila, pause comprese. a: accordo legato di valore con tutte le note.
-function fila(musica, corpo, accordi) {
+export function fila(musica, corpo, accordi) {
   const grezze = corpo ? leggi(corpo).slice(1).filter(Array.isArray) : null, per = Map.groupBy(accordi ?? [], (a) => a.voce);
   return musica.map((v, iv) => {
     const mie = per.get(iv + 1) ?? []; let k = 0;

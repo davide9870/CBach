@@ -62,6 +62,22 @@ export function conGlissandi(testo, tratti, quanti) {
   }
   return inserisci(testo, segni);
 }
+// Note invisibili e punti nascosti: voci[v][accordo][nota] = { nascosta, senzaPunto }.
+export function conAspetto(testo, voci) {
+  const piene = vociDelFile(testo);
+  if (piene.length !== voci.length || piene.some((v, i) => v.length !== voci[i].length)) throw new Error('MusicXML: the notes in the file do not match the score, hidden notes were not marked');
+  const cambi = [];
+  piene.forEach((v, i) => v.forEach((accordo, k) => accordo.note.forEach((n, j) => {
+    const q = voci[i][k][j]; if (!q || (!q.nascosta && !q.senzaPunto)) return;
+    let t = n.nota;
+    if (q.nascosta) t = t.replace(/^<note(?![^>]*print-object)/, '<note print-object="no"');
+    if (q.nascosta || q.senzaPunto) t = t.replace(/<dot\s*\/>/g, '<dot print-object="no"/>');
+    cambi.push([n.da, n.nota.length, t]);
+  })));
+  let fuori = '', da = 0;
+  for (const [d, lungo, t] of cambi.sort((a, b) => a[0] - b[0])) { fuori += testo.slice(da, d) + t; da = d + lungo; }
+  return fuori + testo.slice(da);
+}
 // Mette i segni nelle <notations> di ogni nota.
 function inserisci(testo, segni) {
   let fuori = '', da = 0;
