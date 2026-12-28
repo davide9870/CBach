@@ -106,7 +106,7 @@ export function disegnaTesti(ctx, testi, posizione) {
 
 // Con «showmarkers 0» bach nasconde tutti i marker: quelli della persona li ridisegna la
 // pagina (si vedono, ma non si trascinano). Quelli dell'editor (testi, chiavi…) restano suoi.
-const DELL_EDITOR = /^(tempotext$|chiave-|clef-|armatura-|key-)/;
+const DELL_EDITOR = /^(tempotext$|chiave-|clef-|armatura-|key-|timesig-)/;
 export function altriMarker(testo) {
   if (!testo) return [];
   const elenco = leggi(testo).find((e) => Array.isArray(e) && e[0] === 'markers')?.slice(1) ?? [];
@@ -164,7 +164,7 @@ export function attacca(base) {
       base.ridisegna();
       return r;
     },
-    chiama: (nome, primo, ...altri) => (/Misure$/.test(nome) ? base.scorrimento : base)[nome](nome === 'cambiaChiave' ? punto() : primo, ...altri, { muto: true }),   // l'errore lo mostra il campo
+    chiama: (nome, primo, ...altri) => (/Misure$|^togliMetro$/.test(nome) ? base.scorrimento : base)[nome](nome === 'cambiaChiave' ? punto() : primo, ...altri, { muto: true }),   // l'errore lo mostra il campo
     posizione() { const q = base.posto(punto()); return q && { x: q.x, y: q.y0 }; },
     avviso: (t) => base.avvisa(t),
   };
@@ -175,7 +175,7 @@ export function attacca(base) {
     const dove = (p) => { const q = base.posto({ voce: p.voce, misura: p.misura, posizione: p.pos }); return q && { x: q.x, y: q.y0, y1: q.y1 }; };
     const testi = testiDiTempo(marker);
     if (testi.length) disegnaTesti(ctx, testi, dove);
-    if (motore.leggi(oggetto, 'showmarkers') !== '0' || !/tempotext|chiave-/.test(marker)) return;
+    if (motore.leggi(oggetto, 'showmarkers') !== '0' || !/tempotext|chiave-|timesig-/.test(marker)) return;
     ctx.strokeStyle = ctx.fillStyle = '#7a5c00'; ctx.lineWidth = 1; ctx.font = '11px Arial, Helvetica, sans-serif'; ctx.textBaseline = 'bottom';
     for (const t of altriMarker(marker)) {
       const p = dove(t); if (!p) continue;

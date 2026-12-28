@@ -7,7 +7,8 @@
 //        sta fra «da» e «a» (uguali: inserisce e basta; contenuto vuoto: toglie); il seguito scorre
 //   togli(s, voce, [{ misura, posizione }])            toglie le note che cominciano lì
 //   cambiaDurata(s, { voce, misura, posizione, durata })
-//   cambiaMetro(s, misura, metro, { aggiungi })   da lì al prossimo cambio di metro, in tutte le voci
+//   cambiaMetro(s, misura, metro, { corte })   da lì al prossimo cambio di metro, in tutte le voci
+//   togliMetro(s, misura)   il cambio che sta lì; un metro uguale a quello di prima è un cambio vero (RIPETUTO)
 //   aggiungiMisure(s, dopo, quante)   togliMisure(s, da, a)   in tutte le voci
 //   dividiGlissandi(s, voci, cents)   dopo che bach ha letto lo score riscritto: vedi in fondo
 //   scriviScore(s)
@@ -315,30 +316,31 @@ function dove(misure, t, m) {
 }
 
 // ---- Metro
-// Come in Dorico, ciò che viene dopo il prossimo cambio di metro non si sposta: se l'ultima misura non è
-// piena resta più corta, e in bach ha un metro suo. Con «aggiungi» (modo inserimento) si completa con pause
-// e il seguito scorre; così anche se è la sola misura, o alla fine del brano, dove non segue nulla.
+// Il metro nuovo riempie misure intere finché la musica della zona è finita; l'ultima si completa con pause e
+// ciò che viene dopo il prossimo cambio si sposta intero (scelta di Davide, 28 dicembre).
+// Con «corte», come in Dorico, il seguito invece resta fermo e l'ultima misura è più corta, con un metro suo.
 // La misura corta si riconosce dalla stanghetta che la precede, «n» invece di automatica (uguale a vedersi):
 // un altro cambio di metro la riprende insieme alle altre.
 const corta = (l, k, i) => k < l.length && campo(l[k - 1].info.slice(2), 'barline')?.[1] === 'n' && segno(l[k].durata, l[i].durata) < 0;
 function metroDi(d, sotto) { const q = Math.max(Number(sotto), d[1]); return leggiMetro([String(d[0] * q / d[1]), String(q)]); }
-export function cambiaMetro(s, m, metro, { aggiungi = false } = {}) {
+export function cambiaMetro(s, m, metro, { corte = false } = {}) {
   const nuovo = leggiMetro(metro), i = m - 1, quante = Math.max(0, ...s.voci.map((v) => v.misure.length)), avvisi = [];
   if (!(i >= 0 && i < quante)) no(`There is no measure ${m}`);
   const guida = s.voci.find((v) => v.misure.length === quante).misure;
   const voci = s.voci.map((v) => { const l = v.misure.slice(); while (l.length < quante) l.push(vuota(guida[l.length].info[0])); return { ...v, misure: l }; });
-  let fine = i + 1; while (fine < quante && stessoMetro(guida[fine], guida[i])) fine++;
+  // Il cambio seguente: un metro diverso, oppure lo stesso messo di proposito (RIPETUTO).
+  const ripetuti = metriRipetuti(s), diverso = (a, b) => scriviLista(a) !== scriviLista(b);
+  let fine = i + 1; while (fine < quante && stessoMetro(guida[fine], guida[i]) && !ripetuti.has(fine + 1)) fine++;
   if (corta(guida, fine, i)) fine++;
   for (const v of voci) for (let k = 0; k < fine; k++) if (segno(v.misure[k].durata, guida[k].durata)) no(`The voices have different time signatures at measure ${k + 1}`);
 
   const inizi = [ZERO]; for (let k = i; k < fine; k++) inizi.push(piu(inizi.at(-1), guida[k].durata));
   const L = nuovo.durata, R = inizi.at(-1), segueAltro = fine < quante, svolte = voci.map((v) => svolgi(v.misure, i, fine));
   const tutto = (n) => per(L, n), serve = massimo(svolte.map(fineMusica)), su = ([a, b]) => Math.ceil(a / b), giu = ([a, b]) => Math.floor(a / b);
-  const pieneIntere = giu(diviso(R, L)), resto = meno(R, tutto(pieneIntere)), breve = segueAltro && !aggiungi && pieneIntere > 0 && resto[0] ? metroDi(resto, nuovo.lista[1]) : null;
-  // In fondo al brano una coda di sole pause più corta di una misura si perde.
-  const n = segueAltro ? pieneIntere + (resto[0] ? 1 : 0) : Math.max(1, su(diviso(serve, L)), pieneIntere), T = breve ? R : tutto(n);
-  if (breve) avvisi.push(`Measure ${m + n - 1} is shorter (${breve.lista.join('/')}), so the music after it stays in place. Insert mode adds the missing beats instead`);
-  else if (segueAltro && resto[0] && !aggiungi) avvisi.push(`Rests were added to fill measure ${m}: the music after it moves`);
+  const pieneIntere = giu(diviso(R, L)), resto = meno(R, tutto(pieneIntere)), breve = segueAltro && corte && pieneIntere > 0 && resto[0] ? metroDi(resto, nuovo.lista[1]) : null;
+  // Una coda di sole pause più corta di una misura si perde.
+  const n = breve ? pieneIntere + 1 : Math.max(1, su(diviso(serve, L)), pieneIntere), T = breve ? R : tutto(n);
+  if (breve) avvisi.push(`Measure ${m + n - 1} is shorter (${breve.lista.join('/')}), so the music after it stays in place`);
   const zona = (t) => { const k = segno(t, T) >= 0 ? n : giu(diviso(t, L)); return { k, p: k === n ? ZERO : meno(t, per(L, k)) }; };
   const inizioDi = (k) => inizi[k - i], esiti = [];
   const scritte = voci.map((v, q) => {
@@ -371,7 +373,30 @@ export function cambiaMetro(s, m, metro, { aggiungi = false } = {}) {
     return oltre ? [...testa, String(i + n), testoRaz(meno(L, [1, 1024]))] : [...testa, String(i + z.k + 1), testoRaz(z.p)];
   };
   const testa = s.testa.map((h) => (h[0] === 'markers' ? ['markers', ...h.slice(1).map((x) => (lista(x) && lista(x[0]) ? [punto(x[0]), ...x.slice(1)] : x))] : h[0] === 'loop' ? ['loop', ...h.slice(1).map((x) => (lista(x) ? punto(x) : x))] : h));
-  return { score: { testa, voci: scritte }, misure: n, avvisi, voci: esiti };
+  // Dove il metro nuovo è uguale a quello accanto, il cambio resta scritto con un marker.
+  const segnati = new Set([...metriRipetuti({ testa })].filter((k) => k < m || k > m + n));
+  if (i && !diverso(guida[i - 1].info[0], nuovo.lista)) segnati.add(m);
+  if (segueAltro && !diverso((breve ?? nuovo).lista, guida[fine].info[0])) segnati.add(m + n);
+  return { score: { testa: scriviRipetuti(testa, segnati), voci: scritte }, misure: n, avvisi, voci: esiti };
+}
+// Un cambio di metro uguale a quello di prima bach non lo mostra: lo tiene un marker a inizio misura, nella voce 1.
+// Lo disegna metro.js. Accanto a un metro diverso non serve, e non conta.
+export const RIPETUTO = 'timesig-again';
+const eRipetuto = (x) => lista(x) && lista(x[0]) && x[1] === RIPETUTO;
+export const metriRipetuti = (s) => new Set((s.testa.find((h) => h[0] === 'markers') ?? []).filter(eRipetuto).map((x) => Number(x[0].at(-2))));
+function scriviRipetuti(testa, quali) {
+  const nuovi = [...quali].sort((a, b) => a - b).map((k) => [['1', String(k), '0'], RIPETUTO, 'none']);
+  const l = testa.map((h) => (h[0] === 'markers' ? [...h.filter((x) => !eRipetuto(x)), ...nuovi] : h));
+  return nuovi.length && !l.some((h) => h[0] === 'markers') ? [['markers', ...nuovi], ...l] : l;
+}
+// Toglie il cambio di metro alla misura m: fino al cambio seguente torna a valere il metro di prima.
+export function togliMetro(s, m) {
+  const guida = s.voci.reduce((a, b) => (b.misure.length > a.misure.length ? b : a)).misure, k = metriRipetuti(s);
+  if (!guida[m - 1]) no(`There is no measure ${m}`); if (m === 1) no('The first time signature can be changed, not removed');
+  const uguale = stessoMetro(guida[m - 2], guida[m - 1]); if (uguale && !k.has(m)) no('There is no time signature change here');
+  if (uguale) { k.delete(m); return { score: { ...s, testa: scriviRipetuti(s.testa, k) }, voci: [] }; }
+  const e = cambiaMetro(s, m, guida[m - 2].info[0]), q = metriRipetuti(e.score); q.delete(m);
+  return { ...e, score: { ...e.score, testa: scriviRipetuti(e.score.testa, q) } };
 }
 // ---- Misure: aggiungere e togliere, in tutte le voci insieme
 const quanteMisure = (s) => Math.max(0, ...s.voci.map((v) => v.misure.length));

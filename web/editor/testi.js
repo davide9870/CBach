@@ -54,6 +54,7 @@ export function leggiMetro(t) {
   return { sopra: n.length > 1 ? n : n[0], sotto };
 }
 function metro(t, c) {
+  if (/^(none|-)$/i.test(t.trim()) && c.pronte.has('misure')) return { chiama: ['togliMetro', c.punto.misura] };   // toglie il cambio che sta lì
   const nuovo = leggiMetro(t);
   if (!nuovo) return no('Not a time signature. Try 3/4, 5/8 or 2+2+3/8');
   const { misura } = c.punto;
