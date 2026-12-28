@@ -18,7 +18,7 @@ const xml = await f(() => new TextDecoder().decode(base.chiavi.musicxml())); ver
 await f(() => base.annulla()); await w(); vero('un solo annulla', (await mostrate()).startsWith('C5 E5 G5 A5'), await mostrate());
 await sul([[1]], 1); await w();
 await p.keyboard.press('Escape'); await f(() => base.scegli([{ voce: 1, misura: 1, indice: 1 }])); await p.locator('canvas').first().focus(); await p.keyboard.press('ArrowUp'); await w(1200);
-vero('freccia su: sale l’altezza vera e la nota resta sotto', /^C#5/.test(await altezze()) && /^F#3/.test(await mostrate()), [await altezze(), await mostrate()]); await foto('x2');
+vero('freccia su: sale l’altezza vera e la nota resta sotto', /^C#5/.test(await altezze()) && /^E#3/.test(await mostrate()), [await altezze(), await mostrate()]); await foto('x2');
 await sul([[1]], 1); await w(); vero('di nuovo: torna a casa', /^C#5/.test(await mostrate()), await mostrate());
 vero('sopra il primo rigo non c’è nulla', !(await sul([[1]], -1)).ok);
 await sul([[5]], 1); await w();
