@@ -1115,6 +1115,7 @@ File di altri fili toccati: `editor.js` (parte «metro» e i nomi dei marker), `
 
 **Non provato:** Mac, app Claude, Max (lì si vedrebbe solo il marker), ascolto, voci con due righi (chiave FG), pausa iniziale insieme a un'armatura.
 
+
 ## 28 dicembre 2026 — Editor, filo D: dinamiche nei casi insoliti e velocity (ramo `claude/project-thread-rmx8ct`)
 
 **Fatto.** Corrette le forcelle che si perdevano o correvano fino in fondo: segni d'arrivo che sparivano in catena (restano alla fine della nota prima), «>o» dopo «o<f», segno aggiunto o trascinato dentro una forcella, cambio della partenza, «none» sull'arrivo, «p» sulla nota col cerchio, trascinamenti che rovesciano una forcella (ora rifiutati con avviso), «o<f>o» su una nota sola. Le velocity seguono le dinamiche scritte e trascinate con `dynamics2velocities`, nello stesso annulla (scelta di Davide); le note rimaste senza dinamica tornano a 100. La funzione è `velocita` in `testi.js`.
@@ -1148,6 +1149,9 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 
 **Non c'è:** il tremolo «z», quello fra tre o più note; dentro un glissando il tremolo si vede ma non suona; il MIDI esporta le note senza ripetizioni.
 
+## 28 dicembre 2026 — Editor, filo D: dinamiche nei casi insoliti e velocity (ramo `claude/project-thread-rmx8ct`)
+
+
 ## 28 dicembre 2026 — Editor, filo D: prove di tutti i campi e confronto con Dorico
 
 **Fatto.** Velocity ricalcolate anche con Canc (su una dinamica) e con le azioni dell'editor che cancellano o incollano; note che partono da «o» udibili (velocity 27, scelta di Davide); prove ripetibili dei campi (`prove/editor-popover/campi.mjs`). Report: `/mnt/project-files/editor-dorico/report/filo-d-campi-e-dinamiche.md`.
@@ -1179,3 +1183,11 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Non provato.** Mac, Safari, app Claude, Max, tastiera italiana, ascolto a orecchio.
 
 **Prossimo passo:** le parti del report su chiavi e misure, poi la prova di Davide prima di `main`.
+
+## 28 dicembre 2026 — Editor, filo F: serie di prove finali
+
+**Fatto.** `prove/editor/finale/serie.mjs` e `serie-casi.mjs`: 102 casi con immagini prima e dopo. Corretti: tremolo sui pezzi di una nota divisa, Canc su un tremolo fra due note, legatura dopo il taglio di misure, inserimento all'inizio di una terzina. Report in `/mnt/project-files/editor-dorico/report/filo-f-misure-metri-tremoli.md`.
+
+**Provato.** Chromium con comandi simulati, sul ramo unito 1cc0488. **Non provato.** Mac, Max, orecchio.
+
+**Prossimo passo.** Davide guarda il foglio e sceglie le migliorie.

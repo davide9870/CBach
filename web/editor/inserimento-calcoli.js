@@ -335,7 +335,9 @@ export function inserisci({ voci, attivo = null }, { voce: v, da }, { altezze = 
 // intero; dentro un gruppo che c'è già non scorre nulla: null, e si usa inserisci.
 export function daInserire({ voci, attivo = null }, { voce: v, da }, { altezze = [], scritta, velocity = 100 }) {
   const nuovo = attivo && !attivo.nato && cfr(attivo.da, da) === 0;
-  if (!nuovo && tratto(conAttivo(cornici(voci[v - 1]), attivo), da).cornice) return null;
+  // Dentro un gruppo si scrive sul posto; al suo inizio invece il gruppo scorre come il resto.
+  const k = nuovo ? null : tratto(conAttivo(cornici(voci[v - 1]), attivo), da).cornice;
+  if (k && cfr(k.da, da) !== 0) return null;
   const evento = (d) => (altezze.length ? scrivi([testo(d), ...altezze.map((n) => [n, String(velocity), '0'])]) : `[-${testo(d)}]`);
   if (!nuovo) return { contenuto: evento(scritta), da: piu(da, scritta) };
   const vera = per(scritta, fr(attivo.y, attivo.x)), resto = meno(attivo.a, piu(da, vera)); if (cfr(resto, ZERO) < 0) return { errore: 'This note value does not fit in the tuplet' };

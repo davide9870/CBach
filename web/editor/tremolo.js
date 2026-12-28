@@ -20,7 +20,7 @@ import { barraDi, catena, definizioni } from './segni.js';
 import { segni as ammessi } from './filtro.js';
 
 const MIEI = /^d?trem(olo)?[1-4]$/, DOPPIO = /^dtrem([1-4])$/, SINGOLO = /^trem(?:olo)?([1-4])$/;
-const QUALCUNO = /\[ 22 [^\][]*dtrem/, TESTE = new Set(['white', 'whole', 'doublewhole']);
+const QUALCUNO = /\[ 22 [^\][]*d?trem[1-4]/, TESTE = new Set(['white', 'whole', 'doublewhole']);
 const PIU_CORTO = 30;   // ms: sotto, le ripetizioni si dimezzano
 
 const blocco = (n, resto) => `[fullname ${n}] [shortname ${n}] [font Bravura] [basept 24] ${resto}`;
@@ -83,15 +83,23 @@ function mettiSlot(nota, numero, valori) {
 // Le teste seguono la durata; un segno rimasto senza la sua seconda nota si toglie, con le teste.
 export function ordina(prima, dopo) {
   if (!QUALCUNO.test(prima) && !QUALCUNO.test(dopo)) return null;
-  const albero = leggi(dopo), voci = corpo(albero), musica = leggiMusica(scrivi(['score', ...voci])); let cambiato = false;
+  const fraDue = /dtrem/.test(prima.split('[ 23 ')[0] + dopo) || /\[ 22 [^\][]*dtrem/.test(prima), albero = leggi(dopo), voci = corpo(albero), musica = leggiMusica(scrivi(['score', ...voci])); let cambiato = false;
   musica.forEach((v, iv) => {
     const grezzi = voci[iv].filter(Array.isArray).flatMap((m) => accordiIn(m).map((x) => x.e)), f = v.flatMap((m) => m.accordi), testa = new Map(), buoni = new Set();
     for (const p of coppieDi(f)) { buoni.add(p.i); testa.set(p.i, testaPer(p.f)); testa.set(p.i + 1, testaPer(p.f)); }
+    // Una nota divisa (metro nuovo, forbici, legatura) porta il tremolo su tutti i suoi pezzi, con i tagli adattati.
+    const codeDi = (a) => figura(a.durata).code; let velocita = 0;
     f.forEach((a, i) => {
       const note = grezzi[i].slice(1).filter(eNota), orfano = !buoni.has(i);
+      const suo = a.pausa || a.grazia ? 0 : tagliDi(a, SINGOLO), continua = i > 0 && velocita && !a.pausa && legata(f[i - 1]);
+      if (suo) velocita = codeDi(a) + suo;
+      else if (continua) {
+        const k = 0, nome = `trem${Math.max(1, Math.min(4, velocita - codeDi(a)))}`;
+        mettiSlot(note[k], '22', [...a.note[k].slot.get(22) ?? [], nome]); cambiato = true;
+      } else velocita = 0;
       a.note.forEach((n, k) => {
         const ora = n.slot.get(23)?.[0] ?? null, vuole = testa.has(i) ? testa.get(i) : null;
-        if ((ora === null || TESTE.has(ora)) && ora !== vuole) { mettiSlot(note[k], '23', vuole ? [vuole] : []); cambiato = true; }
+        if (fraDue && (ora === null || TESTE.has(ora)) && ora !== vuole) { mettiSlot(note[k], '23', vuole ? [vuole] : []); cambiato = true; }
         const suoi = n.slot.get(22) ?? [];
         if (orfano && suoi.flat(9).some((x) => DOPPIO.test(x))) { mettiSlot(note[k], '22', suoi.filter((x) => !DOPPIO.test([x].flat(9)[0]))); cambiato = true; }
       });
@@ -303,6 +311,13 @@ export function conTremoli(testo) {
 
 export function attacca(base) {
   const comando = base.tremolo = creaTremolo(base), via = [base.offri('tremolo', comando)], b = barraDi(base);
+  // Canc di bach non passa dalle azioni dell'editor: su una nota di una coppia lo si manda da qui, così la
+  // nota che resta riprende la sua testa nello stesso annulla. In inserimento ci pensa scorrimento.js.
+  for (const t of ['Backspace', 'Delete']) via.push(base.aggiungiTasto(t, () => {
+    if (base.scorrimento?.attivo || base.inserimento?.attivo) return false;
+    const scelti = base.scelta(); if (!comando.coppie().some(([v, m, i]) => scelti.some((a) => a.voce === v && a.misura === m && (a.indice === i || a.indice === i + 1)))) return false;
+    base.azione(['delete']);
+  }));
   if (b) {
     const s = document.createElement('select'); s.setAttribute('aria-label', 'Tremolo'); s.title = 'Tremolo (or Shift+R)'; s.style.height = '28px';
     const voci = [['', 'Tremolo…'], ...[1, 2, 3, 4].map((n) => [`${n}`, `${'/'.repeat(n)} on each note`]), ...[1, 2, 3, 4].map((n) => [`${n}2`, `${'/'.repeat(n)} between two notes`]), ['0', 'None']];
