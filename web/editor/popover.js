@@ -152,7 +152,7 @@ export function attacca(base) {
       return {
         punto: { voce: p.voce, misura: p.misura, pos: p.posizione },
         scelta: base.scelta(), voci: vociDa(base.musica()), chiavi: delBrano('clefs'), armature: delBrano('keys'),
-        pronte: new Set([...ALTRE.filter((n) => base.offerto(n)), ...(base.scorrimento?.togliMisure ? ['misure'] : [])]), articolazioni: segni,
+        pronte: new Set([...ALTRE.filter((n) => base.offerto(n)), ...(base.scorrimento?.togliMisure ? ['misure'] : [])]), articolazioni: segni, tecniche: base.tecniche?.elenco() ?? [],
         ottavaScelta: !!base.chiavi?.ottavaScelta?.(),
       };
     },

@@ -943,6 +943,14 @@ Cambiano solo `inserimento.js`, `inserimento-calcoli.js` e le loro prove; bach, 
 - **Corretto (segnalato dal filo E)**: dopo che l'editor aveva riallineato le note nascoste, una modifica fatta a una di quelle note, o alla partenza, non si annullava. bach le segna «già salvate» quando cambiano con `inhibitundo 1`. Ora, appena prima della modifica, `addmeasures 0` toglie quel segno; il passo vuoto che ne nasce ha un numero e si salta da solo annullando e ripetendo. Vale per tasti, mouse e campi della pagina. Resta fuori un messaggio mandato da Claude o da uno script proprio a quelle note.
 - File di altri toccati: `web/aggiunte.js` (la riga nell'inspector e il messaggio), una riga in `web/editor/editor.js`, `testi.js` e `popover.js` (d'accordo con il filo D), e tre prove che usavano Shift L. bach, ponte e finto Max non toccati.
 - **Provato** in Chromium con tasti simulati: `glissando.mjs` 39 prove (15 nuove), `segni.mjs` 28, `base-pagina.mjs` 10, `forza-pagina.mjs`, `finale/incroci.mjs`. **Non provato:** Max, Mac, app di Claude.
+**Aggiunta (28 dicembre 2026, chiesta da Davide): playing techniques con un simbolo.** `web/editor/tecniche.js`, `web/editor/tecniche-finestra.js` e `web/editor/glifi.js` (l'elenco dei segni, scritto da `strumenti/glifi.py`).
+- **Finestra** «Edit Playing Techniques», pulsante «Techniques…»: a sinistra le tecniche del brano con New, Duplicate, Delete; a destra Name, Popover text, Type (Text o Glyph), Placement, Font (Bravura o November for bach), Range e Search, anteprima. Lasciati fuori playback, cues, tablature, bowing mark, continuation e disegno a mano.
+- **Uso**: Shift P e il testo breve, o il nome. Nello slot 24 resta il nome; sulla nota si vede il simbolo. Un testo non associato si vede come testo. Cambiando nome cambiano anche le note già scritte; togliendo una tecnica resta il testo.
+- **Dove stanno i dati**: in `articulationinfo` di bach, dentro il brano: `fullname` è il nome, `alias` il testo breve, `mainchar` e `font` il segno, `position` sopra o sotto, `xmlarticulations playingtechnique` le distingue dalle articolazioni. bach non annulla `articulationinfo`: il passo porta un numero (`ponte/annulla.h`) e l'elenco lo segue.
+- **Disegno**: bach non sa mostrare un segno al posto di un testo. Finché il brano ne usa uno, `showannotations` è 0 e tutti i testi dello slot 24 li disegna la pagina; poi torna 1. Il segno si allontana dalla nota finché trova posto fra articolazioni e dinamiche, senza superare il rigo vicino. Si vede anche a editor spento e nell'immagine PNG.
+- **Provato** in Chromium con mouse e tasti simulati: `prove/editor/tecniche.mjs`, 23 prove. **Non provato:** Max (lì si vede il testo, non il simbolo), Mac, app di Claude.
+- **Limiti.** Le tecniche stanno nel brano: in un brano nuovo vanno rifatte. Se fra due righi non c'è posto il segno si sovrappone. Se con dei simboli nel brano si riaccende `showannotations`, la pagina lo rispegne. MusicXML porta il testo come fa bach, non il simbolo.
+- **Trappole.** `score [articulationinfo]` senza nulla dentro non svuota l'elenco: serve `[articulationinfo []]`. `motore.firma` non cambia quando cambia solo il testo dello slot 24.
 
 ## 27 dicembre 2026 — Editor in stile Dorico, filo H: armature a metà brano (ramo `claude/project-thread-ah594z`)
 
@@ -1139,3 +1147,11 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Non provato:** Mac, Max (lì un tremolo fra due note mostra solo le teste), l'orecchio, il MusicXML aperto in altri programmi.
 
 **Non c'è:** il tremolo «z», quello fra tre o più note; dentro un glissando il tremolo si vede ma non suona; il MIDI esporta le note senza ripetizioni.
+
+## 28 dicembre 2026 — Editor, filo D: prove di tutti i campi e confronto con Dorico
+
+**Fatto.** Velocity ricalcolate anche con Canc (su una dinamica) e con le azioni dell'editor che cancellano o incollano; note che partono da «o» udibili (velocity 27, scelta di Davide); prove ripetibili dei campi (`prove/editor-popover/campi.mjs`). Report: `/mnt/project-files/editor-dorico/report/filo-d-campi-e-dinamiche.md`.
+
+**Provato.** 139 casi dei campi e 60 delle dinamiche nella pagina, sul ramo unito con tremoli e ottave: passa tutto tranne i gruppi 5:4 e 5. **Non provato.** Mac di Davide, ascolto a orecchio, Cmd V di bach (non ricalcola).
+
+**Prossimo passo.** Filo B: divisione per zero nei gruppi 5:4, 6:4, 7:4 su un quarto. Davide: scegliere le migliorie proposte nel report.
