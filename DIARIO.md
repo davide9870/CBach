@@ -1051,6 +1051,8 @@ Prossimo passo: prova di Davide; un pulsante nella barra dell'inserimento (filo 
 
 **Uniti** anche le chiavi trascinabili (filo E) e il cambio di metro a misure intere (filo F). Il menu Clef cambia o toglie la chiave scelta con un clic. Le 18 prove dell'editor passano sull'unione.
 
+**Uniti** le correzioni del filo B (forbici, T, valori delle note scelte, quarti di tono, gruppi interi) e del filo D (forcelle nei casi insoliti, velocity automatiche). Riprovati in Chromium i casi segnalati da Davide, uno per uno, e le prove nella pagina.
+
 **Nella striscia delle misure resta solo Delete** (chiesto da Davide): tolti Select e Add; per aggiungere c'è Add nella barra sopra.
 
 **Unita la striscia delle misure (filo F).** Con il filo F presente, Bars Add e Delete e il campo Shift+B usano `base.scorrimento.aggiungiMisure` e `togliMisure`, così chiavi, tempi e marker seguono la musica (`testi.js`, `popover.js`).
