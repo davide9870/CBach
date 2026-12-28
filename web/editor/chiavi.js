@@ -202,19 +202,20 @@ export function attacca(base) {
       for (const { x, y, cents } of segni) { c.fillText(String.fromCodePoint(SEGNI[cents][0]), x - SEGNI[cents][1] * sp, y + 1); alterate.push([a.v, a.m, a.a, cents]); }
     }
     for (const x of q) {
-      const suo = rigo(x.v, x.m), primo = elenco.find((a) => a.q === x && a.v === x.v) ?? elenco.find((a) => a.q === x && r[a.v - 1] === r[x.v - 1]); if (!suo) continue;
+      const suo = rigo(x.v, x.m), sue = elenco.filter((a) => a.q === x && r[a.v - 1] === r[x.v - 1]), primo = sue.reduce((a, b) => (!a || b.m < a.m || (b.m === a.m && b.t < a.t - 1e-9) ? b : a), null); if (!suo) continue;
+      const insieme = primo ? sue.filter((a) => a.m === primo.m && Math.abs(a.t - primo.t) < 1e-9) : [];   // le voci del rigo che attaccano lì
       // Un altro cambio ha preso il suo posto, o una legatura arriva fino in fondo: qui non c'è nulla da disegnare.
       if (!primo && (!dove.get(x) || elenco.some((a) => r[a.v - 1] === r[x.v - 1] && !(a.m < dove.get(x).m || (a.m === dove.get(x).m && a.t < dove.get(x).t - 1e-9))))) continue;
       // Sta subito prima della prima nota che segue; se quella apre una misura, prima della stanghetta.
       let destra, scala = PICCOLA;
-      if (primo && primo.t < 1e-9 && !primo.grazia) destra = primo.m > 1 ? rigo(x.v, primo.m).x0 - .3 * suo.sp : -Infinity;
-      else if (primo && puntiDi(primo)) { const p = puntiDi(primo); destra = Math.min(...p.alterazioni.map((r) => r[0]), ...p.note.map((n) => n[0] - n[2] / 2), extra.get(primo)?.bordo ?? Infinity); }
+      if (primo && primo.t < 1e-9 && !insieme.some((a) => a.grazia)) destra = primo.m > 1 ? rigo(x.v, primo.m).x0 - .3 * suo.sp : -Infinity;
+      else if (insieme.some(puntiDi)) destra = Math.min(...insieme.flatMap((a) => { const p = puntiDi(a); return p ? [...p.alterazioni.map((r) => r[0]), ...p.note.map((n) => n[0] - n[2] / 2), extra.get(a)?.bordo ?? Infinity] : a.grazia ? [] : [a.x - mezzaPausa(a.durata, suo.sp)]; }));
       else if (primo) {   // una pausa: bach ne dà il centro. Se ciò che precede è troppo vicino, la chiave si restringe.
         destra = primo.x - mezzaPausa(primo.durata, suo.sp);
         const prima = Math.max(...elenco.filter((a) => a.m === primo.m && r[a.v - 1] === r[x.v - 1] && a.x < primo.x).map((a) => a.x)) + .8 * suo.sp;
         scala *= Math.min(1, Math.max(.7, (destra - MARGINE * suo.sp - prima) / largo(x.chiave, suo.sp, PICCOLA)));
       }
-      else destra = base.posto({ voce: x.v, misura: x.m, posizione: x.p })?.x ?? Infinity;
+      else destra = rigo(x.v, x.m).x1 - .3 * suo.sp;   // dopo non c'è più nulla: in fondo, prima della stanghetta
       destra -= MARGINE * suo.sp;
       const w = largo(x.chiave, suo.sp, scala);
       if (destra - w < sinistra) { inizio.set(x.v, x); continue; }   // uscita a sinistra: vale all'inizio del rigo

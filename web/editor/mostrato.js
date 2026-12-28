@@ -94,7 +94,7 @@ export function* accordi(score) {
       m++; const fila = []; let t = 0, a = 0;
       const scendi = (lista, grazia) => {
         for (const x of lista) {
-          if (!Array.isArray(x) || x[0] === 'leveltype') continue;
+          if (!Array.isArray(x) || x[0] === 'leveltype' || x[0] === 'tupletinfo') continue;
           // Le acciaccature: [ g … ], o [ [ leveltype 32 ] g … ] quando le scrive bach.
           if (x.find((y) => !Array.isArray(y)) === 'g') scendi(x.filter(Array.isArray), true);
           else if (typeof x[0] !== 'string') scendi(x, grazia);
