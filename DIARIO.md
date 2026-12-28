@@ -857,6 +857,9 @@ Cambiano solo `inserimento.js`, `inserimento-calcoli.js` e le loro prove; bach, 
 - *Chiave a inizio rigo scorrendo*: ridisegnata con quella del momento.
 - *Scegliere e spostare le chiavi (28 dicembre)*: una chiave dopo la prima si sceglie con un clic, si trascina su un'altra nota o pausa dello stesso rigo (a inizio misura va prima della stanghetta) e si toglie con Backspace; un solo annulla. Sopra un'altra chiave ne prende il posto. Non va all'inizio del brano, dove c'è la chiave di partenza, e quella ridisegnata a inizio rigo quando si scorre non si prende.
 - *Note legate trascinate dopo un cambio (28 dicembre)*: cambiano insieme e restano legate.
+- *Segni di ottava (28 dicembre)*: 8va, 8vb e 15ma sulle note scelte, dalla prima all'ultima di ogni voce, dal campo Shift+C o dal menu «Octave…». Le note restano dove sono sul rigo e cambia il suono (scelta di Davide). Il dato è un marker di bach per l'inizio (`clef-8va`, `clef-8vb`, `clef-15ma`) e uno per la fine (`clef-loco`), voce per voce; in fondo al brano la fine non si scrive. La musica vera, l'ascolto, il .txt, il MIDI e il MusicXML (`<octave-shift>`) hanno l'altezza che si sente. Si tolgono con `none` o `loco` nel campo (se nel punto c'è anche un cambio di chiave, `none` toglie prima quello), dal menu, o con un clic sulla linea e Backspace: si toglie il segno intero. Una nota legata porta con sé tutta la catena. Scrivendo con il mouse sotto il segno, la nota va dove si clicca e suona spostata (tre righe in `inserimento.js`, che è del filo B). Limiti: il segno non si trascina e i suoi estremi si cambiano rimettendolo su altre note; sotto la griglia dei tempi la cifra si sovrappone ai segni blu; se si toglie la misura con l'inizio del segno il segno sparisce e le altezze restano; in modo inserimento il segno resta fermo mentre le note scorrono, con la loro altezza vera, come le chiavi.
+- *Immagine PNG con vzoom «Auto» (28 dicembre)*: con due o più voci i disegni della pagina potevano uscire più grandi della musica e fuori posto, perché bach cambia da solo la grandezza durante l'esportazione. Ora `immagine.js` la tiene ferma, e dopo torna «Auto».
+- *Provato*: `prove/editor/ottave-pagina.mjs`, 17 prove in Chromium con mouse e tasti simulati (annulla, ascolto letto dalle note, trascinamento, frecce, inserimento, chiave dentro il segno, armatura, glissando, due voci, export, scorrimento, PNG, editor spento); tre prove nuove in `prove/editor/chiavi.mjs`. *Non provato*: Mac, app Claude, Max, suono all'orecchio, MusicXML in un altro programma.
 - *Annulla incompleto*: con 50 passi in lista bach non unisce più i passi con «droplastundo»; e una nota cambiata sotto «inhibitundo 1» non si annulla alla modifica seguente. Il trascinamento ora annulla e riparte a ogni passo; più altezze insieme si consegnano alla fine come un'azione sola.
 - *Poco spazio davanti a note fitte*: testo invisibile nello slot 21 (un testo vero resta); per un cambio a inizio misura si allarga la misura prima. Davanti a una pausa lo slot 21 non ha effetto: la chiave sta a sinistra della pausa e, se la nota che precede è breve, si allarga la misura (fino a 4 volte, con sedicesimi o più brevi) e, se serve ancora, la chiave si restringe fino al 70%.
 - *Trovato adesso*: con un cambio a metà misura bach può tacere un'alterazione che serve, perché conta le righe del rigo e non le note. La scrive la pagina.
@@ -926,8 +929,17 @@ Cambiano solo `inserimento.js`, `inserimento-calcoli.js` e le loro prove; bach, 
 - **«Arrive early»** non è più sopra lo score: è nell'inspector dello score, sezione «Added by cbach», riga «Glissando arrives early, ms». Vale per i glissandi scelti; se non ce n'è nessuno scelto, per tutti e per i prossimi. Se i valori sono diversi si legge `mixed`. Messaggio: `cbach.glissandoearly [ms]`.
 - **Linea più spessa**: 0,28 di spazio invece di 0,17. Davide ha scritto «il font del glissando più spezzo»: non c'è una scritta, quindi l'ho letto come la linea più spessa.
 - **Corretto**: con un glissando nel brano la pagina si ridisegnava di continuo anche da ferma, perché ogni controllo delle note nascoste ne chiedeva un altro. Ora da ferma non ridisegna.
+- **Corretto (segnalato dal filo E)**: dopo che l'editor aveva riallineato le note nascoste, una modifica fatta a una di quelle note, o alla partenza, non si annullava. bach le segna «già salvate» quando cambiano con `inhibitundo 1`. Ora, appena prima della modifica, `addmeasures 0` toglie quel segno; il passo vuoto che ne nasce ha un numero e si salta da solo annullando e ripetendo. Vale per tasti, mouse e campi della pagina. Resta fuori un messaggio mandato da Claude o da uno script proprio a quelle note.
 - File di altri toccati: `web/aggiunte.js` (la riga nell'inspector e il messaggio), una riga in `web/editor/editor.js`, `testi.js` e `popover.js` (d'accordo con il filo D), e tre prove che usavano Shift L. bach, ponte e finto Max non toccati.
-- **Provato** in Chromium con tasti simulati: `glissando.mjs` 33 prove (9 nuove), `segni.mjs` 28, `base-pagina.mjs` 10, `forza-pagina.mjs`, `finale/incroci.mjs`. **Non provato:** Max, Mac, app di Claude.
+- **Provato** in Chromium con tasti simulati: `glissando.mjs` 39 prove (15 nuove), `segni.mjs` 28, `base-pagina.mjs` 10, `forza-pagina.mjs`, `finale/incroci.mjs`. **Non provato:** Max, Mac, app di Claude.
+**Aggiunta (28 dicembre 2026, chiesta da Davide): playing techniques con un simbolo.** `web/editor/tecniche.js`, `web/editor/tecniche-finestra.js` e `web/editor/glifi.js` (l'elenco dei segni, scritto da `strumenti/glifi.py`).
+- **Finestra** «Edit Playing Techniques», pulsante «Techniques…»: a sinistra le tecniche del brano con New, Duplicate, Delete; a destra Name, Popover text, Type (Text o Glyph), Placement, Font (Bravura o November for bach), Range e Search, anteprima. Lasciati fuori playback, cues, tablature, bowing mark, continuation e disegno a mano.
+- **Uso**: Shift P e il testo breve, o il nome. Nello slot 24 resta il nome; sulla nota si vede il simbolo. Un testo non associato si vede come testo. Cambiando nome cambiano anche le note già scritte; togliendo una tecnica resta il testo.
+- **Dove stanno i dati**: in `articulationinfo` di bach, dentro il brano: `fullname` è il nome, `alias` il testo breve, `mainchar` e `font` il segno, `position` sopra o sotto, `xmlarticulations playingtechnique` le distingue dalle articolazioni. bach non annulla `articulationinfo`: il passo porta un numero (`ponte/annulla.h`) e l'elenco lo segue.
+- **Disegno**: bach non sa mostrare un segno al posto di un testo. Finché il brano ne usa uno, `showannotations` è 0 e tutti i testi dello slot 24 li disegna la pagina; poi torna 1. Il segno si allontana dalla nota finché trova posto fra articolazioni e dinamiche, senza superare il rigo vicino. Si vede anche a editor spento e nell'immagine PNG.
+- **Provato** in Chromium con mouse e tasti simulati: `prove/editor/tecniche.mjs`, 23 prove. **Non provato:** Max (lì si vede il testo, non il simbolo), Mac, app di Claude.
+- **Limiti.** Le tecniche stanno nel brano: in un brano nuovo vanno rifatte. Se fra due righi non c'è posto il segno si sovrappone. Se con dei simboli nel brano si riaccende `showannotations`, la pagina lo rispegne. MusicXML porta il testo come fa bach, non il simbolo.
+- **Trappole.** `score [articulationinfo]` senza nulla dentro non svuota l'elenco: serve `[articulationinfo []]`. `motore.firma` non cambia quando cambia solo il testo dello slot 24.
 
 ## 27 dicembre 2026 — Editor in stile Dorico, filo H: armature a metà brano (ramo `claude/project-thread-ah594z`)
 
@@ -1051,6 +1063,8 @@ Prossimo passo: prova di Davide; un pulsante nella barra dell'inserimento (filo 
 
 **Uniti** anche le chiavi trascinabili (filo E) e il cambio di metro a misure intere (filo F). Il menu Clef cambia o toglie la chiave scelta con un clic. Le 18 prove dell'editor passano sull'unione.
 
+**Uniti** segni di ottava (filo E) e tremoli (filo F). Provati insieme: 8va con tremolo sulla stessa nota, tremolo fra due note, dinamica; l'ascolto dà le altezze e le ripetizioni giuste. Consumo a riposo con 60 battute e due voci: 1–8 % di un processore; un'azione richiede da 0,1 a 0,4 s.
+
 **Uniti** le correzioni del filo B (forbici, T, valori delle note scelte, quarti di tono, gruppi interi) e del filo D (forcelle nei casi insoliti, velocity automatiche). Riprovati in Chromium i casi segnalati da Davide, uno per uno, e le prove nella pagina.
 
 **Nella striscia delle misure resta solo Delete** (chiesto da Davide): tolti Select e Add; per aggiungere c'è Add nella barra sopra.
@@ -1090,6 +1104,19 @@ File di altri fili toccati: `editor.js` (parte «metro» e i nomi dei marker), `
 
 **Non provato:** Mac, app Claude, Max (lì si vedrebbe solo il marker), ascolto, voci con due righi (chiave FG), pausa iniziale insieme a un'armatura.
 
+
+## 28 dicembre 2026 — Editor, filo D: dinamiche nei casi insoliti e velocity (ramo `claude/project-thread-rmx8ct`)
+
+**Fatto.** Corrette le forcelle che si perdevano o correvano fino in fondo: segni d'arrivo che sparivano in catena (restano alla fine della nota prima), «>o» dopo «o<f», segno aggiunto o trascinato dentro una forcella, cambio della partenza, «none» sull'arrivo, «p» sulla nota col cerchio, trascinamenti che rovesciano una forcella (ora rifiutati con avviso), «o<f>o» su una nota sola. Le velocity seguono le dinamiche scritte e trascinate con `dynamics2velocities`, nello stesso annulla (scelta di Davide); le note rimaste senza dinamica tornano a 100. La funzione è `velocita` in `testi.js`.
+
+**Provato.** 60 casi nella pagina in Chromium (dato, immagine e velocity): foglio in `/mnt/project-files/editor-dorico/dinamiche/foglio-dinamiche.html`. `prove/editor-popover/prova.mjs` passa.
+
+**Non provato.** Mac di Davide, ascolto a orecchio, velocity con glissandi, MusicXML. Cancellare note o incollarle non ricalcola le velocity.
+
+**Limiti.** Per bach «o» vale velocity 1: le note che partono da «o», o che seguono un «>o», non si sentono.
+
+**Prossimo passo.** Davide guarda il foglio e decide sul «o» muto.
+
 ## 28 dicembre 2026 — Editor, filo F: tremoli
 
 **Chiesto da Davide:** una funzione per i tremoli, come in Dorico.
@@ -1113,12 +1140,15 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 
 ## 28 dicembre 2026 — Editor, filo D: dinamiche nei casi insoliti e velocity (ramo `claude/project-thread-rmx8ct`)
 
-**Fatto.** Corrette le forcelle che si perdevano o correvano fino in fondo: segni d'arrivo che sparivano in catena (restano alla fine della nota prima), «>o» dopo «o<f», segno aggiunto o trascinato dentro una forcella, cambio della partenza, «none» sull'arrivo, «p» sulla nota col cerchio, trascinamenti che rovesciano una forcella (ora rifiutati con avviso), «o<f>o» su una nota sola. Le velocity seguono le dinamiche scritte e trascinate con `dynamics2velocities`, nello stesso annulla (scelta di Davide); le note rimaste senza dinamica tornano a 100. La funzione è `velocita` in `testi.js`.
 
-**Provato.** 60 casi nella pagina in Chromium (dato, immagine e velocity): foglio in `/mnt/project-files/editor-dorico/dinamiche/foglio-dinamiche.html`. `prove/editor-popover/prova.mjs` passa.
+## 28 dicembre 2026 — Editor, filo D: prove di tutti i campi e confronto con Dorico
 
-**Non provato.** Mac di Davide, ascolto a orecchio, velocity con glissandi, MusicXML. Cancellare note o incollarle non ricalcola le velocity.
+**Fatto.** Velocity ricalcolate anche con Canc (su una dinamica) e con le azioni dell'editor che cancellano o incollano; note che partono da «o» udibili (velocity 27, scelta di Davide); prove ripetibili dei campi (`prove/editor-popover/campi.mjs`). Report: `/mnt/project-files/editor-dorico/report/filo-d-campi-e-dinamiche.md`.
+
+**Provato.** 139 casi dei campi e 60 delle dinamiche nella pagina, sul ramo unito con tremoli e ottave: passa tutto tranne i gruppi 5:4 e 5. **Non provato.** Mac di Davide, ascolto a orecchio, Cmd V di bach (non ricalcola).
 
 **Limiti.** Per bach «o» vale velocity 1: le note che partono da «o», o che seguono un «>o», non si sentono.
 
 **Prossimo passo.** Davide guarda il foglio e decide sul «o» muto.
+
+**Prossimo passo.** Filo B: divisione per zero nei gruppi 5:4, 6:4, 7:4 su un quarto. Davide: scegliere le migliorie proposte nel report.

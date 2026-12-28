@@ -118,15 +118,18 @@ function entrante(lista, i) {
   return null;
 }
 
-// Le velocity seguono le dinamiche scritte, con la funzione di bach. «voci» ha un elenco per voce di
-// { a, prima, dopo }: se l'accordo aveva e avrà una dinamica sopra di sé. Le note rimaste senza
-// (prima della prima dinamica) tornano a 100, perché bach le lascerebbe com'erano.
+// Le velocity seguono le dinamiche scritte, con la funzione di bach. Per bach «o» vale 1, cioè muto:
+// quelle note restano udibili, piano come un «ppp».
+const PIANISSIMO = 27;
+export const CALCOLA = ['dynamics2velocities', 'unsel all', 'sel note if velocity < 2', `velocity = ${PIANISSIMO}`, 'unsel all'];
+// «voci» ha un elenco per voce di { a, prima, dopo }: se l'accordo aveva e avrà una dinamica sopra di sé.
+// Le note rimaste senza (prima della prima dinamica) tornano a 100, perché bach le lascerebbe com'erano.
 export function velocita(voci) {
   const libere = voci.flatMap((l) => {
     const i = l.findIndex((x) => x.prima), j = l.findIndex((x) => x.dopo);
     return i < 0 || (j >= 0 && j <= i) ? [] : l.slice(i, j < 0 ? l.length : j).map((x) => `sel chord ${nomeAccordo(x.a)}`);
   });
-  return [...(libere.length ? ['unsel all', ...libere, 'velocity = 100', 'unsel all'] : []), 'dynamics2velocities'];
+  return [...(libere.length ? ['unsel all', ...libere, 'velocity = 100', 'unsel all'] : []), ...CALCOLA];
 }
 
 function seguente(c, a) {
@@ -265,7 +268,8 @@ function tremolo(t, c) {
 
 // ---- Tecniche esecutive (slot 24)
 function tecnica(t, c) {
-  const s = t.trim().replace(/\s+/g, ' ');
+  const scritto = t.trim().replace(/\s+/g, ' '), uguale = (x) => x && x.toLowerCase() === scritto.toLowerCase();
+  const s = c.tecniche?.find((x) => uguale(x.breve) || uguale(x.nome))?.nome ?? scritto;   // il testo breve di una tecnica diventa quello intero
   if (!s) return no('Empty field');
   if (s.length > 80) return no('Too long: at most 80 characters');
   const l = bersagli(c); if (!l.length) return no(NESSUNA);
@@ -311,7 +315,10 @@ function gruppo(t, c) {
 export const CHIAVI = { g: 'G', treble: 'G', violin: 'G', f: 'F', bass: 'F', alto: 'Alto', tenor: 'Tenor', soprano: 'Soprano', mezzo: 'Mezzo', 'mezzo soprano': 'Mezzo', baritone: 'Barytone', barytone: 'Barytone', percussion: 'Percussion', perc: 'Percussion', g8va: 'G8va', g8vb: 'G8vb', g15ma: 'G15ma', g15mb: 'G15mb', f8va: 'F8va', f8vb: 'F8vb', f15ma: 'F15ma', f15mb: 'F15mb', 'treble 8va': 'G8va', 'treble 8vb': 'G8vb', 'bass 8va': 'F8va', 'bass 8vb': 'F8vb', grand: 'FG', fg: 'FG' };
 const aInizio = (c) => c.punto.misura === 1 && c.punto.pos[0] === 0;
 function chiave(t, c) {
-  if (/^(none|-)$/i.test(t.trim()) && c.pronte.has('cambiaChiave')) return { chiama: ['cambiaChiave', c.punto, null] };   // toglie il cambio che sta lì
+  // I segni di ottava, come in Dorico: 8va, 8vb e 15ma sulle note scelte; loco li toglie, e anche none se lì non c'è un cambio di chiave.
+  const segno = /^(8va|8vb|15ma|loco)$/i.exec(t.trim())?.[1].toLowerCase() ?? (/^(none|-)$/i.test(t.trim()) && c.ottavaScelta ? 'loco' : null);
+  if (segno && c.pronte.has('ottava')) return { chiama: ['ottava', segno === 'loco' ? null : segno] };
+  if (/^(none( clef)?|-)$/i.test(t.trim()) && c.pronte.has('cambiaChiave')) return { chiama: ['cambiaChiave', c.punto, null] };   // toglie il cambio che sta lì
   const nome = CHIAVI[t.trim().toLowerCase().replace(/\s*clef$/, '').replace(/\s+/g, ' ')];
   if (!nome) return no('Unknown clef. Try treble, bass, alto, tenor, G8vb…');
   if (!aInizio(c) && c.pronte.has('cambiaChiave')) return { chiama: ['cambiaChiave', c.punto, nome] };
@@ -349,6 +356,6 @@ export const POPOVER = [
   { tasto: 'Shift+P', nome: 'Playing techniques', esempio: 'pizz., sul pont.', leggi: tecnica },
   { tasto: 'Shift+B', nome: 'Bars and barlines', esempio: '4, -2, double', leggi: battute },
   { tasto: 'Shift+G', nome: 'Tuplet', esempio: '3, 5:4', leggi: gruppo },
-  { tasto: 'Shift+C', nome: 'Clef', esempio: 'treble, alto', leggi: chiave },
+  { tasto: 'Shift+C', nome: 'Clef', esempio: 'treble, alto, 8va', leggi: chiave },
   { tasto: 'Shift+K', nome: 'Key signature', esempio: 'D, Bm', leggi: armatura },
 ];

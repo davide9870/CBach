@@ -254,10 +254,11 @@ class Linea {
 const INTERO = '[leveltype 16]';
 // Il numero mostrato resta quello di prima anche quando entrano note più brevi: bach di suo conterebbe la figura più breve
 // (12 su una terzina di semiminime con una semicroma). «tupletinfo»: rapporto, figura più breve, 1, numero diviso per il rapporto.
+// Serve anche con una nota che da sola è una figura normale (croma puntata di terzina = croma): senza, bach accorcia il gruppo.
 // Nei gruppi uno dentro l'altro bach mette il numero giusto da solo, e «tupletinfo» lì cambia le figure.
 function testaGruppo(c, durate, dentroUnAltro) {
   const k = mcd(c.x, c.y), x = c.x / k, y = c.y / k, numero = c.numero ?? (c.nato ? c.x : undefined);
-  if (dentroUnAltro || c.dentro.length || !numero || numero % x || numero === numeroDi(c, durate)) return INTERO;
+  if (dentroUnAltro || c.dentro.length || !numero || numero % x || (numero === numeroDi(c, durate) && (semplice(fr(1, x)) || !durate.some(semplice)))) return INTERO;
   return `[leveltype 272] [tupletinfo ${y}/${x} 1/${per(durate.reduce(mcdFr), fr(x, y))[1]} 1 ${numero / x}]`;
 }
 // attivo: il gruppo che si sta scrivendo, o più gruppi appena fatti.
@@ -295,7 +296,7 @@ function consegna(voci, v, linea, attivo) {
     const unita = (c, lista) => {
       const passo = per(meno(c.a, c.da), [mcd(c.x, c.y), c.x]), pezzi = [[]];
       for (const q of lista) { pezzi.at(-1).push(q.t); if (diviso(meno(q.a, c.da), passo)[1] === 1) pezzi.push([]); }
-      return pezzi.filter((l) => l.length).map((l) => (l.length > 1 ? `[${l.join(' ')}]` : l[0])).join(' ');
+      const pieni = pezzi.filter((l) => l.length); return pieni.map((l) => (l.length > 1 && pieni.length > 1 ? `[${l.join(' ')}]` : l.join(' '))).join(' ');
     };
     const { m, p } = aMisura(nuova, da);
     messaggi.push(`overtype [[${v} ${m} ${testo(p)}]] [ [ ${parti(dentro, elenco).map((q) => q.t).join(' ')} ] ]`);
