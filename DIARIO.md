@@ -1155,3 +1155,10 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Provato.** 139 casi dei campi e 60 delle dinamiche nella pagina, sul ramo unito con tremoli e ottave: passa tutto tranne i gruppi 5:4 e 5. **Non provato.** Mac di Davide, ascolto a orecchio, Cmd V di bach (non ricalcola).
 
 **Prossimo passo.** Filo B: divisione per zero nei gruppi 5:4, 6:4, 7:4 su un quarto. Davide: scegliere le migliorie proposte nel report.
+
+### Filo B, notte del 28 dicembre: gruppi che passano la stanghetta (ramo claude/project-thread-ugfamc)
+
+- Fatto: corretto «Rational division by zero detected» con 5, 5:4, 6:4, 7:4 quando le note prese passano la stanghetta: ciò che segue il gruppo va con un «overtype» suo. Parte del report in `editor-dorico/report/filo-b-inserimento.md` (file del progetto).
+- Provato: 39 gruppi di prove e i 139 casi dei campi, tutti riusciti (motore di bach e Chromium con tasti simulati).
+- Non provato: Mac, tastiera italiana, Safari, Firefox, app Claude, ascolto.
+- Prossimo passo: la prova di Davide; le differenze da Dorico restano proposte.
