@@ -993,3 +993,15 @@ Prossimo passo: prova di Davide; un pulsante nella barra dell'inserimento (filo 
 **Appunti su bach:** il port non lascia trascinare le dinamiche col mouse, lo fa la pagina.
 
 **Prossimo passo:** il filo G unisce il ramo.
+
+## 28 dicembre 2026 — Filo G: correzioni dopo la prova di Davide sul Mac
+
+**Chiesto da Davide:** su e giù per passare agli altri righi, Alt su e giù per l'altezza, Ctrl Alt per l'ottava, P per l'ascolto, Cmd clic che non cancella le note scelte, comandi visibili per misure e chiavi. Il resto della lista è negli altri fili.
+
+**Fatto.** `frecce.js` (tutte le frecce), `suona.js` (P: dalla nota scelta; con due o più, solo quelle; di nuovo, ferma), `clic.js` (Cmd clic su una testa la aggiunge alla scelta o la toglie; sul vuoto e sulle pause resta bach), `misure-chiavi.js` (Bars, Add, Delete, Clef sopra lo score; passano da `base.popover.esegui`). Unite le dinamiche del filo D.
+
+**Provato.** `prove/editor/frecce.mjs` e le altre prove dell'editor in Chromium, con mouse e tasti simulati. Le prove che cambiavano altezza con la freccia sola ora usano Alt.
+
+**Non provato.** Mac.
+
+**Da sapere.** Due voci sullo stesso rigo: `numparts 2`; bach gira i gambi e in inserimento le frecce su e giù cambiano voce.
