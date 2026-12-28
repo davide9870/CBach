@@ -169,6 +169,14 @@ export function creaTecniche(base) {
     const l = stato().note, ora = l.find((n) => uguale(n, scelta)), testo = scelta?.testo; if (!ora?.testi.includes(testo) || uguale(ora, meta)) return false;
     const scelti = base.scelta(), messaggi = scriviPila(ora, ora.testi.filter((t) => t !== testo));
     if (meta) messaggi.push(...scriviPila(meta, pila([...meta.testi, testo].join('|'))));
+    // La freccia segue il segno: se la nota resta senza tecniche, nella sua fila il posto passa a quella d'arrivo.
+    const n = slotLinea(), fila = ora.testi.length === 1 && n ? file(ora.voce).find((f) => f.some((x) => uguale(x, ora))) : null;
+    if (fila) {
+      const posto = (x) => l.findIndex((y) => uguale(y, x));
+      const nuova = [...new Set([...fila.filter((x) => !uguale(x, ora)).map(posto), ...(meta ? [posto(meta)] : [])])].sort((a, b) => a - b).map((i) => l[i]);
+      for (const x of [...fila, ...(meta ? [meta] : [])]) messaggi.push('unsel all', `sel chord ${x.voce} ${x.misura} ${x.indice}`, `eraseslot ${n}`);
+      for (const x of nuova.slice(0, -1)) messaggi.push('unsel all', `sel chord ${x.voce} ${x.misura} ${x.indice}`, `setslot [${n} 1]`);
+    }
     const r = base.azione([...messaggi, 'unsel all']); if (!r.ok) return false;
     base.scegli(scelti); fresco = false; scegli(meta && { ...meta, testo }); return true;
   }

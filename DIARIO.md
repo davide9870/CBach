@@ -1337,3 +1337,4 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 - Tempi (web/editor/tempi.js): «rit.» e le cifre di metronomo si trascinano (non il primo tempo); «rit.», «rall.», «accel.» su più note hanno linea tratteggiata e gancio. La lunghezza sta nel marker: [tempotext "rit." 3/4].
 - MusicXML per Dorico (web/editor/esporta-editor.js): aggiunge «rit.»/«Lento» con linea, barretta delle acciaccature, teste nascoste, pause nascoste, note sull'altro rigo come pianoforte a due righi; una sola cifra di metronomo. Prova: prove/editor/finale/xml-dorico.mjs. Non provato in Dorico. Non passano: freccia fra tecniche (restano le parole), punta svasata (forcella normale), velocity.
 
+- La freccia fra due tecniche segue il segno quando lo si sposta o lo si toglie (prova finale/freccia-spostata.mjs).
