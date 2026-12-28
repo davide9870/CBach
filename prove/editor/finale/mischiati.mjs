@@ -43,7 +43,8 @@ for (const seme of semi.split(',').map(Number)) {
       base.musica().forEach((voce, vi) => voce.forEach((m, mi) => { const [n, d] = m.metro ?? []; if (!n || !m.accordi.length) return; const somma = m.accordi.reduce((t, c) => t + Math.abs(c.durata[0] / c.durata[1]), 0); if (Math.abs(somma - n / d) > 1e-6) storte.push(`v${vi + 1} m${mi + 1}: ${somma} su ${n}/${d}`); }));
       const ferma = base.scelta().some((x) => !x.pausa);
       let riletto = null;
-      if (i % 8 === 7) { const t = base.testo(); cbach.invia('score', `score ${t.replace(/^score /, '')}`); await calma(250); const u = base.testo(); if (u !== t) riletto = [u, t]; }
+      if (i % 8 === 7) { const numeri = (x) => { const n = new Map(); return x.replace(/\[ (inizio|fine) (\d+) \]/g, (_, a, k) => `[ ${a} ${n.get(k) ?? (n.set(k, n.size + 1), n.size)} ]`); };   // rileggendo, le legature cambiano numero
+        const t = numeri(base.testo()); cbach.invia('score', `score ${base.testo().replace(/^score /, '')}`); await calma(250); const u = numeri(base.testo()); if (u !== t) riletto = [u, t]; }
       return { ferma, riletto, esito, cambia: dopo !== prima, prima, dopo, annullato, rifatto, storte };
     }, [tipo, tipo === 'pop' ? [nome, ...a] : a, v, da, quante, i]);
     if (r.vuoto) continue;
