@@ -129,7 +129,7 @@ export function creaTecniche(base) {
       c.font = codice ? `${4 * sp}px "${font}"` : `${punti * sp / 6}px ${carattere}`;
       const q = c.measureText(segno), su = q.actualBoundingBoxAscent, giu = q.actualBoundingBoxDescent, sx = q.actualBoundingBoxLeft, dx = q.actualBoundingBoxRight;
       const x = codice ? X - (dx - sx) / 2 : X - testa / 2 - sp / 4, spazio = codice ? .5 * sp : .05 * sp;
-      ostacoli.immagine ??= pixel(base.riquadro.tela);
+      ostacoli.immagine ??= pixel(base.riquadro.tela, c.canvas);
       // Una nota senza gambo per bach è alta come se l'avesse: valgono le teste. Non si va mai oltre il rigo vicino.
       const teste = p.note.map((t) => t[1]), su0 = p.gambo ? p.alto : Math.min(...teste) - sp / 2, giu0 = p.gambo ? p.basso : Math.max(...teste) + sp / 2;
       const altri = righi.slice(1).map((v) => v[s.misura - 1]?.[1]?.map(Number)).filter(Boolean), fine = sotto ? Math.min(h, ...altri.map((r) => r[0]).filter((q) => q > y1)) : Math.max(0, ...altri.map((r) => r[1]).filter((q) => q < y0));
@@ -146,9 +146,9 @@ export function creaTecniche(base) {
 // dinamiche, note di altre voci) e nessuna scritta già messa. Restituisce il bordo in alto.
 // Si legge da una copia: leggere spesso dalla tela rallenterebbe il disegno di bach.
 const copia = globalThis.document?.createElement('canvas');
-function pixel(tela) {
+function pixel(tela, sopra) {   // bach, e sopra ciò che le altre parti hanno già scritto (ottave, linee…)
   const { width: w, height: h } = tela; copia.width = w; copia.height = h;
-  const c = copia.getContext('2d', { willReadFrequently: true }); c.drawImage(tela, 0, 0); return { dati: c.getImageData(0, 0, w, h).data, w, h };
+  const c = copia.getContext('2d', { willReadFrequently: true }); c.drawImage(tela, 0, 0); if (sopra !== tela) c.drawImage(sopra, 0, 0, w, h); return { dati: c.getImageData(0, 0, w, h).data, w, h };
 }
 function posto({ x, largo, alto, spazio, sotto, da, fine, d }, { immagine, presi }) {
   const verso = sotto ? 1 : -1, inizio = sotto ? da : da - alto, passo = 1 / d, x0 = x - spazio / 2, x1 = x + largo + spazio / 2;
