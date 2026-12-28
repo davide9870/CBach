@@ -16,6 +16,7 @@
 //     xml                   funzioni testo → testo, per chi aggiunge altro al MusicXML
 //     daCorreggere          funzioni () → vero se il MusicXML va corretto anche quando lo score mostrato è quello vero
 //     nomeVero(v, m, a, k)  il nome vero della nota k dell'accordo a
+//     sottoOttava(x0, y0, x1, y1, soloCifra)   vero se lì c'è un segno di ottava: la griglia lascia il posto
 //     scelta()              la chiave scelta con un clic, { voce, misura, posizione, chiave }, o null
 //   base.ottava('8va')      mette 8va, 8vb o 15ma sulle note scelte, dalla prima all'ultima di ogni voce; null lo toglie.
 //       Le note restano dove sono sul rigo e cambia il suono. Il dato: marker clef-8va … clef-loco (mostrato.js)
@@ -105,7 +106,10 @@ export function attacca(base) {
   let primaDi = null;
   function aspetto() {
     const si = attivo();
-    if (si && !primaDi) { primaDi = {}; for (const [n, v] of Object.entries(DISEGNO)) { const ora = motore.leggi(o, n); if (ora !== v) { primaDi[n] = ora; motore.cambia(o, n, v); } } }
+    // Lo spazio per le chiavi sta davanti alla nota che segue o dopo quella che precede (inCoda, in mostrato.js).
+    const disegno = { ...DISEGNO, lyricsalignment: cambi().some((q) => q.dietro) ? '1' : DISEGNO.lyricsalignment };
+    if (si && primaDi && motore.leggi(o, 'lyricsalignment') !== disegno.lyricsalignment) { primaDi.lyricsalignment ??= motore.leggi(o, 'lyricsalignment'); motore.cambia(o, 'lyricsalignment', disegno.lyricsalignment); }
+    if (si && !primaDi) { primaDi = {}; for (const [n, v] of Object.entries(disegno)) { const ora = motore.leggi(o, n); if (ora !== v) { primaDi[n] = ora; motore.cambia(o, n, v); } } }
     else if (!si && primaDi) { for (const [n, v] of Object.entries(primaDi)) motore.cambia(o, n, v); primaDi = null; }
   }
 
@@ -199,19 +203,20 @@ export function attacca(base) {
       for (const { x, y, cents } of segni) { c.fillText(String.fromCodePoint(SEGNI[cents][0]), x - SEGNI[cents][1] * sp, y + 1); alterate.push([a.v, a.m, a.a, cents]); }
     }
     for (const x of q) {
-      const suo = rigo(x.v, x.m), primo = elenco.find((a) => a.q === x && a.v === x.v) ?? elenco.find((a) => a.q === x && r[a.v - 1] === r[x.v - 1]); if (!suo) continue;
+      const suo = rigo(x.v, x.m), sue = elenco.filter((a) => a.q === x && r[a.v - 1] === r[x.v - 1]), primo = sue.reduce((a, b) => (!a || b.m < a.m || (b.m === a.m && b.t < a.t - 1e-9) ? b : a), null); if (!suo) continue;
+      const insieme = primo ? sue.filter((a) => a.m === primo.m && Math.abs(a.t - primo.t) < 1e-9) : [];   // le voci del rigo che attaccano lì
       // Un altro cambio ha preso il suo posto, o una legatura arriva fino in fondo: qui non c'è nulla da disegnare.
       if (!primo && (!dove.get(x) || elenco.some((a) => r[a.v - 1] === r[x.v - 1] && !(a.m < dove.get(x).m || (a.m === dove.get(x).m && a.t < dove.get(x).t - 1e-9))))) continue;
       // Sta subito prima della prima nota che segue; se quella apre una misura, prima della stanghetta.
       let destra, scala = PICCOLA;
-      if (primo && primo.t < 1e-9 && !primo.grazia) destra = primo.m > 1 ? rigo(x.v, primo.m).x0 - .3 * suo.sp : -Infinity;
-      else if (primo && puntiDi(primo)) { const p = puntiDi(primo); destra = Math.min(...p.alterazioni.map((r) => r[0]), ...p.note.map((n) => n[0] - n[2] / 2), extra.get(primo)?.bordo ?? Infinity); }
+      if (primo && primo.t < 1e-9 && !insieme.some((a) => a.grazia)) destra = primo.m > 1 ? rigo(x.v, primo.m).x0 - .3 * suo.sp : -Infinity;
+      else if (insieme.some(puntiDi)) destra = Math.min(...insieme.flatMap((a) => { const p = puntiDi(a); return p ? [...p.alterazioni.map((r) => r[0]), ...p.note.map((n) => n[0] - n[2] / 2), extra.get(a)?.bordo ?? Infinity] : a.grazia ? [] : [a.x - mezzaPausa(a.durata, suo.sp)]; }));
       else if (primo) {   // una pausa: bach ne dà il centro. Se ciò che precede è troppo vicino, la chiave si restringe.
         destra = primo.x - mezzaPausa(primo.durata, suo.sp);
         const prima = Math.max(...elenco.filter((a) => a.m === primo.m && r[a.v - 1] === r[x.v - 1] && a.x < primo.x).map((a) => a.x)) + .8 * suo.sp;
         scala *= Math.min(1, Math.max(.7, (destra - MARGINE * suo.sp - prima) / largo(x.chiave, suo.sp, PICCOLA)));
       }
-      else destra = base.posto({ voce: x.v, misura: x.m, posizione: x.p })?.x ?? Infinity;
+      else destra = rigo(x.v, x.m).x1 - .3 * suo.sp;   // dopo non c'è più nulla: in fondo, prima della stanghetta
       destra -= MARGINE * suo.sp;
       const w = largo(x.chiave, suo.sp, scala);
       if (destra - w < sinistra) { inizio.set(x.v, x); continue; }   // uscita a sinistra: vale all'inizio del rigo
@@ -235,28 +240,38 @@ export function attacca(base) {
   // I segni di ottava: la cifra sopra la prima nota (8vb sotto), la linea tratteggiata e il gancio dopo l'ultima.
   // Se l'inizio è uscito a sinistra, la cifra si ripete a inizio rigo.
   const CIFRE = { '8va': '\uE511', '8vb': '\uE51C', '15ma': '\uE515' }; let linee = [];
-  function disegnaOttave(c, W) {
-    linee = []; if (!ottave().some((s) => s.tipo !== 'loco')) return;
-    const sinistra = Math.min(...leggi(chiedi('getdomainpixels')).slice(1, 2).map(Number)), { elenco } = posti();
+  // Dove stanno, senza disegnarli: lo chiede anche la griglia, che si disegna prima.
+  function postoOttave(W = riquadro.tela.clientWidth) {
+    if (!ottave().some((s) => s.tipo !== 'loco')) return linee = [];
+    const p0 = posti(); if (p0.linee?.W === W) return linee = p0.linee.l;
+    const l = []; p0.linee = { W, l };
+    const sinistra = Math.min(...leggi(chiedi('getdomainpixels')).slice(1, 2).map(Number)), { elenco, punti } = p0;
     for (const [s, sue] of Map.groupBy(elenco.filter((a) => a.s && a.id), (a) => a.s)) {
       const r = rigo(s.v, sue[0].m); if (!r || sue.at(-1).x < sinistra - 2 * r.sp || sue[0].x > W + 2 * r.sp) continue;
-      const { sp } = r, mancano = sue.filter((a) => !posti().punti.has(a.id));
-      if (mancano.length) for (const a of motore.posizioni(o, sue[0].id, sue.at(-1).id).accordi) posti().punti.set(a.id, a);
-      // Sopra (o sotto) tutto ciò che copre: teste, gambi e travature, anche delle altre voci del rigo.
+      const { sp } = r;
+      if (sue.some((a) => !punti.has(a.id))) for (const a of motore.posizioni(o, sue[0].id, sue.at(-1).id).accordi) punti.set(a.id, a);
+      // Sopra (o sotto) tutto ciò che copre: teste, gambi e travature.
       const p = sue.map(puntiDi).filter(Boolean); if (!p.length) continue; const su = OTTAVE[s.tipo] > 0;
       const bordi = p.flatMap((a) => [a.punta, ...a.note.map((n) => n[1] + (su ? -.5 : .5) * sp)]);
       const y = su ? Math.min(r.y0, ...bordi) - 1.2 * sp : Math.max(r.y1, ...bordi) + 1.2 * sp;
       const testa = (a) => [Math.min(...a.note.map((n) => n[0] - n[2] / 2)), Math.max(...a.note.map((n) => n[0] + n[2] / 2))];
-      const inizio = testa(p[0])[0], fuori = inizio < sinistra, x0 = fuori ? sinistra : inizio, x1 = testa(p.at(-1))[1] + .3 * sp;
+      const inizio = testa(p[0])[0], fuori = inizio < sinistra, x0 = fuori ? sinistra : inizio, fine = testa(p.at(-1))[1] + .3 * sp;
+      metro.font = corpo(sp, .8); const m = metro.measureText(CIFRE[s.tipo]), alta = m.actualBoundingBoxAscent, piede = su ? y : y + alta, riga = su ? y - alta : y + alta, da = x0 + m.width + .4 * sp;
+      l.push({ s, tipo: s.tipo, su, sp, x0, x1: Math.max(fine, da), fine, da, piede, riga, y0: Math.min(riga, piede - alta) - 3, y1: Math.max(riga, piede) + 3, note: sue.map((a) => ({ v: a.v, m: a.m, a: a.a })), ripetuta: fuori });
+    }
+    return linee = l;
+  }
+  function disegnaOttave(c, W) {
+    for (const { s, tipo, su, sp, x0, fine, da, piede, riga } of postoOttave(W)) {
       c.fillStyle = c.strokeStyle = !base.perImmagine && segnoScelto && segnoScelto.v === s.v && segnoScelto.m === s.m && Math.abs(segnoScelto.t - s.t) < 1e-9 ? colore('selectioncolor', '#b020c0') : colore('textcolor', '#000');
-      c.font = corpo(sp, .8); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-      const m = c.measureText(CIFRE[s.tipo]), alta = m.actualBoundingBoxAscent, base0 = su ? y : y + alta, riga = su ? y - alta : y + alta;
-      c.fillText(CIFRE[s.tipo], x0, base0); const da = x0 + m.width + .4 * sp;
-      c.lineWidth = Math.max(1, .13 * sp); c.beginPath();
-      if (x1 > da) { c.setLineDash([.9 * sp, .7 * sp]); c.moveTo(da, riga); c.lineTo(x1, riga); c.stroke(); c.setLineDash([]); c.beginPath(); c.moveTo(x1, riga); c.lineTo(x1, riga + (su ? 1 : -1) * sp); c.stroke(); }
-      linee.push({ s, tipo: s.tipo, x0, x1: Math.max(x1, da), da, y0: Math.min(riga, base0 - alta) - 3, y1: Math.max(riga, base0) + 3, note: sue.map((a) => ({ v: a.v, m: a.m, a: a.a })), ripetuta: fuori });
+      c.font = corpo(sp, .8); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(CIFRE[tipo], x0, piede);
+      if (fine <= da) continue;
+      c.lineWidth = Math.max(1, .13 * sp); c.beginPath(); c.setLineDash([.9 * sp, .7 * sp]); c.moveTo(da, riga); c.lineTo(fine, riga); c.stroke();
+      c.setLineDash([]); c.beginPath(); c.moveTo(fine, riga); c.lineTo(fine, riga + (su ? 1 : -1) * sp); c.stroke();
     }
   }
+  // Vero se in quel rettangolo c'è una cifra o la linea di un segno di ottava.
+  const sottoOttava = (x0, y0, x1, y1, soloCifra = false) => postoOttave().some((l) => (x1 >= l.x0 && x0 <= l.da && y1 >= l.y0 && y0 <= l.y1) || (!soloCifra && x1 >= l.da && x0 <= l.fine && y0 <= l.riga + 1 && y1 >= l.riga - 1));
   // Un segno si sceglie con un clic e si toglie con Backspace.
   let segnoScelto = null;
   const lineaSotto = (x, y) => linee.find((l) => x >= l.x0 - 2 && x <= l.x1 + 3 && y >= l.y0 && y <= l.y1) ?? null;
@@ -539,7 +554,7 @@ export function attacca(base) {
     return !cambi().some((q) => q.v === l[0].voce && q.m === l[0].misura && Math.abs(q.t - n / d) < 1e-9) && l.some((a) => tutti.some((x) => x.s && x.v === a.voce && x.m === a.misura && x.a === a.indice));
   }
   base.chiaveA = ({ voce, misura, posizione }) => { const [n, d] = raz(posizione); return alPunto(voce, misura, n / d); };
-  base.chiavi = { cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, attivi, xml, daCorreggere, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto, caselle: () => caselle, ottavaScelta, linee: () => linee, scelta: () => { const q = cambioScelto(); return q && { voce: q.v, misura: q.m, posizione: raz(q.p), chiave: q.chiave }; } };
+  base.chiavi = { cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, attivi, xml, daCorreggere, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto, caselle: () => caselle, ottavaScelta, linee: () => linee, sottoOttava, scelta: () => { const q = cambioScelto(); return q && { voce: q.v, misura: q.m, posizione: raz(q.p), chiave: q.chiave }; } };
   // Un altro nome per la stessa altezza, dal menu del tasto destro.
   function altroNome(n, nome) { manda(o, 'unsel all'); manda(o, `sel note ${n.v} ${n.m} ${n.a} ${n.k}`); manda(o, `pitch = ${daMostrare(nome, n)}`); motore.avanza(0); }
   let parti = null;

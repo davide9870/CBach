@@ -298,8 +298,9 @@ export function attacca(base) {
       const capo = new Map(); for (const l of griglia.linee) { const k = conRigo(l); if (!capo.has(k) || l.voce === mia) capo.set(k, l.voce); }
       c.font = '9px Arial, sans-serif'; c.textAlign = 'center';
       for (const l of griglia.linee) if (capo.get(conRigo(l)) === l.voce) {
-        c.strokeStyle = l.forte ? BLU : CHIARO; c.lineWidth = 1; c.beginPath(); c.moveTo(l.x, l.y0 - (l.forte ? 17 : 12)); c.lineTo(l.x, l.y0 - 5); c.stroke();
-        const n = l.p[0] * 1 / l.p[1] * tempo(l); if (l.forte && !visti.has(l)) { visti.add(l); c.fillStyle = BLU; c.fillText(String(Math.round(n) + 1), l.x, l.y0 - 19); }
+        const coperta = base.chiavi?.sottoOttava ?? (() => false), alta = l.y0 - (l.forte ? 17 : 12);   // dove c'è un segno di ottava la griglia lascia il posto
+        if (!coperta(l.x, alta, l.x, l.y0 - 5, true)) { c.strokeStyle = l.forte ? BLU : CHIARO; c.lineWidth = 1; c.beginPath(); c.moveTo(l.x, alta); c.lineTo(l.x, l.y0 - 5); c.stroke(); }
+        const n = l.p[0] * 1 / l.p[1] * tempo(l); if (l.forte && !visti.has(l) && !coperta(l.x - 4, l.y0 - 27, l.x + 4, l.y0 - 19)) { visti.add(l); c.fillStyle = BLU; c.fillText(String(Math.round(n) + 1), l.x, l.y0 - 19); }
       }
     }
     const p = stato.attiva && base.punto(), q = p && postoDi(p);

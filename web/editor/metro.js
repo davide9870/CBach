@@ -7,8 +7,7 @@
 // Dove il metro accanto è diverso lo scrive bach, e il marker non fa nulla.
 //
 //   base.metriRipetuti()          le misure che ne hanno uno, da 1
-import { accordi, conSpazio, senzaSpazio } from './mostrato.js';
-import { leggi, scrivi } from '../script/llll.js';
+import { accordi, conSpazio, leggi, scrivi, senzaSpazio } from './mostrato.js';   // leggi: qui lo spazio fisso non divide, come in bach
 import { proteggi } from '../condividi.js';
 
 const VERO = 'timesig-again', FINTO = 'timesig-shown';
