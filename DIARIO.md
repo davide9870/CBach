@@ -1364,3 +1364,6 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 
 ## 2026-12-28 — Griglia senza numeri
 - Tolti i numeri delle pulsazioni, richiesta di Davide: restano le lineette (web/editor/inserimento.js). Provato in Chromium, non sul Mac.
+
+## 2026-12-28 — Nomi dei righi
+- Shift+, «voicename» dava «unbalanced brackets» da due righi in su: bach restituisce i nomi fra parentesi (web/editor/popover.js). Un nome di due parole si vede su due righe. Provato in Chromium, non sul Mac.

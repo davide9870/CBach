@@ -174,10 +174,10 @@ export function attacca(base) {
   };
   base.attributoScore = imposta;
   base.attributoRigo = (nome, valore, voci) => {
-    const quante = base.musica().length, ora = String(motore.leggi(oggetto, nome) ?? '').match(/"[^"]*"|\S+/g) ?? [];
-    const vuoto = nome === 'voicenames' ? '""' : nome === 'stafflines' ? '5' : '1';
+    const quante = base.musica().length, ora = String(motore.leggi(oggetto, nome) ?? '').match(/\[[^\[\]]*\]|"[^"]*"|\S+/g) ?? [];   // i nomi delle voci escono fra parentesi
+    const vuoto = nome === 'voicenames' ? '[ ]' : nome === 'stafflines' ? '5' : '1';
     const lista = Array.from({ length: quante }, (_, i) => ora[i] ?? ora.at(-1) ?? vuoto);
-    for (const v of voci) lista[v - 1] = nome === 'voicenames' && /\s/.test(valore) ? `"${valore.replaceAll('"', '')}"` : valore;
+    for (const v of voci) lista[v - 1] = nome === 'voicenames' && /\s/.test(valore) ? `[${valore.replace(/["\[\]]/g, '')}]` : valore;
     return imposta(nome, lista.join(' '));
   };
   const editor = {
