@@ -135,7 +135,7 @@ export function creaGlissando(base) {
     for (const [v, suoi] of Map.groupBy(scelti, (a) => a.voce)) {
       const f = voci[v - 1], posti = [...new Set(suoi.map((a) => capo(f, f.findIndex((b) => b.misura === a.misura && b.indice === a.indice))))];
       if (posti.length === 1) {
-        const u = coda(f, posti[0]); let j = u + 1; while (f[j] && !f[j].pausa && nascosto(f[j])) j++;
+        const u = coda(f, posti[0]); let j = u + 1; while (f[j] && !f[j].pausa && (nascosto(f[j]) || f[j].grazia)) j++;   // le acciaccature si attraversano: per finire su una, la si sceglie
         if (!f[j]) return 'There is no note after the selected one'; if (f[j].pausa) return 'The next note comes after a rest: a glissando cannot cross it';
         out.push([f, u, j]);
       } else for (let k = 1; k < posti.length; k++) out.push([f, coda(f, posti[k - 1]), posti[k]]);
