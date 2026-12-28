@@ -1087,3 +1087,15 @@ File di altri fili toccati: `editor.js` (parte «metro» e i nomi dei marker), `
 **Provato:** in Node (`prove/editor/scorrimento.mjs`) casi a mano e a caso; in Chromium con mouse e tasti simulati (`prove/editor/misure-pagina.mjs`): annulla e ripeti, misure tolte prima, pause, alterazioni, un'armatura nella stessa misura, MusicXML.
 
 **Non provato:** Mac, app Claude, Max (lì si vedrebbe solo il marker), ascolto, voci con due righi (chiave FG), pausa iniziale insieme a un'armatura.
+
+## 28 dicembre 2026 — Editor, filo D: dinamiche nei casi insoliti e velocity (ramo `claude/project-thread-rmx8ct`)
+
+**Fatto.** Corrette le forcelle che si perdevano o correvano fino in fondo: segni d'arrivo che sparivano in catena (restano alla fine della nota prima), «>o» dopo «o<f», segno aggiunto o trascinato dentro una forcella, cambio della partenza, «none» sull'arrivo, «p» sulla nota col cerchio, trascinamenti che rovesciano una forcella (ora rifiutati con avviso), «o<f>o» su una nota sola. Le velocity seguono le dinamiche scritte e trascinate con `dynamics2velocities`, nello stesso annulla (scelta di Davide); le note rimaste senza dinamica tornano a 100. La funzione è `velocita` in `testi.js`.
+
+**Provato.** 60 casi nella pagina in Chromium (dato, immagine e velocity): foglio in `/mnt/project-files/editor-dorico/dinamiche/foglio-dinamiche.html`. `prove/editor-popover/prova.mjs` passa.
+
+**Non provato.** Mac di Davide, ascolto a orecchio, velocity con glissandi, MusicXML. Cancellare note o incollarle non ricalcola le velocity.
+
+**Limiti.** Per bach «o» vale velocity 1: le note che partono da «o», o che seguono un «>o», non si sentono.
+
+**Prossimo passo.** Davide guarda il foglio e decide sul «o» muto.
