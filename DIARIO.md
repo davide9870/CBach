@@ -1055,6 +1055,8 @@ Prossimo passo: prova di Davide; un pulsante nella barra dell'inserimento (filo 
 
 **Uniti** anche le chiavi trascinabili (filo E) e il cambio di metro a misure intere (filo F). Il menu Clef cambia o toglie la chiave scelta con un clic. Le 18 prove dell'editor passano sull'unione.
 
+**Uniti** segni di ottava (filo E) e tremoli (filo F). Provati insieme: 8va con tremolo sulla stessa nota, tremolo fra due note, dinamica; l'ascolto dà le altezze e le ripetizioni giuste. Consumo a riposo con 60 battute e due voci: 1–8 % di un processore; un'azione richiede da 0,1 a 0,4 s.
+
 **Uniti** le correzioni del filo B (forbici, T, valori delle note scelte, quarti di tono, gruppi interi) e del filo D (forcelle nei casi insoliti, velocity automatiche). Riprovati in Chromium i casi segnalati da Davide, uno per uno, e le prove nella pagina.
 
 **Nella striscia delle misure resta solo Delete** (chiesto da Davide): tolti Select e Add; per aggiungere c'è Add nella barra sopra.
