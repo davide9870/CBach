@@ -1278,3 +1278,14 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 - Causa: la testa «none» di bach è larga zero, e accanto a un'acciaccatura senza testa le note si stringevano.
 - Fatto: le acciaccature in mezzo a un glissando ricevono la testa `nascosta` (definita in `noteheadinfo`: nessun segno, larga come una testa). Modificati `web/editor/glissando.js` e `teste.js`; bach non è toccato. Le note normali restano con «none». I glissandi scritti prima vanno tolti e rimessi.
 - Provato: `finale/gliss-grazie.mjs`, `gliss-scelta`, `gliss-xml`, `teste`, `impostazioni`, `correzioni`, `glissando`, in Chromium. Non provato: Mac, Max, ascolto, MusicXML in Dorico.
+
+## 28 dicembre 2026: glissando, linee incrociate e gambi più corti
+
+**Chiesto da Davide:** un comando nel menu del tasto destro per invertire le linee fra le note; i gambi delle note senza testa si fermano alla linea di glissando più vicina.
+
+**Fatto** (nessuna modifica a bach). Tasto destro sul glissando o sulle sue note: «Cross Glissando Lines» / «Uncross Glissando Lines». È la parola `cross` in più nello slot del glissando; note nascoste, code, ascolto e MusicXML la seguono. I gambi si fermano alla linea più vicina alla travatura.
+
+**Provato** in Chromium: `prove/editor/finale/gliss-incrocio.mjs` e le altre prove del glissando.
+
+**Non provato:** Mac, ascolto sulle acciaccature, MusicXML incrociato in Dorico.
+

@@ -84,10 +84,12 @@ export function attacca(base) {
     const r = tela.getBoundingClientRect(), dati = { clientX: e.clientX, clientY: e.clientY, pointerId: e.pointerId, pointerType: e.pointerType };
     // Le voci delle tecniche, con i nomi di Dorico, compaiono quando servono.
     const t = base.tecniche, tecniche = t ? [t.daUnire().length && { id: 'unisci', testo: 'Group Playing Techniques' }, t.daSlegare().length && { id: 'slega', testo: 'Ungroup Playing Techniques' }].filter(Boolean) : [];
-    const voci = [{ id: 'join', testo: 'Beam Together' }, { id: 'break', testo: 'Make Unbeamed' }, { id: 'reset', testo: 'Reset Beaming' }, ...(tecniche.length ? [{ linea: true }, ...tecniche] : []), { linea: true }, { id: 'bach', testo: 'bach menu…' }];
+    const gliss = base.glissando?.parte, sulla = gliss?.sotto(x, y) ?? '', incrocio = gliss?.incrociabili(sulla) ?? [];
+    const incrocia = incrocio.length ? [{ id: 'incrocia', testo: incrocio.every((i) => i.incrocio) ? 'Uncross Glissando Lines' : 'Cross Glissando Lines' }] : [];
+    const voci = [...(incrocia.length ? [...incrocia, { linea: true }] : []), { id: 'join', testo: 'Beam Together' }, { id: 'break', testo: 'Make Unbeamed' }, { id: 'reset', testo: 'Reset Beaming' }, ...(tecniche.length ? [{ linea: true }, ...tecniche] : []), { linea: true }, { id: 'bach', testo: 'bach menu…' }];
     menu = creaMenu(voci, r.left + x, r.top + y, (id) => {
       menu = null; if (!id) return;
-      if (id !== 'bach') { if (id === 'unisci' || id === 'slega') t[id](); else travature.cambia(id); tela.focus({ preventScroll: true }); return; }
+      if (id !== 'bach') { if (id === 'incrocia') gliss.incrocia(sulla); else if (id === 'unisci' || id === 'slega') t[id](); else travature.cambia(id); tela.focus({ preventScroll: true }); return; }
       passa = true;
       for (const [nome, buttons] of [['pointerdown', 2], ['pointerup', 0]]) tela.dispatchEvent(new PointerEvent(nome, { ...dati, bubbles: true, cancelable: true, button: 2, buttons }));
       passa = false;
@@ -107,7 +109,7 @@ export function attacca(base) {
         if (sua && prima.some((a) => a.voce === sua.voce && a.misura === sua.misura && a.indice === sua.indice)) base.scegli(prima);
         scelti = base.scelta();
       }
-      if (!scelti.length) return false;
+      if (!scelti.length && !base.glissando?.parte.sotto(x, y)) return false;
       menu?.via(); apri(x, y, e); return true;
     },
     prima(e) { if (!menu) return false; menu.tasto(e); return true; },

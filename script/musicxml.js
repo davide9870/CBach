@@ -49,7 +49,7 @@ function vociDelFile(testo) {
   }
   return file.filter((v) => v.note.length).map((v) => Object.assign(v.note, { parte: v.parte }));
 }
-// bach non scrive i glissandi disegnati dall'editor: si aggiungono qui. tratti: [ { voce, da, a, note } ], dove voce
+// bach non scrive i glissandi disegnati dall'editor: si aggiungono qui. tratti: [ { voce, da, a, note, incrocio } ], dove voce
 // conta le voci che hanno note, da e a i loro accordi (pause escluse), quanti[voce] gli accordi della voce.
 export function conGlissandi(testo, tratti, quanti) {
   if (!tratti.length) return testo;
@@ -58,7 +58,7 @@ export function conGlissandi(testo, tratti, quanti) {
   const segni = new Map(), metti = (n, s) => segni.set(n, (segni.get(n) ?? '') + s);
   // Prima tutte le fini, poi gli inizi: su una nota che chiude un glissando e ne apre un altro l'ordine è quello.
   for (const [dove, tipo] of [['a', 'stop'], ['da', 'start']]) for (const t of tratti) {
-    for (let i = 0; i < Math.min(t.note, 6); i++) { const n = piene[t.voce][t[dove]].note[i]; if (n) metti(n, `<glissando type="${tipo}" line-type="solid" number="${i + 1}"/>`); }
+    for (let i = 0; i < Math.min(t.note, 6); i++) { const q = piene[t.voce][t[dove]].note, n = q[dove === 'a' && t.incrocio ? Math.min(t.note, q.length) - 1 - i : i]; if (n) metti(n, `<glissando type="${tipo}" line-type="solid" number="${i + 1}"/>`); }
   }
   return inserisci(testo, segni);
 }
