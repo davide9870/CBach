@@ -1273,3 +1273,8 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 - Fatto: la dinamica e il capo della forcella di un'acciaccatura stanno sotto la sua testa (`web/editor/dinamiche-grazie.js`, aggiunto in `editor.js`). La correzione sposta il disegno mentre va sul canvas; bach, lo score e i file comuni non cambiano. Vale anche per l'immagine PNG.
 - Limiti: agisce solo dopo che l'editor è stato acceso almeno una volta. Se su un rigo più in basso una dinamica cadesse esattamente nello stesso punto di una nota senza testa propria, potrebbe spostarsi.
 - Provato: `prove/editor/finale/dinamiche-grazie.mjs` (zoom 100, 200, 300; due righi; forcella che parte e che arriva; PNG) e le prove `forcelle`, `acciaccature`, `collisioni`, `correzioni`, `gliss-scelta`, `segni-scelti`, `impostazioni`, `spazio`, in Chromium. Non provato: Mac, Max, ascolto.
+
+### 28 dicembre — Distanze fra le acciaccature con glissando
+- Causa: la testa «none» di bach è larga zero, e accanto a un'acciaccatura senza testa le note si stringevano.
+- Fatto: le acciaccature in mezzo a un glissando ricevono la testa `nascosta` (definita in `noteheadinfo`: nessun segno, larga come una testa). Modificati `web/editor/glissando.js` e `teste.js`; bach non è toccato. Le note normali restano con «none». I glissandi scritti prima vanno tolti e rimessi.
+- Provato: `finale/gliss-grazie.mjs`, `gliss-scelta`, `gliss-xml`, `teste`, `impostazioni`, `correzioni`, `glissando`, in Chromium. Non provato: Mac, Max, ascolto, MusicXML in Dorico.

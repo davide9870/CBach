@@ -25,6 +25,8 @@
 //   g.stato()            { slot, tratti } come sono letti adesso
 import { leggi } from '../script/llll.js';
 import { conGlissandi } from '../script/musicxml.js';
+import { VUOTA } from './teste.js';
+import { testoDi } from './tecniche.js';
 import { valore } from '../ascolto/note.js';
 import { leggiMusica } from './base.js';
 import { barraDi, pulsante } from './segni.js';
@@ -48,7 +50,7 @@ export function segno(contenuto) {
   const p = (contenuto ?? []).flat(9).map(String); if (p[0] !== 'gliss') return null;
   const n = Number(p[1]); return p[1] !== undefined && n >= 0 ? n : ANTICIPO;
 }
-export const nascosto = (a) => a.note.length > 0 && a.note.every((n) => (n.slot.get(TESTE) ?? [])[0] === 'none');
+export const nascosto = (a) => a.note.length > 0 && a.note.every((n) => ['none', VUOTA].includes(String((n.slot.get(TESTE) ?? [])[0]).replace(/^[`"]+|"+$/g, '')));
 
 // I punti di valore di ogni accordo. In un gruppo irregolare la figura è la durata per il numero del gruppo.
 const dispari = (n) => { while (n && n % 2 === 0) n /= 2; return n; }, mcd = (a, b) => (b ? mcd(b, a % b) : a);
@@ -171,7 +173,7 @@ export function creaGlissando(base) {
     for (const [q, [f, u, j]] of c.entries()) {
       const mezzo = f.slice(u + 1, j), k = Math.min(f[u].note.length, f[j].note.length), nomi = linee[q];
       for (const a of mezzo) m.push(...scioltoDa(a), 'tie 0');
-      for (const a of mezzo) m.push(...scioltoDa(a), `eraseslot ${slot}`, `setslot [${TESTE} none]`);
+      for (const a of mezzo) m.push(...scioltoDa(a), `eraseslot ${slot}`, `setslot [${TESTE} ${a.grazia ? base.teste?.vuota() ?? 'none' : 'none'}]`);
       for (const [i, a] of mezzo.entries()) for (const [n] of a.note.entries()) m.push('unsel all', `sel note ${sigla(a)} ${n + 1}`, `pitch = ${nomeDi(nomi[i][n])}`);
       if (nascosto(f[j])) for (let i = j; i <= coda(f, j); i++) m.push(...scioltoDa(f[i]), `eraseslot ${TESTE}`);
       m.push(...scioltoDa(f[capo(f, u)]), `setslot [${slot} [gliss${ms === ANTICIPO ? '' : ` ${ms}`}]]`);

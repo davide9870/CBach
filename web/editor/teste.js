@@ -4,6 +4,7 @@
 //   base.teste.elenco()      [{ nome, nera, bianca, intera }] (codici Bravura)
 //   base.teste.salva(lista)  { ok, errore }; le note con una testa tolta tornano normali (un annulla)
 //   base.teste.apri()        la finestra «Edit Noteheads»
+//   base.teste.vuota()       il nome di una testa che non si vede ma occupa il posto di una testa: la definisce se manca
 //
 // Come per le tecniche, bach non annulla le definizioni.
 import { leggi } from '../script/llll.js';
@@ -14,7 +15,10 @@ import { GLIFI } from './glifi.js';
 const SLOT = '23', FONT = 'Bravura', GRUPPI = ['Noteheads', 'Techniques noteheads'];
 // Di quanto bach va corretto perché una testa Bravura a 24 punti stia sul suo grado (misurato).
 const ALZA = 18, LARGA = 8;
-const DI_BACH = ['default', 'none', 'diamond', 'cross', 'triangle', 'square', 'rhombus', 'plus', 'accent', 'ghost'];
+// Per le acciaccature senza testa di un glissando: con «none» di bach la testa è larga zero e le note si stringono.
+export const VUOTA = 'nascosta';
+const DEF_VUOTA = `[ [ fullname "${VUOTA}" ] [ shortname "${VUOTA}" ] [ font ${FONT} ] [ basept 24 ] [ char 32 32 32 32 ] [ width 7.5 ] ]`;
+const DI_BACH = ['default', 'none', 'diamond', 'cross', 'triangle', 'square', 'rhombus', 'plus', 'accent', 'ghost', 'nascosta'];
 const campo = (l, n) => l.find((e) => Array.isArray(e) && e[0] === n)?.slice(1) ?? [];
 const perBach = (t) => `[ [ fullname "${t.nome}" ] [ shortname "${t.nome}" ] [ font ${FONT} ] [ basept 24 ] [ char ${t.nera} ${t.bianca} ${t.intera} ${t.intera} ] [ yshift ${ALZA} ] [ width ${LARGA} ] ]`;
 
@@ -32,12 +36,20 @@ export function controllaTeste(lista) {
 
 export function creaTeste(base) {
   const { motore, oggetto } = base;
-  const elenco = () => {
+  const definite = () => {
     const t = leggi(motore.chiedi(oggetto, 'dump header')?.[0]?.[1] ?? ''), info = t.find((e) => Array.isArray(e) && e[0] === 'noteheadinfo') ?? [];
     return info.slice(1).filter(Array.isArray).map((l) => { const c = campo(l, 'char').map(Number); 
     // bach non ripete in coda un segno uguale al precedente.
     return { nome: testoDi(campo(l, 'fullname')[0]), nera: c[0], bianca: c[1] ?? c[0], intera: c[2] ?? c[1] ?? c[0] }; }).filter((t) => t.nome);
   };
+  const elenco = () => definite().filter((t) => t.nome !== VUOTA);
+  const haVuota = () => definite().some((t) => t.nome === VUOTA);
+  function definisci(lista, vuota) {
+    const voci = [...lista.map(perBach), ...(vuota ? [DEF_VUOTA] : [])];
+    motore.invia(oggetto, 0, 'inhibitundo 1');
+    try { motore.invia(oggetto, 0, `score [ noteheadinfo ${voci.join(' ') || '0'} ]`); motore.avanza(0); } finally { motore.invia(oggetto, 0, 'inhibitundo 0'); }
+  }
+  function vuota() { if (!haVuota()) definisci(elenco(), true); return VUOTA; }
   function salva(nuovo) {
     const lista = nuovo.map((t) => ({ ...t, nome: t.nome.trim() })), male = controllaTeste(lista); if (male) return { ok: false, ...male };
     const restano = new Set(lista.map((t) => t.nome)), tolte = new Set(elenco().map((t) => t.nome).filter((n) => !restano.has(n)));
@@ -46,11 +58,10 @@ export function creaTeste(base) {
       if (tolte.has(testoDi((n.slot.get(23) ?? [])[0]))) messaggi.push('unsel all', `sel note ${v + 1} ${b + 1} ${i + 1} ${k + 1}`, `eraseslot ${SLOT}`);
     }))));
     if (messaggi.length) { const scelti = base.scelta(), r = base.azione(messaggi); if (!r.ok) return r; base.scegli(scelti); }
-    motore.invia(oggetto, 0, 'inhibitundo 1');
-    try { motore.invia(oggetto, 0, `score [ noteheadinfo ${lista.map(perBach).join(' ') || '0'} ]`); motore.avanza(0); } finally { motore.invia(oggetto, 0, 'inhibitundo 0'); }
+    definisci(lista, haVuota());
     base.ridisegna(); return { ok: true };
   }
-  return { elenco, salva, apri: () => apriFinestra(base) };
+  return { elenco, salva, vuota, apri: () => apriFinestra(base) };
 }
 
 // ---- La finestra: nulla cambia fino a OK.
