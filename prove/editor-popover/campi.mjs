@@ -42,6 +42,7 @@ for (const [i, c] of CASI.entries()) {
     if (await p.locator('.cbach-popover').count()) problemi.push('Esc non chiude il campo');
     return errore || '(campo aperto senza messaggio)';
   };
+  if (c.tecniche) { const r = await p.evaluate((l) => base.tecniche.salva(l, new Map()), c.tecniche); if (!r.ok) problemi.push(`tecniche non salvate: ${r.errore}`); }
   for (const [t, testo, sel, punto] of c.prima ?? []) { const e = await comanda(t, testo, sel, punto); if (e) problemi.push(`preparazione «${testo}»: ${e}`); }
   const inizio = await stato();
   const errore = await comanda(c.tasto, c.testo, c.sel, c.punto, c.esc ? 'Escape' : 'Enter');

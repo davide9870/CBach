@@ -287,7 +287,7 @@ function consegna(voci, v, linea, attivo) {
       const out = [];
       for (let i = 0; i < lista.length;) {
         const c = cs.find((q) => cfr(q.da, lista[i].da) === 0 && cfr(q.a, a) <= 0);
-        if (c) { const mie = lista.filter((e) => cfr(e.da, c.da) >= 0 && cfr(e.da, c.a) < 0); out.push({ a: c.a, t: `[${testaGruppo(c, mie.map((e) => e.d), sotto)} ${unita(c, parti(mie, c.dentro, true))}]` }); i += mie.length; }
+        if (c) { const mie = lista.filter((e) => cfr(e.da, c.da) >= 0 && cfr(e.da, c.a) < 0); out.push({ gruppo: true, a: c.a, t: `[${testaGruppo(c, mie.map((e) => e.d), sotto)} ${unita(c, parti(mie, c.dentro, true))}]` }); i += mie.length; }
         else { const e = lista[i++]; out.push({ a: fine(e), t: [...e.grazie, scrivi([(e.pausa ? '-' : '') + testo(e.d), ...e.resto]), ...(e.coda ?? [])].join(' ') }); }
       }
       return out;
@@ -299,7 +299,10 @@ function consegna(voci, v, linea, attivo) {
       const pieni = pezzi.filter((l) => l.length); return pieni.map((l) => (l.length > 1 && pieni.length > 1 ? `[${l.join(' ')}]` : l.join(' '))).join(' ');
     };
     const { m, p } = aMisura(nuova, da);
-    messaggi.push(`overtype [[${v} ${m} ${testo(p)}]] [ [ ${parti(dentro, elenco).map((q) => q.t).join(' ')} ] ]`);
+    // Dopo un gruppo che finisce sulla stanghetta serve un «overtype» a parte: tutto insieme a bach dà «division by zero».
+    const battute = []; let qui = da, gruppo = false;
+    for (const q of parti(dentro, elenco)) { if (!battute.length || (gruppo && misure.some((x) => cfr(x.da, qui) === 0))) battute.push({ da: qui, t: [] }); battute.at(-1).t.push(q.t); qui = q.a; gruppo = q.gruppo; }
+    for (const b of battute) { const { m, p } = aMisura(nuova, b.da); messaggi.push(`overtype [[${v} ${m} ${testo(p)}]] [ [ ${b.t.join(' ')} ] ]`); }
   }
   return messaggi;
 }

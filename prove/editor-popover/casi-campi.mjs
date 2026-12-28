@@ -17,6 +17,8 @@ const caso = (tasto, testo, nome, resto = {}) => ({ tasto, testo, nome, ...resto
 const uno = [[1, 1]], due = [[1, 1], [1, 2]], al = (misura, pos = [0, 1], voce = 1) => [voce, misura, pos];
 const no = (tasto, testo, errore, nome = 'testo sbagliato', resto = {}) => caso(tasto, testo, nome, { errore, sel: uno, ...resto });
 
+const LUNGO = 'suonare molto vicino al ponticello con arco leggero e suono soffiato';
+const TECNICHE = [{ nome: 'via col vento', breve: 'vc', font: 'Bravura', codice: 0xE610, sotto: false }, { nome: LUNGO, breve: 'mvp', font: 'Bravura', codice: 0xE612, sotto: false }];
 export const CASI = [
   // ---- Metri
   caso(M, '3/4', 'metro nuovo da battuta 1', { punto: al(1), atteso: { musica: /^3\/4/ } }),
@@ -162,5 +164,10 @@ export const CASI = [
   caso(C, '8va', 'ottava sopra su due note', { sel: due, atteso: { marker: /8va/i } }),
   caso(C, '15ma', 'quindicesima', { sel: due, atteso: { marker: /15ma/i } }),
   caso(C, 'loco', 'togliere l’ottava', { prima: [[C, '8vb', due]], sel: due, atteso: { marker: /^(?!.*8vb)/i } }),
+  // ---- Tecniche con un simbolo (finestra «Edit Playing Techniques»): testo breve e nome lungo
+  caso(P, 'vc', 'testo breve di una tecnica con simbolo', { tecniche: TECNICHE, sel: uno, atteso: { musica: /\{24 [`"]?via\\? ?col/ } }),
+  caso(P, 'VC', 'testo breve in maiuscolo', { tecniche: TECNICHE, sel: uno, atteso: { musica: /\{24 [`"]?via/ } }),
+  caso(P, LUNGO, 'nome lungo di una tecnica con simbolo', { tecniche: TECNICHE, sel: uno, atteso: { musica: /\{24 [`"]?suonare/ } }),
+  caso(P, 'none', 'togliere una tecnica con simbolo', { tecniche: TECNICHE, prima: [[P, 'vc', uno]], sel: uno, atteso: { musica: /^4\/4: 1\/4 / } }),
 ];
 
