@@ -49,6 +49,26 @@ for (const [nome, testo, scelte, atteso] of [
   ['p<f fino a fine battuta: f sulla battuta dopo', 'p<f', [[1, 2], [1, 3]], ['', 'p<', '', '', 'f']],
   ['p<f sull’ultima nota del brano: f resta lì', 'p<f', [[1, 3], [2, 1]], ['', '', 'p<', '', 'f']],
 ]) { const avuto = await forcella(testo, scelte); attendi(avuto === JSON.stringify(atteso), `${nome}${avuto === JSON.stringify(atteso) ? '' : ` ${avuto}`}`); }
+// Il cerchio del niente chiude la forcella sull'ultima nota scelta: la nota dopo resta libera.
+{
+  const prima = await corpo();
+  const slot = () => p.evaluate(() => JSON.stringify(base.musica()[0].flatMap((m) => m.accordi.map((a) => (a.slot.get(20) ?? []).map((s) => s.filter((x) => x !== '=').join(' ')).join(' / ')))));
+  const scegli = (l) => p.evaluate((l) => { base.scegli(l.map(([misura, indice]) => ({ voce: 1, misura, indice }))); base.riquadro.tela.focus(); }, l);
+  const dinamica = async (t) => { await p.keyboard.press('Shift+D'); await p.keyboard.type(t); await p.keyboard.press('Enter'); await p.waitForTimeout(200); };
+  await scegli([[1, 1], [1, 2]]); await dinamica('mf>o'); await scegli([[1, 3]]); await dinamica('p');
+  const avuto = await slot(), atteso = JSON.stringify(['auto mf >', '1. o', 'auto p', '', '']);
+  attendi(avuto === atteso, `mf>o e poi p sulla nota dopo${avuto === atteso ? '' : ` ${avuto}`}`);
+  await foto('niente');
+  // Trascinare «p» sotto la nota seguente (una pausa non conta: la battuta dopo).
+  await p.evaluate(() => base.scegli([]));
+  const punti = await p.evaluate(() => { const r = base.riquadro.tela.getBoundingClientRect(), q = (misura, posizione) => base.posto({ voce: 1, misura, posizione }), a = q(1, [1, 2]), b = q(2, [0, 1]), sp = (a.y1 - a.y0) / 4; return { da: [r.x + a.x, r.y + a.y1 + 3.5 * sp], a: [r.x + b.x, r.y + a.y1 + 3.5 * sp] }; });
+  const prePresa = await corpo();
+  await p.mouse.move(...punti.da); await p.mouse.down(); await p.mouse.move(...punti.a, { steps: 6 }); await foto('trascina'); await p.mouse.up(); await p.waitForTimeout(250);
+  const mosso = await slot(), dopoMosso = JSON.stringify(['auto mf >', '1. o', '', '', 'auto p']);
+  attendi(mosso === dopoMosso, `trascinare «p» sotto un’altra nota${mosso === dopoMosso ? '' : ` ${mosso}`}`);
+  await annulla(); attendi(await corpo() === prePresa, 'trascinamento: un solo annulla');
+  await annulla(); await annulla(); attendi(await corpo() === prima, 'niente: annullato');
+}
 await voce('trillo, con l’accento che resta', 'Shift+O', 'tr', (t) => /22 acc tr/.test(t));
 await voce('corona sulla pausa', 'Shift+H', 'fermata', (t) => /22 ferm/.test(t), [1, 1, [3, 4]]);
 if (conSegni) {

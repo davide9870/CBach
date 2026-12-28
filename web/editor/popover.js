@@ -9,6 +9,7 @@
 //   casa, tela        l'elemento che contiene il campo e quello a cui torna il fuoco
 import { POPOVER } from './testi.js';
 import { segni } from './filtro.js';
+import { trascinaDinamiche } from './dinamiche.js';
 import { leggi } from '../script/llll.js';
 
 // Le funzioni delle altre parti che il popover sa usare.
@@ -179,6 +180,7 @@ export function attacca(base) {
       ctx.beginPath(); ctx.moveTo(p.x, p.y - 26); ctx.lineTo(p.x, p.y1); ctx.stroke(); ctx.fillText(t.testo, p.x + 3, p.y - 18);
     }
   }));
+  via.push(base.aggiungiDisegno(trascinaDinamiche(base)));
   via.push(base.su('acceso', (si) => { if (!si) popover.chiudi(); }));
   return () => { popover.chiudi(); via.forEach((f) => f()); };
 }
