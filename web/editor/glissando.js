@@ -398,12 +398,13 @@ export function creaGlissando(base) {
     });
   }
   function linea(c, t, g, colore) {
-    const sp = 2 * g.passo; c.strokeStyle = colore; c.lineWidth = Math.max(1.5, SPESSORE * sp);
+    // Fra acciaccature teste e spazi sono piccoli: margini e spessore si riducono, o la linea quasi sparisce.
+    const piccola = (a) => (a.grazia ? .6 : 1), sp = 2 * g.passo, da = sp * piccola(t.da), a = sp * piccola(t.a); c.strokeStyle = colore; c.lineWidth = Math.max(1.2, SPESSORE * Math.min(da, a));
     g.linee.forEach((f, l) => {
       const [ax, ay, aw] = g.A.note[l], [zx, zy, zw] = g.Z.note[l];
       // Oltre la testa, i suoi tagli addizionali e il suo punto; prima delle alterazioni e dei tagli dell'arrivo.
-      let x0 = Math.max(ax + aw / 2, ...(tagli(g, ay) ? [ax + 1.1 * sp] : []), ...(t.da.punti ? [ax + aw / 2 + (.85 + .55 * (t.da.punti - 1)) * sp] : [])) + .3 * sp;
-      let x1 = Math.min(zx - zw / 2, ...(tagli(g, zy) ? [zx - .95 * sp] : []), ...g.Z.alterazioni.map((r) => r[0])) - .3 * sp;
+      let x0 = Math.max(ax + aw / 2, ...(tagli(g, ay) ? [ax + 1.1 * da] : []), ...(t.da.punti ? [ax + aw / 2 + (.85 + .55 * (t.da.punti - 1)) * da] : [])) + .3 * da;
+      let x1 = Math.min(zx - zw / 2, ...(tagli(g, zy) ? [zx - .95 * a] : []), ...g.Z.alterazioni.map((r) => r[0])) - .3 * a;
       if (x1 - x0 < .6 * sp) { x0 = ax + aw / 2 + 1; x1 = Math.max(x0 + 1, Math.min(zx - zw / 2, ...g.Z.alterazioni.map((r) => r[0])) - 1); }   // note molto vicine
       c.beginPath(); c.moveTo(x0, f(x0)); c.lineTo(x1, f(x1)); c.stroke();
     });
