@@ -16,6 +16,9 @@
 //     xml                   funzioni testo → testo, per chi aggiunge altro al MusicXML
 //     daCorreggere          funzioni () → vero se il MusicXML va corretto anche quando lo score mostrato è quello vero
 //     nomeVero(v, m, a, k)  il nome vero della nota k dell'accordo a
+//     scelta()              la chiave scelta con un clic, { voce, misura, posizione, chiave }, o null
+//   Una chiave disegnata si sceglie con un clic, si trascina su un'altra nota o pausa dello stesso rigo e si
+//   toglie con Backspace; ogni volta un solo annulla. Esc lascia tutto com'era.
 import { CHIAVI, accordi, cambi as leggiCambi, chiaviIniziali, conCambio, centsDi, conChiavi, decorrenze, leggi, mettiCambio, mostrata, nomina, righi, scarto, segniMancanti, spostaNome, vera } from './mostrato.js';
 import { creaAttributi, leggiBrano, proteggi, unisci } from '../condividi.js';
 import { completa, leggiNote } from '../ascolto/note.js';
@@ -88,7 +91,9 @@ export function attacca(base) {
     if (q.every((x) => x.base && x.base === iniziali[x.v - 1])) return false;
     if (q.some((x) => !CHIAVI[iniziali[x.v - 1]])) { if (rotto !== t) base.avvisa('Clef changes need a voice with a single staff'); rotto = t; return false; }
     const nuovo = mostrata(nomina(base.testo(), conNomi), { spazio: SPAZI });
-    manda(o, proteggi(nuovo)); motore.avanza(0); manda(o, 'droplastundo'); letti = null; return true;
+    // Un passo solo con la modifica che l'ha chiesto: si annulla quella e si consegna tutto insieme («droplastundo»
+    // non unisce più quando la lista di annulla è piena).
+    manda(o, 'undo'); manda(o, proteggi(nuovo)); motore.avanza(0); letti = null; return true;
   }
   let rotto = null;
   // Le scritte invisibili, la legenda di bach (che direbbe nomi falsi) e i marker: solo finché servono.
@@ -161,14 +166,14 @@ export function attacca(base) {
 
   // ---- Disegno
   const colore = (n, altro) => { const v = (motore.leggi(o, n) ?? '').split(' ').map(Number); return v.length >= 3 && v.every(Number.isFinite) ? `rgba(${v.slice(0, 3).map((c) => Math.round(c * 255))},${v[3] ?? 1})` : altro; };
-  let finiChiave = new Map(), disegnate = [], alterate = [];
+  let finiChiave = new Map(), disegnate = [], alterate = [], caselle = [];   // caselle: dove stanno le chiavi che si possono prendere
   const corpo = (sp, scala = 1) => `${sp * 4 * scala}px Bravura`;
   const metro = globalThis.document?.createElement('canvas').getContext('2d');
   const largo = (chiave, sp, scala = 1) => { metro.font = corpo(sp, scala); return metro.measureText(CHIAVI[chiave].segno).width; };
   // Metà larghezza di una pausa, dalla figura: la potenza di due che sta nella sua durata.
   const mezzaPausa = (durata, sp) => { metro.font = corpo(sp); return metro.measureText(String.fromCodePoint(0xE4E3 + Math.min(7, Math.max(0, Math.ceil(-Math.log2(Math.abs(durata)) - 1e-6))))).width / 2; };
   function disegna(c, W) {
-    finiChiave = new Map(); disegnate = []; alterate = [];
+    finiChiave = new Map(); disegnate = []; alterate = []; caselle = [];
     const q = cambi(); if (!q.length || motore.leggi(o, 'showclefs') === '0') return;
     const { elenco, dove, rigo: r } = posti(), sinistra = Math.min(...leggi(chiedi('getdomainpixels')).slice(1, 2).map(Number)), inizio = new Map();
     c.textBaseline = 'alphabetic'; const extra = aggiunte();
@@ -195,8 +200,9 @@ export function attacca(base) {
       const w = largo(x.chiave, suo.sp, scala);
       if (destra - w < sinistra) { inizio.set(x.v, x); continue; }   // uscita a sinistra: vale all'inizio del rigo
       if (destra - w > W) continue;
-      c.font = corpo(suo.sp, scala); c.fillStyle = colore('clefcolor', '#000'); c.textAlign = 'right';
+      c.font = corpo(suo.sp, scala); c.fillStyle = !base.perImmagine && eScelta(x) ? colore('selectioncolor', '#b020c0') : colore('clefcolor', '#000'); c.textAlign = 'right';
       c.fillText(CHIAVI[x.chiave].segno, destra, suo.y1 - CHIAVI[x.chiave].linea * suo.sp); disegnate.push([x.v, x.chiave, Math.round(destra)]);
+      caselle.push({ q: x, x0: destra - w - 2, x1: destra + 2, y0: suo.y0 - .6 * suo.sp, y1: suo.y1 + .6 * suo.sp });
     }
     for (const [v, x] of inizio) {
       const r = rigo(v), sp = r.sp, riga = inizioRigo(r), da = riga + .1 * sp, w = largo(x.chiave, sp), fino = Math.max(w, 2.9 * sp);
@@ -208,6 +214,7 @@ export function attacca(base) {
       c.fillStyle = colore('clefcolor', '#000'); c.font = corpo(sp); c.textAlign = 'left'; c.fillText(CHIAVI[x.chiave].segno, da, r.y1 - CHIAVI[x.chiave].linea * sp);
       finiChiave.set(v, da + w); disegnate.push([v, x.chiave, 'inizio']);
     }
+    mostraMeta(c);
   }
   // Dove comincia il rigo, che bach non dice: si cerca la prima riga orizzontale sullo schermo.
   const inizi = new Map();
@@ -241,6 +248,68 @@ export function attacca(base) {
   }
   const nominaUna = (nome, cents) => { const resto = cents - centsDi(nome); return Math.abs(resto) < 1e-7 ? nome : `${nome}${resto > 0 ? '+' : '-'}${Math.round(Math.abs(resto) * 50)}/10000t`; };
 
+  // ---- Scegliere, trascinare e togliere una chiave
+  let scelta = null, tirata = null;   // scelta: { v, m, t, chiave }; tirata: { q, x, da, mossa, mete, meta }
+  const eScelta = (q) => !!scelta && scelta.v === q.v && scelta.m === q.m && Math.abs(scelta.t - q.t) < 1e-9;
+  const cambioScelto = () => cambi().find(eScelta) ?? null;
+  const casella = (x, y) => caselle.findLast((k) => x >= k.x0 && x <= k.x1 && y >= k.y0 && y <= k.y1) ?? null;
+  function scegliChiave(q) { const nuova = q && { v: q.v, m: q.m, t: q.t, chiave: q.chiave }; if (!nuova && !scelta) return; scelta = nuova; riquadro.livello.chiedi(); }
+  // Dove può andare: ogni nota o pausa del suo rigo, in tutte le voci. A inizio misura conta la stanghetta.
+  // Non l'inizio del brano, dove c'è la chiave di partenza.
+  function mete(q) {
+    const { elenco, rigo: r } = posti(), l = new Map();
+    for (const a of elenco) {
+      if (r[a.v - 1] !== r[q.v - 1] || a.grazia || (a.m === 1 && a.t < 1e-9)) continue;
+      const inizio = a.t < 1e-9, k = `${a.m} ${a.t.toFixed(9)}`, x = inizio ? rigo(a.v, a.m)?.x0 : a.x;
+      if (Number.isFinite(x) && !l.has(k)) l.set(k, { v: a.v, m: a.m, a: a.a, t: a.t, x });
+    }
+    return [...l.values()].sort((a, b) => a.x - b.x);
+  }
+  const vicina = (l, x) => l.reduce((a, b) => (!a || Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a), null);
+  function mostraMeta(c) {
+    if (!tirata?.mossa || !tirata.meta || base.perImmagine) return;
+    const { meta, q } = tirata, r = rigo(q.v, meta.m); if (!r) return;
+    c.fillStyle = c.strokeStyle = colore('selectioncolor', '#b020c0'); c.globalAlpha = .55; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(meta.x, r.y0 - 2 * r.sp); c.lineTo(meta.x, r.y1 + 2 * r.sp); c.stroke();
+    c.font = corpo(r.sp, PICCOLA); c.textAlign = 'right'; c.fillText(CHIAVI[q.chiave].segno, meta.x - r.sp, r.y1 - CHIAVI[q.chiave].linea * r.sp); c.globalAlpha = 1;
+  }
+  const consegna = (testo) => { const r = base.azione([proteggi(testo)]); if (r.ok) { letti = null; aspetto(); } return r; };
+  function spostaChiave(q, meta) {
+    // La posizione esatta, come frazione, viene dalla musica.
+    const a = base.musica()[meta.v - 1]?.[meta.m - 1]?.accordi[meta.a - 1]; if (!a) return;
+    let testo; try { testo = mettiCambio(mettiCambio(base.testo(), { voce: q.v, misura: q.m, posizione: q.p }, null), { voce: q.v, misura: meta.m, posizione: testoRaz(a.posizione) }, q.chiave); } catch (e) { base.avvisa(e.message); return; }
+    if (consegna(testo).ok) scegliChiave({ ...q, m: meta.m, t: meta.t });
+  }
+  function togliChiave(q) { if (cambiaChiave({ voce: q.v, misura: q.m, posizione: q.p }, null).ok) scegliChiave(null); }
+  const suChiave = {
+    giu(x, y, e) {
+      if (e.button || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) return false;
+      const k = casella(x, y); if (!k) return false;
+      manda(o, 'unsel all'); motore.avanza(0); scegliChiave(k.q);
+      const l = mete(k.q), d = posti().dove.get(k.q), ora = d && l.find((a) => a.m === d.m && Math.abs(a.t - d.t) < 1e-9);
+      tirata = { q: k.q, da: x, partenza: ora?.x ?? k.x1, ora, mete: l, mossa: false, meta: null }; return true;
+    },
+    trascina(x) {
+      if (!tirata) return;
+      tirata.mossa ||= Math.abs(x - tirata.da) > 3; if (!tirata.mossa) return;
+      tirata.meta = vicina(tirata.mete, tirata.partenza + x - tirata.da); riquadro.livello.chiedi();
+    },
+    su(x, y, e) {
+      const t = tirata; tirata = null; if (!t) return;
+      if (e.type !== 'pointercancel' && t.mossa && t.meta && t.meta !== t.ora) spostaChiave(t.q, t.meta);
+      riquadro.livello.chiedi();
+    },
+    muove: (x, y) => (casella(x, y) ? 'grab' : false),
+    prima(e) {
+      if (tirata) { if (e.key === 'Escape') { tirata = null; riquadro.livello.chiedi(); } return true; }   // mentre si trascina i tasti non fanno altro
+      if (!scelta || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey || !/^(Backspace|Delete|Escape)$/.test(e.key)) return false;
+      const q = cambioScelto(); if (!q || base.scelta().length) { scegliChiave(null); return false; }
+      e.stopImmediatePropagation();   // un arco scelto prima resta: ascolta sullo stesso elemento
+      if (e.key === 'Escape') scegliChiave(null); else togliChiave(q);
+      return true;
+    },
+  };
+
   // ---- Trascinare una testa: lo fa la pagina, contando sull'altezza vera
   let presa = null, detto = null;
   // Gli indirizzi [voce misura accordo nota] delle note scelte, come li dà bach.
@@ -255,7 +324,20 @@ export function attacca(base) {
     for (const q of presa.note) if (q !== n && q.d === n.d) { if (q.k > n.k && q.k <= ora) q.k--; else if (q.k < n.k && q.k >= ora) q.k++; }
     note.splice(ora - 1, 0, ...note.splice(n.k - 1, 1)); n.k = ora;
   }
+  // Le note legate a quella data, lei compresa, in ordine: [accordo, numero della nota]. Come in bach cambiano insieme.
+  function legate(a, k) {
+    const voce = base.musica()[a.voce - 1].flatMap((m) => m.accordi).filter((x) => !x.grazia || a.grazia), i = voce.findIndex((x) => x.misura === a.misura && x.indice === a.indice), l = [[a, k]];
+    const pari = (x, cents) => x.note.findIndex((n) => Math.abs(n.cents - cents) < 1e-3) + 1, { cents } = a.note[k - 1];
+    for (let j = i, n = k; voce[j].note[n - 1].legata && voce[j + 1] && (n = pari(voce[j + 1], cents)); j++) l.push([voce[j + 1], n]);
+    for (let j = i - 1, n; j >= 0 && (n = pari(voce[j], cents)) && voce[j].note[n - 1].legata; j--) l.unshift([voce[j], n]);
+    return l;
+  }
   const passo = () => 200 / (Number(motore.leggi(o, 'tonedivision')) || 2);
+  const PASSI = 40;            // altezze diverse trascinate insieme: bach tiene 50 passi di annulla
+  function indietro() {
+    for (; presa.passi; presa.passi--) manda(o, 'undo');
+    for (const [d, note] of presa.com) d.note = [...note]; for (const n of presa.note) n.k = n.k0;
+  }
   const gesti = {
     giu(x, y, e) {
       if (!attivo() || e.button || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) return false;
@@ -264,24 +346,45 @@ export function attacca(base) {
       const dentro = scelti.some((a) => chi(a) === chi(n) && (!a.note.length || a.note.includes(n.k)));
       if (!dentro) { manda(o, 'unsel all'); manda(o, `sel note ${n.v} ${n.m} ${n.a} ${n.k}`); motore.avanza(0); scelti = [{ voce: n.v, misura: n.m, indice: n.a, note: [n.k] }]; }
       const dove = new Map(posti().elenco.map((a) => [chi(a), a])), note = [];
-      for (const a of scelti) { const d = dove.get(chi(a)), vero = accordoVero(a.voce, a.misura, a.indice); for (const k of a.note.length ? a.note : vero.note.map((_, i) => i + 1)) note.push({ d, k, cents: centsDi(vero.note[k - 1].nome), nome: vero.note[k - 1].nome }); }
-      presa = { y, sp: rigo(n.v, n.m).sp, note, ora: 0, passi: 0, prima: note.find((q) => q.d === dove.get(chi(n)) && q.k === n.k) }; return true;
+      for (const a of scelti) { const d = dove.get(chi(a)), vero = accordoVero(a.voce, a.misura, a.indice); for (const k of a.note.length ? a.note : vero.note.map((_, i) => i + 1)) {
+        if (note.some((q) => q.d === d && q.k === k)) continue;
+        const gruppo = {}; for (const [b, j] of legate(vero, k)) note.push({ d: dove.get(chi(b)), k: j, k0: j, cents: centsDi(b.note[j - 1].nome), nome: b.note[j - 1].nome, gruppo });
+      } }
+      const com = new Map(note.map((q) => [q.d, [...q.d.note]]));   // gli accordi com'erano
+      presa = { y, sp: rigo(n.v, n.m).sp, note, com, ora: 0, passi: 0, mossa: false, prima: note.find((q) => q.d === dove.get(chi(n)) && q.k === n.k) }; return true;
     },
     trascina(x, y) {
       if (!presa) return;
-      const s = passo(), quanto = Math.round((presa.y - y) / (presa.sp / 2) * (1200 / 7) / s) * s; if (quanto === presa.ora) return;
+      const s = passo(), quanto = Math.round((presa.y - y) / (presa.sp / 2) * (1200 / 7) / s) * s; if (quanto === presa.ora) return; presa.mossa = true;
       // Dall'alto se si sale, dal basso se si scende: così le note di un accordo non si scambiano di posto.
-      const verso = quanto > presa.ora ? -1 : 1, ordine = [...presa.note].sort((a, b) => verso * (a.cents - b.cents));
-      for (const n of ordine) {
-        const nome = quanto ? grafia(n.cents + quanto, n.d.v, base.armaturaA?.({ voce: n.d.v, misura: n.d.m, posizione: n.d.t })) : n.nome;
-        manda(o, 'unsel all'); manda(o, `sel note ${n.d.v} ${n.d.m} ${n.d.a} ${n.k}`); manda(o, `pitch = ${daMostrare(nome, n.d)}`);
-        if (presa.passi++) manda(o, 'droplastundo');
-        n.d.note[n.k - 1][0] = daMostrare(nome, n.d); if (n.d.note.length > 1) riordina(n);
-        if (n === presa.prima) detto = nome;
+      const verso = quanto > 0 ? -1 : 1, ordine = [...presa.note].sort((a, b) => verso * (a.cents - b.cents)), messaggi = new Map();
+      // Un messaggio per altezza. Le note legate fra loro stanno nello stesso, scritte come la prima (così anche in
+      // armature.js): bach toglie la legatura appena due altezze sono diverse.
+      if (quanto) for (const [, insieme] of Map.groupBy(ordine, (n) => n.gruppo)) {
+        const { d, cents } = insieme[0], nome = grafia(cents + quanto, d.v, base.armaturaA?.({ voce: d.v, misura: d.m, posizione: d.t })), mostrato = daMostrare(nome, d); let k = `${cents} ${mostrato}`;
+        while (messaggi.get(k)?.note.some((n) => insieme.some((q) => q.d === n.d))) k += '+';
+        if (!messaggi.has(k)) messaggi.set(k, { mostrato, nome, note: [] }); messaggi.get(k).note.push(...insieme);
       }
-      presa.ora = quanto; for (const n of presa.note) manda(o, `sel note ${n.d.v} ${n.d.m} ${n.d.a} ${n.k}`); motore.avanza(0);
+      if (messaggi.size > PASSI) { base.avvisa('too many different notes to drag at once'); return; }
+      // Ogni volta si annulla e si riparte dalle note di prima. Non «droplastundo»: con la lista di annulla piena
+      // (50 passi) bach non unisce più. Non «inhibitundo»: la modifica seguente di quelle note non si annullerebbe.
+      indietro(); presa.ora = quanto;
+      for (const { mostrato, nome, note } of messaggi.values()) {
+        manda(o, 'unsel all'); for (const n of note) manda(o, `sel note ${n.d.v} ${n.d.m} ${n.d.a} ${n.k}`); manda(o, `pitch = ${mostrato}`); presa.passi++;
+        // La nota scelta resta scelta anche se cambia numero nel suo accordo: riordina lo legge da lì.
+        for (const n of note) { n.d.note[n.k - 1] = [mostrato, ...n.d.note[n.k - 1].slice(1)]; if (n.d.note.length > 1) riordina(n); }
+        if (note.includes(presa.prima)) detto = nome;
+      }
+      if (!quanto) detto = presa.prima.nome;
+      manda(o, 'unsel all'); for (const n of presa.note) manda(o, `sel note ${n.d.v} ${n.d.m} ${n.d.a} ${n.k}`); motore.avanza(0);
     },
-    su() { if (presa?.passi && !presa.ora) manda(o, 'undo'); const fermo = presa && !presa.passi; presa = null; brano = {}; mappa = null;
+    su() {
+      const p = presa, fermo = p && !p.mossa;
+      if (p?.passi > 1) {   // più altezze, più passi: si consegnano come un'azione sola
+        presa = null; brano = {}; mappa = null; const testo = base.testo(), scelti = base.scelta(); presa = p; indietro(); motore.avanza(0);
+        if (base.azione([proteggi(testo)]).ok) base.scegli(scelti);
+      }
+      presa = null; brano = {}; mappa = null;
       // Un clic senza spostare è anche un clic per l'inspector, che si apre da sé quando il pulsante si alza.
       if (fermo) setTimeout(() => riquadro.tela.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })), 0);
       parti?.segui(); },
@@ -364,7 +467,7 @@ export function attacca(base) {
 
   // ---- Collegamenti
   base.chiaveA = ({ voce, misura, posizione }) => { const [n, d] = raz(posizione); return alPunto(voce, misura, n / d); };
-  base.chiavi = { cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, attivi, xml, daCorreggere, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto };
+  base.chiavi = { cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, attivi, xml, daCorreggere, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto, caselle: () => caselle, scelta: () => { const q = cambioScelto(); return q && { voce: q.v, misura: q.m, posizione: raz(q.p), chiave: q.chiave }; } };
   // Un altro nome per la stessa altezza, dal menu del tasto destro.
   function altroNome(n, nome) { manda(o, 'unsel all'); manda(o, `sel note ${n.v} ${n.m} ${n.a} ${n.k}`); manda(o, `pitch = ${daMostrare(nome, n)}`); motore.avanza(0); }
   let parti = null;
@@ -382,7 +485,9 @@ export function attacca(base) {
   }
   if (riquadro) {
     if (globalThis.document) document.fonts.load('28px Bravura', '\uE050').then(() => riquadro.livello?.chiedi());
-    via.push(riquadro.livello.aggiungi(gesti), riquadro.livello.aggiungi({ disegna(c, W, H) { disegna(c, W, H); scriviNome(c, W, H); } }));
+    // Un clic altrove, chiunque lo prenda, lascia la chiave. Dopo il livello, che ascolta per primo.
+    riquadro.tela.parentElement.addEventListener('pointerdown', (e) => { if (!tirata && e.target === riquadro.tela) scegliChiave(null); }, { capture: true, signal: fine.signal });
+    via.push(riquadro.livello.aggiungi(gesti), riquadro.livello.aggiungi(suChiave), riquadro.livello.aggiungi({ disegna(c, W, H) { disegna(c, W, H); scriviNome(c, W, H); } }));
     via.push(motore.su('cambio', (x) => { if (x === o) attesa ||= requestAnimationFrame(dopo); }));
   }
   dopo();
