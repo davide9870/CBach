@@ -1610,3 +1610,9 @@ Prove e velocità (dopo l'unione con `claude/project-thread-qwytzm`, motore rico
 - file da 15 strumenti: apertura 3,2 s (prima 4,3), modifica di una dinamica 2,2 s (2,6), annulla 1,1-1,4 s (1,25). Resta lento.
 - non provato: Mac, Safari, file esportato in Dorico.
 - prossimo passo: prova a mano di Davide (note in `note/anticollisione.md`).
+
+## 29 dicembre 2026 — indagine: che cosa manca all'editor rispetto a Dorico
+**Fatto**: confronto fra l'ultima versione dell'editor e il manuale di Dorico Pro, con difficoltà e costo di ogni funzione. Riassunto in `note/completare-editor.md`. Nessun codice cambiato.
+**Provato**: le scritture di Dorico nei campi di testo, eseguendo `web/editor/testi.js` in Node fuori dalla pagina.
+**Non provato**: la pagina dell'editor, il Mac, Dorico dal vivo; le difficoltà vengono dalla lettura del codice, senza prototipi.
+**Prossimo passo**: Davide sceglie le funzioni; poi la tappa 1.
