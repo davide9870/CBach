@@ -42,9 +42,9 @@ export const DEFINITI = {
   stress: '[fullname stress] [shortname stress] [font Bravura] [basept 24] [position noteside] [mainchar 58550] [flippedchar 58551] [mainheight 5] [flippedheight 5] [mainyshift 50] [flippedyshift 46] [options outsidestaff centerovernote] [xmlarticulations stress]',
   breath: '[fullname breath] [shortname breath] [font Bravura] [basept 24] [position abovenote] [mainchar 58574] [mainheight 5] [mainxshift 16] [mainyshift 46] [options outsidestaff] [xmlarticulations breath-mark]',
   caesura: '[fullname caesura] [shortname caesura] [font Bravura] [basept 24] [position abovenote] [mainchar 58577] [mainheight 5] [mainxshift 16] [mainyshift 42] [options outsidestaff] [xmlarticulations caesura]',
-  fermup: '[fullname fermup] [shortname fermup] [font Bravura] [basept 24] [position abovenote] [mainchar 58560] [mainheight 5] [mainyshift 62] [options outsidestaff centerovernote] [xmlarticulations fermata-normal]',
-  fermshort: '[fullname fermshort] [shortname fermshort] [font Bravura] [basept 24] [position abovenote] [mainchar 58564] [mainheight 5] [mainyshift 62] [options outsidestaff centerovernote] [xmlarticulations fermata-angled]',
-  fermlong: '[fullname fermlong] [shortname fermlong] [font Bravura] [basept 24] [position abovenote] [mainchar 58566] [mainheight 5] [mainyshift 62] [options outsidestaff centerovernote] [xmlarticulations fermata-square]',
+  fermup: '[fullname fermup] [shortname fermup] [font Bravura] [basept 24] [position abovenote] [mainchar 58560] [mainheight 5] [mainyshift 49] [options outsidestaff centerovernote] [xmlarticulations fermata-normal]',
+  fermshort: '[fullname fermshort] [shortname fermshort] [font Bravura] [basept 24] [position abovenote] [mainchar 58564] [mainheight 5] [mainyshift 49] [options outsidestaff centerovernote] [xmlarticulations fermata-angled]',
+  fermlong: '[fullname fermlong] [shortname fermlong] [font Bravura] [basept 24] [position abovenote] [mainchar 58566] [mainheight 5] [mainyshift 49] [options outsidestaff centerovernote] [xmlarticulations fermata-square]',
 };
 for (const n of Object.keys(DEFINITI)) ammessi.add(n);
 

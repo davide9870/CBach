@@ -1459,3 +1459,23 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 - Lo spazio si calcola sulle note visibili: scorrendo può restare qualche sovrapposizione.
 
 **Prossimo passo:** prova piccola di esportazione in `.dorico`.
+
+## 2026-12-29 (notte) — correzioni con Behind Bars
+
+**Fatto** (nessuna modifica al codice di bach, nessun parametro nuovo nelle impostazioni)
+- Corone più vicine al rigo o al gambo (`mainyshift` 49, era 62). Le definizioni già salvate in un brano restano come sono.
+- Il lucchetto rosso di bach sulle battute bloccate non si disegna quando l'editor è acceso (`base.js`).
+- Travature tutte spostate sull'altro rigo: ridisegnate accanto alle note con il gambo normale (`altrorigo.js`).
+- Tagli addizionali di troppo attorno alle note spostate tolti; rosso esteso all'orlo della testa.
+- Tremolo dentro il rigo anche per le note sui tagli addizionali (`tremolo.js`).
+- Le lineette della griglia passano dietro a note e corone.
+
+**Provato** (Chromium): segni, altrorigo, xml-dorico, correzioni, collisioni, impostazioni, spazio, incroci, voci, linea-tecniche, popover-bach, gambi, tremolo: tutte passate. Il clic sulle note spostate le sceglie (battute 6 e 11).
+
+**Non provato**: Mac, Dorico. Il difetto «le note spostate non si selezionano» non si è ripresentato. Con due voci che finiscono sullo stesso rigo a distanza di seconda, le teste si sovrappongono.
+
+## 2026-12-29 — note in seconda e all'unisono, corone sugli accordi interi
+- Una nota spostata sull'altro rigo, a seconda o all'unisono con una nota di quel rigo, ora le si mette accanto (Behind Bars, p. 52-53): sotto a destra, a sinistra se le parti sono incrociate; anche l'incrocio di terza o più, quando i due gambi si attraversano. Unisono con la stessa figura nera o minima: una testa sola con due gambi.
+- La testa e il gambo vecchi si coprono con una colonna pulita del rigo, così le righe restano quelle di bach (web/editor/altrorigo.js). bach non è stato modificato. La selezione col mouse della testa affiancata non è stata provata: può ancora stare al posto di prima.
+- Corone su accordi interi o brevi con il gambo "in su": bach le metteva in cima al gambo che non si vede. In ponte/gambi.cpp (nostro, aggiunta) quegli accordi prendono il verso in giù, che non si vede.
+- Provato in Chromium con un brano di seconde, unisoni e incroci e con corone su accordi; non in Dorico né sul Mac.
