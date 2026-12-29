@@ -1,7 +1,15 @@
 # Partiture grandi
 
 ## Stato attuale
-Indagine conclusa (29 dicembre 2026), nessun codice cambiato. Aspetta la scelta di Davide.
+29 dicembre 2026: indagine e prova di velocità concluse. Il codice del repository non è cambiato: le due versioni di prova stanno in una copia a parte, le differenze fra i file del progetto (`partiture-grandi/prova-velocita/`). Aspetta la scelta di Davide.
+
+## Prova di velocità (brano vero, 46 righi × 57 misure, Chromium del contenitore)
+Tempo in cui la pagina è occupata, mediana di 4 gesti per versione (annulla: 8), in secondi: oggi / versione 1 (solo editor) / versione 2 (editor e bach).
+- altezza di una nota 1,97 / 1,03 / 1,02; dinamica 1,87 / 1,00 / 1,01; articolazione 1,56 / 0,93 / 0,95
+- scrivere note (`overtype`) 2,10 / 1,35 / 0,97; annulla 1,28 / 1,16 / 1,07; apertura circa 10 in tutte
+- 27 modifiche a caso per versione: musica, suono, annulla e ripeti uguali alla consegna intera. 4 su 27 passano ancora dalla consegna intera.
+- Con la versione 1, dopo l'annulla una misura si allarga o si stringe di circa 15 px (22 casi su 27); con la 2 in 1 caso, con la consegna intera di oggi in 3.
+- 29 file di prove dell'editor: stessi esiti di oggi. `finale/serie.mjs` fermata a 270 s in tutte e due.
 
 ## Che cosa si è trovato
 - bach ricalcola già solo le misure segnate «da rifare» (`perform_analysis_and_change`, `score_api.c`). I messaggi su note, accordi, slot e durate segnano solo la misura toccata.
@@ -22,7 +30,7 @@ Indagine conclusa (29 dicembre 2026), nessun codice cambiato. Aspetta la scelta 
 - B tocca `spazio.js`: aspettare il thread delle regole anticollisione.
 
 ## Non provato
-Brano vero, Mac, altro rigo, chiavi a metà brano, 8va, armature, legature di portamento, due voci sul rigo, acciaccature.
+Mac, trascinamento con il mouse sul brano vero, soluzioni B e C, modifica a bach compilata per Max.
 
 ## Prossimo passo
-Dopo il sì di Davide: A, con prove che confrontano consegna parziale e intera. Gli script delle misure sono fra i file del progetto, cartella `partiture-grandi/`.
+Dopo il sì di Davide: portare la versione scelta sul ramo dell'editor, poi B (circa 1 s per gesto è ancora rilettura e disegno della pagina) e C.

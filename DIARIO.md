@@ -1612,3 +1612,12 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Non provato.** Brano vero, Mac, note sull'altro rigo, chiavi a metà brano, 8va, armature, legature di portamento, due voci sul rigo, acciaccature.
 
 **Prossimo passo.** Vedi `note/partiture-grandi.md`; decide Davide.
+
+### Prova di velocità di due versioni (stesso ramo)
+**Fatto.** In una copia separata, senza cambiare il codice del repository: versione 1, l'editor consegna a bach solo le misure cambiate; versione 2, in più ricalcolo locale di bach in annulla e in `overtype` (`score.c`).
+
+**Provato.** Con un brano vero di 46 righi × 57 misure: una nota da circa 2,0 a 1,0 s in tutte e due; scrivere note da 2,1 a 1,35 (versione 1) o 0,97 (versione 2); annulla da 1,3 a 1,2 o 1,1. 27 modifiche a caso per versione con musica e suono uguali alla consegna intera; 29 file di prove dell'editor con gli stessi esiti di prima. L'apertura resta circa 10 s.
+
+**Non provato.** Mac, modifica a bach dentro Max, lettura parziale (B) e apertura (C).
+
+**Prossimo passo.** Decide Davide: vedi `note/partiture-grandi.md`.
