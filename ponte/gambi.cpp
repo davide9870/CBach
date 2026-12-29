@@ -4,6 +4,8 @@
 //     travatura o il gruppo a cui l'accordo appartiene, come fa bach.
 //  2. Più voci su un rigo: se le altre voci in una battuta non hanno note, le pause della prima stanno al posto
 //     normale (bach le alzerebbe comunque).
+//  3. Corone sugli accordi senza gambo (intere e brevi): bach le mette in cima a un gambo che non si vede. Il verso
+//     in giù, che su queste note non si vede, le riporta vicino al rigo o alla nota.
 #include "../finto-max/finto-max.h"
 #include "foundation/llllobj.h"
 #include "notation/notation.h"
@@ -27,6 +29,18 @@ int voluto(t_chord *c, int slot) {
     for (t_note *n = c->firstnote; n; n = n->next)
         if (t_slotitem *i = n->slot[slot].firstitem) { long v = *(long *)i->item; if (v) return v > 0 ? 1 : -1; }
     return 0;
+}
+bool corona_senza_gambo(t_notation_obj *r, t_chord *c) {
+    if (c->r_sym_duration.r_num < c->r_sym_duration.r_den) return false;
+    for (t_note *n = c->firstnote; n; n = n->next)
+        for (int s = 0; s < CONST_MAX_SLOTS; s++) {
+            if (r->slotinfo[s].slot_type != k_SLOT_TYPE_ARTICULATIONS) continue;
+            for (t_slotitem *i = n->slot[s].firstitem; i; i = i->next) {
+                t_symbol *nome = ((t_articulation *)i->item)->original_name;
+                if (nome && !strncmp(nome->s_name, "ferm", 4)) return true;
+            }
+        }
+    return false;
 }
 void accordi_di(t_llll *box, std::vector<t_chord *> &out) {
     for (t_llllelem *e = box->l_head; e; e = e->l_next)
@@ -101,7 +115,8 @@ extern "C" void ponte_sistema(ponte_oggetto *o) {
             // Il verso voluto da ogni accordo, contando i compagni di travatura.
             std::map<t_chord *, std::pair<int, t_llll *>> voluti;
             for (t_chord *c = m->firstchord; c; c = c->next) {
-                int d = voluto(c, slot); if (!d) continue;
+                int d = voluto(c, slot); if (!d && corona_senza_gambo(r, c)) d = -1;
+                if (!d) continue;
                 t_llll *box = m->rhythmic_tree ? travatura(m->rhythmic_tree, c) : nullptr;
                 std::vector<t_chord *> gruppo{c};
                 if (box) { gruppo.clear(); accordi_di(box, gruppo); }

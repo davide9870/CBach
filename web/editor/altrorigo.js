@@ -169,7 +169,7 @@ export function attacca(base) {
     c.save(); c.beginPath(); c.moveTo(a, bordi[0]); c.lineTo(z, bordi[1]); c.lineTo(z, bordi[2]); c.lineTo(a, bordi[3]); c.closePath(); c.clip(); c.imageSmoothingEnabled = false;
     c.drawImage(tela, Math.round((a - 2) * k), Math.round(su * k), 1, Math.round((giu - su) * k), a, Math.round(su * k) / k, z - a, Math.round((giu - su) * k) / k); c.restore();
     // La nuova si disegna alla fine, o la pulizia dei tagli addizionali la intaccherebbe.
-    return () => {
+    return { punta: nuova, disegna: () => {
       c.fillStyle = '#000';
       const tratto = (x0, x1, n) => { const y = (x) => nuova(x) + g * n * passo; c.beginPath(); c.moveTo(x0, y(x0)); c.lineTo(x1, y(x1)); c.lineTo(x1, y(x1) + g * .5 * sp); c.lineTo(x0, y(x0) + g * .5 * sp); c.closePath(); c.fill(); };
       for (let n = 0; n < righe; n++) for (let i = 0; i < gruppo.length; i++) {
@@ -179,7 +179,7 @@ export function attacca(base) {
         if (j > i) tratto(x0, x1, n); else if (i) tratto(x0 - 1.2 * sp, x1, n); else tratto(x0, x1 + 1.2 * sp, n);
         i = j;
       }
-    };
+    } };
   }
   // Una riga dell'altro rigo: il taglio di bach la ingrossa o le corre accanto di poco. Si toglie solo ciò che è
   // sottile in verticale e manca in una colonna pulita di fianco: teste, gambi, travature e la riga vera restano.
@@ -198,6 +198,73 @@ export function attacca(base) {
     }
     c.restore();
   }
+  // Come in Behind Bars (p. 52-53): una nota arrivata sul rigo di un'altra voce, a distanza di seconda o all'unisono, le si
+  // mette accanto. La parte di sotto (gambo in giù) va a destra, o a sinistra se è la più alta. All'unisono la testa resta
+  // una sola solo con due gambi e figure che la permettono: due nere (di qualsiasi durata) o due minime.
+  const PIENA = '\uE0A4', MINIMA = '\uE0A3', INTERA = '\uE0A2';
+  const glifo = (d) => (d >= 1 ? INTERA : d >= .5 ? MINIMA : PIENA);
+  // La colonna vicina a x, fra y0 e y1, dove ci sono solo le righe del rigo: è la più comune, cioè quella con
+  // l'inchiostro che si ripete di più (né teste o gambi, né i buchi lasciati da altre pulizie).
+  function colonna(c, x, y0, y1, largo) {
+    const { tela } = base.riquadro, k = c.getTransform().a, da = Math.max(0, Math.round((x - largo) * k)), n = Math.min(tela.width, Math.round((x + largo) * k)) - da;
+    const s = Math.max(0, Math.round(y0 * k)), alto = Math.min(tela.height - s, Math.round((y1 - y0) * k)), d = tela.getContext('2d').getImageData(da, s, n, alto).data;
+    const inchiostro = Array.from({ length: n }, (_, i) => { let q = 0; for (let r = 0; r < alto; r++) { const j = 4 * (r * n + i); if (d[j + 3] > 8 && d[j] < 252) q += 256 - d[j]; } return q; });
+    const volte = new Map(); inchiostro.forEach((q) => volte.set(q, (volte.get(q) ?? 0) + 1));
+    const mezzo = [...volte].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+    let meglio = da, poco = Infinity;
+    inchiostro.forEach((q, i) => { const scarto = Math.abs(q - mezzo) + Math.abs(da + i - x * k) * .01; if (scarto < poco) { poco = scarto; meglio = da + i; } });
+    return meglio;
+  }
+  function copri(c, fonte, forma, x, y, w, h) {
+    const { tela } = base.riquadro, k = c.getTransform().a, s = Math.round(y * k), alto = Math.round(h * k);
+    c.save(); c.beginPath(); forma(c); c.clip(); c.imageSmoothingEnabled = false;
+    c.fillStyle = fondo(); c.fillRect(x, y, w, h);
+    c.drawImage(tela, fonte, s, 1, alto, x, s / k, w, alto / k); c.restore();
+  }
+  function affianca(c, spostati, fermi, righi) {
+    // Prima si cancella tutto, poi si ridisegna: una cancellatura non deve mangiare la testa appena spostata accanto.
+    const usate = new Set(), righe = [], segni = [];
+    for (const s of spostati) {
+      const { p, sp } = s; if (p.note.length !== 1) continue;
+      const [nx, ny] = p.note[0];
+      for (const f of fermi) {
+        if (f.p.id === p.id || usate.has(f.p.id) || Math.abs(f.p.note[0][0] - nx) >= sp) continue;
+        const v = f.p.note.reduce((q, n) => (Math.abs(n[1] - ny) < Math.abs(q[1] - ny) ? n : q)), dy = ny - v[1];
+        // Anche le parti incrociate (p. 57): se i gambi si attraversano, la testa con il gambo in giù va a sinistra.
+        const incrocio = p.gambo * f.p.gambo < 0 && s.durata < 1 && f.durata < 1 && dy * p.gambo > .25 * sp && Math.abs(dy) < 3.5 * sp;
+        if (Math.abs(dy) >= .75 * sp && !incrocio) continue;
+        if (Math.abs(dy) < .25 * sp && glifo(s.durata) === glifo(f.durata) && s.durata < 1 && p.gambo * f.p.gambo < 0) continue;
+        usate.add(f.p.id);
+        // Da che parte va la nota con il gambo in giù rispetto a quella con il gambo in su.
+        const giu = p.gambo < 0, sotto = giu ? ny : v[1], sopra = giu ? v[1] : ny, lato = sotto < sopra - .25 * sp ? -1 : 1, passo = (giu ? lato : -lato) * 1.35 * sp;
+        const gambo = s.durata < 1, punta = s.punta, px = p.x;   // px: il posto del gambo prima di spostarlo
+        righe.push(() => {
+        // La testa e il gambo si coprono con una colonna dove ci sono solo le righe del rigo: restano quelle vere di bach.
+        const vuota = colonna(c, nx, Math.min(ny, punta) - sp, Math.max(ny, punta) + sp, 14 * sp);
+        copri(c, vuota, (q) => q.ellipse(nx, ny, .84 * sp, .68 * sp, -.35, 0, 2 * Math.PI), nx - sp, ny - sp, 2 * sp, 2 * sp);
+        if (gambo) { const y = Math.min(ny, punta) - 3, h = Math.abs(punta - ny) + 6; copri(c, vuota, (q) => q.rect(px - 2.5, y, 5, h), px - 2.5, y, 5, h); }
+        c.save(); c.fillStyle = '#000';
+        const [alto, basso] = righi.find(([a, z]) => ny > a - 4 * sp && ny < z + 4 * sp) ?? righi[0];
+        // I tagli addizionali: al posto vecchio per l'altra nota, a quello nuovo per la nostra.
+        const tagli = (x, y) => { for (let q = alto - sp; q >= y - .3 * sp; q -= sp) c.fillRect(x - sp, q - .5, 2 * sp, 1); for (let q = basso + sp; q <= y + .3 * sp; q += sp) c.fillRect(x - sp, q - .5, 2 * sp, 1); };
+        tagli(v[0], v[1]); tagli(nx + passo, ny);
+        c.restore();
+        });
+        segni.push(() => {
+        c.save(); c.fillStyle = '#000';
+        c.font = `${4 * sp}px Bravura`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+        c.fillText(glifo(f.durata), v[0], v[1]);
+        if (f.durata < 1) c.fillRect(f.p.x - .6, Math.min(v[1], f.p.punta), 1.2, Math.abs(f.p.punta - v[1]));
+        if (gambo) c.fillRect(px + passo - .6, Math.min(ny, punta), 1.2, Math.abs(punta - ny));
+        c.fillStyle = ROSSO; c.fillText(glifo(s.durata), nx + passo, ny);
+        c.restore();
+        });
+        s.sposta(passo);
+        break;
+      }
+    }
+    righe.forEach((f) => f()); segni.forEach((f) => f());
+  }
   function disegna(c) {
     if (!attive()) return;
     if (chiavi() !== viste) attesa ||= setTimeout(rimetti, 60);
@@ -205,7 +272,7 @@ export function attacca(base) {
     // Il brano si legge dal corpo, non con base.musica(): quella dà un avviso «cambio» che fa ridisegnare, e da
     // chiamata dentro il disegno la pagina ridisegnava senza fine (le linee lampeggiavano).
     const musica = leggiMusica((motore.chiedi(o, 'dump body') ?? []).map(([, t]) => t).join(' ')), resti = []; let i = 0;
-    const perVoce = Map.groupBy(ids, (a) => a.voce), dopo = [];
+    const perVoce = Map.groupBy(ids, (a) => a.voce), dopo = [], spostati = [], battute = new Set();
     const tutte = (a) => { const d = a.note.map((q) => Number((q.slot.get(mio) ?? [])[0]) || 0); return d.every((x) => x && x * d[0] > 0) ? Math.sign(d[0]) : 0; };
     musica.forEach((voce, v) => { i = 0; const suoi = perVoce.get(v + 1) ?? []; voce.forEach((mis, b) => {
       const fatte = new Set(), mie = mis.accordi.map((a) => (a.pausa ? null : suoi[i++]?.id));
@@ -218,7 +285,11 @@ export function attacca(base) {
         if (posti.length < 2 || posti.some((j) => tutte(mis.accordi[j]) !== tutte(a))) return;
         const gruppo = posti.map((j) => ({ p: mie[j] && motore.posizioni(o, mie[j], mie[j]).accordi.find((q) => q.id === mie[j]), code: figura(mis.accordi[j].durata).code }));
         const casa = r[v]?.[b]?.[1];
-        if (casa && gruppo.every((q) => q.p?.gambo === gruppo[0].p?.gambo && q.p?.gambo && q.code)) { const f = travatura(c, gruppo, (casa[1] - casa[0]) / 4, resti); if (f) dopo.push(f); }
+        if (casa && gruppo.every((q) => q.p?.gambo === gruppo[0].p?.gambo && q.p?.gambo && q.code)) {
+          const sp = (casa[1] - casa[0]) / 4, f = travatura(c, gruppo, sp, resti); if (!f) return;
+          dopo.push(f.disegna); battute.add(b);
+          posti.forEach((j, i) => { const q = gruppo[i].p; spostati.push({ p: q, sp, b, durata: mis.accordi[j].durata[0] / mis.accordi[j].durata[1], punta: f.punta(q.x), sposta: (d) => { q.x += d; } }); });
+        }
       });
       mis.accordi.forEach((a, n) => {
       if (a.pausa) return; const id = mie[n];
@@ -237,6 +308,12 @@ export function attacca(base) {
           taglia(c, p.x, Math.min(punta, p.punta) - (p.gambo > 0 ? 2 : 0), lunga + 2);
           resti.push([p.x, Math.min(punta, p.punta), Math.max(punta, p.punta)]);
         }
+      }
+      // Anche le note senza travatura si affiancano; non quelle con la codetta, che si perderebbe.
+      const durata = a.durata[0] / a.durata[1];
+      if (!a.grazia && durata >= .25 && spostate.length === a.note.length && !spostati.some((q) => q.p.id === id)) {
+        const su = resti.find(([x]) => x === p.x); battute.add(b);
+        spostati.push({ p, sp, b, durata, punta: su ? (p.gambo > 0 ? su[2] : su[1]) : p.punta, sposta: () => {} });
       }
       for (const [k, d] of spostate) {
         const altro = r[v + (d > 0 ? -1 : 1)]?.[b]?.[1], nota = p.note[k]; if (!altro || !nota) continue;
@@ -272,6 +349,16 @@ export function attacca(base) {
       }
       });
     }); });
+    // Le collisioni si guardano alla fine, con teste e gambi al loro posto; le travature nuove si disegnano dopo.
+    if (spostati.length) {
+      const fermi = [], righi = r.map((voce, v) => voce?.[spostati[0].b]?.[1]).filter(Boolean);
+      musica.forEach((voce, v) => { let i = 0; const suoi = perVoce.get(v + 1) ?? []; voce.forEach((mis, b) => mis.accordi.forEach((a) => {
+        if (a.pausa) return; const id = suoi[i++]?.id;
+        if (!id || a.grazia || !battute.has(b) || a.note.some((q) => Number((q.slot.get(mio) ?? [])[0]) || 0)) return;
+        const q = motore.posizioni(o, id, id).accordi.find((z) => z.id === id); if (q) fermi.push({ p: q, durata: a.durata[0] / a.durata[1] });
+      })); });
+      affianca(c, spostati, fermi, righi);
+    }
     dopo.forEach((f) => f());
   }
   if (base.riquadro) via.push(base.riquadro.livello.aggiungi({ disegna(c) { if (!gia) disegna(c); gia = false; } }));

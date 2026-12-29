@@ -1434,3 +1434,9 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 **Provato** (Chromium): segni, altrorigo, xml-dorico, correzioni, collisioni, impostazioni, spazio, incroci, voci, linea-tecniche, popover-bach, gambi, tremolo: tutte passate. Il clic sulle note spostate le sceglie (battute 6 e 11).
 
 **Non provato**: Mac, Dorico. Il difetto «le note spostate non si selezionano» non si è ripresentato. Con due voci che finiscono sullo stesso rigo a distanza di seconda, le teste si sovrappongono.
+
+## 2026-12-29 — note in seconda e all'unisono, corone sugli accordi interi
+- Una nota spostata sull'altro rigo, a seconda o all'unisono con una nota di quel rigo, ora le si mette accanto (Behind Bars, p. 52-53): sotto a destra, a sinistra se le parti sono incrociate; anche l'incrocio di terza o più, quando i due gambi si attraversano. Unisono con la stessa figura nera o minima: una testa sola con due gambi.
+- La testa e il gambo vecchi si coprono con una colonna pulita del rigo, così le righe restano quelle di bach (web/editor/altrorigo.js). bach non è stato modificato. La selezione col mouse della testa affiancata non è stata provata: può ancora stare al posto di prima.
+- Corone su accordi interi o brevi con il gambo "in su": bach le metteva in cima al gambo che non si vede. In ponte/gambi.cpp (nostro, aggiunta) quegli accordi prendono il verso in giù, che non si vede.
+- Provato in Chromium con un brano di seconde, unisoni e incroci e con corone su accordi; non in Dorico né sul Mac.
