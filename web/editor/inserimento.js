@@ -334,12 +334,20 @@ export function attacca(base) {
     });
     return out;
   }
+  // Gli eventi di una misura si cercano una volta sola: in un brano lungo scorrere tutta la voce per ogni misura è lento.
+  const misurati = new WeakMap();
+  function nella(voce, j) {
+    let per = misurati.get(voce); if (!per) misurati.set(voce, per = new Map());
+    let l = per.get(j); if (l) return l;
+    const m = voce.misure[j], fine = C.piu(m.da, m.durata);
+    per.set(j, l = voce.eventi.filter((e) => C.cfr(e.da, m.da) >= 0 && C.cfr(e.da, fine) < 0));
+    return l;
+  }
   function appoggi(v, i, j, r, grazie) {
     const mia = v[i].misure[j], punti = new Map([[1, r.x1]]), nota = (p) => p[0] / p[1] / (mia.durata[0] / mia.durata[1]);
     v.forEach((voce, k) => {
       const m = voce.misure[j]; if (!m || C.cfr(m.da, mia.da) || C.cfr(m.durata, mia.durata) || m.metro !== mia.metro) return;
-      const fine = C.piu(m.da, m.durata);
-      for (const e of voce.eventi) if (C.cfr(e.da, m.da) >= 0 && C.cfr(e.da, fine) < 0 && !(e.pausa && C.cfr(e.d, m.durata) === 0)) {
+      for (const e of nella(voce, j)) if (!(e.pausa && C.cfr(e.d, m.durata) === 0)) {
         const p = C.meno(e.da, m.da), f = nota(p); if (punti.has(f)) continue;
         const x = grazie.get(`${k + 1} ${j + 1} ${C.testo(p)}`)?.nota ?? Number(C.parse(chiedi(`timetopixel [${k + 1} ${j + 1} ${p[0] ? C.testo(p) : '1/100000'}]`)).at(-1)); if (Number.isFinite(x)) punti.set(f, x);
       }
