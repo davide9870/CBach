@@ -2,6 +2,11 @@
 .cbach { min-width: 0; font: 13px/1.4 Arial, Helvetica, sans-serif; color: #1a1a1a; }
 .cbach[hidden] { display: none; }
 .cbach .bach { height: 120px; background: #fff; overflow: hidden; border: 1px solid #999; }
+.cbach .finestra { overflow: hidden auto; overscroll-behavior: contain; }
+.cbach .barra-o { overflow: scroll hidden; height: 14px; background: #f1f1f1; border: 1px solid #999; border-top: 0; }
+.cbach .barra-o div { height: 1px; }
+.cbach .finestra::-webkit-scrollbar, .cbach .barra-o::-webkit-scrollbar { width: 14px; height: 14px; background: #f1f1f1; }
+.cbach .finestra::-webkit-scrollbar-thumb, .cbach .barra-o::-webkit-scrollbar-thumb { background: #999; border: 3px solid #f1f1f1; border-radius: 7px; }
 .cbach .barre, .cbach .doc-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cbach .barre { justify-content: space-between; row-gap: 0; margin-bottom: -8px; }
 .cbach .doc-stato { flex-basis: 100%; min-height: 1.4em; }   /* il posto c'è sempre: la notazione non salta */

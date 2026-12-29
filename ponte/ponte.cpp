@@ -9,6 +9,7 @@
 #include "difese.h"
 #include "ponte.h"
 #include "ascolto.h"
+#include "vista.h"
 #include "notation/notation.h"
 #include "max_keydefs.h"
 #include <charconv>
@@ -377,6 +378,9 @@ double ponte_altezza(ponte_oggetto *o) {
 }
 
 int ponte_scorre(ponte_oggetto *o, int verso) { return !controlla(o) && vista_scorre(o->x, verso); }
+
+double ponte_vista(ponte_oggetto *o, int quale) { return controlla(o) ? (quale ? 0 : 1) : vista_parte(o->x, quale); }
+void ponte_vista_vai(ponte_oggetto *o, double p) { if (!controlla(o)) vista_vai(o->x, p); }
 
 int ponte_disattivato(ponte_oggetto *o, const char *attributo) {
     if (controlla(o) || !attributo) return 0;

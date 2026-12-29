@@ -75,6 +75,8 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     disattivato: (o, nome) => con([nome], p => M._web_disattivato(o, p) === 1),
     altezza: o => M._web_altezza(o),
     // vero se la vista può ancora scorrere in giù (verso 1) o in su (verso -1).
+    vista: (o, quale) => M._web_vista(o, quale),
+    vistaVai: (o, posizione) => M._web_vista_vai(o, posizione),
     scorre: (o, verso) => M._web_scorre(o, verso) === 1,
     misura: (o, larghezza, altezza, densita = 1) => esito(M._web_misura(o, larghezza, altezza, densita)),
     // superficie: il numero dato da schermo.registra(canvas); 0 per il giro senza segni.

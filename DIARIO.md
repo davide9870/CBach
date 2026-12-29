@@ -1543,3 +1543,14 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 ## 2026-12-29 (mattina) — brano di prova grande e passaggio fra righi
 - Scorrendo, la griglia dell'inserimento ripassava tutta la voce per ogni misura: ora una volta sola (30 passi di rotella su 15 strumenti × 100 battute: da 5 a 3 secondi).
 - Unito il ramo con la modifica 02 a bach (note sull'altro rigo), bach ricompilato. Provato in Chromium: prove dell'editor, coppie (272), serie (18 non tornano, come prima di questa unione o meno). Non provato sul Mac.
+
+## 2026-12-29 (mattina) — lo score scorre nel suo riquadro, con due barre
+
+**Fatto** (nessuna modifica al codice di bach, nessun parametro nuovo nelle impostazioni)
+- Il riquadro dello score è alto quanto ci sta nello schermo e ha una barra verticale sua (`web/finestra.js`). La barra orizzontale sta sotto il riquadro, sempre in vista; quella disegnata da bach è resa trasparente (`ponte/vista.cpp`, `ponte_vista` e `ponte_vista_vai`).
+- Trackpad in obliquo: i due assi si muovono insieme, e la pagina resta ferma (`web/interazione.js`).
+- L'avviso dell'editor resta in vista anche quando il riquadro è scorso.
+
+**Provato** (Chromium, `prova-15-strumenti-100-battute.llll`): rotella obliqua, le due barre, clic su una nota dopo aver scorso; prove dell'editor.
+
+**Non provato**: Mac (trackpad vero). Le frecce della tastiera non fanno seguire la vista in verticale, come prima.

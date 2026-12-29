@@ -106,9 +106,12 @@ export function creaInterazione(motore, riquadro, { tipo, selezione = null, apri
   // che la notazione non può seguire resta alla pagina. Si decide all'inizio del gesto:
   // arrivati in fondo la pagina non parte da sola, e scorrendo la pagina la notazione non lo ruba.
   let ultimo = -Infinity, suo = false;
+  // Il riquadro che scorre in verticale attorno allo score (finestra.js), se la musica non ci sta.
+  const scorrevole = () => { const f = tela.closest('.finestra'); return f && f.scrollHeight > f.clientHeight + 1 ? f : null; };
   function spettaABach(e) {
     if (campo) return false;
     if (tipo === 'inspector') return document.activeElement === tela;
+    if (scorrevole()) return true;   // lo score che non sta nel riquadro: la pagina resta ferma
     return e.metaKey || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || motore.scorre(oggetto, Math.sign(e.deltaY));
   }
   ascolta(window, 'wheel', (e) => {
@@ -121,7 +124,11 @@ export function creaInterazione(motore, riquadro, { tipo, selezione = null, apri
     if (!suo) return;
     e.preventDefault();
     const u = e.deltaMode === 1 ? 16 : 1, zoom = e.metaKey || e.ctrlKey;
-    manda(ROTELLA, e, 0, -e.deltaX * u / 375, -e.deltaY * u / (zoom ? 60 : 15), zoom ? CMD | (e.shiftKey ? SHIFT : 0) : modificatori(e));
+    // In verticale scorre il riquadro, salvo che bach voglia la rotella (finestra di uno slot); i due assi insieme.
+    const f = zoom ? null : scorrevole(), giu = f && !motore.scorre(oggetto, Math.sign(e.deltaY));
+    if (giu) f.scrollTop += e.deltaY * u;
+    if (giu && !e.deltaX) return;
+    manda(ROTELLA, e, 0, -e.deltaX * u / 375, giu ? 0 : -e.deltaY * u / (zoom ? 60 : 15), zoom ? CMD | (e.shiftKey ? SHIFT : 0) : modificatori(e));
   }, { passive: false });
 
   // ---- Tastiera: solo quando il riquadro, o il suo campo di testo, ha il fuoco

@@ -35,6 +35,7 @@ import { creaWarpPagina } from './warp-pagina.js';
 import { creaGrigliaPagina } from './griglia-pagina.js';
 import { creaFianco } from './fianco.js';
 import { creaAltezze } from './altezza.js';
+import { creaFinestra } from './finestra.js';
 import { trascinabili } from './pannelli/trascina.js';
 import { creaEditor } from './editor/editor.js';
 import { creaComandi, creaSezione, mettiRegola, regole } from './aggiunte.js';
@@ -138,6 +139,8 @@ export async function creaCbach({ fianco: casa, tasti: barraTasti, db, interfacc
     for (const { nome: formato, etichetta, estensione } of esportazioniPer(tipo).filter((e) => e.nome !== 'musicxml')) documento.aggiungiEsportazione({ etichetta, estensione, crea: () => esporta(motore, oggetto, formato) });
     legature.aggiungi(nome, riquadro, documento);
     let warp = null, griglia = null;
+    // Prima dell'editor: i suoi comandi vanno sopra il riquadro che scorre, non dentro.
+    const finestra = tipo === 'score' ? creaFinestra({ motore, oggetto, riquadro, casa: tela }) : null;
     const editor = tipo === 'score' ? creaEditor({ motore, oggetto, riquadro, ascolto, documento, pannello, legature: legature.legature[nome] }) : null;   // spento finché non lo si accende (cbach.editor 1)
     // I progetti di Dorico (web/dorico/) si aprono solo in uno score, con le parti dell'editor: chiavi a metà brano, 8va, righi.
     documento.aggiungiFormato({ quando: (byte, nomeFile) => eDorico(byte, nomeFile), apri: async (byte) => {
@@ -161,7 +164,7 @@ export async function creaCbach({ fianco: casa, tasti: barraTasti, db, interfacc
     };
     Object.assign(modulo, { etichetta, barre, riquadro, pannello, documento, editor, warp: warp?.warp, marker: warp?.marker });
     modulo.smonta = () => {
-      smettiAltezza(); cancelAnimationFrame(attesa);
+      finestra?.chiudi(); smettiAltezza(); cancelAnimationFrame(attesa);
       interazione.chiudi(); editor?.chiudi(); warp?.marker.chiudi(); warp?.warp.chiudi(); griglia?.chiudi(); legature.togli(nome); riquadro.livello?.chiudi();
       pannello.distruggi(); documento.chiudi(); riquadro.chiudi();
     };

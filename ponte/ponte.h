@@ -224,6 +224,9 @@ PONTE_API int ponte_disattivato(ponte_oggetto *o, const char *attributo);
 /* L'altezza attuale dell'oggetto. Con altre chiavi o voci bach cambia da sé quella data
  * con ponte_misura, come in Max; chi ha un riquadro fisso la ridà con ponte_misura. */
 PONTE_API double ponte_altezza(ponte_oggetto *o);
+// La barra orizzontale della pagina (vista.h). quale 0: parte della musica che sta nel riquadro; 1: posizione da 0 a 1.
+PONTE_API double ponte_vista(ponte_oggetto *o, int quale);
+PONTE_API void ponte_vista_vai(ponte_oggetto *o, double posizione);
 
 #ifdef __cplusplus
 }

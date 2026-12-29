@@ -291,7 +291,10 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
       cartello.style.cssText = 'position:absolute;left:8px;bottom:8px;max-width:80%;z-index:6;padding:3px 8px;font:12px/1.4 Arial,Helvetica,sans-serif;color:#8a1010;background:#fff4f2;border:1px solid #d9a29b;pointer-events:none';
       riquadro.tela.parentElement.append(cartello);
     }
-    cartello.textContent = t; cartello.hidden = false; clearTimeout(scade); scade = setTimeout(() => { cartello.hidden = true; }, 6000);
+    cartello.textContent = t; cartello.hidden = false;
+    // In fondo alla parte che si vede, anche quando lo score scorre dentro il suo riquadro.
+    const casa = riquadro.tela.parentElement, f = casa.closest('.finestra');
+    cartello.style.bottom = `${8 + (f ? Math.max(0, casa.getBoundingClientRect().bottom - f.getBoundingClientRect().bottom) : 0)}px`; clearTimeout(scade); scade = setTimeout(() => { cartello.hidden = true; }, 6000);
   }
 
   function accendi(si = true) {
