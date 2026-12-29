@@ -1603,3 +1603,12 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Non provato**: velocità sul Mac di Davide; il confronto con i PDF oltre le prime pagine.
 
 **Prossimo passo**: vedi `note/importazione-dorico.md`.
+
+## 29 dicembre 2026 — Partiture grandi: indagine sulla velocità (ramo `claude/project-thread-oye7ud`)
+**Fatto.** Solo indagine, nessun codice cambiato. bach ricalcola già solo le misure toccate; è l'editor che a ogni modifica gli riconsegna tutto il brano. Letto anche il codice di MuseScore 4.5.2 (vista continua) e la guida di Finale. Licenze: MuseScore e bach sono tutti e due GPL 3; del primo conviene prendere l'idea, non il codice.
+
+**Provato.** Brano inventato di 46 righi × 57 misure, in Node e in Chromium: consegna intera circa 400 ms, una misura sostituita con `paste replace` circa 20. 206 modifiche a caso e 6 casi con legature e cambio di metro danno lo stesso risultato, tranne l'etichetta `leveltype`.
+
+**Non provato.** Brano vero, Mac, note sull'altro rigo, chiavi a metà brano, 8va, armature, legature di portamento, due voci sul rigo, acciaccature.
+
+**Prossimo passo.** Vedi `note/partiture-grandi.md`; decide Davide.
