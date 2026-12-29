@@ -23,11 +23,26 @@
 </div>
 <div class="pagina"><div class="notazione"></div><aside class="fianco" aria-label="Inspector or console"></aside></div>
 <details open><summary>Keys (provisional)</summary><table id="tasti"></table></details>
+<script>
+  // Se la pagina resta in «Loading…» deve dire perché: errori, file non arrivati, richieste rimaste a metà.
+  (() => {
+    const note = [], aperte = new Set(), vera = window.fetch.bind(window), dove = () => document.getElementById('status');
+    const corto = (u) => String(u?.url ?? u).split('?')[0].split('/').slice(-2).join('/');
+    const scrivi = (t) => { note.push(t); if (dove().textContent) dove().textContent = `Loading… ${note.slice(-4).join(' · ')}`; };
+    addEventListener('error', (e) => scrivi(e.message || `file not loaded: ${corto(e.target?.src || e.target?.href)}`), true);
+    addEventListener('unhandledrejection', (e) => scrivi(String(e.reason?.message ?? e.reason)));
+    window.fetch = (u, o) => { const n = corto(u); aperte.add(n); return vera(u, o).then((r) => { aperte.delete(n); if (!r.ok) scrivi(`${n}: ${r.status}`); return r; }, (e) => { aperte.delete(n); scrivi(`${n}: ${e.message}`); throw e; }); };
+    setTimeout(() => {
+      if (!dove().textContent.startsWith('Loading')) return;
+      const arrivati = performance.getEntriesByType('resource');
+      scrivi(`still loading after 20 s; ${arrivati.length} files arrived, last ${corto(arrivati.at(-1)?.name ?? 'none')}; waiting for ${[...aperte].join(', ') || 'no request'}`);
+    }, 20000);
+  })();
+</script>
 <script type="module">
-  import { creaCbach } from './cbach.js';
-  import { BRANO, TASTI } from './prova.js';
   const stato = document.getElementById('status'), bottone = document.getElementById('editor');
   try {
+    const [{ creaCbach }, { BRANO, TASTI }] = await Promise.all([import('./cbach.js'), import('./prova.js')]);
     const cbach = await creaCbach({ fianco: document.querySelector('.fianco'), tasti: document.querySelector('.barra'), interfaccia: false });
     const casa = document.createElement('div'); document.querySelector('.notazione').append(casa);
     const modulo = cbach.crea('score', casa);
