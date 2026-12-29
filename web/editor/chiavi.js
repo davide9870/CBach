@@ -57,7 +57,7 @@ export function attacca(base) {
   const manda = (x, m) => { const r = motore.invia(x, 0, m); if (r.esito) throw new Error(r.errore || 'bach refused the message'); };
 
   // ---- Lo score nascosto: ci si porta la musica vera, per suonarla, esportarla e farci lavorare bach
-  const attributi = creaAttributi(motore, 'score'), portati = new Set(); let nascosto = 0, contenuto = '', nomi = 0;
+  const attributi = creaAttributi(motore, 'score'), portati = new Set(); let nascosto = 0, contenuto = '', nomi = 0, inNomi = '';
   function copiaAttributi(x) {
     for (const n of Object.keys(attributi(o))) portati.add(n);
     for (const n of portati) { const v = motore.leggi(o, n); if (v !== motore.leggi(x, n)) motore.cambia(x, n, v); }
@@ -65,7 +65,7 @@ export function attacca(base) {
   function copia() { const x = motore.crea('score'); motore.misura(x, 900, 400, 1); motore.invia(x, 0, 'inhibitundo 1'); return x; }
   function musicaVera() {
     nascosto ||= copia(); const testo = base.testo();
-    if (testo !== contenuto) { copiaAttributi(nascosto); contenuto = ''; manda(nascosto, proteggi(testo)); motore.avanza(0); contenuto = testo; } else copiaAttributi(nascosto);
+    if (testo !== contenuto) { copiaAttributi(nascosto); const c = contenuto; contenuto = ''; if (!base.riscrivi(nascosto, c, testo)) manda(nascosto, proteggi(testo)); motore.avanza(0); contenuto = testo; } else copiaAttributi(nascosto);
     return nascosto;
   }
   // Dopo aver consegnato la musica della copia nascosta: se lo score ha tenuto le stesse altezze e gli stessi nomi
@@ -79,7 +79,7 @@ export function attacca(base) {
   function conNomi(testo) {
     const gia = base.conNomi(testo); if (gia) return gia;
     nomi ||= copia(); copiaAttributi(nomi); motore.cambia(nomi, 'outputpitchesgathered', '2');
-    manda(nomi, proteggi(testo)); motore.avanza(0); return unisci(leggiBrano(motore, nomi));
+    if (!base.riscrivi(nomi, inNomi, testo)) manda(nomi, proteggi(testo)); inNomi = testo; motore.avanza(0); return unisci(leggiBrano(motore, nomi));
   }
 
   // ---- I cambi. Si rileggono quando bach cambia i marker.

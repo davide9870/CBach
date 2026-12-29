@@ -1650,3 +1650,12 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Prossimo passo.** Prova di Davide sul Mac.
 
 **Prova di Davide sul Mac (30 dicembre).** Obliquo da 11 a 98 fotogrammi al secondo, nota da 0,78 a 0,14 s, annulla da 0,41 a 0,18 s, blocco peggiore 0,06 s. Prossimo passo: Davide decide se portare la versione nell'editor.
+
+## 2026-12-30 — versione veloce nell'editor, tappa 1 (scelta da Davide)
+**Fatto.** L'editor consegna a bach solo le misure cambiate, con un passo di annulla solo (`ponte/misure.cpp`, aggiunte a `ponte.cpp` e `ponte.h`). Due modifiche a bach approvate da Davide, in file separati: `03-overtype-locale.patch` e `04-annulla-locale.patch`; nessun parametro nuovo.
+
+**Provato.** Le quattro modifiche si applicano in fila al bach originale; compilazione WebAssembly; 14 modifiche a caso su un brano vero grande con musica e suono uguali alla consegna intera, anche dopo annulla e ripeti; 8 file di prove dell'editor con gli stessi esiti di prima.
+
+**Non provato.** Compilazione nativa, gli altri file di prove, Mac.
+
+**Prossimo passo.** Tappe 2 e 3 in un altro thread; vedi `note/partiture-grandi.md`.

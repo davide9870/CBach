@@ -1,0 +1,25 @@
+diff --git a/source/mains/score/score.c b/source/mains/score/score.c
+--- a/source/mains/score/score.c
++++ b/source/mains/score/score.c
+@@ -10271,7 +10271,20 @@
+         overtype_voice(x, nth_scorevoice(x, i), &from_here_voice, to_here ? &to_here_voice : NULL, elem && hatom_gettype(&elem->l_hatom) == H_LLLL ? hatom_getllll(&elem->l_hatom) : NULL);
+     }
+     
+-    recompute_all_and_redraw((t_score *)x);
++    // only the measures from the start of the region (and one more after its end) need to be recomputed
++    for (i = start_voice; i <= end_voice; i++) {
++        t_scorevoice *voice = nth_scorevoice(x, i);
++        if (!voice || voice->v_ob.number >= x->r_ob.num_voices)
++            continue;
++        t_measure *meas = nth_measure_of_scorevoice(voice, from_here->measure_num);
++        for (; meas; meas = meas->next) {
++            char last = to_here ? meas->measure_number > to_here->measure_num : (!meas->need_check_autocompletion && meas->measure_number > from_here->measure_num);
++            recompute_all_for_measure((t_notation_obj *)x, meas, true);
++            if (last) break;
++        }
++    }
++    x->r_ob.need_recompute_chords_double_onset = true;
++    notationobj_invalidate_notation_static_layer_and_redraw((t_notation_obj *)x);
+     perform_analysis_and_change(x, NULL, NULL, NULL, x->r_ob.take_rhythmic_tree_for_granted ? k_BEAMING_CALCULATION_DONT_CHANGE_ANYTHING : k_BEAMING_CALCULATION_DO);
+     unlock_general_mutex((t_notation_obj *)x);
+ }

@@ -94,6 +94,7 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     cambia: (o, nome, valore) => con([nome, valore], (p, q) => esito(M._web_cambia(o, p, q))),
     // vero se bach ha messo l'attributo in grigio: con i valori attuali non ha effetto.
     disattivato: (o, nome) => con([nome], p => M._web_disattivato(o, p) === 1),
+    misure: (o, t) => { try { return con([t], p => M._web_misure(o, p)); } finally { nuovo(o); } },
     altezza: o => M._web_altezza(o),
     // vero se la vista può ancora scorrere in giù (verso 1) o in su (verso -1).
     vista: (o, quale) => M._web_vista(o, quale),

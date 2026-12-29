@@ -102,6 +102,30 @@ export function leggiMusica(corpo) {   // il testo, o già l'llll
 const VIETATI = /^(undo|redo|droplastundo|inhibitundo|play|stop|pause|read|write|writetxt)$/;
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
 
+// Le misure diverse fra due testi «score …», o null se il resto del brano è cambiato.
+function pezzi(t, da, a) {   // i blocchi [ … ] di primo livello fra da e a
+  const l = []; let p = 0, i0 = 0;
+  for (let i = da; i < a; i++) { const c = t.charCodeAt(i);
+    if (c === 92) i++; else if (c === 34 && /[\s[]/.test(t[i - 1])) { for (i++; i < a && t[i] !== '"'; i++) if (t[i] === '\\') i++; }
+    else if (c === 91) { if (!p++) i0 = i; } else if (c === 93 && !--p) l.push([i0, i + 1]); }
+  return l;
+}
+export function misureCambiate(prima, dopo, massimo = 120) {
+  const leggo = (t) => { const l = pezzi(t, 0, t.length), k = l.findLastIndex(([a, b]) => /^\[\s*[a-z]/i.test(t.slice(a, a + 20))) + 1; return { t, voci: l.slice(k), testa: t.slice(0, l[k]?.[0] ?? 0) }; };
+  const piano = (t) => t.replace(/\s+/g, ' ').trim(), A = leggo(prima), B = leggo(dopo), out = [];
+  if (A.voci.length !== B.voci.length || piano(A.testa) !== piano(B.testa)) return null;
+  for (let v = 0; v < A.voci.length; v++) {
+    const [a0, a1] = A.voci[v], [b0, b1] = B.voci[v]; if (a1 - a0 === b1 - b0 && prima.slice(a0, a1) === dopo.slice(b0, b1)) continue;
+    const ma = pezzi(prima, a0 + 1, a1 - 1), mb = pezzi(dopo, b0 + 1, b1 - 1); if (ma.length !== mb.length) return null;
+    for (let m = 0; m < ma.length; m++) {
+      const x = piano(prima.slice(...ma[m])), y = piano(dopo.slice(...mb[m])); if (x === y) continue;
+      const ix = pezzi(x, 1, x.length - 1)[0], iy = pezzi(y, 1, y.length - 1)[0]; if (!ix || !iy || x.slice(...ix) !== y.slice(...iy)) return null;   // metro, tempi, stanghetta
+      out.push(`[ ${v + 1} ${m + 1} ${y} ]`); if (out.length > massimo) return null;
+    }
+  }
+  return out;
+}
+
 export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, documento = null, pannello = null, legature = null }) {
   const coppie = [], ascoltatori = new Map(), offerte = new Map(), tasti = [], via = [], rifiniture = [];
   const chiama = (cosa, ...a) => { for (const f of [...ascoltatori.get(cosa) ?? []]) f(...a); };
@@ -211,6 +235,12 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
     const ora = cambiati(oggetto); for (const n of Object.keys(ora)) dati.add(n);
     for (const n of dati) { const v = motore.leggi(oggetto, n); if (v !== motore.leggi(copia, n)) { motore.cambia(copia, n, v); inCopia = null; } }
   }
+  // Porta x da «prima» a «dopo» cambiando solo le misure diverse; false se non si può.
+  function riscrivi(x, prima, dopo) {
+    if (globalThis.INTERA || !prima) return false;
+    const l = misureCambiate(proteggi(prima), proteggi(dopo)); if (!l) return false;
+    return !l.length || motore.misure(x, l.join(' ')) === l.length;
+  }
   // Un messaggio, con ciò che bach ne dice.
   function manda(o, m) {
     const avvisi = [], errori = [], smetti = motore.su('console', (x, livello, t) => { if (x === o || !x) { if (livello === 2) errori.push(t); else if (livello) avvisi.push(t); } });
@@ -238,9 +268,9 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
     if (motore.occupato(oggetto)) return esito('finish the mouse gesture first');
     try {
       if (!gia) for (const m of elenco) { const no = vieta(m); if (no) return esito(no); }
-      prepara();
+      const nuova = !copia; prepara();
       const prima = testo(), scelti = indirizzi(oggetto);
-      if (!gia && inCopia !== prima) { const carica = manda(copia, proteggi(prima)); if (carica.errore) { inCopia = null; return esito(`the hidden copy could not be prepared: ${carica.errore}`); } }
+      if (!gia && inCopia !== prima) { const carica = (!nuova && riscrivi(copia, crudo(copia), prima)) ? { errore: '' } : manda(copia, proteggi(prima)); if (carica.errore) { inCopia = null; return esito(`the hidden copy could not be prepared: ${carica.errore}`); } }
       inCopia = null; if (!gia) rimetti(copia, scelti);
       const inizio = gia ? prima : crudo(copia);
       if (!gia) for (const m of elenco) { const r = manda(copia, m); avvisi.push(...r.avvisi); if (r.errore) return esito(r.errore, avvisi); }
@@ -250,9 +280,10 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
       if (cambiato) {
         const consegna = proteggi(mostra(dopo)), torna = vista();
         ascolto?.ferma(oggetto);
-        const r = manda(oggetto, consegna);
+        const parti = globalThis.INTERA ? null : misureCambiate(proteggi(crudo(oggetto)), consegna);
+        const r = parti?.length && motore.misure(oggetto, parti.join(' ')) === parti.length ? { errore: '', avvisi: [], parte: true } : manda(oggetto, consegna);
         if (r.errore) { if (testo() !== prima) motore.invia(oggetto, 0, 'undo'); torna(); rimetti(oggetto, scelti); return esito(r.errore, avvisi); }
-        torna();
+        if (!r.parte) torna();
       }
       rimetti(oggetto, nuovi); if (cambiato && banco && stesso(testo(), crudo(banco))) [copia, banco] = [banco, copia]; if (!(gia && cambiato) && stesso(testo(), crudo(copia))) inCopia = testo();
       chiama('azione', elenco, cambiato);
@@ -328,7 +359,7 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   }
   return {
     motore, oggetto, riquadro, ascolto, documento, pannello, legature,
-    azione, annulla, controlla, musica, testo, scelta, scegli, punto: () => cursore, mettiPunto, posto,
+    azione, riscrivi, annulla, controlla, musica, testo, scelta, scegli, punto: () => cursore, mettiPunto, posto,
     offri, offerto: (nome) => offerte.has(nome), gruppo: offerta('gruppo'), cambiaMetro: offerta('cambiaMetro'), cambiaChiave: offerta('cambiaChiave'), cambiaArmatura: offerta('cambiaArmatura'),
     aggiungiTasto, aggiungiDisegno, rifinisci, ridisegna, avvisa, su, accendi,
     crudo, inPari: () => (inCopia !== null && inCopia === testo() ? copia : 0),   // lo score nascosto, se ha lo stesso brano: per leggere soltanto

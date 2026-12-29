@@ -372,6 +372,8 @@ ponte_oggetto *ponte_inspector(ponte_oggetto *o) {
     return nullptr;
 }
 
+int misure_sostituisci(t_object *o, const char *elenco);
+int ponte_misure(ponte_oggetto *o, const char *elenco) { if (controlla(o)) return 0; int n = misure_sostituisci(o->x, elenco); difese_dopo(o->x); return n; }
 double ponte_altezza(ponte_oggetto *o) {
     if (controlla(o)) return 0;
     t_size s; jbox_get_patching_size(o->x, &s); return s.height;

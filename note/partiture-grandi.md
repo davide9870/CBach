@@ -1,7 +1,8 @@
 # Partiture grandi
 
 ## Stato attuale
-29 dicembre 2026: indagine e tre prove concluse. Il codice del repository non è cambiato: Davide ha scelto «per ora niente». Le versioni di prova stanno in una copia a parte; differenze e script fra i file del progetto (`partiture-grandi/`: `prova-velocita`, `prova-cinque-piste`, `prova-scorrimento`).
+30 dicembre 2026: Davide ha scelto di portare la versione veloce nell'editor, a tappe, su questo ramo; `main` non cambia. **Fatta la tappa 1** (solo le misure cambiate vanno a bach; `ponte/misure.cpp`; modifiche a bach 03 e 04). Restano la 2 (cinque piste e parziale.js) e la 3 (`scorri.js`): differenze pronte, senza righe di prova, in `partiture-grandi/nell-editor/` fra i file del progetto, con script, esiti di riferimento e `passaggio.md`.
+`globalThis.INTERA = true` rimette la consegna intera di prima: serve alle prove di confronto.
 Demo con le tre versioni, staccata dal progetto: https://claude.ai/artifact/MWH6K7FxBfQpUS1h4FdWQh (la terza ha anche lo scorrimento nuovo).
 
 ## Versione 5: cinque piste sopra la versione 2 (secondi, mediana, oggi / versione 2 / versione 5)
@@ -48,4 +49,4 @@ Tempo in cui la pagina è occupata, mediana di 4 gesti per versione (annulla: 8)
 Mac e trackpad (qui il disegno è senza scheda grafica), trascinamento con il mouse, modifica a bach compilata per Max, altri brani veri grandi, sessioni lunghe.
 
 ## Prossimo passo
-Se Davide lo chiede: portare la versione 5 sul ramo dell'editor a tappe (prima `ponte_ridisegna` e l'ascolto, poi le misure cambiate, poi `scorri.js`), dopo la sua prova sul Mac.
+Tappa 2, poi tappa 3, prova completa; unione con gli altri rami dell'editor; prova di Davide sul Mac; solo dopo `main`.

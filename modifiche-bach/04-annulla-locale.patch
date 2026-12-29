@@ -1,0 +1,28 @@
+diff --git a/source/mains/score/score.c b/source/mains/score/score.c
+--- a/source/mains/score/score.c
++++ b/source/mains/score/score.c
+@@ -18061,6 +18074,8 @@
+                 char need_update_solos = false;
+                 newcontent = measure_get_values_as_llll((t_notation_obj *) x, (t_measure *) item, k_CONSIDER_FOR_UNDO, true, true);
+                 new_information = build_undo_redo_information(ID, k_MEASURE, k_UNDO_MODIFICATION_CHANGE, voice_num, meas_num, k_HEADER_NONE, newcontent);
++                // if time signature, tempi and barline stay the same, only this measure needs to be recomputed
++                char same_measureinfo = content && content->l_head && hatom_gettype(&content->l_head->l_hatom) == H_LLLL && newcontent && newcontent->l_head && hatom_gettype(&newcontent->l_head->l_hatom) == H_LLLL && llll_eq_ignoretype(hatom_getllll(&content->l_head->l_hatom), hatom_getllll(&newcontent->l_head->l_hatom));
+                 clear_measure(x, meas, true, false, true);
+                 notation_item_get_ID_from_llll(content); // if there's an ID in the measure, we ignore it.
+                 set_measure_from_llll(x, meas, content, true, false, &need_update_solos);
+@@ -18068,7 +18083,14 @@
+                 meas->beaming_calculation_flags = (is_measure_single_whole_rest((t_notation_obj *) x, meas) && x->r_ob.tree_handling != k_RHYTHMIC_TREE_HANDLING_TAKE_FOR_GRANTED) ? k_BEAMING_CALCULATION_DO : k_BEAMING_CALCULATION_DONT_CHANGE_ANYTHING;
+                 meas->need_recompute_beamings = true;
+                 compute_note_approximations_for_measure((t_notation_obj *)x, meas, true);
+-                recompute_all_except_for_beamings_and_autocompletion(x);
++                if (same_measureinfo) {
++                    char beamings = meas->need_recompute_beamings;
++                    recompute_all_for_measure((t_notation_obj *)x, meas, false);
++                    meas->need_recompute_beamings = beamings;
++                    x->r_ob.need_recompute_chords_double_onset = true;
++                    notationobj_invalidate_notation_static_layer_and_redraw((t_notation_obj *)x);
++                } else
++                    recompute_all_except_for_beamings_and_autocompletion(x);
+                 if (need_update_solos) update_solos((t_notation_obj *)x);
+                 need_perform_analysis_and_change = true;
+                 llll_appendobj(measure_whose_flag_needs_to_be_cleared, meas, 0, WHITENULL_llll);
