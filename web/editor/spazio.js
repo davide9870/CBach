@@ -12,6 +12,7 @@
 import { DEFINITI } from './segni.js';
 import { creaProfilo, DISTANZE } from './disposizione.js';
 import { creaDinamiche } from './segni-dinamici.js';
+import { creaSegniEsterni } from './segni-esterni.js';
 import { leggi, leggiFermo } from '../script/llll.js';
 import { ingombri as archi } from '../legature.js';
 
@@ -23,7 +24,7 @@ const ATTESA = 80;       // ms
 
 export function attacca(base) {
   const { motore, oggetto: o } = base, ingombri = new Set(), via = []; let minimi = null, scritto = '', firma = '', attesa = 0;
-  const dyn = creaDinamiche(base);
+  const dyn = creaDinamiche(base), esterni = creaSegniEsterni(base);
   const numeri = () => (motore.leggi(o, 'voicespacing') ?? '').trim().split(/\s+/).map(Number);
   const testo = (l) => l.map((v) => String(Math.round(v * 100) / 100)).join(' ');
   const righi = () => leggiFermo(motore.chiedi(o, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1).map((v) => v?.[0]?.[1]?.map(Number)).filter((r) => r?.[1] > r?.[0]);
@@ -46,6 +47,7 @@ export function attacca(base) {
     base.legature?.aggiorna?.();   // le tiene in pari il disegno, che può arrivare dopo
     if (base.legature?.archi?.length) for (const b of archi(motore, base.legature)) l.push({ ...b, nota: interno(b.voce, b.verso > 0) });
     // Le linee di 8va e 8vb (chiavi.js).
+    for (const x of esterni.posti()) l.push({ voce: x.voce, x0: x.x - .8 * x.sp, x1: x.fine, y0: x.y0, y1: x.y1, nota: true });
     for (const x of base.chiavi?.postoOttave(undefined, true) ?? []) l.push({ voce: x.s.v, x0: x.x0, x1: x.x1, y0: x.y0, y1: x.y1, ottava: true, nota: interno(x.s.v, !x.su) });
     return l;
   }
@@ -79,7 +81,7 @@ export function attacca(base) {
       const u = alti.get(a.id), z = a.note[0]?.[2] / 7.5; if (!u || !z) continue;
       a.alto = Math.max(a.alto, Math.min(a.alto + u * z, a.gambo > 0 ? a.punta : Infinity, a.note.at(-1)[1] - 3 * z));
     }
-    return accordi;
+    return esterni.ritocca(accordi);
   }
   if (base.legature) base.legature.ritocca = ritocca;
   // Le dinamiche: ogni catena alla sua quota, sotto tutto ciò che ha sopra (segni-dinamici.js, disposizione.js).
@@ -187,6 +189,7 @@ export function attacca(base) {
     if (base.spazioFermo || motore.occupato(o) || base.ascolto?.staSuonando?.(o)) { chiedi(400); return; }
     const ora = numeri(); if (testo(ora) !== scritto) minimi = [...suoi.get(testo(ora)) ?? ora];
     // Con la grandezza su «Auto» il riquadro e i righi cambiano insieme: si ricontrolla finché torna.
+    esterni.aggiorna();
     for (let giro = 0; giro < 4; giro++) {
       const adesso = numeri(), vuole = serve(adesso)?.map((v, i) => Math.max(minimi[i] ?? 26, v)); if (!vuole) return;
       // Chi è già a posto resta fermo, se no a ogni giro si sposta di una frazione e lo score non torna mai uguale.
@@ -200,8 +203,8 @@ export function attacca(base) {
   const impronta = () => `${motore.leggi(o, 'voicespacing')} ${motore.leggi(o, 'clefs')} ${motore.leggi(o, 'vzoom')} ${(motore.chiedi(o, 'dump body') ?? []).map(([, t]) => t).join(' ')}`;
   const chiedi = (ms = ATTESA) => { attesa ||= setTimeout(() => { attesa = 0; if (base.acceso && impronta() !== firma) adatta(); }, ms); };
   dyn.nascondi(base.acceso);
-  via.push(base.aggiungiDisegno((c, w) => dyn.disegna(c, w)), () => dyn.nascondi(false));
-  via.push(motore.su('cambio', (x) => { if (x === o) chiedi(); }), base.su('acceso', (si) => { dyn.nascondi(si); if (si) { firma = ''; chiedi(); } }), base.su("azione", () => { firma = ""; chiedi(); }));
+  via.push(base.aggiungiDisegno((c, w) => { esterni.disegna(c); dyn.disegna(c, w); }), () => { dyn.nascondi(false); esterni.chiudi(); });
+  via.push(motore.su('cambio', (x) => { if (x === o) chiedi(); }), base.su('acceso', (si) => { dyn.nascondi(si); esterni.aggiorna(); if (si) { firma = ''; chiedi(); } }), base.su("azione", () => { firma = ""; chiedi(); }));
   // Come in Dorico le dinamiche non spostano le note: senza questo bach apre un buco dopo la nota che ne ha una.
   if (motore.leggi(o, 'dynamicsaffectspacing') === '2') motore.cambia(o, 'dynamicsaffectspacing', '0');
   base.spazio = { ingombri, coperta: (...z) => base.acceso && coperta(...z), get basso() { return base.acceso ? basso : 0; }, dinamiche: dyn, scostamento: (voce, x) => (base.acceso ? dyn.giu(voce, x) : 0), get alzataTempi() { return base.acceso ? alzata : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
