@@ -19,7 +19,7 @@
 // Più tecniche sulla stessa nota stanno nello slot, separate da «|», e si impilano come in Dorico: il «tucking index»
 // della definizione (nel brano: «playingtechnique.2») più è basso più il segno sta vicino al rigo.
 // Con l'editor acceso un segno si sceglie con un clic, e frecce sinistra e destra (o il mouse) lo portano su un'altra nota.
-import { leggiMusica } from './base.js';
+import { leggiMusicaFermo } from './base.js';
 import { segni as ammessi } from './filtro.js';
 import { barraDi, pulsante } from './segni.js';
 import { leggi, leggiFermo, scrivi } from '../script/llll.js';
@@ -131,12 +131,12 @@ export function creaTecniche(base) {
     if (fresco) return letto; fresco = true;
     const t = testata();
     // Letto così com'è, senza passare da base.musica(): quella fa ridisegnare.
-    const corpo = (motore.chiedi(oggetto, 'dump body') ?? []).map(([, x]) => x).join(' '), chiave = t + corpo + base.acceso; if (chiave === letto.chiave) return letto;
+    const corpo = (motore.chiedi(oggetto, 'dump body') ?? []).map(([, x]) => x).join(' '), chiave = t + corpo + base.acceso + (motore.accordi(oggetto, 0)[0]?.id ?? ''); if (chiave === letto.chiave) return letto;
     if (!t.includes(MARCA) && !/\[ ?24 /.test(corpo)) return letto = { chiave, scritte: [], note: [], serve: false };
     const lista = new Map(elenco(t).map((x) => [x.nome, x])), scritte = [], ids = Map.groupBy(motore.accordi(oggetto, 0), (a) => a.voce);
     const note = []; let impilate = false; const linea = slotLinea(t);
     const legata = (nota) => !!linea && !!nota.llll.find((e) => Array.isArray(e) && e[0] === 'slots')?.some((e) => Array.isArray(e) && Number(e[0]) === linea && Number(e[1]) === 1);   // note: tutti gli accordi, dove un segno può andare
-    leggiMusica(corpo).forEach((voce, v) => {
+    leggiMusicaFermo(corpo).forEach((voce, v) => {
       const suoi = ids.get(v + 1) ?? []; let i = 0;
       voce.forEach((m, b) => m.accordi.forEach((a, k) => {
         if (a.pausa) return; const n = { id: suoi[i++]?.id, voce: v + 1, misura: b + 1, indice: k + 1, testi: pila(a.note.map(testoSlot).join('|')), linea: a.note.some(legata), posizione: a.posizione, durata: a.durata, nomi: a.note.map((q) => q.nome) };
@@ -294,8 +294,12 @@ export function creaTecniche(base) {
 const copia = globalThis.document?.createElement('canvas');
 export function pixel(tela, sopra) {   // bach, e sopra ciò che le altre parti hanno già scritto (ottave, linee…)
   const { width: w, height: h } = tela; copia.width = w; copia.height = h;
-  const c = copia.getContext('2d', { willReadFrequently: true }); c.drawImage(tela, 0, 0); if (sopra !== tela) c.drawImage(sopra, 0, 0, w, h); return { dati: c.getImageData(0, 0, w, h).data, w, h };
+  const c = copia.getContext('2d', { willReadFrequently: true }); c.drawImage(tela, 0, 0); if (sopra !== tela) c.drawImage(sopra, 0, 0, w, h);
+  // I punti si leggono a riquadri, solo dove serve: quelli di una tela intera sono decine di milioni di numeri.
+  const letti = new Map(), dati = (x, y) => { const k = y * 1e4 + x; let r = letti.get(k); if (!r) letti.set(k, r = c.getImageData(x * LATO, y * LATO, LATO, LATO).data); return r; };
+  return { dati, w, h, su: tela.su ?? 0 };
 }
+const LATO = 128;
 export function posto({ x, largo, alto, spazio, sotto, da, fine, d }, { immagine, presi }) {
   const verso = sotto ? 1 : -1, inizio = sotto ? da : da - alto, passo = 1 / d, x0 = x - spazio / 2, x1 = x + largo + spazio / 2;
   const tiene = (y) => !presi.some((r) => r.x0 < x1 && r.x1 > x0 && r.y0 < y + alto + spazio / 2 && r.y1 > y - spazio / 2);
@@ -303,14 +307,19 @@ export function posto({ x, largo, alto, spazio, sotto, da, fine, d }, { immagine
   const libero = (y) => { for (let q = Math.floor(y * d); q <= Math.ceil((y + alto) * d); q++) if (!riga(q)) return false; return tiene(y); };
   const dentro = (y) => (sotto ? y + alto <= fine : y >= fine);
   let y = inizio; while (dentro(y) && !libero(y)) y += verso * passo;
-  if (!dentro(y)) y = Math.max(0, Math.min(inizio, immagine.h / d - alto));   // non c'è posto: vicino alla sua nota
+  if (!dentro(y)) y = Math.max(0, Math.min(inizio, (immagine.h + (immagine.su ?? 0)) / d - alto));   // non c'è posto: vicino alla sua nota
   presi.push({ x0: x, x1: x + largo, y0: y, y1: y + alto }); return y;
 }
 // Il righello dell'editor (azzurro) non conta: anche i testi di bach ci passano sopra.
-function rigaVuota({ dati, w, h }, x0, x1, y) {
+function rigaVuota({ dati, w, h, su = 0 }, x0, x1, y) {
+  y -= su;
   if (y < 0 || y >= h) return true;
-  for (let x = Math.max(0, x0), i = (y * w + x) * 4; x < Math.min(w, x1); x++, i += 4) {
-    const r = dati[i], g = dati[i + 1], b = dati[i + 2]; if (dati[i + 3] > 40 && r + g + b < 600 && !(b > r + 40 && g > r)) return false;
+  const q = Math.floor(y / LATO), riga = (y - q * LATO) * LATO;
+  for (let x = Math.max(0, x0), fine = Math.min(w, x1); x < fine;) {
+    const p = Math.floor(x / LATO), t = dati(p, q), qui = Math.min(fine, (p + 1) * LATO);
+    for (let i = (riga + x - p * LATO) * 4; x < qui; x++, i += 4) {
+      const r = t[i], g = t[i + 1], b = t[i + 2]; if (t[i + 3] > 40 && r + g + b < 600 && !(b > r + 40 && g > r)) return false;
+    }
   }
   return true;
 }

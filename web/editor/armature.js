@@ -210,8 +210,8 @@ export function attacca(base) {
   let foglio = null;
   function sposta(c, tela, d, pezzi, fino, y, h) {
     const [x0] = pezzi[0], px = (n) => Math.round(n * d), su = px(y), alto = Math.ceil(h * d), larga = px(fino) - px(x0); if (larga < 1 || pezzi.every(([da, a]) => a - da < 1)) return;
-    foglio ??= document.createElement('canvas'); foglio.width = larga; foglio.height = alto; const f = foglio.getContext('2d'); f.drawImage(tela, -px(x0), -su);
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = colore('bgcolor', '#fff'); c.fillRect(px(x0), su, larga, alto);
+    foglio ??= document.createElement('canvas'); foglio.width = larga; foglio.height = alto; const f = foglio.getContext('2d'); f.drawImage(tela, -px(x0), (tela.su ?? 0) - su);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, -(tela.su ?? 0)); c.imageSmoothingEnabled = false; c.fillStyle = colore('bgcolor', '#fff'); c.fillRect(px(x0), su, larga, alto);
     c.drawImage(foglio, 0, 0, 1, alto, px(x0), su, larga, alto);
     for (const [da, a, quanto] of pezzi) { const w = px(a) - px(da); if (w > 0) c.drawImage(foglio, px(da) - px(x0), 0, w, alto, px(da + quanto), su, w, alto); }
     c.restore();

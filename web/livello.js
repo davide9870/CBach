@@ -24,10 +24,10 @@ export function creaLivello(riquadro) {
   let w = 0, h = 0, d = 1, attesa = 0;
   function dipingi() {
     cancelAnimationFrame(attesa); attesa = 0;
-    const W = Math.round(w * d), H = Math.round(h * d);
+    const W = Math.round(w * d), su = tela.su ?? 0, H = su || tela.dataset.fascia ? tela.height : Math.round(h * d);
     if (foglio.width !== W || foglio.height !== H) { foglio.width = W; foglio.height = H; }
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
-    for (const p of parti) if (p.disegna) { ctx.save(); ctx.setTransform(d, 0, 0, d, 0, 0); p.disegna(ctx, w, h); ctx.restore(); }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); foglio.su = su; foglio.style.objectFit = tela.style.objectFit; foglio.style.objectPosition = tela.style.objectPosition;
+    for (const p of parti) if (p.disegna) { ctx.save(); ctx.setTransform(d, 0, 0, d, 0, -su); p.disegna(ctx, w, h); ctx.restore(); }
   }
   const chiedi = () => { if (w) attesa ||= requestAnimationFrame(dipingi); };
   const segui = (...m) => { [w, h, d] = m; dipingi(); };

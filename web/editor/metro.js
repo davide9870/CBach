@@ -71,8 +71,8 @@ export function attacca(base) {
   // Ciò che bach ha messo prima della prima nota (una pausa) si sposta a destra di «quanto», su un rigo pulito.
   function sposta(c, W, da, a, quanto, y, h) {
     const tela = riquadro.tela, d = tela.width / W, px = (n) => Math.round(n * d), w = px(a) - px(da), alto = Math.ceil(h * d), q = px(quanto); if (w < 1 || q < 1) return;
-    foglio ??= document.createElement('canvas'); foglio.width = w; foglio.height = alto; foglio.getContext('2d').drawImage(tela, -px(da), -px(y));
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = colore('bgcolor', '#fff'); c.fillRect(px(da), px(y), w + q, alto);
+    foglio ??= document.createElement('canvas'); foglio.width = w; foglio.height = alto; foglio.getContext('2d').drawImage(tela, -px(da), (tela.su ?? 0) - px(y));
+    c.save(); c.setTransform(1, 0, 0, 1, 0, -(tela.su ?? 0)); c.imageSmoothingEnabled = false; c.fillStyle = colore('bgcolor', '#fff'); c.fillRect(px(da), px(y), w + q, alto);
     c.drawImage(foglio, 0, 0, 1, alto, px(da), px(y), w + q, alto); c.drawImage(foglio, 0, 0, w, alto, px(da) + q, px(y), w, alto); c.restore();
   }
   function scriviMetro(c, [sopra, sotto], x, y, sp) {

@@ -5,7 +5,7 @@
 // Il dato sta in bach: «wavy k [v]» nello slot «line» (tipo llll) sulla nota di partenza; k è quante note più avanti
 // arriva, v la velocità se non è quella solita. La musica non cambia: la linea la disegna la pagina, il suono lo cambia un modificatore dell'ascolto.
 //   base.linea()     sulle note scelte: dalla prima all'ultima (se è una sola, su quella nota: k = 0); se c'è già, la toglie
-import { leggiMusica } from './base.js';
+import { leggiMusicaFermo } from './base.js';
 import { fila } from './glissando.js';
 import { conGlissandi } from '../script/musicxml.js';
 import { leggi, leggiFermo } from '../script/llll.js';
@@ -19,14 +19,14 @@ export function attacca(base) {
   const { motore, oggetto, ascolto } = base, via = [];
   const chiedi = (m) => (motore.chiedi(oggetto, m) ?? []).map(([, t]) => t).join(' ');
   function slot() {
-    const info = (leggi(chiedi('dump header')).flatMap((e) => (Array.isArray(e?.[0]) ? e : [e])).find((e) => Array.isArray(e) && e[0] === 'slotinfo') ?? []).slice(1).filter(Array.isArray).map(([n, ...c]) => ({ n: Number(n), ...Object.fromEntries(c.map(([k, ...v]) => [k, v.join(' ')])) }));
+    const info = (leggiFermo(chiedi('dump header')).flatMap((e) => (Array.isArray(e?.[0]) ? e : [e])).find((e) => Array.isArray(e) && e[0] === 'slotinfo') ?? []).slice(1).filter(Array.isArray).map(([n, ...c]) => ({ n: Number(n), ...Object.fromEntries(c.map(([k, ...v]) => [k, v.join(' ')])) }));
     const mio = info.find((s) => s.name === NOME && s.type === 'llll')?.n ?? 0, tipi = new Map(info.map((s) => [s.n, s.type]));
     // Dal 29 in giù: il 30 è il primo che prende il glissando.
     let libero = 0; for (let n = ULTIMO - 1; n > 0 && !libero; n--) if ((tipi.get(n) ?? 'none') === 'none') libero = n;
     return { mio, libero };
   }
   // Le voci in fila, con il numero e l'inizio di ogni accordo. Si legge il corpo: base.musica() nel disegno lo farebbe ripartire.
-  const voci = (s) => fila(leggiMusica(chiedi('dump body')), null, motore.accordi(oggetto, s));
+  const voci = (s) => fila(leggiMusicaFermo(chiedi('dump body')), null, motore.accordi(oggetto, s));
   const segno = (a, s) => { for (const n of a.note) { const p = (n.slot.get(s) ?? []).flat(9).map(String); if (p[0] === 'wavy') return Math.max(0, Number(p[1]) || 0); } return -1; };
   // Le linee di una voce: { da, a }, fra accordi che suonano.
   function linee(s) {

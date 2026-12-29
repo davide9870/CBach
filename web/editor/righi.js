@@ -185,11 +185,12 @@ export function attacca(base) {
   // Leggere i pixel del disegno di bach è lento: si fa una volta e si tiene finché non cambiano grandezza, nomi o chiavi
   // (lo scorrimento non sposta l'inizio dei righi).
   let letto = { chiave: '', x: Infinity };
+  const dentro = (ctx, y) => { const t = ctx.getTransform(), q = y * t.a + t.f; return q > 2 && q < ctx.canvas.height - 2; };   // la tela può essere una fascia
   function inizio(ctx, y) {
     const chiave = [Math.round(y), base.riquadro.tela.width, ...['zoom', 'vzoom', 'voicenames', 'clefs', 'inset'].map((k) => motore.leggi(oggetto, k))].join('|');
     if (letto.chiave === chiave && Number.isFinite(letto.x)) return letto.x;
     const d = ctx.getTransform().a, largo = Math.round(Math.min(400, base.riquadro.tela.width / d) * d), righe = Math.max(3, Math.round(3 * d));
-    banco.canvas.width = largo; banco.canvas.height = righe; banco.drawImage(base.riquadro.tela, 0, Math.round(y * d) - 1, largo, righe, 0, 0, largo, righe);
+    banco.canvas.width = largo; banco.canvas.height = righe; banco.drawImage(base.riquadro.tela, 0, Math.round(y * d) - 1 - (base.riquadro.tela.su ?? 0), largo, righe, 0, 0, largo, righe);
     const t = banco.getImageData(0, 0, largo, righe).data;
     let primo = Infinity;
     for (let r = 0; r < righe; r++) for (let x = 0, n = 0; x < largo; x++) {
@@ -230,7 +231,7 @@ export function attacca(base) {
     const p = parti(righe.length);
     stanghette(righe, p, lista);
     if (righe.length < 2 && !lista.length) return;
-    const sp = Math.min(...righe.map(([a, b]) => (b - a) / 4)), x = inizio(ctx, righe[0][0]); centraNomi(righe, p, lista, x); if (!Number.isFinite(x)) return;
+    const sp = Math.min(...righe.map(([a, b]) => (b - a) / 4)), x = inizio(ctx, (righe.find(([y]) => dentro(ctx, y)) ?? righe[0])[0]); centraNomi(righe, p, lista, x); if (!Number.isFinite(x)) return;
     ctx.save(); ctx.fillStyle = ctx.strokeStyle = '#000'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
     // La linea d'inizio sistema unisce tutti i righi.
     if (righe.at(-1)[1] - righe[0][0] > 5 * sp) { ctx.lineWidth = Math.max(1, .14 * sp); ctx.beginPath(); ctx.moveTo(x, righe[0][0]); ctx.lineTo(x, righe.at(-1)[1]); ctx.stroke(); }

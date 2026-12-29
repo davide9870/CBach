@@ -48,7 +48,7 @@ export function attacca(base) {
   via.push(base.traduci({ vera: (t) => converti(t, -1), mostrata: (t) => converti(t, 1) }));
 
   // Uno score appena arrivato con le altezze vere (un file riaperto) si mostra come si deve.
-  let attesa = 0, letto = '';
+  let attesa = 0, da = 0, letto = '';
   // Le chiavi con cui sono stati calcolati gli spostamenti: se cambiano, le note sull'altro rigo si rimettono al loro posto.
   let viste = null;
   const chiavi = () => `${motore.leggi(o, 'vzoom') ?? ''} ${motore.leggi(o, 'clefs') ?? ''} ${motore.leggi(o, 'voicespacing') ?? ''} ${(base.chiavi?.cambi?.() ?? []).map((q) => `${q.v},${q.m},${q.p},${q.chiave}`).join(';')}`;
@@ -67,7 +67,7 @@ export function attacca(base) {
     return cambiato ? scrivi(score) : testo;
   }
   function rimetti() {
-    attesa = 0; if (motore.occupato(o) || base.ascolto?.staSuonando?.(o)) return;
+    attesa = da = 0; if (motore.occupato(o) || base.ascolto?.staSuonando?.(o)) return;
     const t = base.testo({ mostrato: true }), ora = chiavi();
     let nuovo = converti(t, 1); if (ora !== viste && nuovo.includes(NOME)) nuovo = secondoChiavi(nuovo);
     viste = ora; if (nuovo === t) return;
@@ -75,7 +75,8 @@ export function attacca(base) {
     try { motore.invia(o, 0, proteggi(nuovo)); motore.avanza(0); } finally { motore.invia(o, 0, 'inhibitundo 0'); }
     base.ridisegna(); base.riquadro?.chiedi();
   }
-  via.push(motore.su('cambio', (x) => { if (x === o) attesa ||= setTimeout(rimetti, 60); }), () => clearTimeout(attesa));
+  via.push(motore.su('cambio', (x) => { // Dopo ogni cambiamento lo spazio fra i righi si assesta in più passi: si aspetta l'ultimo, perché qui si riconsegna il brano.
+    if (x === o) { da ||= performance.now(); clearTimeout(attesa); attesa = setTimeout(rimetti, performance.now() - da > 1500 ? 0 : 160); } }), () => clearTimeout(attesa));
 
   // C'è almeno una nota sull'altro rigo? Allora ascolto, tasti di bach ed esportazione passano dalle altezze vere.
   let ultimo = '', si = false;

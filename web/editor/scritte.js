@@ -11,7 +11,7 @@
 // Con l'editor acceso un testo si sceglie con un clic; doppio clic lo riapre, frecce o mouse lo portano su un'altra
 // nota, Backspace lo toglie.
 import { leggi, leggiFermo } from '../script/llll.js';
-import { leggiMusica } from './base.js';
+import { leggiMusicaFermo } from './base.js';
 import { barraDi, pulsante } from './segni.js';
 import { pixel, posto, testoDi } from './tecniche.js';
 
@@ -30,7 +30,7 @@ export function slotDa(testata) {
   const info = (leggi(testata).flatMap((e) => (Array.isArray(e?.[0]) ? e : [e])).find((e) => Array.isArray(e) && e[0] === 'slotinfo') ?? []).slice(1).filter(Array.isArray), campo = (s, n) => testoDi(s.find((c) => c[0] === n)?.slice(1).join(' '));
   return { mio: Number(info.find((s) => campo(s, 'name') === NOME && campo(s, 'type') === 'llll')?.[0] ?? 0), tipi: new Map(info.map((s) => [Number(s[0]), campo(s, 'type')])) };
 }
-// I testi di un accordo di leggiMusica: ogni nota può portarne una copia.
+// I testi di un accordo di leggiMusicaFermo: ogni nota può portarne una copia.
 const suoi = (a, n) => { const l = (a.note.length ? a.note : [a]).map((x) => dalloSlot(x.slot.get(n) ?? [])), visti = new Set(); return l.flat().filter((s) => { const k = perSlot(s); return !visti.has(k) && visti.add(k); }); };
 
 export function attacca(base) {
@@ -40,10 +40,10 @@ export function attacca(base) {
   let letto = { chiave: null, posti: [], testi: [] }, fresco = false; via.push(motore.su('cambio', (o) => { if (o === oggetto) fresco = false; }));
   function stato() {
     if (fresco) return letto; fresco = true;
-    const t = testata(), corpo = (motore.chiedi(oggetto, 'dump body') ?? []).map(([, x]) => x).join(' '), chiave = t + corpo; if (chiave === letto.chiave) return letto;
+    const t = testata(), corpo = (motore.chiedi(oggetto, 'dump body') ?? []).map(([, x]) => x).join(' '), chiave = t + corpo + (motore.accordi(oggetto, 0)[0]?.id ?? ''); if (chiave === letto.chiave) return letto;
     const mio = t.includes(NOME) ? slotDa(t).mio : 0, ids = Map.groupBy(motore.accordi(oggetto, 0), (a) => a.voce);
     if (!mio) return letto = { chiave, posti: [], testi: [] };
-    const posti = leggiMusica(corpo).flatMap((voce, v) => { let i = 0; return voce.flatMap((m) => m.accordi).map((a) => ({ voce: v + 1, misura: a.misura, indice: a.indice, posizione: a.posizione, pausa: a.pausa, id: a.pausa ? null : ids.get(v + 1)?.[i++]?.id, testi: suoi(a, mio) })); });
+    const posti = leggiMusicaFermo(corpo).flatMap((voce, v) => { let i = 0; return voce.flatMap((m) => m.accordi).map((a) => ({ voce: v + 1, misura: a.misura, indice: a.indice, posizione: a.posizione, pausa: a.pausa, id: a.pausa ? null : ids.get(v + 1)?.[i++]?.id, testi: suoi(a, mio) })); });
     return letto = { chiave, posti, testi: posti.flatMap((p) => p.testi.map((s, n) => ({ ...s, voce: p.voce, misura: p.misura, indice: p.indice, n, dove: p }))) };
   }
 

@@ -28,7 +28,9 @@ export function creaFinestra({ motore, oggetto, riquadro, casa }) {
     messo = barra.scrollLeft; motore.vistaVai(oggetto, barra.scrollLeft / corsa); riquadro.chiedi();
   }, { signal: fine.signal });
   riquadro.dopo.add(allinea);
+  riquadro.guarda(() => [finestra.scrollTop, finestra.scrollTop + finestra.clientHeight]);
+  finestra.addEventListener('scroll', () => riquadro.scorso(), { signal: fine.signal, passive: true });
   window.addEventListener('resize', alta, { signal: fine.signal });
   alta();
-  return { chiudi() { fine.abort(); riquadro.dopo.delete(allinea); barra.remove(); } };
+  return { chiudi() { fine.abort(); riquadro.dopo.delete(allinea); riquadro.guarda(null); barra.remove(); } };
 }

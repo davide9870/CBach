@@ -16,11 +16,28 @@ export function creaRiquadro(motore, oggetto, elemento) {
     motore.misura(oggetto, w, h, d);
     if (/^auto$/i.test(String(motore.leggi(oggetto, 'vzoom')).trim())) motore.cambia(oggetto, 'vzoom', 'Auto');
   }
+  // Con molti righi la tela intera sarebbe di decine di milioni di pixel, e così ogni livello di bach: si disegna solo la
+  // fascia che si vede, con un margine sopra e sotto. «vedi» (finestra.js) dice da dove a dove si vede, in punti.
+  let vedi = null, intera = false;
+  function fascia(obbligo = false) {
+    const f = motore.schermo.fascia, mia = f?.oggetto === oggetto ? f : null, v = !intera && vedi?.();
+    let nuova = null;
+    if (v && h > 2.2 * (v[1] - v[0])) {
+      const alto = v[1] - v[0], su = Math.max(0, Math.min(h - 1.8 * alto, v[0] - .4 * alto));
+      // Finché ciò che si vede sta dentro, la fascia resta dov'è: muoverla vuol dire ridisegnare tutto.
+      if (mia && !obbligo && mia.h === h && mia.d === d && mia.vista === Math.round(alto) && mia.su <= v[0] * d + 1 && mia.su + mia.alta >= v[1] * d - 1) return false;
+      nuova = { oggetto, h, d, vista: Math.round(alto), su: Math.round(su * d), alta: Math.round(1.8 * alto * d) };
+    } else if (!mia) return false;
+    motore.schermo.fascia = nuova; tela.dataset.fascia = nuova ? '1' : '';
+    tela.style.objectFit = nuova ? 'contain' : ''; tela.style.objectPosition = nuova ? `0 ${nuova.su / d}px` : '';
+    motore.invia(oggetto, 0, 'refresh');   // bach tiene i livelli già disegnati, che sono della fascia di prima
+    return true;
+  }
   function disegna() {
     attesa = 0; if (!w || !h) return;
     // Con altre chiavi o voci bach cambia l'altezza della propria scatola, come in Max: qui comanda la pagina.
     if (Math.abs(motore.altezza(oggetto) - h) > 0.5) adatta();
-    for (const f of prima) f();
+    fascia(); for (const f of prima) f();
     motore.schermo.prepara(superficie, w, h, d);
     motore.disegna(oggetto, superficie);
     for (const f of dopo) f(w, h, d);
@@ -37,6 +54,9 @@ export function creaRiquadro(motore, oggetto, elemento) {
   window.addEventListener('resize', misura); misura();
   return {
     tela, oggetto, chiedi, disegna, prima, dopo,
+    guarda(f) { vedi = f; chiedi(); },
+    scorso() { if (fascia()) chiedi(); },              // il riquadro è scorso in verticale
+    tutta(si) { intera = si; fascia(true); },          // immagine.js: la tela intera per un momento
     chiudi() { smetti(); occhio.disconnect(); window.removeEventListener('resize', misura); cancelAnimationFrame(attesa); motore.schermo.dimentica(superficie); tela.remove(); },
   };
 }

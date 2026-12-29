@@ -10,7 +10,7 @@
 //   definizioni(base)                    [] o il messaggio da mettere PRIMA di un «setslot [22 breath]»
 //                                        (nomi: breath, caesura, stress) nella stessa base.azione
 import { leggi, scrivi } from '../script/llll.js';
-import { leggiMusica } from './base.js';
+import { leggiMusicaFermo } from './base.js';
 import { segni as ammessi } from './filtro.js';
 
 // ---- Tasti provvisori.
@@ -150,7 +150,7 @@ export function soste(base) {
     // «dump body» si legge senza avvisi di cambiamento, a differenza di base.musica().
     const testo = (motore.chiedi(oggetto, 'dump body') ?? []).map(([, t]) => t).join(' ');
     if (!/\bferm(up|short|long|ata)?\b/.test(testo)) return [];
-    const musica = leggiMusica(testo), fine = new Map();
+    const musica = leggiMusicaFermo(testo), fine = new Map();
     for (const [voce, suoni] of Map.groupBy(motore.accordi(oggetto, 0), (a) => a.voce)) {
       const scritti = musica[voce - 1].flatMap((m) => m.accordi).filter((a) => !a.pausa);
       suoni.forEach((a, i) => {

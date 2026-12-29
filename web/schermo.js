@@ -19,6 +19,10 @@ export class Schermo {
     // Le stanghette da spezzare fra un gruppo di righi e l'altro (editor/righi.js): { da, a, tratti: [[y0, y1]] }, in punti.
     // Vale solo per le linee verticali che vanno dal primo rigo all'ultimo, cioè le stanghette.
     this.stanghette = null;
+    // Uno score alto (molti strumenti) si disegna solo nella fascia che si vede: { h, su, alta }, l'altezza della scatola e, in
+    // pixel, dove la fascia comincia e quanto è alta. Vale per la tela e per i livelli di bach alti come la scatola. Le
+    // coordinate non cambiano: ogni tela porta con sé il proprio spostamento (tela.su, 0 se è intera).
+    this.fascia = null;
     // I nomi da spostare (righi.js): [{ testo, x, y0, y1, dx, dy }]: vale per la scritta uguale, a sinistra di x e alta fra y0 e y1.
     this.nomi = null;
     // Le pause da non disegnare (editor/voci.js): una funzione (x del centro, y, codice) che risponde vero per saltarla.
@@ -29,14 +33,16 @@ export class Schermo {
   dimentica(id) { this.tele.delete(id); }
   // Punti e densità del canvas; lo svuota.
   prepara(id, larghezza, altezza, densita) {
-    const t = this.tele.get(id), w = Math.round(larghezza * densita), h = Math.round(altezza * densita);
+    const t = this.tele.get(id), w = Math.round(larghezza * densita), h = this.#alta(altezza, Math.round(altezza * densita)), su = this.#su(altezza);
     if (t.tela.width !== w) t.tela.width = w;
     if (t.tela.height !== h) t.tela.height = h;
-    t.densita = densita;
+    t.densita = densita; t.tela.su = su;
     t.g.setTransform(1, 0, 0, 1, 0, 0); t.g.clearRect(0, 0, w, h); this.#stato(t);
   }
+  #alta(punti, pixel) { return this.fascia && Math.abs(this.fascia.h - punti) < .01 ? this.fascia.alta : pixel; }
+  #su(punti) { return this.fascia && Math.abs(this.fascia.h - punti) < .01 ? this.fascia.su : 0; }
   #metti(id, tela, densita) { const t = { tela, g: tela.getContext('2d'), densita }; this.#stato(t); this.tele.set(id, t); }
-  #stato({ g, densita }) { g.setTransform(densita, 0, 0, densita, 0, 0); g.textBaseline = 'alphabetic'; g.textRendering = 'geometricPrecision'; }
+  #stato({ tela, g, densita }) { g.setTransform(densita, 0, 0, densita, 0, -(tela.su ?? 0)); g.textBaseline = 'alphabetic'; g.textRendering = 'geometricPrecision'; }
   #percorso(g, n, i, fine) {
     g.beginPath();
     while (i < fine) switch (n[i]) {
@@ -56,10 +62,10 @@ export class Schermo {
       const cosa = n[i], id = n[i + 1], g = this.tele.get(id)?.g;
       switch (cosa) {
         case 1: {
-          const d = n[i + 4], w = Math.max(1, Math.ceil(n[i + 2] * d)), h = Math.max(1, Math.ceil(n[i + 3] * d));
+          const d = n[i + 4], w = Math.max(1, Math.ceil(n[i + 2] * d)), h = this.#alta(n[i + 3], Math.max(1, Math.ceil(n[i + 3] * d)));
           const k = this.libere.findIndex((t) => t.width === w && t.height === h);
           const tela = k < 0 ? document.createElement('canvas') : this.libere.splice(k, 1)[0];
-          if (k < 0) { tela.width = w; tela.height = h; }
+          if (k < 0) { tela.width = w; tela.height = h; } tela.su = this.#su(n[i + 3]);
           this.#metti(id, tela, d);
           if (k >= 0) { const g = this.tele.get(id).g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); this.#stato(this.tele.get(id)); }
           i += 5; break;
@@ -93,14 +99,14 @@ export class Schermo {
         case 6: {
           const o = this.tele.get(n[i + 2]), d = o.densita;
           g.globalAlpha = n[i + 11];
-          g.drawImage(o.tela, n[i + 3] * d, n[i + 4] * d, n[i + 5] * d, n[i + 6] * d, n[i + 7], n[i + 8], n[i + 9], n[i + 10]);
+          g.drawImage(o.tela, n[i + 3] * d, n[i + 4] * d - (o.tela.su ?? 0), n[i + 5] * d, n[i + 6] * d, n[i + 7], n[i + 8], n[i + 9], n[i + 10]);
           g.globalAlpha = 1; i += 12; break;
         }
         default: throw new Error(`unknown drawing command ${cosa}`);
       }
     }
   }
-  pixel(id, rgba, w, h) { this.tele.get(id).g.putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer), w, h), 0, 0); }
+  pixel(id, rgba, w, h) { this.tele.get(id).g.putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer), w, h), 0, -(this.tele.get(id).tela.su ?? 0)); }
   risorsa(nome) {
     const img = this.risorse.get(nome); if (!img) return null;
     if (!this.perRisorsa.has(nome)) {
