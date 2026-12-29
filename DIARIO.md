@@ -1630,3 +1630,12 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Non provato.** Mac, Max, altri brani veri, trascinamento con il mouse.
 
 **Prossimo passo.** Vedi `note/partiture-grandi.md`; decide Davide.
+
+### Scorrimento nuovo e demo con tre versioni (stesso ramo)
+**Fatto.** In una copia separata, senza cambiare il codice del repository: scorrere lo score spostando immagini già pronte, con la colonna di nomi e chiavi ferma. Una pagina demo a parte apre le tre versioni (Oggi, Versione 2, Con le 5 piste più lo scorrimento nuovo), con un brano inventato o un progetto Dorico scelto da chi la usa, e ne misura i tempi.
+
+**Provato.** Brano vero di 46 righi × 57 misure, in Chromium: orizzontale da 8 a 40-50 fotogrammi al secondo, verticale da 9 a circa 48, obliquo da 4 a 18-25. Righello, barra, clic e modifica mentre si scorre; 24 modifiche a caso con musica e suono uguali; prove dell'editor con gli stessi esiti di oggi.
+
+**Non provato.** Mac, trackpad vero, Safari; `finale/serie` intera (fermata a 270 s, come oggi).
+
+**Prossimo passo.** Prova di Davide sul Mac; vedi `note/partiture-grandi.md`.
