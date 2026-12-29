@@ -9,6 +9,7 @@
 //   base.spazio.scostamento(voce, x)   di quanti pixel la dinamica lì è scesa sotto il suo posto normale
 //   base.spazio.ingombri      Set di funzioni () => [{ voce, x0, x1, y0, y1 }]: altri segni da contare, in pixel
 //   base.spazio.adatta()      subito, senza aspettare
+import { leggiMusica } from './base.js';
 import { DEFINITI } from './segni.js';
 import { creaProfilo, DISTANZE } from './disposizione.js';
 import { creaDinamiche } from './segni-dinamici.js';
@@ -43,9 +44,12 @@ export function attacca(base) {
         l.push({ voce, nota: true, x0: a.x - r, x1: a.x + r, y0: Math.min(...cime) - r * .8, y1: Math.max(...cime) + r * .8 });
       }
     // Il testo cantato: bach lo scrive sotto il rigo, le dinamiche gli stanno più in fuori.
+    // Dal corpo, non da base.musica(): con le chiavi a metà brano quella rifà i conti e rovina l'annulla.
+    const voci = leggiMusica(motore.chiedi(o, 'dump body')?.[0]?.[1] ?? '');
     for (const [voce, suoi] of Map.groupBy(motore.accordi(o, 0), (a) => a.voce)) {
-      const testi = base.musica()[voce - 1]?.flatMap((m) => m.accordi).filter((a) => !a.pausa) ?? [];
-      if (!testi.some((a) => cantato(a))) continue;
+      const testi = voci[voce - 1]?.flatMap((m) => m.accordi).filter((a) => !a.pausa) ?? [];
+      // Serve solo a tenere le dinamiche fuori dal testo: senza dinamiche non tocca lo spazio fra i righi.
+      if (!testi.some((a) => cantato(a)) || !testi.some((a) => (a.slot.get(20) ?? []).length)) continue;
       const q = motore.posizioni(o, suoi[0].id, suoi.at(-1).id).accordi;
       q.forEach((a, i) => {
         const t = cantato(testi[i]), fondo = t && righi()[voce - 1]; if (!fondo) return;
