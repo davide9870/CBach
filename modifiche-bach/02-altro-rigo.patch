@@ -1,0 +1,130 @@
+diff --git a/source/commons/notation/notation.h b/source/commons/notation/notation.h
+index e4e07a2..367cc35 100644
+--- a/source/commons/notation/notation.h
++++ b/source/commons/notation/notation.h
+@@ -7649,6 +7649,8 @@ double velocity_to_notesize_factor(t_notation_obj *r_ob, long velocity);
+                                 VERY IMPORTANT: to avoid any trouble, be sure to initialize <ledger_y> at least as CONST_MAX_LEDGER_LINES * sizeof(double).
+  */ 
+ void get_ledger_lines(t_notation_obj *r_ob, t_voice *v_ob, long scaleposition, int *num_ledger_lines, double *ledger_y);
++extern t_voice *(*bach_rigo_di_arrivo)(t_notation_obj *r_ob, t_note *nt); // cbach: the other staff the note is drawn on, or NULL
++char chord_is_on_other_staff(t_notation_obj *r_ob, t_chord *chord);
+ 
+ 
+ /**    Returns the number of dots that a given symbolic duration will have if represented. For instance, 7/16 -> 2.
+diff --git a/source/commons/notation/notation_commons.c b/source/commons/notation/notation_commons.c
+index 7149575..df01b4b 100644
+--- a/source/commons/notation/notation_commons.c
++++ b/source/commons/notation/notation_commons.c
+@@ -11396,6 +11396,19 @@ char check_notes_order(t_chord *chord)
+ }
+ 
+ 
++t_voice *(*bach_rigo_di_arrivo)(t_notation_obj *r_ob, t_note *nt) = NULL;
++
++// All the notes of the chord are drawn on another staff: the stem has no reason to reach its own staff
++char chord_is_on_other_staff(t_notation_obj *r_ob, t_chord *chord)
++{
++    if (!bach_rigo_di_arrivo || !chord || !chord->firstnote)
++        return 0;
++    for (t_note *nt = chord->firstnote; nt; nt = nt->next)
++        if (!bach_rigo_di_arrivo(r_ob, nt))
++            return 0;
++    return 1;
++}
++
+ void append_ledger_line(double ypos, double *ledger_y, int *num_ledger_lines)
+ {
+     if (*num_ledger_lines < CONST_MAX_LEDGER_LINES) {
+@@ -20179,23 +20192,27 @@ long build_measure_beams_for_level_fn(void *data, t_hatom *a, const t_llll *addr
+                         
+                         // todo: check that the topmost/bottommost_uy stuff take into account accidentals as well
+                         
++                        // cbach: chords drawn on another staff are not kept near their own one
++                        const double tip_ceiling = chord_is_on_other_staff(r_ob, start_ch_no_rest) && chord_is_on_other_staff(r_ob, end_ch_no_rest) ? 1e9 : num_staff_steps * CONST_STEP_UY - CONST_MIN_TOPSTAFF_STEMTIP_UPOSITION;
++                        const double tip_floor = tip_ceiling == 1e9 ? -1e9 : CONST_MIN_TOPSTAFF_STEMTIP_UPOSITION;
++                        
+                         // getting starting and ending y points
+                         if (beaming_direction == 1) {
+                             first_uy_pos = (start_ch_no_rest->firstnote ? 
+-                                            MIN(num_staff_steps * CONST_STEP_UY - CONST_MIN_TOPSTAFF_STEMTIP_UPOSITION, (mc_to_yposition_in_scale(r_ob, start_ch_no_rest->lastnote->midicents, voice) - staff_top)/r_ob->zoom_y - octave_stem_ulength * grace_ratio) :
++                                            MIN(tip_ceiling, (mc_to_yposition_in_scale(r_ob, start_ch_no_rest->lastnote->midicents, voice) - staff_top)/r_ob->zoom_y - octave_stem_ulength * grace_ratio) :
+                                             (rest_get_floating_yposition(r_ob, start_ch_no_rest, NULL, NULL) + rest_get_top_extension_in_steps(r_ob, start_ch_no_rest->r_sym_duration) * r_ob->step_y * grace_ratio - staff_top)/r_ob->zoom_y) +
+                             (start_ch_no_rest->beams_depth > 1) * CONST_SECOND_BEAM_UY_SHIFT * grace_ratio - (start_ch_no_rest->beams_depth - 1) * CONST_BEAMINGS_UDISTANCE * grace_ratio;
+                             last_uy_pos = (end_ch_no_rest->firstnote ?
+-                                           MIN(num_staff_steps * CONST_STEP_UY - CONST_MIN_TOPSTAFF_STEMTIP_UPOSITION, (mc_to_yposition_in_scale(r_ob, end_ch_no_rest->lastnote->midicents, voice) - staff_top)/r_ob->zoom_y - octave_stem_ulength * grace_ratio) :
++                                           MIN(tip_ceiling, (mc_to_yposition_in_scale(r_ob, end_ch_no_rest->lastnote->midicents, voice) - staff_top)/r_ob->zoom_y - octave_stem_ulength * grace_ratio) :
+                                            (rest_get_floating_yposition(r_ob, end_ch_no_rest, NULL, NULL) + rest_get_top_extension_in_steps(r_ob, end_ch_no_rest->r_sym_duration) * r_ob->step_y * grace_ratio - staff_top)/r_ob->zoom_y) +
+                             (end_ch_no_rest->beams_depth > 1) * CONST_SECOND_BEAM_UY_SHIFT * grace_ratio - (end_ch_no_rest->beams_depth - 1) * CONST_BEAMINGS_UDISTANCE * grace_ratio;
+                         } else {
+                             first_uy_pos = (start_ch_no_rest->firstnote ?
+-                                            MAX(CONST_MIN_TOPSTAFF_STEMTIP_UPOSITION, (mc_to_yposition_in_scale(r_ob, start_ch_no_rest->firstnote->midicents, voice) - staff_top)/r_ob->zoom_y + octave_stem_ulength * grace_ratio) :
++                                            MAX(tip_floor, (mc_to_yposition_in_scale(r_ob, start_ch_no_rest->firstnote->midicents, voice) - staff_top)/r_ob->zoom_y + octave_stem_ulength * grace_ratio) :
+                                             (rest_get_floating_yposition(r_ob, start_ch_no_rest, NULL, NULL) + rest_get_top_extension_in_steps(r_ob, start_ch_no_rest->r_sym_duration) * r_ob->step_y * grace_ratio - staff_top)/r_ob->zoom_y) -
+                             (start_ch_no_rest->beams_depth > 1) * CONST_SECOND_BEAM_UY_SHIFT * grace_ratio + (start_ch_no_rest->beams_depth - 1) * CONST_BEAMINGS_UDISTANCE * grace_ratio;
+                             last_uy_pos = (end_ch_no_rest->firstnote ? 
+-                                           MAX(CONST_MIN_TOPSTAFF_STEMTIP_UPOSITION, (mc_to_yposition_in_scale(r_ob, end_ch_no_rest->firstnote->midicents, voice) - staff_top)/r_ob->zoom_y + octave_stem_ulength * grace_ratio) :
++                                           MAX(tip_floor, (mc_to_yposition_in_scale(r_ob, end_ch_no_rest->firstnote->midicents, voice) - staff_top)/r_ob->zoom_y + octave_stem_ulength * grace_ratio) :
+                                            (rest_get_floating_yposition(r_ob, end_ch_no_rest, NULL, NULL) + rest_get_top_extension_in_steps(r_ob, end_ch_no_rest->r_sym_duration) * r_ob->step_y * grace_ratio - staff_top)/r_ob->zoom_y) -
+                             (end_ch_no_rest->beams_depth > 1) * CONST_SECOND_BEAM_UY_SHIFT * grace_ratio + (end_ch_no_rest->beams_depth - 1) * CONST_BEAMINGS_UDISTANCE * grace_ratio;
+                         }
+@@ -20453,12 +20470,12 @@ void reset_stemtip_topmost_bottommost_stafftop_uy_positions(t_notation_obj *r_ob
+         if (chord->firstnote){
+             double grace_ratio = chord->is_grace_chord ? CONST_GRACE_CHORD_SIZE : 1;
+             if (chord->direction == -1) {
+-                chord->stemtip_stafftop_uy = MAX(CONST_MIN_TOPSTAFF_STEMTIP_UPOSITION, chord->bottommostnote_stafftop_uy + 7 * CONST_STEP_UY * grace_ratio);
++                chord->stemtip_stafftop_uy = MAX(chord_is_on_other_staff(r_ob, chord) ? -1e9 : CONST_MIN_TOPSTAFF_STEMTIP_UPOSITION, chord->bottommostnote_stafftop_uy + 7 * CONST_STEP_UY * grace_ratio);
+                 chord->topmost_stafftop_uy = chord->topmostnote_stafftop_uy - MAX(CONST_STEP_UY, note_get_accidental_top_uextension(r_ob, chord->lastnote));
+                 chord->topmost_stafftop_uy_noacc = chord->topmostnote_stafftop_uy - CONST_STEP_UY;
+                 chord->bottommost_stafftop_uy = chord->bottommost_stafftop_uy_noacc = chord->stemtip_stafftop_uy;
+             } else if (chord->direction == 1) {
+-                chord->stemtip_stafftop_uy = MIN(num_staff_steps * CONST_STEP_UY - CONST_MIN_TOPSTAFF_STEMTIP_UPOSITION, chord->topmostnote_stafftop_uy - 7 * CONST_STEP_UY * grace_ratio);
++                chord->stemtip_stafftop_uy = MIN(chord_is_on_other_staff(r_ob, chord) ? 1e9 : num_staff_steps * CONST_STEP_UY - CONST_MIN_TOPSTAFF_STEMTIP_UPOSITION, chord->topmostnote_stafftop_uy - 7 * CONST_STEP_UY * grace_ratio);
+                 chord->topmost_stafftop_uy = chord->topmost_stafftop_uy_noacc = chord->stemtip_stafftop_uy;
+                 chord->bottommost_stafftop_uy = chord->bottommostnote_stafftop_uy + MAX(CONST_STEP_UY, note_get_accidental_top_uextension(r_ob, chord->firstnote));
+                 chord->bottommost_stafftop_uy_noacc = chord->bottommostnote_stafftop_uy + CONST_STEP_UY;
+@@ -25369,7 +25386,7 @@ void calculate_chord_parameters(t_notation_obj *r_ob, t_chord *chord, int clef,
+                     chord->bottommost_stafftop_uy = chord->bottommostnote_stafftop_uy + MAX(CONST_STEP_UY * ratio, note_get_accidental_bottom_uextension(r_ob,curr_nt));
+                 } else {
+                     if (r_ob->obj_type == k_NOTATION_OBJECT_SCORE)
+-                        chord->bottommost_stafftop_uy = chord->bottommost_stafftop_uy_noacc = MAX(0, chord->bottommostnote_stafftop_uy + 7 * CONST_STEP_UY * ratio);
++                        chord->bottommost_stafftop_uy = chord->bottommost_stafftop_uy_noacc = MAX(chord_is_on_other_staff(r_ob, chord) ? -1e9 : 0, chord->bottommostnote_stafftop_uy + 7 * CONST_STEP_UY * ratio);
+                     else
+                         chord->bottommost_stafftop_uy = chord->bottommost_stafftop_uy_noacc = chord->bottommostnote_stafftop_uy + 7 * CONST_STEP_UY * ratio;
+                 }
+@@ -25383,7 +25400,7 @@ void calculate_chord_parameters(t_notation_obj *r_ob, t_chord *chord, int clef,
+                     chord->topmost_stafftop_uy = chord->topmostnote_stafftop_uy - MAX(CONST_STEP_UY * ratio, note_get_accidental_top_uextension(r_ob, curr_nt));
+                 } else {
+                     if (r_ob->obj_type == k_NOTATION_OBJECT_SCORE)
+-                        chord->topmost_stafftop_uy = chord->topmost_stafftop_uy_noacc = MIN(staff_bottom_y - staff_top_y - CONST_MIN_TOPSTAFF_STEMTIP_UPOSITION, chord->topmostnote_stafftop_uy - 7 * CONST_STEP_UY * ratio);
++                        chord->topmost_stafftop_uy = chord->topmost_stafftop_uy_noacc = MIN(chord_is_on_other_staff(r_ob, chord) ? 1e9 : staff_bottom_y - staff_top_y - CONST_MIN_TOPSTAFF_STEMTIP_UPOSITION, chord->topmostnote_stafftop_uy - 7 * CONST_STEP_UY * ratio);
+                     else
+                         chord->topmost_stafftop_uy = chord->topmost_stafftop_uy_noacc = chord->topmostnote_stafftop_uy - 7 * CONST_STEP_UY * ratio;
+                 }
+diff --git a/source/mains/score/score_api.c b/source/mains/score/score_api.c
+index 7ab2f13..dc84cd7 100644
+--- a/source/mains/score/score_api.c
++++ b/source/mains/score/score_api.c
+@@ -9581,6 +9581,11 @@ void paint_scorevoice(t_score *x, t_scorevoice *voice, t_object *view, t_jgraphi
+ 														 (x->r_ob.j_mousedown_obj_type == k_SLUR_END_POINT && ((t_slur *) x->r_ob.j_mousedown_ptr)->end_note == curr_nt)))
+ 							notecolor = color_interp(notecolor, build_jrgba(1., 0.7, 0.7, 1.), 0.5); 
+ 						
++                        // cbach: a note drawn on another staff is red, unless selected or playing
++                        t_voice *other_staff = bach_rigo_di_arrivo ? bach_rigo_di_arrivo((t_notation_obj *) x, curr_nt) : NULL;
++                        if (other_staff && !is_note_played && !(!note_unselected && (is_chord_selected || is_note_selected)))
++                            notecolor = build_jrgba(0.83, 0., 0., 1.);
++						
+ 						notehead_uwidth = curr_nt->notehead_uwidth;
+ 						chord_first_notehead_uwidth = notehead_uwidth;
+ 						
+@@ -9613,7 +9618,10 @@ void paint_scorevoice(t_score *x, t_scorevoice *voice, t_object *view, t_jgraphi
+                         
+                         additional_notehead_correction = (rat_rat_cmp(curr_ch->figure, RAT_1OVER2) <= 0) ? 0. : 2.;
+ 
+-                        get_ledger_lines((t_notation_obj *) x, (t_voice *) voice, scaleposition, &num_ledger_lines, ledger_lines_y); // let's obtain the list of ledger lines y
++                        if (other_staff) // cbach: ledger lines of the staff the note is on, from the position it has there
++                            get_ledger_lines((t_notation_obj *) x, other_staff, (long)round((scaleposition_to_yposition((t_notation_obj *) x, 0, other_staff) - note_y_real) / x->r_ob.step_y), &num_ledger_lines, ledger_lines_y);
++                        else
++                            get_ledger_lines((t_notation_obj *) x, (t_voice *) voice, scaleposition, &num_ledger_lines, ledger_lines_y); // let's obtain the list of ledger lines y
+                         for (i = 0; i < num_ledger_lines; i++)
+                             paint_line(g, mainstaffcolor, note_x_real - CONST_LEDGER_LINES_HALF_UWIDTH * grace_ratio * curr_nt->notehead_resize * x->r_ob.zoom_y, ledger_lines_y[i], note_x_real + (additional_notehead_correction + CONST_LEDGER_LINES_HALF_UWIDTH) * grace_ratio * curr_nt->notehead_resize * x->r_ob.zoom_y, ledger_lines_y[i], 1.);
+                         
