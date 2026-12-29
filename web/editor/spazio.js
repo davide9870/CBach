@@ -201,7 +201,7 @@ export function attacca(base) {
     if (base.spazioFermo || motore.occupato(o) || base.ascolto?.staSuonando?.(o)) { chiedi(400); return; }
     const ora = numeri(); if (testo(ora) !== scritto) minimi = [...suoi.get(testo(ora)) ?? ora];
     // Con la grandezza su «Auto» il riquadro e i righi cambiano insieme: si ricontrolla finché torna.
-    esterni.aggiorna();
+    base.legature?.aggiorna?.(); esterni.aggiorna();   // prima le legature di adesso, poi i segni che ne escono
     for (let giro = 0; giro < 4; giro++) {
       const adesso = numeri(), vuole = serve(adesso)?.map((v, i) => Math.max(minimi[i] ?? 26, v)); if (!vuole) return;
       // Chi è già a posto resta fermo, se no a ogni giro si sposta di una frazione e lo score non torna mai uguale.

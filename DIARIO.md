@@ -1554,3 +1554,18 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Provato** (Chromium, `prova-15-strumenti-100-battute.llll`): rotella obliqua, le due barre, clic su una nota dopo aver scorso; prove dell'editor.
 
 **Non provato**: Mac (trackpad vero). Le frecce della tastiera non fanno seguire la vista in verticale, come prima.
+
+## 29 dicembre 2026 — Editor dello score: regole anticollisione e nuovi simboli (ramo `claude/project-thread-zk6rd3`, parte da `claude/project-thread-rotfw8`)
+**Fatto** (tutto nella pagina, nessuna modifica a bach)
+- `web/editor/disposizione.js`: un solo modulo con le distanze e l'ordine dei segni; dinamiche e forcelle disegnate per catene collegate, ognuna alla sua quota (`segni-dinamici.js`).
+- `segni-esterni.js`: accenti ai capi delle legature, trillo, corone e arcate fuori dalle legature. I segni di bach restano nei dati, se ne nasconde solo il disegno.
+- `simboli.js`: parole con le dinamiche («sempre p sub.», nel campo Shift D), linea di durata delle tecniche, pedale, arpeggio, numeri di prova, testo cantato (Shift L). Pulsanti «Ped.», «Ped ∧», «Arpeggio», «Tech line», «Rehearsal». Tutto finisce in slot di bach (l'editor crea gli slot «pedal», «arpeggio», «rehearsal», «technique line», «dynamic words» alla prima volta; il testo cantato è lo slot 21) e nel MusicXML.
+- Teste «Ornate X» e «Old diamond» nel menu Notehead; glissando ondulato (pulsante «Wavy gliss»).
+
+**Provato** (Linux, Chromium): tutte le prove di `prove/editor/finale/` più la nuova `simboli.mjs`; `mischiati` aveva trovato un errore nel ripeti dopo annulla (spazio fra i righi calcolato con le legature vecchie), corretto in `spazio.js`. `serie.mjs` ha 18 casi su 102 che non tornano, `armature.mjs` 2 e `base-pagina.mjs` 5: falliscono anche sul ramo di partenza (casi scritti con i vecchi tasti).
+
+**Non provato**: Mac, Safari, apertura in Dorico del MusicXML esportato, il brano grande a 15 strumenti, velocità.
+
+**Limiti noti**: le dinamiche stanno sempre sotto (anche per le voci, sotto il testo cantato); una legatura più lunga di un'ottava non va fuori dall'ottava; ordine fra parentesi delle terzine e legature non trattato; l'arpeggio non allarga lo spazio a sinistra delle alterazioni; i nuovi simboli non si importano dai file .dorico; le distanze sono costanti in `disposizione.js`, non ancora nel file delle impostazioni.
+
+**Prossimo passo**: prova di Davide sulla pagina di prova; poi distanze nelle impostazioni e correzioni.
