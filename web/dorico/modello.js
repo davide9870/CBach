@@ -8,7 +8,7 @@ import { figli, figlio, frazione, tipato, valore } from './lettore.js';
 import { EVENTI, FUORI, PROPRIETA } from './parametri.js';
 
 const RIGO = () => ({ chiavi: [], ottave: [], dinamiche: [], voci: [] }), VOCE = () => ({ note: [], grazie: [], gruppi: [], legature: [], tecniche: [], glissandi: [], dinamiche: [] });
-const VUOTE = () => ({ ...VOCE(), ...RIGO(), metri: [], tempi: [] });
+const VUOTE = () => ({ ...VOCE(), ...RIGO(), metri: [], tempi: [], pause: [] });
 const piu = ([a, b], [c, d]) => frazione(`${a * d + c * b}/${b * d}`), num = ([a, b]) => a / b;
 
 export function creaModello(radice, { flusso = 0 } = {}) {
@@ -53,6 +53,6 @@ export function creaModello(radice, { flusso = 0 } = {}) {
   if (tutti.length > 1) segna(`Other flows (${tutti.length - 1}): only “${valore(f, 'flowName') || flusso + 1}” is imported`);
   const suoni = strumenti.flatMap((s) => s.righi.flatMap((r) => r.voci.flatMap((v) => v.note))), ultimi = [...suoni.map((n) => piu(n.pos, n.dur)), frazione(valore(f, 'minimumNotatedLength', 'length'))];
   return { titolo: valore(f, 'flowInfo', 'title') || valore(radice, 'info', 'title'), autore: valore(f, 'flowInfo', 'composer') || valore(radice, 'info', 'composer'), versione: valore(radice, 'info', 'lastSavedVersion'), flussi: tutti.length,
-    fine: ultimi.reduce((a, b) => (num(b) > num(a) ? b : a), [0, 1]), metri: base.metri, tempi: base.tempi, strumenti, altro };
+    fine: ultimi.reduce((a, b) => (num(b) > num(a) ? b : a), [0, 1]), metri: base.metri, tempi: base.tempi, pause: base.pause, strumenti, altro };
 }
 const parole = (n) => n.replace(/EventDefinition$/, '').replace(/^k(?=[A-Z])/, '').replace(/([a-z])([A-Z])/g, '$1 $2');

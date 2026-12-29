@@ -17,6 +17,8 @@ export async function immagine(base) {
   // bach dispone il brano mentre disegna: dopo ogni cambio di misura o di posto serve un disegno prima di fidarsi.
   // Anche le parti cambiano la disposizione mentre disegnano (il posto dell'armatura a inizio rigo): si disegna con loro.
   const sistema = () => { for (let n = 0; n < 2; n++) { motore.avanza(0); riquadro.disegna(); } };
+  base.spazioFermo = true;   // spazio.js aspetta: con la misura dell'immagine cambierebbe lo spazio fra i righi, e non tornerebbe uguale
+  try {
   const torna = vista(motore, o, sistema), lascia = fermaVerticale(motore, o, sistema); motore.invia(o, 0, 'scroll horizontal 0'); sistema();
   const b = esporta(motore, o, 'png'), v = new DataView(b.buffer, b.byteOffset), W = v.getUint32(16), H = v.getUint32(20);
   const sfondo = await createImageBitmap(new Blob([b], { type: 'image/png' })), uscita = Object.assign(document.createElement('canvas'), { width: W, height: H }), c = uscita.getContext('2d');
@@ -32,11 +34,13 @@ export async function immagine(base) {
     for (const f of riquadro.dopo) f(W, H, 1);
     c.drawImage(foglio, 0, 0);
   } finally {
-    base.perImmagine = false; lascia(); tela.style.cssText = stile; motore.schermo.dimentica(superficie); motore.misura(o, w, h, window.devicePixelRatio || 1); sistema(); torna();
-    if (punto) base.mettiPunto(punto); riquadro.disegna();
+    base.perImmagine = false; tela.style.cssText = stile; motore.schermo.dimentica(superficie); motore.misura(o, w, h, window.devicePixelRatio || 1); lascia(); sistema(); torna();
+    // bach tiene i livelli già disegnati, con le stanghette e il posto dell'armatura di un attimo prima: «refresh» li rifà.
+    if (punto) base.mettiPunto(punto); for (let n = 0; n < 2; n++) { motore.invia(o, 0, 'refresh'); motore.avanza(0); riquadro.disegna(); }
   }
   const fatto = await new Promise((f) => uscita.toBlob(f, 'image/png')); if (!fatto) throw new Error('the image is too large for this browser');
   return new Uint8Array(await fatto.arrayBuffer());
+  } finally { base.spazioFermo = false; }
 }
 // Con vzoom «Auto» bach sceglie la grandezza dalla scatola e può cambiarla a metà strada: immagine e foglio non
 // coinciderebbero. Per il tempo dell'esportazione si scrive il numero che vale adesso.

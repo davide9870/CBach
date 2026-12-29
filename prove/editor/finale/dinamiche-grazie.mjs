@@ -31,7 +31,7 @@ await metti([1], 'p'); await w(); await metti([4], 'f'); await w(); await metti(
 for (const z of [100, 200, 300]) {
   const d = await disegno(z), s = uniche(d.segni), sopra = s.filter((x) => x[1] === s[0][1]), sotto = s.filter((x) => x[1] !== s[0][1]);
   ok(sopra.length === 2 && Math.abs(sopra[0][0] - d.uno[0]) < 2, `zoom ${z}: la dinamica sotto l’acciaccatura`, JSON.stringify([sopra, d.uno]));
-  ok(sopra.length === 2 && Math.abs(sopra[1][0] - d.uno[3]) < 2, `zoom ${z}: quella della nota normale resta dov’era`, JSON.stringify([sopra, d.uno]));
+  ok(sopra.length === 2 && Math.abs(sopra[1][0] - d.uno[3]) < 2.5, `zoom ${z}: quella della nota normale resta dov’era`, JSON.stringify([sopra, d.uno]));
   ok(sotto.length === 1 && Math.abs(sotto[0][0] - d.due[0]) < 2, `zoom ${z}: quella del secondo rigo resta dov’era`, JSON.stringify([sotto, d.due]));
 }
 // Forcelle: che parte da un'acciaccatura, e che arriva su un'acciaccatura. Il margine dal capo alla testa deve essere

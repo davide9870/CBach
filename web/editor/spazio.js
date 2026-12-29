@@ -14,6 +14,7 @@ import { leggi } from '../script/llll.js';
 const RIGO = 24;         // l'altezza di un rigo di cinque righe, nell'unità di «voicespacing»
 const MARGINE = .5;      // spazio libero minimo, in righi
 const COLONNA = 1.5;     // larghezza delle colonne in cui si cercano gli incontri, in righi
+const BARRA = 10;        // px in fondo, dove bach disegna la barra di scorrimento sopra le note
 const ATTESA = 80;       // ms
 
 export function attacca(base) {
@@ -31,9 +32,10 @@ export function attacca(base) {
         const cime = Number.isFinite(a.punta) ? [...y, a.punta] : y;
         l.push({ voce, nota: true, x0: a.x - r, x1: a.x + r, y0: Math.min(...cime) - r * .8, y1: Math.max(...cime) + r * .8 });
       }
-    for (const f of ingombri) l.push(...f());
+    // «nota»: seguono le note, quindi nelle misure con note sull'altro rigo non contano neanche loro (vedi «incrociate»).
+    for (const f of ingombri) l.push(...f().map((b) => ({ ...b, nota: true })));
     // Le linee di 8va e 8vb (chiavi.js).
-    for (const x of base.chiavi?.postoOttave() ?? []) l.push({ voce: x.s.v, x0: x.x0, x1: x.x1, y0: x.y0, y1: x.y1, ottava: true });
+    for (const x of base.chiavi?.postoOttave() ?? []) l.push({ voce: x.s.v, x0: x.x0, x1: x.x1, y0: x.y0, y1: x.y1, ottava: true, nota: true });
     return l;
   }
   // Le misure con note sull'altro rigo: lì note, gambi e travature della voce vanno verso il rigo vicino e crescono con
@@ -152,17 +154,19 @@ export function attacca(base) {
       // altrorigo.js allarga di poco per far coincidere i tagli addizionali: con note incrociate quel poco non si toglie.
       if (!incrocio || manca > 0 || manca < -8) nuovi[v] += manca;
     }
-    if (h) nuovi[r.length] += (Math.max(r.at(-1)[1], ...s.map((b) => b.y1)) + m - h) * u;
+    if (h) nuovi[r.length] += (Math.max(r.at(-1)[1], ...s.map((b) => b.y1)) + m + BARRA - h) * u;
     return nuovi;
   }
   function adatta() {
     clearTimeout(attesa); attesa = 0; if (!base.acceso) return;
-    if (motore.occupato(o) || base.ascolto?.staSuonando?.(o)) { chiedi(400); return; }
+    if (base.spazioFermo || motore.occupato(o) || base.ascolto?.staSuonando?.(o)) { chiedi(400); return; }
     const ora = numeri(); if (testo(ora) !== scritto) minimi = [...ora];
     // Con la grandezza su «Auto» il riquadro e i righi cambiano insieme: si ricontrolla finché torna.
     for (let giro = 0; giro < 4; giro++) {
       const adesso = numeri(), vuole = serve(adesso)?.map((v, i) => Math.max(minimi[i] ?? 26, v)); if (!vuole) return;
-      if (vuole.every((v, i) => Math.abs(v - (adesso[i] ?? 26)) < 1.5)) break;
+      // Chi è già a posto resta fermo, se no a ogni giro si sposta di una frazione e lo score non torna mai uguale.
+      vuole.forEach((v, i) => { if (Math.abs(v - (adesso[i] ?? 26)) < 1.5) vuole[i] = adesso[i] ?? 26; });
+      if (vuole.every((v, i) => v === (adesso[i] ?? 26))) break;
       motore.cambia(o, 'voicespacing', testo(vuole)); scritto = testo(numeri());
       motore.avanza(0); motore.disegna(o);
     }

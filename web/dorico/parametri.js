@@ -36,6 +36,7 @@ const FIGURA = { 10: [1, 1], 9: [1, 2], 8: [1, 4], 7: [1, 8], 6: [1, 16], 5: [1,
 export const figuraDi = (l) => { const f = FIGURA[l?.[0]]; if (!f) return null; let [a, b] = f; for (let k = 0; k < (l[1] ?? 0); k++) { a = a * 2 + 1; b *= 2; } return [a, b]; };
 const metriDi = (e) => figli(e, 'barDivisionData', 'timeSignature', 'timeSignaturesAndDivisions').map((x) => figlio(x, 'timeSignature')).filter(Boolean).map((x) => [valore(x, 'numerator'), Number(valore(x, 'denominator'))]);
 const STANGHETTE = { kNormal: 'n', kDouble: 't', kFinal: 'f', kDashed: 'd', kThick: 's', kTick: 'k', kNone: 'h', kInvisible: 'h' };
+const CORONE = { kNormal: 'fermup', kShort: 'fermshort', kLong: 'fermlong' };
 const parola = (id) => id.replace(/^.*\./, '').replace(/Text$/, '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
 
 // «dove» è il posto del modello che riceve l'oggetto: il brano (tempi e metri), un rigo o una voce.
@@ -71,6 +72,12 @@ export const EVENTI = {
     if (t && !figura) c.altro('Metronome mark with an unknown beat unit');
     if (valore(d, 'type') !== 'kAbsolute') c.altro(`Tempo of type ${valore(d, 'type').slice(1)}`);
     if (testo || (t && figura)) c.dove.tempi.push({ pos: c.pos, figura, bpm: t && figura ? velocita(t) : null, testo });
+  } },
+  // Le corone valgono per tutti i righi: in bach ogni rigo ha la sua, sulla nota che c'è in quel punto. Respiri e cesure
+  // si dicono solo per nome: non si sa ancora se il loro punto è la nota prima o quella dopo.
+  PauseEventDefinition: { nome: 'Fermatas', leggi: (e, c) => {
+    const d = figlio(e, 'pauseData'), tipo = valore(d, 'pauseType'), lunga = valore(d, 'fermataDuration'), segno = tipo === 'kFermata' ? CORONE[lunga] : null;
+    if (!segno || !c.dove.pause) c.altro({ kFermata: `Fermata of type ${lunga.slice(1)}`, kBreathMark: 'Breath mark', kCaesura: 'Caesura' }[tipo] ?? `Pause ${tipo}`); else c.dove.pause.push({ pos: c.pos, segno });
   } },
   GradualTempoChangeEventDefinition: { nome: 'rit., accel.', leggi: (e, c) => { const d = figlio(e, 'data'), fine = Number(valore(d, 'finalTempoPercent')); c.dove.tempi.push({ pos: c.pos, dur: c.dur, testo: valore(d, 'text') || parola(valore(d, 'presetID')) }); if (fine && fine !== 100) c.altro(`Gradual speed change of “${valore(d, 'text')}” (to ${fine}%): written, not played`); } },
 };

@@ -8,6 +8,7 @@
 import { leggi, scrivi } from '../script/llll.js';
 import { confronta, meno, per, piu, raz, testoRaz } from '../editor/base.js';
 import { DEFINITI } from '../editor/tremolo.js';
+import { DEFINITI as SEGNI } from '../editor/segni.js';
 import { controlla, perBach } from '../editor/tecniche.js';
 import { CALCOLA } from '../editor/testi.js';
 import { nomeAutomatico, nomeDi } from '../editor/mostrato.js';
@@ -195,6 +196,13 @@ export function scoreDa(brano, prima = '') {
       if (b) slot20(b).fine = cerchio ? 'o' : '|'; else { const y = metti(f); if (y && !y.segno) y.segno = cerchio ? 'o' : '|'; }
     }
   }
+  // ---- Corone: una per rigo, sulla voce più alta che ha una nota in quel punto
+  const nuovi = new Set();
+  for (const c of brano.pause ?? []) for (const r of tuttiRighi) {
+    const v = voci.slice(r.prima - 1, r.prima - 1 + r.quante), a = v.map((x) => accordoA(x, c.pos)).find((x) => x && pari(x.pos, c.pos)) ?? v.map((x) => accordoA(x, c.pos)).find(Boolean);
+    if (!a) { segna('Fermata on a rest', c.pos); continue; }
+    const s = a.note.at(-1).slot; s.set(22, [s.get(22), c.segno].filter(Boolean).join(' ')); nuovi.add(c.segno);
+  }
   for (const r of tuttiRighi) dinamiche(r.dinamiche, voci.slice(r.prima - 1, r.prima - 1 + r.quante));
   for (const v of voci) dinamiche(v.dinamiche, [v]);
   for (const [a, s] of scritte) {
@@ -222,6 +230,7 @@ export function scoreDa(brano, prima = '') {
   }
   const corpo = voci.map((v) => `[ ${v.albero.map((m, i) => `[ [ ${m.metro} [ ${tempi[i].join(' ')} ]${barre[i]} ] ${ramo(m, v.pezzi.filter((p) => confronta(p.pos, m.pos) >= 0 && confronta(p.pos, fineDi(m)) < 0))} ]`).join(' ')} ]`).join(' ');
   const segni = [...slot.articolazioni.map((l) => `[ ${scrivi(l)} ]`), ...(trem4 && !slot.articolazioni.some((l) => /trem4/.test(scrivi(l))) ? [`[ ${DEFINITI.trem4} ]`] : []),
+    ...[...nuovi].filter((n) => !slot.articolazioni.some((l) => l.some((c) => c[0] === 'fullname' && c[1] === n))).map((n) => `[ ${SEGNI[n]} ]`),
     ...[...simboli.values()].filter((t) => !slot.articolazioni.some((l) => l.some((c) => c[0] === 'fullname' && pulito(c.slice(1).join(' ')) === t.nome))).map(perBach)];
   const testa = [slot.testo(), segni.length ? `[ articulationinfo ${segni.join(' ')} ]` : '', `[ clefs ${chiaviInizio.join(' ')} ]`, `[ keys ${voci.map(() => 'CM').join(' ')} ]`, `[ voicenames ${nomi.join(' ')} ]`, `[ voicespacing ${spazi.join(' ')} ]`, `[ numparts ${parti.join(' ')} ]`, `[ markers ${marker.join(' ')} ]`];
   for (const x of altro.values()) x.posti = [...new Set(x.posti.map((p) => misuraA(p) + 1))].sort((a, b) => a - b);

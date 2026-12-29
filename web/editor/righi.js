@@ -210,7 +210,8 @@ export function attacca(base) {
     unici.forEach((u, i) => { if (i && uniti(unici[i - 1].voci.at(-1), u.voci[0])) tratti.at(-1)[1] = u.y1; else tratti.push([u.y0, u.y1]); });
     const nuovo = tratti.length > 1 ? { da: unici[0].y0, a: unici.at(-1).y1, tratti } : null, testo = JSON.stringify(nuovo);
     if (testo === spezzate) return;
-    spezzate = testo; motore.schermo.stanghette = nuovo; base.riquadro.chiedi();
+    spezzate = testo; motore.schermo.stanghette = nuovo;
+    motore.invia(base.oggetto, 0, 'refresh'); base.riquadro.chiedi();   // senza «refresh» bach rimette il livello già disegnato, con le stanghette di prima
   }
   // bach scrive il nome accanto al primo rigo: con due righi va a metà della graffa, come in Dorico.
   let spostati = '';

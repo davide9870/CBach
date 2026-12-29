@@ -1439,3 +1439,23 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 
 **Non provato**: Mac, Dorico, ascolto a orecchio del brano nuovo. Nel brano non ci sono due voci sullo stesso rigo.
 
+## 29 dicembre 2026 — Importazione da Dorico: secondo rigo, grandezza dello score, corone (ramo `claude/project-thread-qwytzm`)
+**Fatto**
+- Unito il ramo dell'editor (`claude/project-thread-rotfw8`).
+- Secondo rigo fuori vista: con tecniche su misure che hanno note sull'altro rigo, `web/editor/spazio.js` allargava senza fine. Ora quegli ingombri seguono la regola delle note spostate. Chi è già a posto resta fermo, e sotto l'ultimo rigo c'è spazio per la barra di scorrimento.
+- Score a volte grande un terzo: cambiando misura alla scatola, Max manda a bach «oksize» e bach ricalcola vzoom «Auto». Il finto Max non lo manda. `web/riquadro.js` riscrive «vzoom Auto» dopo ogni cambio di misura; bach e finto Max non sono toccati.
+- `web/editor/righi.js`: quando cambia il punto in cui si spezzano le stanghette manda «refresh», se no bach rimette il livello già disegnato. `web/editor/immagine.js`: dopo un'immagine PNG lo score torna identico.
+- Importazione: corone (corta, normale, lunga) sulle note. Respiri, cesure, altre corone e corone sulle pause sono elencati per nome.
+
+**Provato**
+- Prove di `prove/dorico` (nuova: `spazio.mjs`), di `prove/editor/finale`, tecniche, segni e tremolo, in Chromium. `coppie.mjs` è lunga: si lancia un segno per volta.
+- Due prove passavano solo perché lo score era rimpicciolito: allargata la tolleranza in `voci.mjs` (gli unisoni affiancati di bach distano una testa) e in `dinamiche-grazie.mjs` (2,5 pixel).
+- Un progetto vero per pianoforte: le note rilette da bach sono uguali al file.
+
+**Non provato:** Mac e app Claude, brani con molti strumenti, ascolto a orecchio.
+
+**Da sapere**
+- Le tecniche scritte nel brano arrivano con testo e freccia. L'elenco delle tecniche create nella libreria del progetto non si importa: quelle fatte di più pezzi (testo e simbolo insieme) non entrano nel nostro elenco, che ne vuole uno solo.
+- Lo spazio si calcola sulle note visibili: scorrendo può restare qualche sovrapposizione.
+
+**Prossimo passo:** prova piccola di esportazione in `.dorico`.

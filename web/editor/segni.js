@@ -38,7 +38,7 @@ const GRUPPO = new Map([...ARTICOLAZIONI.map(([n, , , g]) => [n, g]), ['ferm', '
 const ULTIMA = new Set(['durata', 'respiro']);
 
 // Il testo di Bravura comincia molto sopra il segno: gli spostamenti in alto lo compensano (misurati nella pagina).
-const DEFINITI = {
+export const DEFINITI = {
   stress: '[fullname stress] [shortname stress] [font Bravura] [basept 24] [position noteside] [mainchar 58550] [flippedchar 58551] [mainheight 5] [flippedheight 5] [mainyshift 50] [flippedyshift 46] [options outsidestaff centerovernote] [xmlarticulations stress]',
   breath: '[fullname breath] [shortname breath] [font Bravura] [basept 24] [position abovenote] [mainchar 58574] [mainheight 5] [mainxshift 16] [mainyshift 46] [options outsidestaff] [xmlarticulations breath-mark]',
   caesura: '[fullname caesura] [shortname caesura] [font Bravura] [basept 24] [position abovenote] [mainchar 58577] [mainheight 5] [mainxshift 16] [mainyshift 42] [options outsidestaff] [xmlarticulations caesura]',

@@ -26,12 +26,12 @@ await tasto('v'); await tasto('Shift+V'); s = await stato();
 ok('una voce vuota si riusa', s.parti === '3 1' && s.punto === 3, JSON.stringify(s));
 await tasto('Meta+z'); await tasto('Control+z'); s = await stato();
 ok('un annulla toglie la voce', s.parti === '2 1' && s.voci.length === 3, JSON.stringify(s));
-// Stesso momento, stessa posizione: quattro semiminime nella voce nuova sotto quattro della prima.
+// Stesso momento, stessa posizione (gli unisoni bach li mette affiancati: una testa di distanza, 12 px con il rigo a 36): quattro semiminime nella voce nuova sotto quattro della prima.
 await f(() => { base.motore.invia(base.oggetto, 0, 'score [ [ [[4 4] [1/4 72]] [1/4 [7200 100]] [1/4 [7400 100]] [1/4 [7600 100]] [1/4 [7700 100]] ] [ [[4 4]] [1/1 [7200 100]] ] ] [ [ [[4 4] [1/4 72]] [1/1 [4800 100]] ] [ [[4 4]] [1/1 [4800 100]] ] ]'); base.motore.cambia(base.oggetto, 'numparts', '1 1'); base.motore.cambia(base.oggetto, 'clefs', 'G F'); base.motore.avanza(0); }); await w();
 await f(() => base.mettiPunto({ voce: 1, misura: 1, posizione: [0, 1] })); await tasto('Shift+V');
 for (const t of ['5', 'c', 'd', 'e', 'f', 'g']) await tasto(t);
 const x = await f(() => { const per = Map.groupBy(base.motore.accordi(base.oggetto, 0), (a) => a.voce), xs = (v) => { const id = per.get(v).map((a) => a.id); return base.motore.posizioni(base.oggetto, id[0], id.at(-1)).accordi.map((a) => Math.round(a.note[0][0])); }; return [xs(1), xs(2)]; });
-ok('le due voci sono allineate', x[1].length >= 5 && x[0].every((q, i) => Math.abs(q - x[1][i]) <= 8), JSON.stringify(x));
+ok('le due voci sono allineate', x[1].length >= 5 && x[0].every((q, i) => Math.abs(q - x[1][i]) <= 13), JSON.stringify(x));
 await p.screenshot({ path: '/tmp/h/voci2.png', clip: { x: 0, y: 130, width: 700, height: 250 } });
 ok('nessun errore', !errori.length, errori.join(' ').slice(0, 300));
 console.log(male ? `${male} prove fallite` : 'tutto ok'); await chiudi(); process.exit(male ? 1 : 0);
