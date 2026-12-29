@@ -24,7 +24,7 @@ export function trascinaDinamiche(base) {
   };
   const testa = (id) => (id ? motore.posizioni(oggetto, id, id).accordi.find((q) => q.id === id)?.note[0]?.[0] : undefined);
   // Le dinamiche possono essere scese per far posto alle note (spazio.js): le fasce dei segni scendono con loro.
-  const giu_ = () => base.spazio?.scostamento ?? 0;
+  const giu_ = (voce, x) => base.spazio?.scostamento(voce, x) ?? 0;
   const dove = (a, fine) => {
     const q = base.posto({ voce: a.voce, misura: a.misura, posizione: fine ? piu(a.posizione, a.durata) : a.posizione });
     if (q && !fine) q.x = testa(numeri.get(chi(a))) ?? q.x;
@@ -60,7 +60,7 @@ export function trascinaDinamiche(base) {
     return out;
   }
   function forcellaSotto(x, y) {
-    for (const f of forcelle()) if (x > f.x0 - .7 * f.sp && x < f.x1 + .7 * f.sp && y - giu_() >= f.q.y1 + 1.5 * f.sp && y - giu_() <= f.q.y1 + 8 * f.sp) {
+    for (const f of forcelle()) if (x > f.x0 - .7 * f.sp && x < f.x1 + .7 * f.sp && y - giu_(f.voce, x) >= f.q.y1 + f.sp && y - giu_(f.voce, x) <= f.q.y1 + 6 * f.sp) {
       const maniglia = Math.min(1.5 * f.sp, (f.x1 - f.x0) / 3);
       return { ...f, presa: x < f.x0 + maniglia ? 'inizio' : x > f.x1 - maniglia ? 'fine' : 'tutta' };
     }
@@ -128,7 +128,7 @@ export function trascinaDinamiche(base) {
       // Il segno di fine sta subito prima del punto in cui la nota finisce: a sinistra
       // della dinamica della nota dopo, che altrimenti sarebbe sotto lo stesso puntatore.
       const sp = (q.y1 - q.y0) / 4, dx = Math.abs(x - (fine ? q.x - 1.5 * sp : q.x));
-      if (dx <= (fine ? 1 : 2) * sp && y - giu_() >= q.y1 + 1.5 * sp && y - giu_() <= q.y1 + 8 * sp && (!meglio || dx < meglio.dx)) meglio = { a, segno, fine, q, sp, dx };
+      if (dx <= (fine ? 1 : 2) * sp && y - giu_(a.voce, q.x) >= q.y1 + sp && y - giu_(a.voce, q.x) <= q.y1 + 6 * sp && (!meglio || dx < meglio.dx)) meglio = { a, segno, fine, q, sp, dx };
     }
     return meglio;
   }
@@ -253,7 +253,7 @@ export function trascinaDinamiche(base) {
       if (marcato?.forcella) {
         const f = forcelle().find((x) => chi(x.da.a) === marcato.chiave && (x.segno.join(' ') === marcato.segno || x.segno[2] === marcato.segno.split(' ')[2]));
         if (f) {
-          const y = f.q.y1 + giu_() + 2.5 * f.sp; ctx.fillStyle = 'rgba(42, 120, 214, .18)'; ctx.strokeStyle = '#2a78d6'; ctx.fillRect(f.x0, y, f.x1 - f.x0, 3.5 * f.sp); ctx.strokeRect(f.x0, y, f.x1 - f.x0, 3.5 * f.sp);
+          const y = f.q.y1 + giu_(f.voce, f.x0) + f.sp; ctx.fillStyle = 'rgba(42, 120, 214, .18)'; ctx.strokeStyle = '#2a78d6'; ctx.fillRect(f.x0, y, f.x1 - f.x0, 3.5 * f.sp); ctx.strokeRect(f.x0, y, f.x1 - f.x0, 3.5 * f.sp);
           ctx.fillStyle = '#2a78d6'; for (const x of [f.x0, f.x1]) ctx.fillRect(x - .35 * f.sp, y + 1.4 * f.sp, .7 * f.sp, .7 * f.sp);
         }
       } else if (marcato) {
@@ -261,21 +261,21 @@ export function trascinaDinamiche(base) {
         const q = punto(marcato.da);
         if (q) {
           const sp = (q.y1 - q.y0) / 4, x0 = q.x - (marcato.da.fine ? 3 : 1.5) * sp, x1 = x0 + 3 * sp;
-          ctx.fillStyle = 'rgba(42, 120, 214, .18)'; ctx.strokeStyle = '#2a78d6'; ctx.fillRect(x0, q.y1 + giu_() + 2.5 * sp, x1 - x0, 3.5 * sp); ctx.strokeRect(x0, q.y1 + giu_() + 2.5 * sp, x1 - x0, 3.5 * sp);
+          ctx.fillStyle = 'rgba(42, 120, 214, .18)'; ctx.strokeStyle = '#2a78d6'; ctx.fillRect(x0, q.y1 + giu_(marcato.da.voce, q.x) + sp, x1 - x0, 3.5 * sp); ctx.strokeRect(x0, q.y1 + giu_(marcato.da.voce, q.x) + sp, x1 - x0, 3.5 * sp);
         }
       }
       if (!preso?.mosso) return;
       if (preso.forcella) {
         const m = mete(preso, preso.x); if (!m) return;
-        const { sp, q } = preso, y = q.y1 + giu_() + 4 * sp, [x0, x1] = [m.inizio.x, m.fine.x], a = preso.segno[2] === '>' ? [.7 * sp, 0] : [0, .7 * sp];
+        const { sp, q } = preso, y = q.y1 + giu_(preso.voce, preso.x) + 3 * sp, [x0, x1] = [m.inizio.x, m.fine.x], a = preso.segno[2] === '>' ? [.7 * sp, 0] : [0, .7 * sp];
         ctx.strokeStyle = '#2a78d6'; ctx.lineWidth = 1.5; ctx.beginPath(); for (const v of [-1, 1]) { ctx.moveTo(x0, y + v * a[0]); ctx.lineTo(x1, y + v * a[1]); } ctx.stroke();
         ctx.setLineDash([3, 3]); ctx.beginPath(); for (const x of [x0, x1]) { ctx.moveTo(x, q.y0); ctx.lineTo(x, y); } ctx.stroke(); ctx.setLineDash([]); return;
       }
       const { segno, q, sp, x } = preso, b = bersaglio(x), forcella = APERTE.includes(segno[2]) ? segno[2] : '';
       ctx.fillStyle = ctx.strokeStyle = '#2a78d6';
       ctx.font = `italic bold ${Math.round(2.4 * sp)}px "Times New Roman", serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(`${SCRITTA[segno[1]] ?? segno[1]}${forcella}`, x, q.y1 + giu_() + 4 * sp);
-      if (b) { ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(b.x, q.y0); ctx.lineTo(b.x, q.y1 + giu_() + 2.5 * sp); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.fillText(`${SCRITTA[segno[1]] ?? segno[1]}${forcella}`, x, q.y1 + giu_(preso.a.voce, x) + 3 * sp);
+      if (b) { ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(b.x, q.y0); ctx.lineTo(b.x, q.y1 + giu_(preso.a.voce, b.x) + 2.5 * sp); ctx.stroke(); ctx.setLineDash([]); }
     },
   };
 }

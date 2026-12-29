@@ -4,12 +4,14 @@
 // resta il minimo, e ci si torna quando le note rientrano.
 // Con note mostrate sull'altro rigo lo spazio si adatta lo stesso: quelle note non contano (stanno nel rigo vicino
 // apposta) e altrorigo.js le rimette al loro posto dopo ogni cambio.
-// Come in Dorico le dinamiche stanno più in fuori delle note e delle linee di 8vb, tutte su una riga per brano:
-// è l'attributo «dynamicsvadj» di bach (vale per tutti i righi), e conta anche per lo spazio fra i righi.
-//   base.spazio.scostamento   di quanti pixel le dinamiche sono scese sotto il loro posto di partenza
+// Come in Dorico le dinamiche stanno più in fuori delle note, delle legature e delle linee di 8vb, ogni catena alla
+// sua quota: le disegna la pagina (segni-dinamici.js) nel posto che dà disposizione.js, e contano per lo spazio.
+//   base.spazio.scostamento(voce, x)   di quanti pixel la dinamica lì è scesa sotto il suo posto normale
 //   base.spazio.ingombri      Set di funzioni () => [{ voce, x0, x1, y0, y1 }]: altri segni da contare, in pixel
 //   base.spazio.adatta()      subito, senza aspettare
 import { DEFINITI } from './segni.js';
+import { creaProfilo, DISTANZE } from './disposizione.js';
+import { creaDinamiche } from './segni-dinamici.js';
 import { leggi, leggiFermo } from '../script/llll.js';
 import { ingombri as archi } from '../legature.js';
 
@@ -21,7 +23,7 @@ const ATTESA = 80;       // ms
 
 export function attacca(base) {
   const { motore, oggetto: o } = base, ingombri = new Set(), via = []; let minimi = null, scritto = '', firma = '', attesa = 0;
-  let dinMinima = null, dinScritta = "", scostamento = 0;
+  const dyn = creaDinamiche(base);
   const numeri = () => (motore.leggi(o, 'voicespacing') ?? '').trim().split(/\s+/).map(Number);
   const testo = (l) => l.map((v) => String(Math.round(v * 100) / 100)).join(' ');
   const righi = () => leggiFermo(motore.chiedi(o, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1).map((v) => v?.[0]?.[1]?.map(Number)).filter((r) => r?.[1] > r?.[0]);
@@ -80,35 +82,26 @@ export function attacca(base) {
     return accordi;
   }
   if (base.legature) base.legature.ritocca = ritocca;
-  // Scende la riga delle dinamiche sotto tutto ciò che hanno sopra, e la aggiunge alle cose da contare.
+  // Le dinamiche: ogni catena alla sua quota, sotto tutto ciò che ha sopra (segni-dinamici.js, disposizione.js).
   function dinamiche(r, s) {
-    // bach dà gli slot di dinamica solo nel testo: gli accordi si accoppiano per ordine, pause escluse.
-    const tutti = Map.groupBy(motore.accordi(o, 0), (a) => a.voce), con = new Set();
     conTrillo = new Set();
-    base.musica().forEach((v, i) => v.flatMap((m) => m.accordi.filter((a) => !a.pausa)).forEach((a, k) => {
-      const id = tutti.get(i + 1)?.[k]?.id;
-      if (a.slot.get(20)?.length || a.note.some((n) => n.slot.get(20)?.length)) con.add(id);   // in un accordo bach la può tenere su una nota
-      if (a.note.some((n) => (n.slot.get(22) ?? []).flat(9).some((z) => /^(tr|trill)$/i.test(String(z))))) conTrillo.add(id);
+    const tutti = Map.groupBy(motore.accordi(o, 0), (a) => a.voce);
+    base.musica().forEach((v, i) => v.flatMap((m) => m.accordi).filter((a) => !a.pausa).forEach((a, k) => {
+      if (a.note.some((n) => (n.slot.get(22) ?? []).flat(9).some((z) => /^(tr|trill)$/i.test(String(z))))) conTrillo.add(tutti.get(i + 1)?.[k]?.id);
     }));
-    conDinamica = con; s.push(...trilli());
+    s.push(...trilli());
     if (!r.length) return;
-    const vadj = motore.leggi(o, 'dynamicsvadj'); if (vadj !== dinScritta) dinMinima = -Number(vadj);
-    const alto = r[0][1] - r[0][0], u = RIGO / alto, sp = alto / 4, mezza = .2 * Number(motore.leggi(o, 'dynamicsfontsize') || 12) / u;
-    const voci = new Map(); for (const a of motore.accordi(o, 0)) if (con.has(a.id)) voci.set(a.voce, [...voci.get(a.voce) ?? [], a.id]);
-    let serve = 0; const tratti = [];
-    for (const [voce, ids] of voci) {
-      const suoi = tutti.get(voce), x = dove(ids, motore.posizioni(o, suoi[0].id, suoi.at(-1).id).accordi), x0 = Math.min(...x) - sp, x1 = Math.max(...x) + 4 * sp, fondo = r[voce - 1]?.[1]; if (fondo === undefined) continue;
-      for (const b of s) if (stessoRigo(r, b.voce, voce) && !incrociata(b) && b.x1 > x0 && b.x0 < x1) serve = Math.max(serve, b.y1 - fondo + mezza + .3 * sp);
-      tratti.push({ voce, x0, x1, fondo });
+    dyn.leggi();
+    const profilo = creaProfilo(s.filter((b) => !incrociata(b)), (a, b) => stessoRigo(r, a, b));
+    const prima = profilo.scatole.length;
+    for (const p of dyn.posti()) {
+      const c = p.catena, pezzi = dyn.pezzi(p); if (!pezzi.length) continue;
+      c.D = profilo.posa({ voce: c.voce, lato: 'sotto', bordo: p.q.y1, sp: p.sp, ...DISTANZE.dinamica, pezzi });
     }
-    const quanto = Math.max(dinMinima * (1 / u), serve), nuovo = Math.round(quanto * u * 10) / 10;
-    if (Math.abs(nuovo - -Number(vadj)) >= 1) { motore.cambia(o, 'dynamicsvadj', String(-nuovo)); motore.disegna(o); }
-    dinScritta = motore.leggi(o, 'dynamicsvadj'); scostamento = Math.max(0, (-Number(dinScritta) - dinMinima) / u);
-    const giu = -Number(dinScritta) / u;
-    for (const t of tratti) s.push({ voce: t.voce, x0: t.x0, x1: t.x1, y0: t.fondo + giu - mezza, y1: t.fondo + giu + mezza });
+    s.push(...profilo.scatole.slice(prima));
   }
   // La linea ondulata del trillo sta sopra il rigo (o la nota) fino alla nota seguente: conta nello spazio fra i righi.
-  let conTrillo = new Set(), conDinamica = new Set();
+  let conTrillo = new Set();
   function trilli() {
     const l = [], r = leggiFermo(motore.chiedi(o, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1);
     for (const [voce, suoi] of Map.groupBy(motore.accordi(o, 0), (a) => a.voce)) {
@@ -123,25 +116,17 @@ export function attacca(base) {
     }
     return l;
   }
-  // Vero se lì c'è un trillo o la riga delle dinamiche: la griglia lascia il posto.
+  // Vero se lì c'è un trillo o una dinamica: la griglia lascia il posto.
   // I posti si calcolano una volta per disegno: la griglia chiede per ogni sua lineetta.
   let posti = [], quando = null;
   function coperta(x0, y0, x1, y1) {
-    if (!conTrillo.size && !conDinamica.size) return false;
-    if (motore.versione === undefined || quando?.v !== motore.versione || quando.t !== conTrillo || quando.d !== conDinamica) { posti = coperti(); quando = { v: motore.versione, t: conTrillo, d: conDinamica }; }
+    if (!conTrillo.size && !dyn.catene().length) return false;
+    if (motore.versione === undefined || quando?.v !== motore.versione || quando.t !== conTrillo || quando.d !== dyn.catene()) { posti = coperti(); quando = { v: motore.versione, t: conTrillo, d: dyn.catene() }; }
     return posti.some((b) => x1 >= b.x0 && x0 <= b.x1 && y1 >= b.y0 && y0 <= b.y1);
   }
   function coperti() {
     const l = conTrillo.size ? trilli() : [];
-    if (conDinamica.size) {
-      const r = righi(), mezza = .2 * Number(motore.leggi(o, 'dynamicsfontsize') || 12), giu = -Number(motore.leggi(o, 'dynamicsvadj'));
-      for (const [voce, suoi] of Map.groupBy(motore.accordi(o, 0), (a) => a.voce)) {
-        const mie = suoi.filter((a) => conDinamica.has(a.id)), fondo = r[voce - 1]?.[1]; if (!mie.length || fondo === undefined) continue;
-        const x = dove(mie.map((a) => a.id), motore.visibili(o, suoi)); if (!x.length) continue;
-        const sp = (r[voce - 1][1] - r[voce - 1][0]) / 4, y = fondo + giu * (r[0][1] - r[0][0]) / RIGO;
-        l.push({ x0: Math.min(...x) - sp, x1: Math.max(...x) + 3 * sp, y0: y - mezza, y1: y + mezza });
-      }
-    }
+    for (const p of dyn.posti()) for (const z of dyn.pezzi(p)) { const y = p.q.y1 + p.catena.D * p.sp; l.push({ x0: z.x0, x1: z.x1, y0: y - z.su * p.sp, y1: y + z.giu * p.sp }); }
     return l;
   }
   // Il metronomo e le scritte di tempo (rit., Lento) stanno sopra tutto ciò che il primo rigo ha sotto di loro:
@@ -214,10 +199,12 @@ export function attacca(base) {
   }
   const impronta = () => `${motore.leggi(o, 'voicespacing')} ${motore.leggi(o, 'clefs')} ${motore.leggi(o, 'vzoom')} ${(motore.chiedi(o, 'dump body') ?? []).map(([, t]) => t).join(' ')}`;
   const chiedi = (ms = ATTESA) => { attesa ||= setTimeout(() => { attesa = 0; if (base.acceso && impronta() !== firma) adatta(); }, ms); };
-  via.push(motore.su('cambio', (x) => { if (x === o) chiedi(); }), base.su('acceso', (si) => { if (si) { firma = ''; chiedi(); } }), base.su("azione", () => { firma = ""; chiedi(); }));
+  dyn.nascondi(base.acceso);
+  via.push(base.aggiungiDisegno((c, w) => dyn.disegna(c, w)), () => dyn.nascondi(false));
+  via.push(motore.su('cambio', (x) => { if (x === o) chiedi(); }), base.su('acceso', (si) => { dyn.nascondi(si); if (si) { firma = ''; chiedi(); } }), base.su("azione", () => { firma = ""; chiedi(); }));
   // Come in Dorico le dinamiche non spostano le note: senza questo bach apre un buco dopo la nota che ne ha una.
   if (motore.leggi(o, 'dynamicsaffectspacing') === '2') motore.cambia(o, 'dynamicsaffectspacing', '0');
-  base.spazio = { ingombri, coperta: (...z) => base.acceso && coperta(...z), get basso() { return base.acceso ? basso : 0; }, get scostamento() { return base.acceso ? scostamento : 0; }, get alzataTempi() { return base.acceso ? alzata : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
+  base.spazio = { ingombri, coperta: (...z) => base.acceso && coperta(...z), get basso() { return base.acceso ? basso : 0; }, dinamiche: dyn, scostamento: (voce, x) => (base.acceso ? dyn.giu(voce, x) : 0), get alzataTempi() { return base.acceso ? alzata : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
   chiedi();
   return () => { clearTimeout(attesa); via.forEach((f) => f()); if (base.legature) delete base.legature.ritocca; delete base.spazio; };
 }

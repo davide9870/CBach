@@ -28,8 +28,9 @@ const disegno = async (zoom) => {
 };
 const uniche = (l) => l.filter((s, i) => !l.slice(0, i).some((t) => Math.abs(t[0] - s[0]) < .5 && Math.abs(t[1] - s[1]) < .5));
 await metti([1], 'p'); await w(); await metti([4], 'f'); await w(); await metti([1], 'mf', 2); await w();
+// Ogni catena ha la sua quota: i due righi si distinguono dall’altezza.
 for (const z of [100, 200, 300]) {
-  const d = await disegno(z), s = uniche(d.segni), sopra = s.filter((x) => x[1] === s[0][1]), sotto = s.filter((x) => x[1] !== s[0][1]);
+  const d = await disegno(z), s = uniche(d.segni), sopra = s.filter((x) => x[1] < 150).sort((a, b) => a[0] - b[0]), sotto = s.filter((x) => x[1] >= 150);
   ok(sopra.length === 2 && Math.abs(sopra[0][0] - d.uno[0]) < 2, `zoom ${z}: la dinamica sotto l’acciaccatura`, JSON.stringify([sopra, d.uno]));
   ok(sopra.length === 2 && Math.abs(sopra[1][0] - d.uno[3]) < 2.5, `zoom ${z}: quella della nota normale resta dov’era`, JSON.stringify([sopra, d.uno]));
   ok(sotto.length === 1 && Math.abs(sotto[0][0] - d.due[0]) < 2, `zoom ${z}: quella del secondo rigo resta dov’era`, JSON.stringify([sotto, d.due]));

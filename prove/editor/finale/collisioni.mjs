@@ -11,8 +11,8 @@ const stato = () => f(() => {
   const m = base.motore, l = m.accordi(base.oggetto, 0).filter((a) => a.voce === 1);
   const note = Math.max(...m.posizioni(base.oggetto, l[0].id, l.at(-1).id).accordi.flatMap((a) => a.note.map((n) => n[1])));
   const r = [...m.chiedi(base.oggetto, 'dumpmeasurepixelpos')[0][1].matchAll(/\[ ([\d.]+) ([\d.]+) \] \]/g)].map((x) => [Number(x[1]), Number(x[2])]);
-  const o = base.chiavi?.postoOttave()?.[0], din = r[0][1] - Number(m.leggi(base.oggetto, 'dynamicsvadj')) * (r[0][1] - r[0][0]) / 24;
-  return { note, ottava: o?.y1 ?? null, din, secondo: r[1][0], vadj: Number(m.leggi(base.oggetto, 'dynamicsvadj')), spazi: m.leggi(base.oggetto, 'voicespacing') };
+  const o = base.chiavi?.postoOttave()?.[0], c = base.spazio.dinamiche.catene().find((c) => c.voce === 1), din = c ? r[0][1] + c.D * (r[0][1] - r[0][0]) / 4 : -Infinity;
+  return { note, ottava: o?.y1 ?? null, din, secondo: r[1][0], catene: base.spazio.dinamiche.catene().length, spazi: m.leggi(base.oggetto, 'voicespacing') };
 });
 await p.waitForTimeout(600); await stato();
 await tutte(); await f(() => { base.popover.esegui('Shift+D', 'p<f'); base.scegli([]); }); await p.waitForTimeout(900);
@@ -25,5 +25,5 @@ ok(b.ottava !== null && b.din > b.ottava, `le dinamiche stanno sotto l'8vb: line
 ok(b.secondo > b.din + 4, `il secondo rigo si è spostato: ${b.secondo}`);
 await tutte(); await f(() => { base.ottava(null); base.scegli([]); }); await p.waitForTimeout(900);
 await tutte(); await f(() => { base.popover.esegui('Shift+D', 'none'); base.scegli([1, 2, 3, 4].map((i) => ({ voce: 1, misura: 1, indice: i }))); base.azione(['pitch = C5']); }); await p.waitForTimeout(1200);
-const c = await stato(); ok(c.vadj === -20 && c.spazi === '0. 26. 26.', `senza segni e con note normali torna com'era: ${c.vadj}, ${c.spazi}`);
+const c = await stato(); ok(!c.catene && c.spazi === '0. 26. 26.', `senza segni e con note normali torna com'era: ${c.catene}, ${c.spazi}`);
 console.log(no ? `${no} NO` : 'tutto ok'); await chiudi(); process.exit(no ? 1 : 0);

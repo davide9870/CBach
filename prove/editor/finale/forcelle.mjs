@@ -7,7 +7,7 @@ await p.waitForTimeout(500);
 await p.evaluate(() => { base.accendi(true); base.scegli([1, 2, 3].map((indice) => ({ voce: 1, misura: 1, indice }))); base.popover.esegui('Shift+D', 'p<f'); }); await w();
 const inizio = await segni();
 const dove = (presa) => p.evaluate((presa) => { const l = base.inserimento.calcola().linee, r = base.riquadro.tela.getBoundingClientRect(), righi = base.inserimento.calcola().righi[0];
-  return { x: r.x, y: r.y + righi.y1 + 4 * (righi.y1 - righi.y0) / 4 + (base.spazio?.scostamento ?? 0), linee: l.filter((q) => q.voce === 1).map((q) => ({ m: q.m, p: q.p[0] / q.p[1], x: r.x + q.x })) }; }, presa);
+  return { x: r.x, y: r.y + righi.y1 + 4 * (righi.y1 - righi.y0) / 4 + (base.spazio?.scostamento(1, l.find((q) => q.voce === 1).x) ?? 0), linee: l.filter((q) => q.voce === 1).map((q) => ({ m: q.m, p: q.p[0] / q.p[1], x: r.x + q.x })) }; }, presa);
 const x = (d, m, t) => d.linee.find((q) => q.m === m && Math.abs(q.p - t) < 1e-6).x;
 const trascina = async (x0, x1, y) => { await p.mouse.move(x0, y); await p.mouse.down(); await p.mouse.move((x0 + x1) / 2, y, { steps: 4 }); await p.mouse.move(x1, y, { steps: 4 }); await p.mouse.up(); await w(); };
 let d = await dove();
