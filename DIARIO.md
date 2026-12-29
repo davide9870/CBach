@@ -1648,3 +1648,5 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Non provato.** Mac, trackpad vero, Safari; `finale/serie` intera (fermata a 270 s, come oggi).
 
 **Prossimo passo.** Prova di Davide sul Mac.
+
+**Prova di Davide sul Mac (30 dicembre).** Obliquo da 11 a 98 fotogrammi al secondo, nota da 0,78 a 0,14 s, annulla da 0,41 a 0,18 s, blocco peggiore 0,06 s. Prossimo passo: Davide decide se portare la versione nell'editor.
