@@ -95,7 +95,7 @@ export function attacca(base) {
     }
     return esterni.ritocca(accordi);
   }
-  if (base.legature) base.legature.ritocca = ritocca;
+  if (base.legature) { base.legature.ritocca = ritocca; base.legature.dorico = () => base.acceso; }
   // Le dinamiche: ogni catena alla sua quota, sotto tutto ciò che ha sopra (segni-dinamici.js, disposizione.js).
   function dinamiche(r, s) {
     conTrillo = new Set();
@@ -110,7 +110,7 @@ export function attacca(base) {
     const prima = profilo.scatole.length;
     for (const p of dyn.posti()) {
       const c = p.catena, pezzi = dyn.pezzi(p); if (!pezzi.length) continue;
-      c.D = profilo.posa({ voce: c.voce, lato: 'sotto', bordo: p.q.y1, sp: p.sp, ...DISTANZE.dinamica, pezzi });
+      c.D = profilo.posa({ voce: c.voce, lato: c.sopra ? 'sopra' : 'sotto', bordo: c.sopra ? p.q.y0 : p.q.y1, sp: p.sp, ...DISTANZE[c.sopra ? 'dinamicaSopra' : 'dinamica'], pezzi });
     }
     s.push(...profilo.scatole.slice(prima));
   }
@@ -140,7 +140,7 @@ export function attacca(base) {
   }
   function coperti() {
     const l = conTrillo.size ? trilli() : [];
-    for (const p of dyn.posti()) for (const z of dyn.pezzi(p)) { const y = p.q.y1 + p.catena.D * p.sp; l.push({ x0: z.x0, x1: z.x1, y0: y - z.su * p.sp, y1: y + z.giu * p.sp }); }
+    for (const p of dyn.posti()) for (const z of dyn.pezzi(p)) { const y = dyn.riga(p); l.push({ x0: z.x0, x1: z.x1, y0: y - z.su * p.sp, y1: y + z.giu * p.sp }); }
     return l;
   }
   // Il metronomo e le scritte di tempo (rit., Lento) stanno sopra tutto ciò che il primo rigo ha sotto di loro:
@@ -221,5 +221,5 @@ export function attacca(base) {
   if (motore.leggi(o, 'dynamicsaffectspacing') === '2') motore.cambia(o, 'dynamicsaffectspacing', '0');
   base.spazio = { ingombri, scatole: () => ultime, stesso: (a, b) => stessoRigo(righi(), a, b), coperta: (...z) => base.acceso && coperta(...z), get basso() { return base.acceso ? basso : 0; }, dinamiche: dyn, scostamento: (voce, x) => (base.acceso ? dyn.giu(voce, x) : 0), get alzataTempi() { return base.acceso ? alzata : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
   chiedi();
-  return () => { clearTimeout(attesa); via.forEach((f) => f()); if (base.legature) delete base.legature.ritocca; delete base.spazio; };
+  return () => { clearTimeout(attesa); via.forEach((f) => f()); if (base.legature) { delete base.legature.ritocca; delete base.legature.dorico; } delete base.spazio; };
 }

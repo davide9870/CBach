@@ -6,6 +6,7 @@
 //                                      a parità di nome vince il file
 import { consegna } from '../documento.js';
 import { barraDi, pulsante } from './segni.js';
+import { leggiDistanze, scriviDistanze } from './disposizione.js';
 
 const FORMATO = 'cbach-settings', VERSIONE = 1;
 // Attributi di bach che riguardano la vista.
@@ -21,6 +22,7 @@ export function attacca(base) {
       noteheads: base.teste?.elenco() ?? [],
       playingTechniques: (base.tecniche?.elenco() ?? []).map(({ nome, breve, font, codice, sotto, ordine = 0 }) => ({ nome, breve, font, codice, sotto, ordine })),
       editor: { dorico: base.acceso, grid: griglia, glissandoEarly: gliss?.anticipo() ?? null, wavySpeed: base.linee?.velocita() ?? null, forceDuration: !!base.forza?.attivo, fermatas: base.corona ? { short: base.corona('short'), normal: base.corona('normal'), long: base.corona('long') } : null },
+      distances: leggiDistanze(),   // in spazi del rigo: «fromStaff» il minimo dal rigo, «gap» il vuoto dal segno più interno
       score: { ...Object.fromEntries(VISTA.map((n) => [n, motore.leggi(oggetto, n)]).filter(([, v]) => v !== null)), ...(suono() ? { sound: suono().value } : {}) },
     };
   }
@@ -45,6 +47,7 @@ export function attacca(base) {
       motore.cambia(oggetto, n, v);
     }
     const s = suono(); if (s && (score.sound === 'sine' || score.sound === 'piano')) { s.value = score.sound; s.dispatchEvent(new Event('change')); }
+    if (dati.distances) { scriviDistanze(dati.distances); base.spazio?.chiedi(); }
     const e = dati.editor ?? {};
     if (e.grid) base.inserimento?.impostaGriglia(e.grid.visibile, e.grid.unita);
     if (Number.isFinite(e.glissandoEarly) && base.glissando?.parte) { const scelti = base.scelta(); base.scegli([]); const r = base.glissando.parte.anticipo(e.glissandoEarly); base.scegli(scelti); if (!r.ok) avvisi.push(`Glissando: ${r.errore}`); }

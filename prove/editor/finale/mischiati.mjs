@@ -49,7 +49,10 @@ for (const seme of semi.split(',').map(Number)) {
       const ferma = base.scelta().some((x) => !x.pausa);
       let riletto = null;
       if (i % 8 === 7) { const numeri = (x) => { const n = new Map(); return x.replace(/ ?\[ widthfactor [\d.]+ \]/g, '').replace(/\[ 21 \] ?/g, '').replace(/\[ slots \] /g, '').replace(/\[ (inizio|fine) (\d+) \]/g, (_, a, k) => `[ ${a} ${n.get(k) ?? (n.set(k, n.size + 1), n.size)} ]`); };   // rileggendo, le legature cambiano numero e lo spazio per le chiavi si rifà
-        const t = numeri(base.testo()); cbach.invia('score', `score ${base.testo().replace(/^score /, '')}`); await calma(250); const u = numeri(base.testo()); if (u !== t) riletto = [u, t]; }
+        const t = numeri(base.testo()); cbach.invia('score', `score ${base.testo().replace(/^score /, '')}`); await calma(250); const u = numeri(base.testo());
+        // Lo spazio fra i righi è calcolato, e spazio.js lascia fermo chi è a posto entro 1,5: dopo la rilettura può variare di meno di tanto.
+        const spazi = (x) => (/\[ voicespacing ([\d. ]+)\]/.exec(x)?.[1] ?? '').trim().split(' ').map(Number), senza = (x) => x.replace(/\[ voicespacing [\d. ]+\]/, ''), a = spazi(t), b = spazi(u);
+        if (senza(u) !== senza(t) || a.some((v, k) => Math.abs(v - b[k]) >= 1.5)) riletto = [u, t]; }
       return { ferma, riletto, esito, cambia: dopo !== prima, prima, dopo, annullato, rifatto, storte };
     }, [tipo, tipo === 'pop' ? [nome, ...a] : a, v, da, quante, i]);
     if (r.vuoto) continue;

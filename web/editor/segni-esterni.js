@@ -1,19 +1,19 @@
 // segni-esterni.js — i segni che una legatura di portamento deve lasciare dentro di sé: accenti e marcato ai due capi,
 // trillo, corona e arcate sotto tutta la legatura. bach li mette attaccati alla nota: con l'editor acceso, solo per le
 // note dove serve, il suo segno non va sulla pagina e lo si ridisegna più in fuori, nell'ordine di disposizione.js.
-import { creaProfilo } from './disposizione.js';
+import { creaProfilo, DISTANZE, taglia } from './disposizione.js';
 import { ingombri as archi } from '../legature.js';
 
 // Nell'ordine in cui si allontanano dalla nota. «ai capi»: fuori solo se la nota comincia o finisce la legatura.
 const SEGNI = [
-  { nomi: ['acc', 'accent'], glifo: '\uE4A0', sotto: '\uE4A1', minimo: 0, vuoto: .5, alto: 1, capi: true },
-  { nomi: ['mart', 'martellato'], glifo: '\uE4AC', sotto: '\uE4AD', minimo: 0, vuoto: .5, alto: 1, capi: true },
-  { nomi: ['tr', 'trill'], glifo: '\uE566', minimo: 1, vuoto: .75, alto: 1.5 },
-  { nomi: ['fermup', 'ferm', 'fermata'], glifo: '\uE4C0', sotto: '\uE4C1', minimo: 1, vuoto: .25, alto: 1.3 },
-  { nomi: ['fermshort'], glifo: '\uE4C4', sotto: '\uE4C5', minimo: 1, vuoto: .25, alto: 1.5 },
-  { nomi: ['fermlong'], glifo: '\uE4C6', sotto: '\uE4C7', minimo: 1, vuoto: .25, alto: 1.3 },
-  { nomi: ['ubow'], glifo: '\uE612', minimo: 1, vuoto: .25, alto: 1.6 },
-  { nomi: ['dbow'], glifo: '\uE610', minimo: 1, vuoto: .25, alto: 1.3 },
+  { nomi: ['acc', 'accent'], glifo: '\uE4A0', sotto: '\uE4A1', dist: 'accento', alto: 1, capi: true },
+  { nomi: ['mart', 'martellato'], glifo: '\uE4AC', sotto: '\uE4AD', dist: 'accento', alto: 1, capi: true },
+  { nomi: ['tr', 'trill'], glifo: '\uE566', dist: 'trillo', alto: 1.5 },
+  { nomi: ['fermup', 'ferm', 'fermata'], glifo: '\uE4C0', sotto: '\uE4C1', dist: 'corona', alto: 1.3 },
+  { nomi: ['fermshort'], glifo: '\uE4C4', sotto: '\uE4C5', dist: 'corona', alto: 1.5 },
+  { nomi: ['fermlong'], glifo: '\uE4C6', sotto: '\uE4C7', dist: 'corona', alto: 1.3 },
+  { nomi: ['ubow'], glifo: '\uE612', dist: 'arcata', alto: 1.6 },
+  { nomi: ['dbow'], glifo: '\uE610', dist: 'arcata', alto: 1.3 },
 ];
 const di = (nome) => SEGNI.findIndex((s) => s.nomi.includes(String(nome).toLowerCase()));
 const DI_BACH = (c) => (c >= 0xe4a0 && c <= 0xe4cf) || c === 0xe566 || c === 0xe610 || c === 0xe612 || (c >= 0xeaa0 && c <= 0xeaaf);
@@ -71,7 +71,7 @@ export function creaSegniEsterni(base) {
       for (const i of segni) {
         const s = SEGNI[i], su = v < 0 ? s.alto : 0, giu = v < 0 ? 0 : s.alto;
         const fine = s.nomi[0] === 'tr' ? Math.max(X + 3 * sp, (dopo.get(id) ?? X + 5 * sp) - sp) : X + .8 * sp;
-        const quanto = profilo.posa({ voce, lato, bordo, sp, minimo: s.minimo, vuoto: s.vuoto, pezzi: [{ x0: X - .8 * sp, x1: fine, su, giu }] });
+        const quanto = profilo.posa({ voce, lato, bordo, sp, ...DISTANZE[s.dist], pezzi: [{ x0: X - .8 * sp, x1: fine, su, giu }] });
         const riga = bordo + v * quanto * sp;
         out.push({ id, voce, fine, onda: s.nomi[0] === 'tr', x: X, y0: riga - su * sp, y1: riga + giu * sp, sp, glifo: v > 0 ? s.sotto ?? s.glifo : s.glifo });
       }
@@ -79,8 +79,11 @@ export function creaSegniEsterni(base) {
     return out;
   }
   function disegna(ctx) {
+    const tutti = posti(); if (!tutti.length) return;
+    ctx.save(); const inizio = taglia(motore, o, ctx, tutti[0].sp);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#000';
-    for (const s of posti()) {
+    for (const s of tutti) {
+      if (s.fine < inizio) continue;
       ctx.font = `${4 * s.sp}px Bravura`;
       const m = ctx.measureText(s.glifo);
       const x = s.x - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, y = s.y1 - m.actualBoundingBoxDescent;
@@ -89,6 +92,7 @@ export function creaSegniEsterni(base) {
       const passo = ctx.measureText('\uEAA4').width;
       for (let w = x + m.actualBoundingBoxRight; passo > 0 && w + passo <= s.fine; w += passo) ctx.fillText('\uEAA4', w, y - .4 * s.sp);
     }
+    ctx.restore();
   }
   // Il segno di bach di quelle note non va sul canvas.
   let mio = 0; const prima = { segni: schermo?.segni, disegna: motore.disegna, invia: motore.invia };
