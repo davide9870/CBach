@@ -7,7 +7,10 @@ const FONT = { 'November for bach': 'font/November%20for%20bach.otf', 'Bravura':
 
 export async function avvia({ base = new URL('.', import.meta.url).href } = {}) {
   const ascolta = { uscita: new Set(), console: new Set(), cambio: new Set(), richiesta: new Set() };
-  const chiama = nome => (...a) => { for (const f of [...ascolta[nome]]) f(...a); };
+  // Questi attributi cambiano solo come bach scrive le risposte: base.js li cambia per il tempo di una lettura.
+  const LETTURA = ['outputpitchesgathered', 'playoutfullpath', 'playtiedelementsseparately'];
+  let detto = () => {};   // bach avvisa di un cambiamento, non solo di un disegno da rifare (0)
+  const chiama = nome => (...a) => { if (nome === 'cambio' && a[1] !== 0 && !LETTURA.includes(a[2])) detto(a[0]); for (const f of [...ascolta[nome]]) f(...a); };
   const elenco = await (await fetch(new URL('risorse/elenco.json', base))).json();
   const [M, risorse] = await Promise.all([
     crea({ su_uscita: chiama('uscita'), su_console: chiama('console'), su_cambio: chiama('cambio'), su_richiesta: chiama('richiesta') }),
@@ -30,18 +33,35 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
   // parte da un punto d'allineamento diverso da quello che bach usa per disegnare. Lo scarto, misurato sullo score
   // (da 100 a 300 di zoom), è 5/7 della testa per lo zoom; senza testa (slot 23 «none») non c'è. In bach
   // un'acciaccatura è l'accordo senza durata.
+  // Le domande che non cambiano nulla si rifanno a bach solo se dopo la risposta è successo qualcosa: in un brano lungo
+  // l'editor chiede le stesse cose migliaia di volte per ogni disegno. Si ricorda il testo della risposta, così chi la
+  // riceve può cambiarla senza guastare quella degli altri. Due gruppi: il contenuto (il brano, gli accordi) e la vista
+  // (attributi e pixel), perché scorrere e disegnare cambiano solo la seconda.
+  let versione = 0; const contenuto = new Map(), vista = new Map(), sporchi = new Set(), brani = new Map();   // un ricordo per oggetto: lo score nascosto non disturba l'altro
+  const ricorda = (gruppo, o, chiave, f) => { let dove = gruppo.get(o); if (!dove) gruppo.set(o, dove = new Map()); let v = dove.get(chiave); if (v === undefined) { v = f(); dove.set(chiave, v); } return v; };
+  const nuovaVista = (o) => { versione++; vista.delete(o); }, nuovo = (o) => { sporchi.add(o); brani.set(o, (brani.get(o) ?? 0) + 1); nuovaVista(o); contenuto.delete(o); };
+  detto = (o) => (o ? nuovo(o) : [...contenuto.keys()].forEach(nuovo));
+  const accordi = (o, slot) => JSON.parse(ricorda(contenuto, o, `a ${slot}`, () => testo(M._web_accordi(o, slot)) ?? '[]'));
+  const grazieDi = (o) => ricorda(contenuto, o, 'g', () => new Set(accordi(o, 0).filter(a => a.durata === 0).map(a => a.id)));
+  const leggiAttributo = (o, nome) => ricorda(vista, o, `l ${nome}`, () => con([nome], p => testo(M._web_leggi(o, p))));
+  const chiediA = (o, m) => {
+    const f = () => con([m], p => testo(M._web_chiedi(o, p)) ?? 'null'), dove = /^dump( |$)|^dumpselection$/.test(m) ? contenuto : /^(dump|getdomain|timetopixel )/.test(m) ? vista : null;
+    if (dove) return JSON.parse(ricorda(dove, o, `c ${LETTURA.map(n => leggiAttributo(o, n)).join(' ')} ${m}`, f));
+    nuovo(o); try { return JSON.parse(f()); } finally { nuovo(o); }
+  };
   function posizioni(o, primo, ultimo) {
-    const r = JSON.parse(testo(M._web_posizioni(o, primo, ultimo)) ?? '{"accordi":[]}');
+    const r = JSON.parse(ricorda(vista, o, `p ${primo} ${ultimo}`, () => testo(M._web_posizioni(o, primo, ultimo)) ?? '{"accordi":[]}'));
     if (!r.accordi.length) return r;
-    const grazie = new Set(JSON.parse(testo(M._web_accordi(o, 0)) ?? '[]').filter(a => a.durata === 0).map(a => a.id));
-    const zoom = grazie.size ? Number(con(['zoom'], p => testo(M._web_leggi(o, p)))) / 100 || 1 : 1;
+    const grazie = grazieDi(o);
+    const zoom = grazie.size ? Number(leggiAttributo(o, 'zoom')) / 100 || 1 : 1;
     for (const a of r.accordi) {
       const d = grazie.has(a.id) ? a.gambo * Math.max(0, ...a.note.map(n => n[2])) * 5 / 7 * zoom : 0; if (!d) continue;
       a.x += d; for (const n of a.note) n[0] += d; for (const q of a.alterazioni) { q[0] += d; q[2] += d; }
     }
     return r;
   }
-  return {
+  const api = {
+    get versione() { return versione; },   // cambia quando può essere cambiato qualcosa: per ricordare un calcolo
     compagni: (o, voce, misura, indice) => testo(M._web_compagni(o, voce, misura, indice)) ?? '',
     schermo, file: M.FS, base,
     crea(tipo, argomenti = '') { const o = con([tipo, argomenti], M._web_crea); if (!o) throw new Error(errore()); return o; },
@@ -49,7 +69,7 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     invia: (o, ingresso, m) => con([m], p => esito(M._web_invia(o, ingresso, p))),
     messaggi: o => JSON.parse(testo(M._web_messaggi(o)) ?? 'null'),
     attributi: o => JSON.parse(testo(M._web_attributi(o)) ?? 'null'),
-    leggi: (o, nome) => con([nome], p => testo(M._web_leggi(o, p))),
+    leggi: leggiAttributo,
     cambia: (o, nome, valore) => con([nome, valore], (p, q) => esito(M._web_cambia(o, p, q))),
     // vero se bach ha messo l'attributo in grigio: con i valori attuali non ha effetto.
     disattivato: (o, nome) => con([nome], p => M._web_disattivato(o, p) === 1),
@@ -68,7 +88,7 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     avanza: ms => esito(M._web_avanza(ms)),
     // Per l'ascolto, come in ponte/ascolto.h. chiedi e note danno [[uscita, testo], ...] o null.
     adesso: () => M._web_adesso(),
-    chiedi: (o, m) => con([m], p => JSON.parse(testo(M._web_chiedi(o, p)) ?? 'null')),
+    chiedi: chiediA,
     note: o => JSON.parse(testo(M._web_note(o)) ?? 'null'),
     cursore: (o, ritardo) => M._web_cursore(o, ritardo),
     ritardoCursore: ms => M._web_ritardo_cursore(ms),
@@ -78,12 +98,32 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     // Per le legature, come in ponte/legature.h.
     firma: (o, slot) => M._web_firma(o, slot),
     occupato: o => M._web_occupato(o) === 1,
-    accordi: (o, slot) => JSON.parse(testo(M._web_accordi(o, slot)) ?? '[]'),
+    accordi,
     posizioni,
+    // Come posizioni, per tutti gli accordi di una voce (in ordine), ma solo intorno a ciò che si vede: in un brano lungo
+    // le note fuori dallo schermo sono quasi tutte.
+    visibili(o, voce) { const l = []; for (let i = 0; i < voce.length; i += 25) l.push(...posizioni(o, voce[i].id, voce[Math.min(i + 24, voce.length - 1)].id).accordi); return l; },
+    brano: (o) => brani.get(o) ?? 0,   // un numero che cambia ogni volta che il contenuto può essere cambiato
     scriviSlot: (o, slot, info, contenuti, undo) => con([info, contenuti], (p, q) => M._web_scrivi_slot(o, slot, p, q, undo ? 1 : 0) === 0),
     errore,
     // cosa: 'uscita' (oggetto, uscita, llll), 'console' (oggetto o null, livello, testo),
     // 'cambio' (oggetto, cosa, dettaglio o null), 'richiesta' (oggetto, cosa, dettaglio o null). Restituisce la funzione per smettere.
     su(cosa, f) { ascolta[cosa].add(f); return () => ascolta[cosa].delete(f); },
   };
+  // Ciò che può cambiare lo stato di bach fa dimenticare le risposte, prima e dopo (bach può chiamare la pagina nel mezzo).
+  const attorno = (nome, che) => { const f = api[nome]; api[nome] = (...a) => { const via = che(...a); via(a[0]); try { return f(...a); } finally { via(a[0]); } }; };
+  for (const k of ['distruggi', 'misura', 'tasto', 'fuoco', 'menu', 'scrivi', 'inspector', 'cursore', 'segnaPasso', 'segno', 'scriviSlot']) attorno(k, () => nuovo);
+  // «suona fuori tempo» per leggere le note può spostare la vista, non il brano.
+  attorno('note', () => nuovaVista);
+  // I segni arrivano al canvas quando bach ha finito di disegnare: ciò che si chiede da lì in poi vale ancora dopo. Non se
+  // nel mezzo bach ha consegnato un'immagine: allora una parte dei segni è arrivata prima.
+  const { disegna } = api, { pixel } = schermo; let immagini = 0;
+  schermo.pixel = (...a) => { immagini++; return pixel.apply(schermo, a); };
+  api.disegna = (o, s) => { const prima = immagini; nuovaVista(o); try { return disegna(o, s); } finally { if (immagini !== prima) nuovaVista(o); } };
+  attorno('invia', (o, ingresso, m) => (/^\s*(inscreenpos|scroll) /.test(m) ? nuovaVista : nuovo));
+  attorno('mouse', (o, evento) => (evento < 3 || evento === 7 ? nuovaVista : nuovo));   // entra, muove, esce, rotella
+  attorno('cambia', (o, nome) => (LETTURA.includes(nome) ? () => vista.get(o)?.delete(`l ${nome}`) : nuovo));
+  // «avanza» è chiamata di continuo, quasi sempre a vuoto: conta se finisce un lavoro rimandato o se bach dice qualcosa.
+  const avanza = api.avanza; api.avanza = (ms) => { const prima = [...sporchi]; prima.forEach(nuovo); try { return avanza(ms); } finally { [...sporchi].forEach(nuovo); sporchi.clear(); } };
+  return api;
 }

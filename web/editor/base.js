@@ -42,7 +42,7 @@
 // Posizioni e durate sono frazioni [numeratore, denominatore]: vedi raz, testoRaz, piu, meno, per, confronta.
 import { leggiBrano, unisci, proteggi, creaAttributi } from '../condividi.js';
 import { creaLivello } from '../livello.js';
-import { leggi, scrivi } from '../script/llll.js';
+import { leggi, leggiFermo, scrivi } from '../script/llll.js';
 import { controlla as filtra, TRASPORTATI } from './filtro.js';
 
 // ---- Frazioni
@@ -110,13 +110,24 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
     try { return f(); } finally { for (const [n, v] of prima) motore.cambia(o, n, v); }
   }
   // Grafie: 1 lascia i nomi scritti dalla persona e dà i cents delle altre note; 2 dà sempre il nome disegnato.
-  const crudo = (o, grafie = 1) => con(o, { outputpitchesgathered: grafie }, () => unisci(leggiBrano(motore, o)));
+  // Finché il brano è lo stesso (motore.brano) non si rilegge: un disegno lo chiede molte volte.
+  const letti = new Map();
+  const crudo = (o, grafie = 1) => {
+    const prima = letti.get(`${o} ${grafie}`); if (prima && prima.brano === motore.brano?.(o)) return prima.testo;
+    const t = con(o, { outputpitchesgathered: grafie }, () => unisci(leggiBrano(motore, o)));
+    if (motore.brano) letti.set(`${o} ${grafie}`, { brano: motore.brano(o), testo: t }); return t;
+  };
   const vera = (t) => coppie.reduceRight((x, c) => c.vera(x), t), mostra = (t) => coppie.reduce((x, c) => c.mostrata(x), t);
-  const testo = ({ mostrato: m = false } = {}) => (m ? crudo(oggetto) : vera(crudo(oggetto)));
+  const veri = new Map();
+  const veroDi = (grafie) => {
+    const chiave = `${motore.brano?.(oggetto)} ${coppie.length}`, prima = veri.get(grafie); if (motore.brano && prima?.chiave === chiave) return prima.testo;
+    const t = vera(crudo(oggetto, grafie)); veri.set(grafie, { chiave: `${motore.brano?.(oggetto)} ${coppie.length}`, testo: t }); return t;
+  };
+  const testo = ({ mostrato: m = false } = {}) => (m ? crudo(oggetto) : veroDi(1));
   const corpoDi = (t) => { const l = leggi(t), i = l.findLastIndex(campo); return scrivi(['score', ...l.slice(i + 1)]); };
   let letta = { chiave: null, musica: null };
   function musica() {
-    const t = testo(), nomi = vera(crudo(oggetto, 2)), chiave = t + nomi; if (chiave === letta.chiave) return letta.musica;
+    const t = testo(), nomi = veroDi(2), chiave = t + nomi; if (chiave === letta.chiave) return letta.musica;
     const m = leggiMusica(corpoDi(t)), n = leggiMusica(corpoDi(nomi));
     m.forEach((v, i) => v.forEach((x, j) => x.accordi.forEach((a, k) => a.note.forEach((y, q) => { const z = n[i]?.[j]?.accordi[k]?.note[q]; if (z) { y.nome = z.nome; y.mostrato = z.mostrato; } }))));
     letta = { chiave, musica: m }; return m;
@@ -158,11 +169,11 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   // ---- Vista: «score …», e il suo annulla, riportano bach all'inizio del brano.
   // Dove cominciano le misure della prima voce che ne ha, e quale voce è.
   function misurePx() {
-    const voci = leggi(chiedi(oggetto, 'dumpmeasurepixelpos')[0] ?? '').slice(1), v = voci.findIndex((m) => Array.isArray(m) && Array.isArray(m[0]));
+    const voci = leggiFermo(chiedi(oggetto, 'dumpmeasurepixelpos')[0] ?? '').slice(1), v = voci.findIndex((m) => Array.isArray(m) && Array.isArray(m[0]));
     return { voce: v + 1, x: v < 0 ? [] : voci[v].map((m) => Number(m[0][0])) };
   }
   function posto({ voce, misura, posizione }) {
-    const p = raz(posizione), m = leggi(chiedi(oggetto, 'dumpmeasurepixelpos')[0] ?? '')[voce]?.[misura - 1]; if (!m) return null;
+    const p = raz(posizione), m = leggiFermo(chiedi(oggetto, 'dumpmeasurepixelpos')[0] ?? '')[voce]?.[misura - 1]; if (!m) return null;
     // Allo zero bach dà la stanghetta: la prima nota sta appena dopo.
     const x = Number(leggi(chiedi(oggetto, `timetopixel [${voce} ${misura} ${p[0] ? testoRaz(p) : '1/100000'}]`)[0] ?? '').at(-1));
     return Number.isFinite(x) ? { x, y0: Number(m[1][0]), y1: Number(m[1][1]) } : null;

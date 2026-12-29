@@ -9,6 +9,7 @@
 //   base.metriRipetuti()          le misure che ne hanno uno, da 1
 import { accordi, conSpazio, leggi, scrivi, senzaSpazio } from './mostrato.js';   // leggi: qui lo spazio fisso non divide, come in bach
 import { proteggi } from '../condividi.js';
+import { leggiFermo } from '../script/llll.js';
 
 const VERO = 'timesig-again', FINTO = 'timesig-shown';
 const SPAZIO = .555, INTORNO = 2.36, DOPO_PAUSA = 3.2;   // uno spazio fisso dello slot 21, e quanto ne assorbe bach, in spazi del rigo
@@ -81,14 +82,14 @@ export function attacca(base) {
   }
   function disegna(c, W) {
     disegnati = []; const l = ripetuti(); if (!l.length || motore.leggi(o, 'showtimesignatures') === '0') return;
-    const misure = leggi(chiedi('dumpmeasurepixelpos')).slice(1).map((v) => (Array.isArray(v) ? v : [])), sinistra = Number(leggi(chiedi('getdomainpixels'))[1]);
+    const misure = leggiFermo(chiedi('dumpmeasurepixelpos')).slice(1).map((v) => (Array.isArray(v) ? v : [])), sinistra = Number(leggi(chiedi('getdomainpixels'))[1]);
     const info = leggi(chiedi('dump measureinfo')).slice(0).filter(Array.isArray); let nx = null;
     for (const m of l) {
       const guida = info.find((v) => v[m - 1]), metro = guida && m > 1 && JSON.stringify(guida[m - 1][0]) === JSON.stringify(guida[m - 2][0]) ? guida[m - 1][0] : null; if (!metro) continue;
       const fatti = new Set();
       misure.forEach((v, i) => {
         const r = v[m - 1]; if (!r) return; const [x0, x1] = r[0].map(Number), [y0, y1] = r[1].map(Number), sp = (y1 - y0) / 4; if (x0 < sinistra + 1 || x0 > W || fatti.has(y0)) return; fatti.add(y0);
-        const px = ((nx ??= leggi(chiedi('dumpnotepixelpos')).slice(1))[i]?.[m - 1] ?? []).filter(Array.isArray), posti = nx.map((z) => (z?.[m - 1] ?? []).filter(Array.isArray));
+        const px = ((nx ??= leggiFermo(chiedi('dumpnotepixelpos')).slice(1))[i]?.[m - 1] ?? []).filter(Array.isArray), posti = nx.map((z) => (z?.[m - 1] ?? []).filter(Array.isArray));
         const quanto = posto(metro) * sp, note = posti.flat().filter((z) => z[2]?.length), prima = note.length ? Math.min(...note.map((z) => Number(z[0]))) : null, mie = px.filter((z) => !z[2]?.length && (prima === null || Number(z[0]) < prima - sp)).map((z) => Number(z[0]));
         // Una sola pausa in tutta la misura sta in mezzo: lì c'è già posto.
         if (mie.length && !(px.length === 1 && Number(px[0][0]) - 1.2 * sp > x0 + quanto)) {

@@ -32,6 +32,13 @@ function curva(accordi, verso, comincia, finisce, vicine, dentro) {
   // Va a capo: qui l'arco comincia o finisce fuori dal rigo, un poco oltre l'ultima nota.
   if (!comincia) { x0 -= 3 * largo; if (accordi.length === 1) y0 = y1; }
   if (!finisce) { x1 += 3 * largo; if (accordi.length === 1) y1 = y0; }
+  // Un arco interno che comincia o finisce sulla stessa nota: questo parte appena più fuori, se no per lasciarlo
+  // dentro la curva dovrebbe gonfiarsi a dismisura.
+  for (const { p, spessore } of dentro) {
+    const fuori = verso * (spessore + SPAZIO * .8 * largo);
+    if (Math.abs(p[0] - x0) < .5 * largo) y0 = verso * Math.max(verso * y0, verso * (p[1] + fuori));
+    if (Math.abs(p[6] - x1) < .5 * largo) y1 = verso * Math.max(verso * y1, verso * (p[7] + fuori));
+  }
   const L = Math.max(1, x1 - x0), piega = .28, base = largo * (.7 + Math.min(1.5, .04 * L / largo));
   // Ciò che la curva deve lasciare fuori: angoli di teste, gambi e alterazioni.
   const ostacoli = [], metti = (x, y) => { if (x > x0 - .15 * largo && x < x1 + .15 * largo) ostacoli.push([Math.max(x0, Math.min(x1, x)), y]); };
@@ -66,6 +73,28 @@ const ny0 = (a, verso, largo) => (verso < 0 ? a.note.at(-1)[1] - largo * .42 : a
 const ascissa = (t, k) => { const u = 1 - t; return 3 * u * u * t * k + 3 * u * t * t * (1 - k) + t * t * t; };
 const sulla = ([a, b, c, d, e, f, g, h], t) => { const u = 1 - t, q = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; return [q[0] * a + q[1] * c + q[2] * e + q[3] * g, q[0] * b + q[1] * d + q[2] * f + q[3] * h]; };
 
+// Il posto di tutti gli archi, anche fuori dallo schermo, a pezzi: [{ voce, x0, x1, y0, y1 }]. Per lo spazio fra i righi.
+// Con «quali» solo gli archi che la fanno vera.
+export function ingombri(motore, { oggetto, archi: tutti, accordi, tipo, ritocca = (l) => l }, quali = () => true) {
+  const archi = tutti.filter(quali);
+  const voci = new Map(), out = [];
+  for (const v of Map.groupBy(archi, (x) => x.voce).values()) {
+    // Tutta la voce: di un tratto tutto fuori dallo schermo il ponte non dà i posti.
+    const suoi = accordi.filter((a) => a.voce === v[0].voce); voci.set(v[0].voce, new Map(ritocca(motore.posizioni(oggetto, suoi[0].id, suoi.at(-1).id).accordi).map((a) => [a.id, a])));
+  }
+  const fatti = [], lungo = (x) => x.fine.posto - x.inizio.posto;
+  for (const x of [...archi].sort((a, b) => lungo(a) - lungo(b))) {
+    const dove = voci.get(x.voce), l = accordi.slice(x.inizio.posto, x.fine.posto + 1).map((a) => dove.get(a.id)).filter(Boolean), dopo = accordi[x.fine.posto + 1]; if (l.length < 2) continue;
+    const dentro = fatti.filter(({ x: q }) => q.voce === x.voce && q.inizio.posto >= x.inizio.posto && q.fine.posto <= x.fine.posto).flatMap((q) => q.curve);
+    const curve = forma(l, tipo, x.lato, dopo?.voce === x.voce ? dove.get(dopo.id) ?? null : null, dentro); fatti.push({ x, curve });
+    for (const { p, spessore, verso } of curve) for (let i = 0; i < 8; i++) {
+      const [ax, ay] = sulla(p, i / 8), [bx, by] = sulla(p, (i + 1) / 8), s = verso * spessore;
+      out.push({ voce: x.voce, verso, x0: ax, x1: bx, y0: Math.min(ay, by, ay + s, by + s), y1: Math.max(ay, by, ay + s, by + s) });
+    }
+  }
+  return out;
+}
+
 // ---- Sopra il riquadro
 export function creaArchi({ motore, riquadro, livello, legature }) {
   const { oggetto, tela } = riquadro, casa = tela.parentElement, fine = new AbortController();
@@ -81,6 +110,7 @@ export function creaArchi({ motore, riquadro, livello, legature }) {
     for (const x of [...legature.archi].sort((a, b) => lungo(a) - lungo(b))) {
       const dopo = legature.accordi[x.fine.posto + 1], altro = dopo?.voce === x.voce ? dopo : null;
       const { sinistra, accordi } = motore.posizioni(oggetto, x.inizio.id, (altro ?? x.fine).id), seguente = altro && accordi.at(-1)?.id === altro.id ? accordi.pop() : null; if (accordi.length < 2) continue;
+      legature.ritocca?.(accordi);   // l'editor sa quanto sono alte davvero corone, respiri e cesure
       const dentro = [...forme].filter(([q]) => q.voce === x.voce && q.inizio.posto >= x.inizio.posto && q.fine.posto <= x.fine.posto).flatMap(([, f]) => f.curve);
       forme.set(x, { curve: forma(accordi, legature.tipo, x.lato, seguente, dentro), sinistra });
     }

@@ -30,7 +30,7 @@ const STILE = `
 .editor-misure button { height: 100%; margin: 0; padding: 0 7px; font: inherit; line-height: 1; color: #1a1a1a; background: #fff; border: 1px solid #999; border-radius: 0; cursor: pointer; }
 .editor-misure button:hover { background: #1a1a1a; color: #fff; }
 .editor-misure button:focus-visible { outline: 2px solid #1a5fb4; outline-offset: -2px; }`;
-import { leggi } from '../script/llll.js';
+import { leggi, leggiFermo } from '../script/llll.js';
 
 export function attacca(base) {
   const { motore, oggetto, riquadro } = base; if (!riquadro) return () => {};
@@ -50,11 +50,11 @@ export function attacca(base) {
 
   // Una misura per ogni posto: { da, a } in pixel dello score. La voce guida è quella con più misure.
   function leggiPosti() {
-    const voci = leggi(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1).filter((v) => Array.isArray(v) && Array.isArray(v[0]));
+    const voci = leggiFermo(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1).filter((v) => Array.isArray(v) && Array.isArray(v[0]));
     const guida = voci.reduce((x, y) => (y.length > x.length ? y : x), []);
     return guida.map((m) => ({ da: Number(m[0][0]), a: Number(m[0][1]), y0: Number(m[1][0]) })).map((m, i, l) => ({ ...m, a: l[i + 1]?.da ?? m.a }));
   }
-  const righi = () => leggi(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1).filter((v) => Array.isArray(v?.[0])).map((v) => v[0][1].map(Number));
+  const righi = () => leggiFermo(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1).filter((v) => Array.isArray(v?.[0])).map((v) => v[0][1].map(Number));
   function aggiorna(w) {
     const si = base.acceso && visibile; if (riga.hidden === si) riga.hidden = !si; if (!si) return;
     posti = leggiPosti(); if (scelte && scelte.a > posti.length) scelte = null;

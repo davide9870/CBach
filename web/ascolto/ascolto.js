@@ -94,7 +94,8 @@ export class Ascolto {
   // ---- Avvisi del ponte
 
   // Vale anche un semplice ridisegno: per un contenuto nuovo arrivato da messaggio bach non avvisa in altro modo.
-  cambio(o) { const s = this.oggetti.get(o); if (s) s.sporca = performance.now(); }
+  // Se dall'ultimo elenco il brano è lo stesso (scorrere, disegnare) l'elenco vale ancora.
+  cambio(o, cosa) { const s = this.oggetti.get(o); if (s && !(cosa === 0 && s.brano !== undefined && s.brano === this.ponte.brano?.(o))) s.sporca = performance.now(); }
   uscita(o, numero, testo) {
     const s = this.oggetti.get(o); if (!s || numero !== s.uscita) return;
     const parola = testo.split(" ", 1)[0];
@@ -141,7 +142,7 @@ export class Ascolto {
       // Mentre si modifica un pezzo lungo, l'elenco non si rifà a ogni ritocco.
       s.pausa = Math.min(500, 10 * (performance.now() - inizio));
     } catch (e) { this.avvisa(`Playback: ${e.message}`); }
-    s.sporca = 0;   // alla fine: leggere le note fa chiedere a bach un ridisegno, che non è un cambiamento
+    s.brano = this.ponte.brano?.(s.o); s.sporca = 0;   // alla fine: leggere le note fa chiedere a bach un ridisegno, che non è un cambiamento
   }
   // Coppie [nota uscita da bach, nota da suonare]. Un accordo ne ha più d'una con lo stesso testo.
   #cerca(s, testo) {

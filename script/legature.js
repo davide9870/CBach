@@ -16,6 +16,8 @@
 import { leggiLlll } from "../ascolto/note.js";
 
 const NOME = "legato", ULTIMO = 30, PARI = 1;   // PARI: ms
+// Quanti accordi si scrivono con una chiamata: oltre 32000 caratteri bach in WebAssembly si guasta (un brano di 2000 archi).
+const PEZZO = 200;
 const campo = (campi, nome) => campi.find((c) => Array.isArray(c) && c[0] === nome)?.slice(1).join(" ");
 
 export function creaLegature(motore, oggetto, tipo, avvisa = console.warn) {
@@ -138,15 +140,16 @@ export function creaLegature(motore, oggetto, tipo, avvisa = console.warn) {
   }
   let daCorreggere = null;
   function correggi(guasti, lista) {
-    daCorreggere = guasti.size ? [...guasti].map((a) => `[${a.id}${scrivi(lista.get(a))}]`).join(" ") : null;
+    daCorreggere = guasti.size ? [...guasti].map((a) => `[${a.id}${scrivi(lista.get(a))}]`) : null;
     for (const a of guasti) a.slot = [scrivi(lista.get(a))];
     completa();
   }
   // Durante un gesto del mouse bach non si tocca: si riprova al giro dopo.
   function completa() {
     if (!daCorreggere || motore.occupato(oggetto)) return;
-    const testo = daCorreggere; daCorreggere = null;
-    if (motore.scriviSlot(oggetto, slot, null, testo, false)) firma = motore.firma(oggetto, slot);
+    const tutti = daCorreggere; daCorreggere = null; let fatto = true;
+    for (let i = 0; i < tutti.length; i += PEZZO) fatto = motore.scriviSlot(oggetto, slot, null, tutti.slice(i, i + PEZZO).join(" "), false) && fatto;
+    if (fatto) firma = motore.firma(oggetto, slot);
   }
 
   // ---- Modifiche: ognuna è un solo passo di undo
@@ -169,6 +172,7 @@ export function creaLegature(motore, oggetto, tipo, avvisa = console.warn) {
       slot = libero(); if (!slot) { avvisa("Slur: no free slot is left"); return false; }
       info = `[${slot} [name ${NOME}] [type llll] [singleslotfortiednotes 0] [copywhensplit 1]]`;
     }
+    if (tocca.size > 4 * PEZZO) { firma = null; avvisa("Slur: too many slurs at once, select fewer notes"); return false; }
     const fatto = motore.scriviSlot(oggetto, slot, info, [...tocca].map(([a, l]) => `[${a.id}${scrivi(l)}]`).join(" "), true);
     firma = null; aggiorna(); return fatto;
   }

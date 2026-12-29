@@ -8,7 +8,7 @@
 import { leggiMusica } from './base.js';
 import { fila } from './glissando.js';
 import { conGlissandi } from '../script/musicxml.js';
-import { leggi } from '../script/llll.js';
+import { leggi, leggiFermo } from '../script/llll.js';
 import { barraDi, pulsante } from './segni.js';
 
 const NOME = 'line', ULTIMO = 30, SEMITONO = 100, PARTENZA = 150, VELOCITA = 8;   // cents; ms; giri al secondo
@@ -71,15 +71,15 @@ export function attacca(base) {
   // Dove finisce il tempo di una nota: la nota seguente, o la stanghetta della sua misura.
   function fine(l) {
     const suoni = voci(slot().mio)[l.voce - 1].filter((a) => !a.pausa), dopo = suoni[l.i + 1];
-    const m = leggi(chiedi('dumpmeasurepixelpos'))[l.voce]?.[l.da.misura - 1]?.[0]?.map(Number);
+    const m = leggiFermo(chiedi('dumpmeasurepixelpos'))[l.voce]?.[l.da.misura - 1]?.[0]?.map(Number);
     const x = dopo && dopo.misura === l.da.misura ? motore.posizioni(oggetto, dopo.id, dopo.id).accordi.find((q) => q.id === dopo.id)?.note[0]?.[0] : null;
     const pausa = voci(slot().mio)[l.voce - 1].find((a) => a.misura === l.da.misura && a.indice === l.da.indice + 1 && a.pausa);
-    const xp = pausa ? Number(leggi(chiedi('dumpnotepixelpos'))[l.voce]?.[l.da.misura - 1]?.[pausa.indice - 1]?.[0]) : NaN;
+    const xp = pausa ? Number(leggiFermo(chiedi('dumpnotepixelpos'))[l.voce]?.[l.da.misura - 1]?.[pausa.indice - 1]?.[0]) : NaN;
     return Number.isFinite(xp) ? xp : x ?? m?.[1] ?? 0;
   }
   function disegna(ctx) {
     const tutte = linee(slot().mio); if (!tutte.length) return;
-    const righe = leggi(chiedi('dumpmeasurepixelpos')).slice(1).filter((v) => Array.isArray(v?.[0])).map((v) => v[0][1].map(Number)); if (!righe.length) return;
+    const righe = leggiFermo(chiedi('dumpmeasurepixelpos')).slice(1).filter((v) => Array.isArray(v?.[0])).map((v) => v[0][1].map(Number)); if (!righe.length) return;
     const sp = Math.min(...righe.map(([a, b]) => (b - a) / 4));
     // Il segno del glissando ondulato di Bravura, ripetuto: resta orizzontale all'altezza della nota di partenza,
     // perché la voce gira attorno a quella nota.

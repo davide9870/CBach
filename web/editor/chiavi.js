@@ -34,6 +34,8 @@ import { musicxml as conArchi } from '../legature-pagina.js';
 import { creaLegature } from '../script/legature.js';
 import { attaccaBach } from './chiavi-bach.js';
 import { attaccaImmagine } from './immagine.js';
+import { ingombri as archi } from '../legature.js';
+import { leggiFermo } from '../script/llll.js';
 
 // ---- Tasti e misure
 // I tasti che cambiano l'altezza delle note scelte: dopo un cambio li esegue bach sulla musica vera.
@@ -147,7 +149,7 @@ export function attacca(base) {
   }
   function posti() {
     if (mappa) return mappa;
-    const { tutti, dove, rigo } = struttura(), id = motore.accordi(o, 0), px = leggi(chiedi('dumpnotepixelpos')).slice(1), misure = leggi(chiedi('dumpmeasurepixelpos')).slice(1);
+    const { tutti, dove, rigo } = struttura(), id = motore.accordi(o, 0), px = leggiFermo(chiedi('dumpnotepixelpos')).slice(1), misure = leggiFermo(chiedi('dumpmeasurepixelpos')).slice(1);
     let i = 0; const elenco = tutti.map((x) => ({ ...x, x: Number(px[x.v - 1]?.[x.m - 1]?.[x.a - 1]?.[0]), id: x.note.length ? id[i++]?.id : null }));
     return mappa = { elenco, misure, dove, rigo, punti: new Map(), tuttiPunti: false };
   }
@@ -242,25 +244,30 @@ export function attacca(base) {
   // Se l'inizio è uscito a sinistra, la cifra si ripete a inizio rigo.
   const CIFRE = { '8va': '\uE511', '8vb': '\uE51C', '15ma': '\uE515' }; let linee = [];
   // Dove stanno, senza disegnarli: lo chiede anche la griglia, che si disegna prima.
-  function postoOttave(W = riquadro.tela.clientWidth) {
-    if (!ottave().some((s) => s.tipo !== 'loco')) return linee = [];
-    const p0 = posti(); if (p0.linee?.W === W) return linee = p0.linee.l;
-    const l = []; p0.linee = { W, l };
+  // «tutte»: anche fuori dallo schermo, per lo spazio fra i righi, che non deve dipendere da che cosa si vede.
+  function postoOttave(W = riquadro.tela.clientWidth, tutte = false) {
+    if (!ottave().some((s) => s.tipo !== 'loco')) return tutte ? [] : linee = [];
+    const p0 = posti(); if (!tutte && p0.linee?.W === W) return linee = p0.linee.l;
+    const l = [], posto = new Map(base.legature?.archi?.length ? base.legature.accordi.map((a) => [a.id, a.posto]) : []); if (tutte) tuttiPunti(); else p0.linee = { W, l };
     const sinistra = Math.min(...leggi(chiedi('getdomainpixels')).slice(1, 2).map(Number)), { elenco, punti } = p0;
     for (const [s, sue] of Map.groupBy(elenco.filter((a) => a.s && a.id), (a) => a.s)) {
-      const r = rigo(s.v, sue[0].m); if (!r || sue.at(-1).x < sinistra - 2 * r.sp || sue[0].x > W + 2 * r.sp) continue;
+      const r = rigo(s.v, sue[0].m); if (!r || (!tutte && (sue.at(-1).x < sinistra - 2 * r.sp || sue[0].x > W + 2 * r.sp))) continue;
       const { sp } = r;
       if (sue.some((a) => !punti.has(a.id))) for (const a of motore.posizioni(o, sue[0].id, sue.at(-1).id).accordi) punti.set(a.id, a);
       // Sopra (o sotto) tutto ciò che copre: teste, gambi e travature.
       const p = sue.map(puntiDi).filter(Boolean); if (!p.length) continue; const su = OTTAVE[s.tipo] > 0;
       const bordi = p.flatMap((a) => [a.punta, ...a.note.map((n) => n[1] + (su ? -.5 : .5) * sp)]);
+      // Anche le legature di portamento da quella parte: il segno di ottava sta più in fuori.
+      const da0 = posto.get(sue[0].id), a0 = posto.get(sue.at(-1).id), x00 = p[0].x - 2 * sp, x11 = p.at(-1).x + 2 * sp;
+      if (da0 !== undefined && base.legature.archi.some((x) => x.inizio.posto <= a0 && x.fine.posto >= da0))
+        for (const b of archi(motore, base.legature, (x) => x.inizio.posto <= a0 && x.fine.posto >= da0)) if ((b.verso < 0) === su && b.x1 > x00 && b.x0 < x11) bordi.push(su ? b.y0 : b.y1);
       const y = su ? Math.min(r.y0, ...bordi) - 1.2 * sp : Math.max(r.y1, ...bordi) + 1.2 * sp;
       const testa = (a) => [Math.min(...a.note.map((n) => n[0] - n[2] / 2)), Math.max(...a.note.map((n) => n[0] + n[2] / 2))];
-      const inizio = testa(p[0])[0], fuori = inizio < sinistra, x0 = fuori ? sinistra : inizio, fine = testa(p.at(-1))[1] + .3 * sp;
+      const inizio = testa(p[0])[0], fuori = !tutte && inizio < sinistra, x0 = fuori ? sinistra : inizio, fine = testa(p.at(-1))[1] + .3 * sp;
       metro.font = corpo(sp, .8); const m = metro.measureText(CIFRE[s.tipo]), alta = m.actualBoundingBoxAscent, piede = su ? y : y + alta, riga = su ? y - alta : y + alta, da = x0 + m.width + .4 * sp;
       l.push({ s, tipo: s.tipo, su, sp, x0, x1: Math.max(fine, da), fine, da, piede, riga, y0: Math.min(riga, piede - alta) - 3, y1: Math.max(riga, piede) + 3, note: sue.map((a) => ({ v: a.v, m: a.m, a: a.a })), ripetuta: fuori });
     }
-    return linee = l;
+    return tutte ? l : linee = l;
   }
   function disegnaOttave(c, W) {
     for (const linea of postoOttave(W)) {

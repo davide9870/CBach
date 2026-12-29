@@ -14,7 +14,7 @@
 //   base.tremolo(3, true)    fra le note scelte a coppie; se è una sola, con quella dopo
 //   base.tremolo(0)          li toglie tutti
 //   base.tremolo.coppie()    [[voce, misura, indice, tagli], …] disegnate adesso
-import { leggi, scrivi } from '../script/llll.js';
+import { leggi, leggiFermo, scrivi } from '../script/llll.js';
 import { leggiMusica } from './base.js';
 import { barraDi, catena, definizioni } from './segni.js';
 import { segni as ammessi } from './filtro.js';
@@ -198,7 +198,7 @@ export function creaTremolo(base) {
   function singoli(c, limiti = new Map()) {
     const s = stato(); if (!s.singoli) return;
     const nero = rgba('notecolor', '#000'), tela = base.riquadro.tela, d = c.getTransform().a;
-    const misure = leggi((motore.chiedi(oggetto, 'dumpmeasurepixelpos') ?? [])[0]?.[1] ?? '').slice(1);
+    const misure = leggiFermo((motore.chiedi(oggetto, 'dumpmeasurepixelpos') ?? [])[0]?.[1] ?? '').slice(1);
     for (const f of s.voci) f.forEach((a, i) => {
       const tagli = a.pausa ? 0 : tagliDi(a, SINGOLO); if (!tagli) return;
       const sp = righiDi(misure, a.voce, a.misura)?.sp; if (!sp) return;
@@ -245,7 +245,7 @@ export function creaTremolo(base) {
   function disegna(c, W, H) {
     if (!gia) singoli(c); gia = false;
     disegnate = []; const s = stato(); if (!s.coppie.length) return;
-    const misure = leggi((motore.chiedi(oggetto, 'dumpmeasurepixelpos') ?? [])[0]?.[1] ?? '').slice(1);
+    const misure = leggiFermo((motore.chiedi(oggetto, 'dumpmeasurepixelpos') ?? [])[0]?.[1] ?? '').slice(1);
     const nero = rgba('notecolor', '#000'), rosso = rgba('selectioncolor', '#c00'), sfondo = rgba('bgcolor', '#fff'), rigo = rgba('mainstaffcolor', '#000'), scelti = new Set(motore.accordi(oggetto, 0).filter((a) => a.scelto).map((a) => a.id));
     for (const p of s.coppie) {
       const vicino = (k) => { const x = p.voce[k]; return x && !x.pausa && x.gruppo && x.gruppo === p.a.gruppo ? x : null; };

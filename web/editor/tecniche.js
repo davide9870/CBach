@@ -22,7 +22,7 @@
 import { leggiMusica } from './base.js';
 import { segni as ammessi } from './filtro.js';
 import { barraDi, pulsante } from './segni.js';
-import { leggi, scrivi } from '../script/llll.js';
+import { leggi, leggiFermo, scrivi } from '../script/llll.js';
 import { CHIAVI, nomeAutomatico, spezza } from './mostrato.js';
 
 const MARCA = 'playingtechnique', SLOT = '24', PASSO = 1400000000, LINEA = 'linea tecnica';
@@ -211,7 +211,7 @@ export function creaTecniche(base) {
   // nota e dal rigo, non il posto vero: quello lo cerca il disegno dopo, e i due si inseguirebbero.
   const ingombro = () => {
     const { note, scritte, serve } = stato(); if (!serve || !base.acceso) return [];
-    const righi = leggi(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1), l = [];
+    const righi = leggiFermo(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1), l = [];
     const sopra = new Set(scritte.filter((s) => !s.tecnica?.sotto).map((s) => s.id)), chiavi = (motore.leggi(oggetto, 'clefs') ?? '').split(/\s+/);
     for (const n of note) {
       if (!sopra.has(n.id)) continue;
@@ -233,7 +233,7 @@ export function creaTecniche(base) {
     caselle = []; fatte = 0;
     const { scritte, serve } = stato(); testiDiBach(!serve); if (!serve) return;
     if (motore.leggi(oggetto, 'showannotations') !== '0') return;   // si ridisegna subito, senza i testi di bach
-    const righi = leggi(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? ''), chiavi = (motore.leggi(oggetto, 'clefs') ?? '').split(/\s+/), linee = (motore.leggi(oggetto, 'stafflines') ?? '5').split(/\s+/).map(Number);
+    const righi = leggiFermo(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? ''), chiavi = (motore.leggi(oggetto, 'clefs') ?? '').split(/\s+/), linee = (motore.leggi(oggetto, 'stafflines') ?? '5').split(/\s+/).map(Number);
     const colore = (motore.leggi(oggetto, 'annotationcolor') ?? '').split(' ').map(Number), punti = Number(motore.leggi(oggetto, 'annotationfontsize')) || 10, carattere = (motore.leggi(oggetto, 'annotationsfont') ?? 'Arial').replace(/"/g, '');
     const d = c.getTransform().a, ostacoli = { immagine: null, presi: [] }, posati = []; let bordo = null;
     c.save(); c.fillStyle = colore.length >= 3 && colore.every(Number.isFinite) ? `rgba(${colore.slice(0, 3).map((x) => Math.round(x * 255))},${colore[3] ?? 1})` : '#000'; c.textBaseline = 'alphabetic';

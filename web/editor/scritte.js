@@ -10,7 +10,7 @@
 //   base.scritte.elenco()         [{ voce, misura, indice, n, righe, sotto, corsivo, grassetto }]
 // Con l'editor acceso un testo si sceglie con un clic; doppio clic lo riapre, frecce o mouse lo portano su un'altra
 // nota, Backspace lo toglie.
-import { leggi } from '../script/llll.js';
+import { leggi, leggiFermo } from '../script/llll.js';
 import { leggiMusica } from './base.js';
 import { barraDi, pulsante } from './segni.js';
 import { pixel, posto, testoDi } from './tecniche.js';
@@ -84,7 +84,7 @@ export function attacca(base) {
   const scegli = (s) => { if (!s && !scelta) return; scelta = s && { voce: s.voce, misura: s.misura, indice: s.indice, n: s.n }; riquadro?.livello.chiedi(); };
   const casella = (x, y) => (base.acceso ? caselle.findLast((k) => x >= k.x0 - 2 && x <= k.x1 + 2 && y >= k.y0 - 2 && y <= k.y1 + 2) ?? null : null);
   const delSuoRigo = (s) => stato().posti.filter((p) => p.voce === s.voce);
-  const righiDi = () => leggi(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1);
+  const righiDi = () => leggiFermo(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1);
   const carattere = (s, sp) => `${s.corsivo ? 'italic ' : ''}${s.grassetto ? 'bold ' : ''}${2.1 * sp}px "Times New Roman", serif`;
   const prova = globalThis.document?.createElement('canvas').getContext('2d');
   const misura = (c, s, sp) => { c.font = carattere(s, sp); return { largo: Math.max(...s.righe.map((r) => c.measureText(r).width)), riga: 2.3 * sp, alto: 2.3 * sp * s.righe.length }; };

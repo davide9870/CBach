@@ -6,7 +6,7 @@
 // Nello score mostrato il numero ha 1000 in più, per sapere che lo spostamento è già stato fatto.
 //
 //   base.altroRigo.sposta(-1 | 1)   sopra o sotto le note scelte; sulle note già spostate le riporta a casa
-import { leggi, scrivi } from '../script/llll.js';
+import { leggi, leggiFermo, scrivi } from '../script/llll.js';
 import { leggiMusica } from './base.js';
 import { proteggi } from '../condividi.js';
 import { accordi, sposta as spostaNota, spostaNome } from './mostrato.js';
@@ -93,7 +93,7 @@ export function attacca(base) {
 
   // ---- Il comando
   const no = (errore) => { base.avvisa(errore); return { ok: false, errore }; };
-  const righe = () => leggi(motore.chiedi(o, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1).map((v) => v.map((m) => m.map((l) => l.map(Number))));
+  const righe = () => leggiFermo(motore.chiedi(o, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1).map((v) => v.map((m) => m.map((l) => l.map(Number))));
   const chiave = (v, m, posizione) => base.chiavi?.alPunto(v, m, posizione[0] / posizione[1]) ?? (motore.leggi(o, 'clefs') ?? '').split(' ')[v - 1];
   // Fra i due righi ci deve stare un numero intero di spazi: così le righe dei tagli dei due righi coincidono.
   function allinea(su, giu) {

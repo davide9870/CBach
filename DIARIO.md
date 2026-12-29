@@ -1499,3 +1499,31 @@ Un progetto vero per pianoforte confrontato a occhio con il PDF di Dorico, battu
 **Restano diversi da Dorico**: intervallo del metronomo, metronomo ripetuto uguale (bach non lo ridisegna), gambi nascosti, alterazioni mostrate o nascoste a mano, verso delle legature di valore, linee di pedale (non importate), battuta in levare scritta con un metro proprio.
 
 **Prossimo passo:** prova piccola di esportazione in `.dorico`.
+
+## 29 dicembre 2026 — Editor dello score: brani grandi e collisioni (ramo `claude/project-thread-qwytzm`)
+Segnalato da Davide: con un brano grande la pagina è inutilizzabile, e ci sono collisioni. bach non è stato modificato.
+
+**Fatto: velocità**
+- La causa: a ogni domanda bach ricalcola e riscrive tutto il brano, e l'editor gli chiedeva le stesse cose migliaia di volte per ogni disegno. Ora `web/motore.js` ricorda la risposta finché quell'oggetto non cambia: il contenuto fino alla prima modifica, pixel e attributi fino al primo disegno o scorrimento.
+- Il testo già letto non si rilegge (`leggiFermo` in `script/llll.js`), e per disegnare si chiedono solo le note che si vedono (`motore.visibili`).
+- Con circa 2000 archi la pagina si chiudeva: bach in WebAssembly si guasta se uno slot si scrive con più di 32000 caratteri. `script/legature.js` scrive a pezzi. Un comando su più di 800 accordi per volta è rifiutato con un avviso.
+
+Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima → dopo: disegno 5,8 → 0,02 s; un passo di scorrimento da 6-19 → 0,08 s; scelta 6,4 → 0,15 s; una dinamica 13-25 → 1,9 s; annulla → 1,1 s; una nota inserita circa 2 s, come prima. Con 10 righi × 150 misure: scorrimento 0,33 s, dinamica 10 s, annulla 7,5 s, e la pagina non si chiude più.
+
+**Fatto: collisioni**
+- Le legature di portamento contano per lo spazio fra i righi, la riga delle dinamiche, l'8va e le scritte di tempo; contano anche i segni fuori dallo schermo. Il riquadro cresce se le dinamiche dell'ultimo rigo scendono.
+- Le legature che partono da una nota con corona, respiro o cesura non volano più in alto: bach conta come altezza lo spostamento del segno Bravura.
+- Due archi che cominciano o finiscono sulla stessa nota: quello esterno parte appena più fuori.
+- Dopo annulla e ripeti lo spazio fra i righi torna quello giusto, senza restare più largo.
+
+**Provato**
+- Prova nuova: `prove/editor/finale/legature-spazio.mjs`. Azioni a caso (`mischiati.mjs`, semi 1-4), coppie (272), serie (102), le prove di pagina, quelle dei moduli, dell'importazione da Dorico e delle legature.
+- Falliscono come prima di questo lavoro: 20 casi di `serie.mjs`, 2 di `armature.mjs`, 5 di `base-pagina.mjs`, Export in `chiavi-pagina.mjs`, «Play della selezione» in `glissando.mjs`.
+- `mischiati.mjs` accetta fino a 3 unità di differenza nello spazio fra i righi dopo annulla e ripeti: bach può rimettere le note qualche pixel più in là.
+
+**Non provato**
+- Il brano grande di Davide, Safari, e il Mac vero. Le prove di pagina e di serie fatte prima delle ultime due correzioni alle legature non sono state rifatte tutte: solo quelle con legature, spazio, trilli, scritte, segni e le azioni a caso.
+- Le lineette della griglia passano ancora sopra le note acute con tagli addizionali. Una corona, un respiro o una cesura seguiti da un altro segno sulla stessa nota lasciano un vuoto fra i due.
+- La modifica 02 a bach (note sull'altro rigo, ramo `rotfw8`) non è unita qui: vuole un `bach.wasm` nuovo, e qui manca Emscripten.
+
+**Prossimo passo**: il brano grande di Davide nella pagina, poi un primo `.dorico` scritto da noi.

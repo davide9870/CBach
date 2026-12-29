@@ -7,7 +7,7 @@
 //   base.finevoce.stato()      null se non si applica; altrimenti { chiusa } per il menu
 //   base.finevoce()            mette o toglie, sulle note scelte o (in inserimento) sull'ultima prima del cursore
 import { leggiMusica } from './base.js';
-import { leggi } from '../script/llll.js';
+import { leggi, leggiFermo } from '../script/llll.js';
 import { barraDi, pulsante } from './segni.js';
 
 const NOME = 'finevoce', ULTIMO = 30;
@@ -37,7 +37,7 @@ export function attacca(base) {
     const voci = aggiunte(), { mio } = slot(); let nuovi = [];
     if (voci.size || mio) {
       // Letto dal corpo: base.musica() nel disegno lo farebbe ripartire senza fine.
-      const musica = leggiMusica((motore.chiedi(oggetto, 'dump body') ?? []).map(([, t]) => t).join(' ')), dove = leggi(chiedi('dumpnotepixelpos')).slice(1), righi = leggi(chiedi('dumpmeasurepixelpos')).slice(1);
+      const musica = leggiMusica((motore.chiedi(oggetto, 'dump body') ?? []).map(([, t]) => t).join(' ')), dove = leggiFermo(chiedi('dumpnotepixelpos')).slice(1), righi = leggiFermo(chiedi('dumpmeasurepixelpos')).slice(1);
       musica.forEach((voce, v) => voce.forEach((m, j) => {
         const aggiunta = voci.has(v + 1), fine = mio && aggiunta ? m.accordi.findLastIndex((a) => chiude(a, mio)) : -1, vuota = aggiunta && m.accordi.every((a) => a.pausa), y = righi[v]?.[j]?.[1]?.map(Number); if (!y) return;
         m.accordi.forEach((a, i) => { const x = Number(dove[v]?.[j]?.[i]?.[0]); if (a.pausa && Number.isFinite(x)) nuovi.push({ x, y0: y[0], y1: y[1], via: vuota || (fine >= 0 && i > fine) || (!!mio && Number((a.slot.get(mio) ?? [])[0]) === 2) }); });

@@ -4,7 +4,7 @@
 // I gruppi stanno in un solo marker di bach al primo istante, «staffgroup <tipo> <primo> <ultimo> …»: resta nel file e si
 // annulla come il resto. bach non disegna le parentesi: le disegna la pagina.
 //   base.righi.aggiungi(strumento)  .togli()  .rinomina(nome)  .raggruppa('bracket'|'brace'|'square')  .separa()  .gruppi()
-import { leggi } from '../script/llll.js';
+import { leggi, leggiFermo } from '../script/llll.js';
 import { barraDi, pulsante } from './segni.js';
 
 const MARCA = 'staffgroup';
@@ -225,7 +225,7 @@ export function attacca(base) {
   }
   function disegna(ctx) {
     const lista = elenco();
-    const righe = leggi(chiedi('dumpmeasurepixelpos')).slice(1).filter((v) => Array.isArray(v?.[0])).map((v) => v[0][1].map(Number));
+    const righe = leggiFermo(chiedi('dumpmeasurepixelpos')).slice(1).filter((v) => Array.isArray(v?.[0])).map((v) => v[0][1].map(Number));
     if (!righe.length) return;
     const p = parti(righe.length);
     stanghette(righe, p, lista);

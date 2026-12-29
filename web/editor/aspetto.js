@@ -5,7 +5,7 @@
 //   - Senza punto: la nota ha uno slot «senzapunto»; il punto lo copre la pagina. La durata non cambia.
 // Sono slot di bach: si copiano con le note, si annullano, stanno nel file.
 //   base.aspetto = { invisibile(), senzaPunto() }   sulle note scelte, e di nuovo per togliere
-import { leggi } from '../script/llll.js';
+import { leggi, leggiFermo } from '../script/llll.js';
 import { conAspetto } from '../script/musicxml.js';
 import { fila } from './glissando.js';
 import { barraDi, pulsante } from './segni.js';
@@ -15,8 +15,11 @@ const INVISIBILE = { nome: 'invisibile', tipo: 'color', valore: '0. 0. 0. 0.' },
 export function attacca(base) {
   const { motore, oggetto } = base;
   // Il numero dello slot con quel nome, e il primo libero dall'alto.
+  const leggiSlot = (testo) => (leggi(testo).find((e) => Array.isArray(e) && e[0] === 'slotinfo') ?? []).slice(1).filter(Array.isArray).map(([n, ...c]) => ({ n: Number(n), ...Object.fromEntries(c.map(([k, ...v]) => [k, v.join(' ')])) }));
+  let slot = { testo: null, info: [] };   // un disegno chiede più volte lo stesso testo, lungo quanto il brano
   function cerca({ nome, tipo }, testo) {
-    const info = (leggi(testo).find((e) => Array.isArray(e) && e[0] === 'slotinfo') ?? []).slice(1).filter(Array.isArray).map(([n, ...c]) => ({ n: Number(n), ...Object.fromEntries(c.map(([k, ...v]) => [k, v.join(' ')])) }));
+    if (slot.testo !== testo) slot = { testo, info: leggiSlot(testo) };
+    const { info } = slot;
     const mio = info.find((s) => s.name === nome && s.type === tipo)?.n ?? 0, tipi = new Map(info.map((s) => [s.n, s.type]));
     let libero = 0; for (let n = ULTIMO; n > 0 && !libero; n--) if ((tipi.get(n) ?? 'none') === 'none') libero = n;
     return { mio, libero };
@@ -74,7 +77,7 @@ export function attacca(base) {
     }
   }
   function misuraY(a) {
-    const m = leggi(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '')[a.voce]?.[a.misura - 1]?.[1];
+    const m = leggiFermo(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '')[a.voce]?.[a.misura - 1]?.[1];
     return m ? m.map(Number) : [0, 0];
   }
 

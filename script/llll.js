@@ -15,6 +15,14 @@ export function leggi(testo, atomo = (p) => p) {
   if (pila.length > 1) throw Error('unbalanced brackets');
   return pila[0];
 }
+// Come leggi, per risposte di bach che più parti della pagina leggono nello stesso disegno (le misure in pixel): lo stesso
+// testo si legge una volta. L'elenco è di tutti: chi lo riceve non lo cambia.
+const pronti = new Map();
+export function leggiFermo(testo) {
+  let l = pronti.get(testo);
+  if (!l) { l = leggi(testo); if (pronti.size > 11) pronti.delete(pronti.keys().next().value); pronti.set(testo, l); }
+  return l;
+}
 // bach scrive a\b senza raddoppiare la barra, e rileggendolo la perderebbe: prima di
 // rimandargli un suo testo si raddoppia dove non sta proteggendo un altro segno.
 export const barre = (p) => p[0] === '`' ? p : p[0] === '"' ? '"' + p.slice(1, -1).replace(/\\(["\\])|\\/g, (m, c) => c ? m : '\\\\') + '"' : p.replace(/\\/g, '\\\\');

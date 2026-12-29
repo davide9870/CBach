@@ -10,6 +10,7 @@
 // si dispone un attimo con la misura dell'immagine, dall'inizio, e torna com'era prima che si possa vedere.
 import { esporta } from '../esporta.js';
 import { leggi } from './mostrato.js';
+import { leggiFermo } from '../script/llll.js';
 
 export async function immagine(base) {
   const { motore, oggetto: o, riquadro } = base, { tela } = riquadro, { foglio } = riquadro.livello;
@@ -46,7 +47,7 @@ export async function immagine(base) {
 // coinciderebbero. Per il tempo dell'esportazione si scrive il numero che vale adesso.
 function fermaVerticale(motore, o, sistema) {
   const prima = motore.leggi(o, 'vzoom'); if (Number.parseFloat(prima) > 0) return () => {};
-  const alto = () => { const r = leggi(motore.chiedi(o, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '')[1]?.[0]?.[1]; return r ? r[1] - r[0] : 0; }, ora = alto();
+  const alto = () => { const r = leggiFermo(motore.chiedi(o, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '')[1]?.[0]?.[1]; return r ? r[1] - r[0] : 0; }, ora = alto();
   motore.cambia(o, 'vzoom', '100'); sistema(); const cento = alto();
   if (ora > 0 && cento > 0) { motore.cambia(o, 'vzoom', String(Math.round(ora / cento * 1e4) / 100)); sistema(); }
   return () => motore.cambia(o, 'vzoom', prima);

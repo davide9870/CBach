@@ -151,7 +151,7 @@ export async function creaCbach({ fianco: casa, tasti: barraTasti, db, interfacc
     }
     // L'altezza segue i righi, finché la persona non ne fissa una (cbach.height).
     let attesa = 0;
-    const adatta = () => { attesa = 0; tela.style.height = `${modulo.altezza ?? altezzaPerRighi(oggetto, tipo)}px`; };
+    const adatta = () => { attesa = 0; tela.style.height = `${modulo.altezza ?? Math.max(altezzaPerRighi(oggetto, tipo), Math.ceil(editor?.base?.spazio?.basso ?? 0))}px`; };
     const smettiAltezza = motore.su('cambio', (o) => { if (o === oggetto) attesa ||= requestAnimationFrame(adatta); });
     modulo.altezza = null; adatta();
     modulo.pixel = () => Math.round(parseFloat(tela.style.height));

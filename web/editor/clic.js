@@ -5,7 +5,7 @@
 // aperto e sposta le altezze al gesto dopo: non si apre nemmeno premendo Cmd a trascinamento cominciato.
 // Il rigo (la voce) si sceglie cliccando la chiave; un clic sul rigo vuoto non sceglie la misura.
 // Sulle pause, sugli altri segni di bach e con uno slot aperto Cmd clic resta quello di bach.
-import { leggi } from '../script/llll.js';
+import { leggi, leggiFermo } from '../script/llll.js';
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
 const MUOVE = 1, CMD = 2;   // numeri di interazione.js
 
@@ -37,7 +37,7 @@ export function attacca(base) {
   }
   base.testeNota = { tutte: teste, sotto: (x, y) => sotto(teste(), x, y), cambia: (t) => { base.scegli([]); cambia([t], false); } };
   function suPausa(x, y, largo) {
-    const voci = leggi(motore.chiedi(oggetto, 'dumpnotepixelpos')?.[0]?.[1] ?? '').slice(1);
+    const voci = leggiFermo(motore.chiedi(oggetto, 'dumpnotepixelpos')?.[0]?.[1] ?? '').slice(1);
     return voci.flat(2).some((a) => Array.isArray(a) && !a[2]?.length && Math.abs(a[0] - x) < largo && y - a[1] > -largo * 2 && y - a[1] < largo * 4);   // il punto della pausa sta sopra il suo segno
   }
   // Che cosa c'è sotto il puntatore lo dice bach, con il cursore che sceglie.
@@ -63,7 +63,7 @@ export function attacca(base) {
   // A destra della chiave vuol dire oltre l'inizio della prima misura, preso a brano non scorso.
   let chiave = 35;
   const oltreChiave = (x) => {
-    const da = Number(leggi(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '')[1]?.[0]?.[0]?.[0]);
+    const da = Number(leggiFermo(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '')[1]?.[0]?.[0]?.[0]);
     if (da > 0) chiave = Math.max(20, da);
     return x >= chiave;
   };

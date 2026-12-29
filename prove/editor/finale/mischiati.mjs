@@ -57,6 +57,11 @@ for (const seme of semi.split(',').map(Number)) {
     const c = conteggi[nome] ??= { fatte: 0, rifiutate: 0, ferme: 0 }; if (r.esito) c.rifiutate++; else if (r.cambia) c.fatte++; else c.ferme++;
     const no = [], diverso = (x, y) => { let k = 0; while (k < x.length && x[k] === y[k]) k++; return `…${x.slice(Math.max(0, k - 70), k + 90)}…  invece di  …${y.slice(Math.max(0, k - 70), k + 90)}…`; };
     if (r.esito && r.cambia) no.push(`rifiutata («${r.esito}») ma il brano cambia`);
+    // Lo spazio fra i righi è calcolato: dopo un annulla bach può mettere le note qualche pixel più in là, e una scritta
+    // ne incontra un'altra. Fino a 3 unità è lo stesso posto.
+    const spazi = (x) => (/voicespacing ([\d. ]+)/.exec(x)?.[1] ?? '').trim().split(' ').map(Number), pari = (x, y) => spazi(x).length === spazi(y).length && spazi(x).every((n, k) => Math.abs(n - spazi(y)[k]) <= 3);
+    if (pari(r.annullato, r.prima)) r.annullato = r.annullato.replace(/voicespacing [\d. ]+/, /voicespacing [\d. ]+/.exec(r.prima)?.[0] ?? '$&');
+    if (pari(r.rifatto, r.dopo)) r.rifatto = r.rifatto.replace(/voicespacing [\d. ]+/, /voicespacing [\d. ]+/.exec(r.dopo)?.[0] ?? '$&');
     if (r.annullato !== r.prima && r.cambia) no.push(`annulla non torna: ${diverso(r.annullato, r.prima)}`);
     if (r.rifatto !== r.dopo) no.push(`ripeti non torna: ${diverso(r.rifatto, r.dopo)}`);
     if (r.riletto) no.push(`salvato e riletto non è uguale: ${diverso(...r.riletto)}`);

@@ -11,6 +11,7 @@
 import { conArmatura, alteraNome, armatura, cambi as leggiCambi, centsDi, componi, disegno, eMostrata, larghezza, LARGO, mettiArmatura, mostrata, nomeDi, segno, spezza, vera } from './tonalita.js';
 import { accordi, leggi, mostrata as conChiavi, numero, scrivi, vera as senzaChiavi, voci } from './mostrato.js';
 import { leggiBrano, proteggi, unisci } from '../condividi.js';
+import { leggiFermo } from '../script/llll.js';
 
 const DOPO_CHIAVE = 4.35, DOPO_ARMATURA = .7;   // a inizio rigo: dove comincia l'armatura e il vuoto che la segue, in spazi, come in bach
 const MARGINE = .6, VUOTO = .5;   // fra stanghetta e armatura, e fra armatura e ciò che segue
@@ -173,7 +174,7 @@ export function attacca(base) {
     disegnate = []; scoperti = 0; if (!attive()) return; if (!primaDi) aspetto();
     c.save(); c.textBaseline = 'alphabetic';
     try {
-      const s = leggiStato(), misure = leggi(chiedi('dumpmeasurepixelpos')).slice(1), sinistra = Number(leggi(chiedi('getdomainpixels'))[1]);
+      const s = leggiStato(), misure = leggiFermo(chiedi('dumpmeasurepixelpos')).slice(1), sinistra = Number(leggi(chiedi('getdomainpixels'))[1]);
       const rigo = (v, m) => { const r = misure[v - 1]?.[m - 1]; if (!r) return null; const [[x0, x1], [y0, y1]] = numeri(r); return { x0, x1, y0, y1, sp: (y1 - y0) / 4 }; };
       // Le posizioni si chiedono solo per le misure che si vedono: chiederle tutte, in un brano lungo, si sente scorrendo.
       const id = motore.accordi(o, 0), suoni = musicaMostrata(id.length).filter((x) => x.note.length), visti = new Map();
@@ -228,7 +229,7 @@ export function attacca(base) {
       const largo = (larghezza(segni) + MARGINE + VUOTO) * r.sp, inMisura = suoni.filter((x) => x.m === q.misura && x.punti), t0 = Math.min(...inMisura.map((x) => x.t));
       // Il vuoto aperto da bach sta davanti alla prima nota. Ciò che c'è prima (metro, pause) si sposta a destra di altrettanto; una
       // pausa di tutta la misura, che bach mette in mezzo, si sposta della metà. Si ricopia dal disegno di bach, su un rigo pulito.
-      const righe = tutti.filter((x) => x.m === q.misura && rigo(x.v, x.m)?.y0 === r.y0), pausa = righe.every((x) => !x.note.length) ? Number((pixel ??= leggi(chiedi('dumpnotepixelpos')).slice(1))[q.voce - 1]?.[q.misura - 1]?.[0]?.[0]) : NaN;
+      const righe = tutti.filter((x) => x.m === q.misura && rigo(x.v, x.m)?.y0 === r.y0), pausa = righe.every((x) => !x.note.length) ? Number((pixel ??= leggiFermo(chiedi('dumpnotepixelpos')).slice(1))[q.voce - 1]?.[q.misura - 1]?.[0]?.[0]) : NaN;
       const destra = Math.min(...inMisura.filter((x) => Math.abs(x.t - t0) < 1e-9).map((x) => Math.min(...x.punti.note.map((n) => n[0] - n[2] / 2), ...x.punti.alterazioni.map((a) => a[0]))), r.x1);
       const x0 = r.x0 + .3 * r.sp, y = r.y0 - .4 * r.sp, h = r.y1 - r.y0 + .8 * r.sp, pezzi = pausa ? [[x0, pausa - 1.5 * r.sp, largo], [pausa - 1.5 * r.sp, pausa + 1.5 * r.sp, largo / 2]] : [[x0, destra - .15 * r.sp - largo, largo]];
       sposta(c, tela, d, pezzi, pausa ? pausa + 1.5 * r.sp + largo / 2 : destra - .15 * r.sp, y, h);

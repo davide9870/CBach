@@ -23,7 +23,7 @@
 //   g.anticipo()         quello degli stessi glissandi: ms, o null se sono diversi
 //   Quando cambia, il riquadro manda l'evento «cbach-valore», che l'inspector ascolta.
 //   g.stato()            { slot, tratti } come sono letti adesso
-import { leggi } from '../script/llll.js';
+import { leggi, leggiFermo } from '../script/llll.js';
 import { conGlissandi } from '../script/musicxml.js';
 import { VUOTA } from './teste.js';
 import { testoDi } from './tecniche.js';
@@ -244,7 +244,7 @@ export function creaGlissando(base) {
   const semplici = /^(G|F|Alto|Tenor|Soprano|Mezzo|Bass|Treble|Perc|G8|G15|F8|F15|8G|15G|8F|15F)$/i;
   // I righi di una voce: { passo: mezzo spazio, righi: [[riga in alto, riga in basso], …] }
   function righi(voce, pos) {
-    const tutte = leggi(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? ''), m = tutte[voce]?.[0]?.[1]?.map(Number); if (!m) return null;
+    const tutte = leggiFermo(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? ''), m = tutte[voce]?.[0]?.[1]?.map(Number); if (!m) return null;
     const altri = tutte.slice(1).flatMap((v, i) => (i + 1 === voce ? [] : [v?.[0]?.[1]?.map(Number)])).filter(Boolean);
     const [y0, y1] = m, chiave = (motore.leggi(oggetto, 'clefs') ?? '').split(/\s+/)[voce - 1] ?? 'G', n = Number((motore.leggi(oggetto, 'stafflines') ?? '5').split(/\s+/)[voce - 1] ?? 5);
     // Senza articolazioni, fra la testa e il bordo dell'accordo c'è un mezzo spazio.

@@ -14,7 +14,7 @@ function bersagli(motore, o) {
   const zoom = Number(motore.leggi(o, 'zoom')) / 100 || 1, grazie = new Set(tutti.filter((a) => a.durata === 0).map((a) => a.id));
   const lista = [], altre = [];
   for (const suoi of Map.groupBy(tutti, (a) => a.voce).values())
-    for (const a of motore.posizioni(o, suoi[0].id, suoi.at(-1).id).accordi) {
+    for (const a of motore.visibili(o, suoi)) {
       if (!a.note.length) continue;
       const testa = Math.max(...a.note.map((n) => n[2])), x = a.note[0][0], y = Math.max(...a.note.map((n) => n[1])), dx = a.gambo * testa * 5 / 7 * zoom;
       if (!grazie.has(a.id)) altre.push({ x, y }); else if (dx) lista.push({ x: x - dx, dx, y, testa, mezza: 0 });

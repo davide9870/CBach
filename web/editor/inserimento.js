@@ -11,6 +11,7 @@ import { proteggi } from '../condividi.js';
 import { cambia as cambiaForzate } from './forza-calcolo.js';
 import { figura as figuraTremolo } from './tremolo.js';
 import * as C from './inserimento-calcoli.js';
+import { leggiFermo } from '../script/llll.js';
 
 // Tasti provvisori. SEMPRE vale a editor acceso, INSERIMENTO solo in inserimento.
 const TASTI = {
@@ -294,11 +295,13 @@ export function attacca(base) {
 
   // ---- Griglia: si ricalcola quando le misure si muovono, cambiano o si sceglie un'altra unità.
   let griglia = { chiave: '', linee: [], righi: [], voci: null };
+  let scritto = { corpo: null, voci: null, cornici: null };   // la parte che dipende solo dal brano
   function calcola() {
     const px = chiedi('dumpmeasurepixelpos'), g = stato.gruppo, corpo = chiedi('dump body'), k = [px, corpo, C.testo(stato.unita), g && [g.voce, g.da, g.a, g.x, g.y]].join('|'); if (k === griglia.chiave) return griglia;
-    const v = C.leggiVoci(corpo), grazie = leggiGrazie(corpo), mis = C.parse(px).slice(1), [a, b] = C.parse(chiedi('getdomainpixels')).slice(1).map(Number), out = [], righi = [];
+    if (scritto.corpo !== corpo) { const v = C.leggiVoci(corpo); scritto = { corpo, voci: v, cornici: v.map((q) => C.cornici(q)) }; }
+    const v = scritto.voci, grazie = leggiGrazie(corpo), mis = leggiFermo(px).slice(1), [a, b] = C.parse(chiedi('getdomainpixels')).slice(1).map(Number), out = [], righi = [];
     v.forEach((voce, i) => {
-      const elenco = C.conAttivo(C.cornici(voce), g?.voce === i + 1 ? g : null);
+      const elenco = C.conAttivo(scritto.cornici[i], g?.voce === i + 1 ? g : null);
       voce.misure.forEach((m, j) => {
         const q = mis[i]?.[j]; if (!q) return; const [x0, x1] = q[0].map(Number), [y0, y1] = q[1].map(Number); if (x1 < a - 40 || x0 > b + 40) return;
         const r = { voce: i + 1, m: j + 1, x0, x1, y0, y1 }; r.punti = appoggi(v, i, j, r, grazie); righi.push(r);
@@ -313,12 +316,12 @@ export function attacca(base) {
   // dove sta la nota (nota) e dove stanno le acciaccature (xs). Le acciaccature in coda a una misura, prima della
   // stanghetta, valgono per l'inizio della seguente.
   function leggiGrazie(corpo) {
-    const out = new Map(); if (!/\] g \[|\[ g /.test(corpo)) return out;
-    const per = Map.groupBy(motore.accordi(oggetto, 0), (a) => a.voce);
+    const out = new Map(); const tutti = motore.accordi(oggetto, 0); if (!tutti.some((a) => a.durata === 0)) return out;
+    const per = Map.groupBy(tutti, (a) => a.voce);
     base.musica().forEach((voce, iv) => {
       const lista = voce.flatMap((m) => m.accordi), mie = per.get(iv + 1) ?? []; let k = 0;
       const id = lista.map((a) => (a.pausa ? null : mie[k++]?.id)), suoni = id.filter((q) => q != null); if (!suoni.length || !lista.some((a) => a.grazia)) return;
-      const x = new Map(motore.posizioni(oggetto, suoni[0], suoni.at(-1)).accordi.map((a) => [a.id, a.note[0]?.[0] ?? a.x]));
+      const x = new Map(motore.visibili(oggetto, suoni.map((q) => ({ id: q }))).map((a) => [a.id, a.note[0]?.[0] ?? a.x]));
       // «timetopixel» di una pausa con acciaccature dà anche lui l'inizio del gruppo: il suo posto lo dice «dumpnotepixelpos».
       const pixel = C.parse(chiedi('dumpnotepixelpos')).slice(1)[iv] ?? [], pausa = (a) => { const q = (pixel[a.misura - 1] ?? []).filter(Array.isArray)[a.indice - 1]; return q ? Number(q[0]) : null; };
       let xs = [], misura = 0;
