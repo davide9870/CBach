@@ -199,17 +199,19 @@ export function attacca(base) {
   function adatta() {
     clearTimeout(attesa); attesa = 0; if (!base.acceso) return;
     if (base.spazioFermo || motore.occupato(o) || base.ascolto?.staSuonando?.(o)) { chiedi(400); return; }
-    const ora = numeri(); if (testo(ora) !== scritto) minimi = [...suoi.get(testo(ora)) ?? ora];
+    const ora = numeri(), quasi = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < (i === a.length - 1 ? 6 : 1.5)); if (testo(ora) !== scritto) minimi = [...suoi.get(testo(ora)) ?? ora];
     // Con la grandezza su «Auto» il riquadro e i righi cambiano insieme: si ricontrolla finché torna.
     base.legature?.aggiorna?.(); esterni.aggiorna();   // prima le legature di adesso, poi i segni che ne escono
     for (let giro = 0; giro < 4; giro++) {
       const adesso = numeri(), vuole = serve(adesso)?.map((v, i) => Math.max(minimi[i] ?? 26, v)); if (!vuole) return;
       // Chi è già a posto resta fermo, se no a ogni giro si sposta di una frazione e lo score non torna mai uguale.
-      vuole.forEach((v, i) => { if (Math.abs(v - (adesso[i] ?? 26)) < 1.5) vuole[i] = adesso[i] ?? 26; });
+      vuole.forEach((v, i) => { if (v - (adesso[i] ?? 26) < 1.5 && v - (adesso[i] ?? 26) > (i === vuole.length - 1 ? -6 : -1.5)) vuole[i] = adesso[i] ?? 26; });
       if (vuole.every((v, i) => v === (adesso[i] ?? 26))) break;
       motore.cambia(o, 'voicespacing', testo(vuole)); scritto = testo(numeri()); suoi.delete(scritto); suoi.set(scritto, minimi); if (suoi.size > 100) suoi.delete(suoi.keys().next().value);
       motore.avanza(0); motore.disegna(o);
     }
+    // Con «Auto» i giri possono finire a un passo da dove erano partiti: si torna lì, se no altrorigo.js rifà tutto per niente.
+    const fine = numeri(); if (testo(fine) !== testo(ora) && quasi(fine, ora)) { motore.cambia(o, 'voicespacing', testo(ora)); scritto = testo(numeri()); suoi.set(scritto, minimi); motore.avanza(0); }
     firma = impronta(); base.riquadro?.chiedi(); base.ridisegna();
   }
   const impronta = () => `${motore.leggi(o, 'voicespacing')} ${motore.leggi(o, 'clefs')} ${motore.leggi(o, 'vzoom')} ${(motore.chiedi(o, 'dump body') ?? []).map(([, t]) => t).join(' ')}`;
