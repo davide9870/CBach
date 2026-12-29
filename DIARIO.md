@@ -1583,3 +1583,23 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Non fatto, con il perché**
 - Spazio dell'arpeggio a sinistra delle alterazioni: senza toccare bach si può solo con la copia nascosta usata per le chiavi (spazi invisibili nello slot 21), accesa per tutto il brano. Da decidere.
 - Legatura corta dentro un gruppo irregolare: la parentesi la disegna bach in un posto fisso, la legatura le passa sopra. Le legature lunghe passano già fuori.
+
+## 29 dicembre 2026 — score grandi più veloci, importazione da Dorico confrontata con i PDF (ramo `claude/project-thread-qwytzm`, unito a `claude/project-thread-zk6rd3` fino a 07d4a5c)
+**Fatto, velocità**
+- Si disegna solo la striscia di score che si vede, con un margine (`schermo.js`, `riquadro.js`, `finestra.js`, `livello.js`).
+- Il lettore delle llll scorre i caratteri una volta sola (`script/llll.js`); le risposte di bach e le letture dei moduli dell'editor si tengono finché il brano non cambia.
+- Lo score nascosto delle modifiche non si ricarica se ha già lo stesso brano (`base.js`). Le legature non si rinumerano quando il brano si riconsegna intero.
+- Compilazione: `-O2` e `mimalloc` al posto di `-Os` e dell'allocatore di partenza. Nessuna modifica a bach.
+
+**Fatto, importazione**
+- Battuta in levare e battute di lunghezza diversa: prima si perdevano e tutte le stanghette seguenti erano spostate. bach vuole misure piene, quindi prendono un metro proprio, detto per nome.
+- Senza metro le stanghette stanno solo dove Dorico le ha messe.
+- Progetti con più brani (flow): si apre il primo e un menu accanto al messaggio apre gli altri.
+- Armature, testo cantato (prima riga, slot 21), pedale, arpeggi. Nomi dei righi di più parole senza virgolette e barre in più.
+- Note sull'altro rigo: con la grandezza «Auto» la distanza fra i righi cresceva senza fermarsi e le note finivano all'altezza sbagliata (`altrorigo.js`, `spazio.js`). Armature a inizio rigo: ora dopo il nome dello strumento (`armature.js`).
+
+**Provato**: 58 file di prove dell'editor e dell'importazione, più coppie e serie prima delle modifiche all'importazione; falliscono solo glissando, armature, chiavi-pagina, base-pagina, scorrimento-pagina e 18 casi di serie, gli stessi di prima. Quattro progetti di Dorico aperti in Chromium e confrontati a occhio con le prime pagine del PDF. Esportazione PNG intera con lo score scorso.
+
+**Non provato**: velocità sul Mac di Davide; il confronto con i PDF oltre le prime pagine.
+
+**Prossimo passo**: vedi `note/importazione-dorico.md`.

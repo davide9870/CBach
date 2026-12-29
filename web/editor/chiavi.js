@@ -9,6 +9,7 @@
 //     cambi()               [ { v, m, t, p, chiave, base } ]
 //     alPunto(v, m, t)      la chiave che vale lì; anche base.chiaveA({ voce, misura, posizione })
 //     fineChiave(voce)      la x dove finisce la chiave a inizio rigo, null se la scrive bach
+//     inizioRigo({ y0, sp })  la x dove comincia il rigo, dopo i nomi degli strumenti e la graffa
 //     larghezza(cambio)     quanto è larga la chiave disegnata, in punti
 //     perNota               funzioni (nome, { voce, misura, posizione }) → nome, applicate prima dei gradi:
 //                           chi cambia altro nello score mostrato (le armature) aggiunge qui la sua
@@ -608,7 +609,7 @@ export function attacca(base) {
   }
   base.chiaveA = ({ voce, misura, posizione }) => { const [n, d] = raz(posizione); return alPunto(voce, misura, n / d); };
   if (base.legature) { base.legature.fuori = ottaveDentro; via.push(() => delete base.legature.fuori); }
-  base.chiavi = { attivo, cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, perTesta, attivi, xml, daCorreggere, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto, caselle: () => caselle, ottavaScelta, linee: () => linee, postoOttave, lineaSotto: (x, y) => !!lineaSotto(x, y), sottoOttava, scelta: () => { const q = cambioScelto(); return q && { voce: q.v, misura: q.m, posizione: raz(q.p), chiave: q.chiave }; } };
+  base.chiavi = { attivo, cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, inizioRigo, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, perTesta, attivi, xml, daCorreggere, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto, caselle: () => caselle, ottavaScelta, linee: () => linee, postoOttave, lineaSotto: (x, y) => !!lineaSotto(x, y), sottoOttava, scelta: () => { const q = cambioScelto(); return q && { voce: q.v, misura: q.m, posizione: raz(q.p), chiave: q.chiave }; } };
   // Un altro nome per la stessa altezza, dal menu del tasto destro.
   function altroNome(n, nome) { manda(o, 'unsel all'); manda(o, `sel note ${n.v} ${n.m} ${n.a} ${n.k}`); manda(o, `pitch = ${daMostrare(nome, n, n.k)}`); motore.avanza(0); }
   let parti = null;

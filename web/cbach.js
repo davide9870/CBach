@@ -146,8 +146,15 @@ export async function creaCbach({ fianco: casa, tasti: barraTasti, db, interfacc
     documento.aggiungiFormato({ quando: (byte, nomeFile) => eDorico(byte, nomeFile), apri: async (byte) => {
       if (!editor) throw new Error('Dorico projects open in a score, not in a roll.');
       const { importa } = await import('./dorico/importa.js'); const era = editor.acceso; editor.accendi(true); await editor.pronto;
-      try { return (await importa(editor.base, byte)).avviso; } catch (e) { if (!era) editor.accendi(false); throw e; }
+      // Un progetto con più brani (flow): se ne apre uno, gli altri si scelgono da questo menu.
+      const apriFlusso = async (flusso) => {
+        const r = await importa(editor.base, byte, { flusso }); barre.querySelector('.doc-flussi')?.remove(); if (r.flussi.length < 2) return r.avviso;
+        const menu = h('select', { className: 'doc-flussi', onchange: async () => { menu.disabled = true; try { documento.stato.textContent = await apriFlusso(Number(menu.value)); } catch (e) { documento.stato.textContent = e.message; menu.value = String(flusso); } menu.disabled = false; } });
+        menu.setAttribute('aria-label', 'Dorico flow'); r.flussi.forEach((n, i) => menu.append(h('option', { value: String(i), textContent: `Flow ${i + 1}: ${n}` }))); menu.value = String(flusso); documento.stato.after(menu); return r.avviso;
+      };
+      try { return await apriFlusso(0); } catch (e) { if (!era) editor.accendi(false); throw e; }
     } });
+    documento.alAprire(() => barre.querySelector('.doc-flussi')?.remove());
     if (tipo === 'roll') {
       warp = creaWarpPagina({ motore, riquadro, barra: comandi, documento });
       griglia = creaGrigliaPagina({ motore, riquadro, barra: comandi, dove: sezione.griglia });

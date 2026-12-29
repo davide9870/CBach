@@ -97,20 +97,19 @@ export function attacca(base) {
   const chiave = (v, m, posizione) => base.chiavi?.alPunto(v, m, posizione[0] / posizione[1]) ?? (motore.leggi(o, 'clefs') ?? '').split(' ')[v - 1];
   // Fra i due righi ci deve stare un numero intero di spazi: così le righe dei tagli dei due righi coincidono.
   function allinea(su, giu) {
-    const r = righe(), a = r[su - 1]?.[0]?.[1], b = r[giu - 1]?.[0]?.[1]; if (!a || !b) return null;
-    const mezzo = (a[1] - a[0]) / 8, q = (b[1] - a[1]) / (2 * mezzo);
-    if (Math.abs(q - Math.round(q)) > .05) {
-      // bach arrotonda ai pixel: si allarga a mezzo punto per volta finché torna.
-      const spazi = (motore.leggi(o, 'voicespacing') ?? '').split(/\s+/).map(Number);
+    // Con la grandezza su «Auto» bach rimpicciolisce i righi mentre lo spazio cresce: il mezzo spazio si rilegge ogni volta.
+    const quanti = () => { const r = righe(), a = r[su - 1]?.[0]?.[1], b = r[giu - 1]?.[0]?.[1]; return a && b ? (b[1] - a[1]) * 4 / (a[1] - a[0]) : null; };
+    const giusto = (q) => Math.abs(q - Math.round(q)) <= .05; let q = quanti(); if (q === null) return null;
+    if (!giusto(q)) {
+      // bach arrotonda ai pixel: si allarga a mezzo punto per volta finché torna; se non torna, resta com'era.
+      const spazi = (motore.leggi(o, 'voicespacing') ?? '').trim().split(/\s+/).map(Number), era = spazi.map((v) => String(Math.round(v * 100) / 100)).join(' ');
       while (spazi.length <= giu) spazi.push(spazi.at(-1) ?? 26);
-      const da = spazi[giu - 1];
-      for (let k = 1; k <= 24; k++) {
-        spazi[giu - 1] = da + k / 2; motore.cambia(o, 'voicespacing', spazi.join(' ')); motore.disegna(o);
-        const n = righe(), ora = (n[giu - 1][0][1][1] - n[su - 1][0][1][1]) / (2 * mezzo); if (Math.abs(ora - Math.round(ora)) <= .05) break;
-      }
-      base.riquadro?.chiedi();
+      const da = spazi[giu - 1], prova = (v) => { spazi[giu - 1] = v; motore.cambia(o, 'voicespacing', spazi.join(' ')); motore.disegna(o); q = quanti(); };
+      for (let k = 1; k <= 24 && !giusto(q); k++) prova(da + k / 2);
+      if (!giusto(q)) prova(da);
+      base.spazio?.proprio?.(era); base.riquadro?.chiedi();
     }
-    const n = righe(); return Math.round((n[giu - 1][0][1][1] - n[su - 1][0][1][1]) / mezzo);   // in gradi
+    return Math.round(q * 2);   // in gradi
   }
   function comando(verso) {   // verso: -1 il rigo di sopra, 1 quello di sotto
     const scelti = base.scelta().filter((a) => !a.pausa); if (!scelti.length) return no('Select at least one note');

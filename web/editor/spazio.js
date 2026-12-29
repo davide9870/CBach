@@ -219,7 +219,8 @@ export function attacca(base) {
   via.push(motore.su('cambio', (x) => { if (x === o) chiedi(); }), base.su('acceso', (si) => { dyn.nascondi(si); esterni.aggiorna(); if (si) { firma = ''; chiedi(); } }), base.su("azione", () => { firma = ""; chiedi(); }));
   // Come in Dorico le dinamiche non spostano le note: senza questo bach apre un buco dopo la nota che ne ha una.
   if (motore.leggi(o, 'dynamicsaffectspacing') === '2') motore.cambia(o, 'dynamicsaffectspacing', '0');
-  base.spazio = { ingombri, scatole: () => ultime, stesso: (a, b) => stessoRigo(righi(), a, b), coperta: (...z) => base.acceso && coperta(...z), get basso() { return base.acceso ? basso : 0; }, dinamiche: dyn, scostamento: (voce, x) => (base.acceso ? dyn.giu(voce, x) : 0), get alzataTempi() { return base.acceso ? alzata : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
+  base.spazio = { proprio: (era) => { const ora = testo(numeri()); if (era !== scritto || ora === scritto) return; scritto = ora; suoi.set(scritto, minimi); },   // altrorigo.js ha allargato uno spazio scritto qui: non è una scelta della persona
+    ingombri, scatole: () => ultime, stesso: (a, b) => stessoRigo(righi(), a, b), coperta: (...z) => base.acceso && coperta(...z), get basso() { return base.acceso ? basso : 0; }, dinamiche: dyn, scostamento: (voce, x) => (base.acceso ? dyn.giu(voce, x) : 0), get alzataTempi() { return base.acceso ? alzata : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
   chiedi();
   return () => { clearTimeout(attesa); via.forEach((f) => f()); if (base.legature) { delete base.legature.ritocca; delete base.legature.dorico; } delete base.spazio; };
 }
