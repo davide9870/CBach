@@ -5,6 +5,7 @@
 import { DISTANZE } from './disposizione.js';
 import { allaFine, segnoScritto } from './testi.js';
 import { piu } from './base.js';
+import { numeri, paroleDi } from './simboli.js';
 
 // Le lettere nel font (SMuFL). Il resto è una parola, in corsivo.
 const LETTERE = { p: '\uE520', m: '\uE521', f: '\uE522', r: '\uE523', s: '\uE524', z: '\uE525', n: '\uE526' };
@@ -20,11 +21,12 @@ export function creaDinamiche(base) {
 
   // Le catene del brano, senza posti: [{ voce, chiave, segni: [{ a, id, r, testo, forcella }] , D }].
   function leggi() {
-    const suoi = Map.groupBy(motore.accordi(oggetto, 0), (a) => a.voce), l = [];
+    const suoi = Map.groupBy(motore.accordi(oggetto, 0), (a) => a.voce), l = [], np = numeri(motore.chiedi(oggetto, 'dump header')?.[0]?.[1] ?? '').parole;
     base.musica().forEach((v, iv) => {
       const accordi = v.flatMap((m) => m.accordi).filter((a) => !a.pausa), segni = [];
       accordi.forEach((a, k) => {
-        for (const s of (a.slot.get(20) ?? []).map(segnoScritto)) segni.push({ a, id: suoi.get(iv + 1)?.[k]?.id, r: allaFine(s) ? 1 : quota(s), testo: scritta(s), forcella: APERTE.includes(s[2]) ? s[2] : '', t: a.misura * 1000 + a.posizione[0] / a.posizione[1] + (allaFine(s) ? 1 : quota(s)) * a.durata[0] / a.durata[1] });
+        const w = paroleDi(a, np);
+        for (const s of (a.slot.get(20) ?? []).map(segnoScritto)) segni.push({ ...(allaFine(s) ? {} : w), a, id: suoi.get(iv + 1)?.[k]?.id, r: allaFine(s) ? 1 : quota(s), testo: scritta(s), forcella: APERTE.includes(s[2]) ? s[2] : '', t: a.misura * 1000 + a.posizione[0] / a.posizione[1] + (allaFine(s) ? 1 : quota(s)) * a.durata[0] / a.durata[1] });
       });
       segni.sort((p, q) => p.t - q.t || p.r - q.r);
       const ultimo = accordi.at(-1);
@@ -57,7 +59,7 @@ export function creaDinamiche(base) {
       const { q, sp } = punti[0], lettere = [], forcelle = [];
       punti.forEach((p, i) => {
         const w = p.testo ? larga(p.testo) * sp : 0;
-        if (p.testo) lettere.push({ x: p.x, testo: p.testo, w });
+        if (p.testo) lettere.push({ x: p.x, testo: p.testo, w, prima: p.prima, dopo: p.dopo, sp });
         const d = punti[i + 1]; if (!p.forcella || !d) return;
         const da = p.x + (w ? w / 2 + .5 * sp : 0), a = d.testo ? d.x - larga(d.testo) * sp / 2 - .5 * sp : d.coda ? d.x + 1.5 * sp : d.x;
         forcelle.push({ x0: da, x1: Math.max(a, da + 3 * sp), tipo: p.forcella });
@@ -69,7 +71,7 @@ export function creaDinamiche(base) {
   // I pezzi di una catena per disposizione.js.
   const { lettere: L, forcella: F } = DISTANZE;
   const pezzi = (p) => [
-    ...p.lettere.map((s) => ({ x0: s.x - s.w / 2, x1: s.x + s.w / 2, su: L.su, giu: L.giu })),
+    ...p.lettere.map((s) => ({ x0: s.x - s.w / 2 - (s.prima ? (s.prima.length * .95 + .5) * s.sp : 0), x1: s.x + s.w / 2 + (s.dopo ? (s.dopo.length * .95 + .5) * s.sp : 0), su: L.su, giu: L.giu })),
     ...p.forcelle.map((f) => ({ x0: f.x0, x1: f.x1, su: F.meta - F.centro, giu: F.meta + F.centro })),
   ];
   // Di quanti pixel la catena sotto il punto (voce, x) è scesa dal posto normale: per chi la prende con il mouse.
@@ -96,7 +98,13 @@ export function creaDinamiche(base) {
         const glifi = [...s.testo].every((c) => LETTERE[c]);
         ctx.font = glifi ? `${4 * sp}px Bravura` : `italic ${2.1 * sp}px "Times New Roman", serif`;
         const t = glifi ? [...s.testo].map((c) => LETTERE[c]).join('') : s.testo;
-        ctx.fillText(t, s.x - ctx.measureText(t).width / 2, y);
+        const w = ctx.measureText(t).width;
+        ctx.fillText(t, s.x - w / 2, y);
+        if (s.prima || s.dopo) {
+          ctx.font = `italic ${2.1 * sp}px "Times New Roman", serif`;
+          if (s.prima) ctx.fillText(s.prima, s.x - w / 2 - ctx.measureText(s.prima).width - .5 * sp, y);
+          if (s.dopo) ctx.fillText(s.dopo, s.x + w / 2 + .5 * sp, y);
+        }
       }
       ctx.lineWidth = Math.max(1, .13 * sp);
       for (const f of p.forcelle) {

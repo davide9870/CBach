@@ -32,6 +32,7 @@ export function attacca(base) {
   // Le x degli accordi con questi numeri, tutti della stessa voce e in ordine: una domanda sola.
   const dove = (ids, visti = motore.posizioni(o, ids[0], ids.at(-1)).accordi) => { const s = new Set(ids); return visti.filter((q) => s.has(q.id)).map((q) => q.x); };
   const stessoRigo = (r, a, b) => a === b || (!!r[a - 1] && !!r[b - 1] && Math.abs(r[a - 1][0] - r[b - 1][0]) < 1);
+  const cantato = (a) => String([a?.slot.get(21) ?? []].flat(9).join(' ')).replace(/[`"\u00a0\s]/g, '');
   function scatole() {
     // Sotto l'ultimo rigo e sopra il primo non c'è un rigo vicino con cui crescere (vedi «incrociate»): lì si conta sempre.
     const l = [], r = righi(), interno = (voce, sotto) => !stessoRigo(r, voce, sotto ? r.length : 1);
@@ -41,8 +42,19 @@ export function attacca(base) {
         const cime = Number.isFinite(a.punta) ? [...y, a.punta] : y;
         l.push({ voce, nota: true, x0: a.x - r, x1: a.x + r, y0: Math.min(...cime) - r * .8, y1: Math.max(...cime) + r * .8 });
       }
+    // Il testo cantato: bach lo scrive sotto il rigo, le dinamiche gli stanno più in fuori.
+    for (const [voce, suoi] of Map.groupBy(motore.accordi(o, 0), (a) => a.voce)) {
+      const testi = base.musica()[voce - 1]?.flatMap((m) => m.accordi).filter((a) => !a.pausa) ?? [];
+      if (!testi.some((a) => cantato(a))) continue;
+      const q = motore.posizioni(o, suoi[0].id, suoi.at(-1).id).accordi;
+      q.forEach((a, i) => {
+        const t = cantato(testi[i]), fondo = t && righi()[voce - 1]; if (!fondo) return;
+        const sp = (fondo[1] - fondo[0]) / 4, largo = t.length * .7 * sp;
+        l.push({ voce, x0: a.x - largo, x1: a.x + largo, y0: fondo[1] + 2 * sp, y1: fondo[1] + 4.8 * sp, nota: true });
+      });
+    }
     // «nota»: seguono le note, quindi nelle misure con note sull'altro rigo non contano neanche loro (vedi «incrociate»).
-    for (const f of ingombri) l.push(...f().map((b) => ({ ...b, nota: true })));
+    for (const f of ingombri) l.push(...f().map((b) => ({ nota: true, ...b })));
     // Le legature di portamento: come in Dorico le dinamiche stanno più in fuori.
     base.legature?.aggiorna?.();   // le tiene in pari il disegno, che può arrivare dopo
     if (base.legature?.archi?.length) for (const b of archi(motore, base.legature)) l.push({ ...b, nota: interno(b.voce, b.verso > 0) });
@@ -94,7 +106,7 @@ export function attacca(base) {
     s.push(...trilli());
     if (!r.length) return;
     dyn.leggi();
-    const profilo = creaProfilo(s.filter((b) => !incrociata(b)), (a, b) => stessoRigo(r, a, b));
+    const profilo = creaProfilo(s.filter((b) => !b.suo && !incrociata(b)), (a, b) => stessoRigo(r, a, b));
     const prima = profilo.scatole.length;
     for (const p of dyn.posti()) {
       const c = p.catena, pezzi = dyn.pezzi(p); if (!pezzi.length) continue;
@@ -154,11 +166,11 @@ export function attacca(base) {
     tempoScritto = motore.leggi(o, 'tempovadj'); alzata = Math.max(0, (Number(tempoScritto) - tempoMinimo) / u);
     for (const t of segni) s.push({ voce: 1, x0: t.x0, x1: t.x1, y0: t.y0 - alzata, y1: t.y1 - alzata });
   }
-  let basso = 0;   // fin dove arriva ciò che c'è, con il margine: il riquadro non è mai più basso (cbach.js)
+  let basso = 0, ultime = [];   // fin dove arriva ciò che c'è, con il margine: il riquadro non è mai più basso (cbach.js)
   // Quanto manca (o avanza) in ogni posto, nell'unità di bach.
   function serve(ora) {
     const r = righi(), h = base.riquadro ? motore.altezza(o) : 0; if (!r.length) return null;
-    const s = scatole(); cercaIncrocio(); dinamiche(r, s); tempi(r, s);
+    const s = scatole(); cercaIncrocio(); dinamiche(r, s); tempi(r, s); ultime = s.filter((b) => !b.suo);
     const alto = r[0][1] - r[0][0], u = RIGO / alto, m = MARGINE * alto, largo = COLONNA * alto, nuovi = [...ora];
     while (nuovi.length <= r.length) nuovi.push(26);
     nuovi[0] += (m - Math.min(r[0][0] - m, s.reduce((y, b) => Math.min(y, b.y0), Infinity))) * u;
@@ -207,7 +219,7 @@ export function attacca(base) {
   via.push(motore.su('cambio', (x) => { if (x === o) chiedi(); }), base.su('acceso', (si) => { dyn.nascondi(si); esterni.aggiorna(); if (si) { firma = ''; chiedi(); } }), base.su("azione", () => { firma = ""; chiedi(); }));
   // Come in Dorico le dinamiche non spostano le note: senza questo bach apre un buco dopo la nota che ne ha una.
   if (motore.leggi(o, 'dynamicsaffectspacing') === '2') motore.cambia(o, 'dynamicsaffectspacing', '0');
-  base.spazio = { ingombri, coperta: (...z) => base.acceso && coperta(...z), get basso() { return base.acceso ? basso : 0; }, dinamiche: dyn, scostamento: (voce, x) => (base.acceso ? dyn.giu(voce, x) : 0), get alzataTempi() { return base.acceso ? alzata : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
+  base.spazio = { ingombri, scatole: () => ultime, stesso: (a, b) => stessoRigo(righi(), a, b), coperta: (...z) => base.acceso && coperta(...z), get basso() { return base.acceso ? basso : 0; }, dinamiche: dyn, scostamento: (voce, x) => (base.acceso ? dyn.giu(voce, x) : 0), get alzataTempi() { return base.acceso ? alzata : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
   chiedi();
   return () => { clearTimeout(attesa); via.forEach((f) => f()); if (base.legature) delete base.legature.ritocca; delete base.spazio; };
 }

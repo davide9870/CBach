@@ -52,7 +52,9 @@ export function segno(contenuto) {
 }
 // Con «cross» nel segno le linee si incrociano: la nota più bassa va alla più alta, e così via.
 export const incrociato = (contenuto) => (contenuto ?? []).flat(9).map(String).includes('cross');
-const testoSegno = (ms, incrocio) => `[gliss${ms === ANTICIPO ? '' : ` ${ms}`}${incrocio ? ' cross' : ''}]`;
+// Con «wavy» la linea è ondulata.
+export const ondulato = (contenuto) => (contenuto ?? []).flat(9).map(String).includes('wavy');
+const testoSegno = (ms, incrocio, onda) => `[gliss${ms === ANTICIPO ? '' : ` ${ms}`}${incrocio ? ' cross' : ''}${onda ? ' wavy' : ''}]`;
 export const nascosto = (a) => a.note.length > 0 && a.note.every((n) => ['none', VUOTA].includes(String((n.slot.get(TESTE) ?? [])[0]).replace(/^[`"]+|"+$/g, '')));
 
 // I punti di valore di ogni accordo. In un gruppo irregolare la figura è la durata per il numero del gruppo.
@@ -93,11 +95,11 @@ export function tratti(f, slot) {
   const out = [];
   for (let i = 0; i < f.length; i++) {
     if (f[i].pausa || nascosto(f[i]) || capo(f, i) !== i) continue;
-    const u = coda(f, i); let s = null, incrocio = false; for (let k = i; k <= u && s === null; k++) for (const n of f[k].note) { s ??= segno(n.slot.get(slot)); incrocio ||= incrociato(n.slot.get(slot)); }
+    const u = coda(f, i); let s = null, incrocio = false, onda = false; for (let k = i; k <= u && s === null; k++) for (const n of f[k].note) { s ??= segno(n.slot.get(slot)); incrocio ||= incrociato(n.slot.get(slot)); onda ||= ondulato(n.slot.get(slot)); }
     if (s === null) continue;
     let j = u + 1; while (f[j] && !f[j].pausa && nascosto(f[j])) j++;
     if (!f[j] || f[j].pausa) continue;            // interrotto da una pausa, o dalla fine
-    out.push({ testa: f[i], da: f[u], mezzo: f.slice(u + 1, j), a: f[j], fine: f[coda(f, j)], anticipo: s, incrocio });
+    out.push({ testa: f[i], da: f[u], mezzo: f.slice(u + 1, j), a: f[j], fine: f[coda(f, j)], anticipo: s, incrocio, onda });
   }
   return out;
 }
@@ -216,7 +218,7 @@ export function creaGlissando(base) {
     if (!(v >= 0 && v <= 1000)) return no('The early arrival takes a number from 0 to 1000 ms', true);
     const { mio } = trovaSlot(base.testo()), tutti = mio ? voci().flatMap((f) => tratti(f, mio)) : [], scelti = base.scelta(), sigle = new Set(scelti.map(sigla)), l = interessati(tutti, (a) => sigle.has(sigla(a)));
     if (l.length === tutti.length) voluto = v;
-    const m = l.filter((t) => t.anticipo !== v).flatMap((t) => [...scioltoDa(t.testa), `setslot [${mio} ${testoSegno(v, t.incrocio)}]`]);
+    const m = l.filter((t) => t.anticipo !== v).flatMap((t) => [...scioltoDa(t.testa), `setslot [${mio} ${testoSegno(v, t.incrocio, t.onda)}]`]);
     if (!m.length) return { ok: true, errore: '' };
     const r = base.azione(m, { muto: true }); if (r.ok) base.scegli(scelti); return r;
   }
@@ -231,8 +233,15 @@ export function creaGlissando(base) {
   function incrocia(chi = '') {
     const l = incrociabili(chi); if (!l.length) return no('Select the notes of a glissando between chords', true);
     const { mio } = trovaSlot(base.testo()), scelti = base.scelta(), si = !l.every((t) => t.incrocio);
-    const m = l.flatMap((t) => [...scioltoDa(t.testa), `setslot [${mio} ${testoSegno(t.anticipo, si)}]`]);
+    const m = l.flatMap((t) => [...scioltoDa(t.testa), `setslot [${mio} ${testoSegno(t.anticipo, si, t.onda)}]`]);
     const r = base.azione(m, { muto: true }); if (r.ok) { base.scegli(scelti); letto.firma = null; base.ridisegna(); } return r;
+  }
+  // La linea ondulata sui glissandi scelti (o di nuovo diritta).
+  function ondula() {
+    const { mio } = trovaSlot(base.testo()), scelti = base.scelta(), sigle = new Set(scelti.map(sigla)), tutti = leggiStato(true).tratti;
+    const l = tutti.filter((t) => [t.testa, ...t.mezzo, t.a].some((a) => sigle.has(sigla(a)))); if (!mio || !l.length) return no('Select the notes of a glissando', true);
+    const si = !l.every((t) => t.onda), r = base.azione(l.flatMap((t) => [...scioltoDa(t.testa), `setslot [${mio} ${testoSegno(t.anticipo, t.incrocio, si)}]`]), { muto: true });
+    if (r.ok) { base.scegli(scelti); letto.firma = null; base.ridisegna(); } else base.avvisa(r.errore); return r;
   }
   // L'inspector rilegge il valore quando cambia da solo: un'altra scelta, un annulla, un brano nuovo. Tutto questo fa
   // ridisegnare; l'avviso «cambio» no: arriva anche quando la musica si legge soltanto.
@@ -487,7 +496,12 @@ export function creaGlissando(base) {
       let x0 = Math.max(ax + aw / 2, ...(tagli(g, ay) ? [ax + 1.1 * da] : []), ...(t.da.punti ? [ax + aw / 2 + (.85 + .55 * (t.da.punti - 1)) * da] : [])) + .3 * da;
       let x1 = Math.min(zx - zw / 2, ...(tagli(g, zy) ? [zx - .95 * a] : []), ...g.Z.alterazioni.map((r) => r[0])) - .3 * a;
       if (x1 - x0 < .6 * sp) { x0 = ax + aw / 2 + 1; x1 = Math.max(x0 + 1, Math.min(zx - zw / 2, ...g.Z.alterazioni.map((r) => r[0])) - 1); }   // note molto vicine
-      c.beginPath(); c.moveTo(x0, f(x0)); c.lineTo(x1, f(x1)); c.stroke();
+      c.beginPath(); c.moveTo(x0, f(x0));
+      if (t.onda) {   // onde intere di uno spazio e mezzo, lungo la linea diritta
+        const onde = Math.max(1, Math.round((x1 - x0) / (1.5 * sp))), passo = (x1 - x0) / onde, alta = .45 * sp;
+        for (let k = 0; k < onde; k++) for (const [m, v] of [[.25, -1], [.75, 1]]) { const xm = x0 + (k + m) * passo, xf = x0 + (k + m + .25) * passo; c.quadraticCurveTo(xm, f(xm) + v * 2 * alta, xf, f(xf)); }
+      } else c.lineTo(x1, f(x1));
+      c.stroke();
       tracciate.push({ chi: sigla(t.testa), x0, x1, f });
     });
   }
@@ -504,11 +518,11 @@ export function creaGlissando(base) {
   // Per il MusicXML: i tratti per posto fra gli accordi (pause escluse) delle voci che hanno note.
   function perXml() {
     const s = leggiStato(true), voci = s.voci.map((f) => f.filter((a) => !a.pausa)).filter((f) => f.length);
-    const tratti_ = s.tratti.map((t) => { const voce = voci.findIndex((f) => f[0].voce === t.da.voce), posto = (a) => voci[voce].findIndex((b) => b.misura === a.misura && b.indice === a.indice); return { voce, da: posto(t.da), a: posto(t.a), note: Math.min(t.da.note.length, t.a.note.length), incrocio: t.incrocio }; });
+    const tratti_ = s.tratti.map((t) => { const voce = voci.findIndex((f) => f[0].voce === t.da.voce), posto = (a) => voci[voce].findIndex((b) => b.misura === a.misura && b.indice === a.indice); return { voce, da: posto(t.da), a: posto(t.a), note: Math.min(t.da.note.length, t.a.note.length), incrocio: t.incrocio, tipo: t.onda ? 'wavy' : undefined }; });
     return { tratti: tratti_, quanti: voci.map((f) => f.length) };
   }
   const sotto_ = (x, y) => sotto(x, y);
-  const g = { comanda, incrocia, incrociabili, sotto: sotto_, anticipo, gesti, cancellaScelto: cancella_, tracciate: () => tracciate, perXml, stato: () => leggiStato(true), correggi, modifica: suono.modifica, chiudi() { clearTimeout(attesa); via.forEach((f) => f()); fatti.delete(base); } };
+  const g = { comanda, ondula, incrocia, incrociabili, sotto: sotto_, anticipo, gesti, cancellaScelto: cancella_, tracciate: () => tracciate, perXml, stato: () => leggiStato(true), correggi, modifica: suono.modifica, chiudi() { clearTimeout(attesa); via.forEach((f) => f()); fatti.delete(base); } };
   fatti.set(base, g); return g;
 }
 
@@ -592,6 +606,7 @@ export function attacca(base) {
     base.chiavi.xml.push(xml); base.chiavi.daCorreggere.push(serve);
     via.push(() => { for (const [l, f] of [[base.chiavi?.xml, xml], [base.chiavi?.daCorreggere, serve]]) { const i = l?.indexOf(f) ?? -1; if (i >= 0) l.splice(i, 1); } });
   }
+  if (b) { const q = pulsante('Wavy gliss', 'Wavy or straight line for the selected glissandos', () => g.ondula()); b.prepend(q); via.push(() => q.remove()); }
   if (b) { const p = pulsante('Glissando', 'Glissando between the selected notes (or Shift+O, gliss)', () => g.comanda()); b.prepend(p); via.push(() => p.remove()); }
   return () => { [...via, ...tolti].forEach((f) => f()); g.chiudi(); };
 }

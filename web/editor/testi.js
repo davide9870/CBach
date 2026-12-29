@@ -104,13 +104,18 @@ function tempo(t, c) {
 
 // ---- Dinamiche: «p», «mf<f», «<», «p<f>p», «p<<f» (slot 20). «<<» è il crescendo di bach con la punta svasata. «|» chiude una forcella senza segno.
 const DINAMICA = /^(p{1,6}|f{1,6}|mp|mf|n|o|sf|sfz|sffz|fz|fp|sfp|sfpp|rf|rfz)$/;
+// Le parole che possono stare prima o dopo una dinamica.
+const PAROLE = /^(sempre|più|piu|meno|sub\.?|subito|molto|poco|a|e|ma|non|troppo|possibile|espr\.?|dolce|secco)$/i;
 export function leggiDinamiche(t) {
-  const pezzi = t.replaceAll(' ', '').split(/(<<|[<>])/);
+  const tutte = t.trim().split(/\s+/), prima = [], dopo = [];
+  while (tutte.length && PAROLE.test(tutte[0])) prima.push(tutte.shift());
+  while (tutte.length && PAROLE.test(tutte.at(-1))) dopo.unshift(tutte.pop());
+  const pezzi = tutte.join('').split(/(<<|[<>])/);
   const segni = pezzi.filter((_, i) => i % 2 === 0), forcelle = pezzi.filter((_, i) => i % 2);
   if (segni.some((x) => x && !DINAMICA.test(x))) return null;
   if (segni.slice(1, -1).some((x) => !x)) return null;          // «p<>f»
   if (!forcelle.length && !segni[0]) return null;
-  return { segni, forcelle };
+  return { segni, forcelle, prima: prima.join(' '), dopo: dopo.join(' ') };
 }
 // Un segno dello slot 20 messo alla fine della nota, non sotto il suo inizio.
 export const allaFine = (x) => x[0] !== 'auto' && Number(x[0]) >= 0.99;
@@ -241,7 +246,11 @@ function dinamiche(t, c) {
       return { a, prima, dopo };
     });
   });
-  const r = chiudiScelta(messaggi);
+  const conParole = [];
+  const primi = voci.map((v) => tutti.find((a) => a.voce === v));
+  for (const a of primi) if (c.parole) conParole.push(...c.parole(a, d?.prima ?? '', d?.dopo ?? ''));
+  if (!c.parole && (d?.prima || d?.dopo)) return no('Words next to a dynamic are not available yet');
+  const r = chiudiScelta([...messaggi, ...conParole]);
   return { ...r, messaggi: [...r.messaggi, ...velocita(stato)] };
 }
 
@@ -427,6 +436,7 @@ export const POPOVER = [
   { tasto: 'Shift+M', nome: 'Time signature', voci: proposte('4/4', '3/4', '2/4', '6/8', '5/8', '7/8', '2+2+3/8', '2/2', '3/8', '9/8', '12/8'), esempio: '3/4, 2+2+3/8', leggi: metro },
   { tasto: 'Shift+T', nome: 'Tempo', voci: proposte('q=60', 'q=90', 'q=120', 'Lento', 'Adagio', 'Andante', 'Moderato', 'Allegro', 'Presto', 'rit.', 'accel.', 'a tempo'), esempio: 'q=72, Lento, rit.', leggi: tempo },
   { tasto: 'Shift+D', nome: 'Dynamics', voci: proposte('ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff', 'sfz', 'fp', '<', '>', 'p<', 'f>', 'o<', '>o'), esempio: 'p, mf<f, >', leggi: dinamiche },
+  { tasto: 'Shift+L', nome: 'Lyrics', voci: () => [], esempio: 'Al-le-lu-ia', leggi: (t) => ({ chiama: ['testoCantato', /^(none)?$/i.test(t.trim()) ? [] : t.trim().split(/\s+/).flatMap((p) => p.match(/[^-]+-?|-/g) ?? [])] }) },
   { tasto: 'Shift+O', nome: 'Ornaments', voci: () => Object.keys(ORNAMENTI).concat('gliss').map((testo) => ({ testo })), esempio: 'tr, mordent, gliss', leggi: (t, c) => (/^gliss(\.|ando)?$/i.test(t.trim()) && c.pronte.has('glissando') ? { chiama: ['glissando'] } : articola(t, c, ORNAMENTI, 'Unknown ornament. Try tr, turn, mordent, upper mordent, trem2, gliss')) },
   { tasto: 'Shift+R', nome: 'Tremolo', voci: proposte('1', '2', '3', '4', '//', '///', '32', '///2', '0'), esempio: '3, ///, 32, ///2, 0', leggi: tremolo },
   { tasto: 'Shift+H', nome: 'Holds and pauses', voci: () => Object.keys(CORONE).concat(Object.keys(PAUSE_EXTRA)).map((testo) => ({ testo })), esempio: 'fermata, breath', leggi: (t, c) => articola(t, c, CORONE, 'Try fermata, breath or caesura', { pause: true }, [['ferm', 'fermup', 'fermshort', 'fermlong'], Object.values(PAUSE_EXTRA)]) },

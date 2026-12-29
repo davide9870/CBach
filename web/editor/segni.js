@@ -22,6 +22,7 @@ const TASTI = { 'Alt+Shift+A': (s) => s.articola('stress'), 'Alt+F': (s) => s.ar
 const DI_BACH = { 'Alt+S': ['stacc'], 'Alt+Shift+S': ['staccmo'], 'Alt+A': ['acc'], 'Alt+P': ['port'], 'Alt+W': ['portstacc'], 'Alt+J': ['mart'], 'Alt+Z': ['acc', 'stacc'], 'Alt+Shift+Z': ['acc', 'port'], 'Alt+Shift+J': ['mart', 'stacc'] };
 
 export const TESTE = [['default', 'Normal'], ['diamond', 'Diamond'], ['cross', 'Cross'], ['triangle', 'Triangle'], ['square', 'Square'], ['rhombus', 'Rhombus'], ['plus', 'Plus']];
+export const PRONTE = [{ nome: 'ornate x', nera: 0xE0AA, bianca: 0xE0AA, intera: 0xE0AA }, { nome: 'old diamond', nera: 0xE0E2, bianca: 0xE0E1, intera: 0xE0E0 }];
 // nome in bach, nome per la persona, segno di Bravura, gruppo: dello stesso gruppo ne resta uno solo.
 export const ARTICOLAZIONI = [
   ['acc', 'Accent', '\uE4A0', 'forza'], ['mart', 'Marcato', '\uE4AC', 'forza'], ['stress', 'Stress', '\uE4B6', 'stress'],
@@ -108,6 +109,9 @@ export function creaSegni(base) {
   }
   const legate = () => { const l = note(); return l.length > 0 && suoni(l).some((c) => c.length > 1); };
   function testa(nome) {
+    // Quelle pronte si definiscono nel brano la prima volta, come una testa fatta nella finestra «Edit Noteheads».
+    const pronta = PRONTE.find((t) => t.nome === nome), elenco = base.teste?.elenco() ?? [];
+    if (pronta && base.teste && !elenco.some((t) => t.nome === nome)) { const r = base.teste.salva([...elenco, { ...pronta }]); if (!r.ok) return no(r.errore); }
     const propria = !TESTE.some(([n]) => n === nome);
     if (propria && !base.teste?.elenco().some((t) => t.nome === nome)) return no(`unknown notehead: ${nome}`);
     const scelti = note(); if (!scelti.length) return no('Select one or more notes first');
@@ -181,10 +185,10 @@ export function attacca(base) {
     const gruppo = document.createElement('span'); gruppo.style.cssText = 'display:inline-flex;gap:2px;align-items:center';
     for (const [n, titolo, segno] of ARTICOLAZIONI) gruppo.append(pulsante(segno, titolo, () => segni.articola(n), true));
     const s = document.createElement('select'); s.setAttribute('aria-label', 'Notehead'); s.title = 'Notehead'; s.style.height = '28px';
-    s.append(new Option('Notehead…', ''), ...TESTE.map(([n, t]) => new Option(t, n)));
+    s.append(new Option('Notehead…', ''), ...TESTE.map(([n, t]) => new Option(t, n)), new Option('Ornate X', 'ornate x'), new Option('Old diamond', 'old diamond'));
     // Le teste del brano si rileggono ogni volta che si apre l'elenco.
     const proprie = document.createElement('optgroup'); proprie.label = 'Custom';
-    const riempi = () => { proprie.replaceChildren(...(base.teste?.elenco() ?? []).map((t) => new Option(t.nome, t.nome))); if (proprie.childElementCount) s.insertBefore(proprie, s.lastChild); else proprie.remove(); };
+    const riempi = () => { proprie.replaceChildren(...(base.teste?.elenco() ?? []).filter((t) => !PRONTE.some((p) => p.nome === t.nome)).map((t) => new Option(t.nome, t.nome))); if (proprie.childElementCount) s.insertBefore(proprie, s.lastChild); else proprie.remove(); };
     s.append(new Option('Edit noteheads…', '+edit'));
     for (const e of ['pointerdown', 'focus']) s.addEventListener(e, riempi);
     s.addEventListener('change', () => { const v = s.value; s.value = ''; if (v === '+edit') { base.teste?.apri(); return; } if (v) segni.testa(v); base.riquadro.tela.focus({ preventScroll: true }); });

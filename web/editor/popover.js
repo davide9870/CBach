@@ -16,7 +16,7 @@ import { leggi } from '../script/llll.js';
 import { proteggi } from '../condividi.js';
 
 // Le funzioni delle altre parti che il popover sa usare.
-const ALTRE = ['gruppo', 'cambiaMetro', 'cambiaChiave', 'ottava', 'cambiaArmatura', 'glissando', 'tremolo'];
+const ALTRE = ['gruppo', 'cambiaMetro', 'cambiaChiave', 'ottava', 'cambiaArmatura', 'glissando', 'tremolo', 'testoCantato'];
 
 export function creaPopover(editor) {
   let aperto = null;
@@ -187,7 +187,7 @@ export function attacca(base) {
       return {
         punto: { voce: p.voce, misura: p.misura, pos: p.posizione },
         scelta: base.scelta(), voci: vociDa(base.musica()), chiavi: delBrano('clefs'), armature: delBrano('keys'),
-        pronte: new Set([...ALTRE.filter((n) => base.offerto(n)), ...(base.scorrimento?.togliMisure ? ['misure'] : [])]), articolazioni: segni, tecniche: base.tecniche?.elenco() ?? [], slot: nomiSlot(), attributi: motore.attributi(oggetto).filter((a) => a.categoria && !a.alias_di && !a.sola_lettura).map((a) => a.nome),
+        pronte: new Set([...ALTRE.filter((n) => base.offerto(n)), ...(base.scorrimento?.togliMisure ? ['misure'] : [])]), articolazioni: segni, parole: base.simboli?.parole, tecniche: base.tecniche?.elenco() ?? [], slot: nomiSlot(), attributi: motore.attributi(oggetto).filter((a) => a.categoria && !a.alias_di && !a.sola_lettura).map((a) => a.nome),
         ottavaScelta: !!base.chiavi?.ottavaScelta?.(),
       };
     },
