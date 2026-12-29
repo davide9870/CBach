@@ -372,6 +372,16 @@ ponte_oggetto *ponte_inspector(ponte_oggetto *o) {
     return nullptr;
 }
 
+extern "C++" { std::string misure_toccate(t_object *o, int ripeti); void misure_elenco(t_object *o, const char *elenco, std::vector<t_llll *> &l); }
+const char *ponte_leggi_misure(ponte_oggetto *o, const char *elenco) {
+    if (controlla(o)) return nullptr;
+    std::vector<t_llll *> l; misure_elenco(o->x, elenco, l); testo.clear();
+    for (auto *m : l) { t_llll *f = llll_get(); llll_appendllll(f, m, 0, WHITENULL_llll); testo += llll_testo(f); testo += '\x01'; llll_free(f); }
+    return testo.c_str();
+}
+// Come «refresh», ma butta solo i livelli disegnati, senza ricalcolare il brano.
+void ponte_ridisegna(ponte_oggetto *o) { if (!controlla(o)) notationobj_invalidate_notation_static_layer_and_redraw((t_notation_obj *)o->x); }
+const char *ponte_toccate(ponte_oggetto *o, int ripeti) { if (controlla(o)) return nullptr; testo = misure_toccate(o->x, ripeti); return testo.c_str(); }
 int misure_sostituisci(t_object *o, const char *elenco);
 int ponte_misure(ponte_oggetto *o, const char *elenco) { if (controlla(o)) return 0; int n = misure_sostituisci(o->x, elenco); difese_dopo(o->x); return n; }
 double ponte_altezza(ponte_oggetto *o) {

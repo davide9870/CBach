@@ -24,6 +24,7 @@
 //   base.ottavaA(punto)     di quanti gradi suona spostata una nota scritta lì (7, -7, 14 o 0)
 //   Una chiave disegnata si sceglie con un clic, si trascina su un'altra nota o pausa dello stesso rigo e si
 //   toglie con Backspace; ogni volta un solo annulla. Esc lascia tutto com'era.
+import { dividi } from './parziale.js';
 import { CHIAVI, OTTAVE, accordi, cambi as leggiCambi, chiaviIniziali, conCambio, centsDi, conChiavi, conOttava, conOttaveXml, decorrenze, leggi, mettiCambio, mettiOttava, mostrata, nomina, ottave as leggiOttave, righi, scarto, segniMancanti, spostaNome, vera } from './mostrato.js';
 import { completaXml, daCompletare } from './esporta-editor.js';
 import { creaAttributi, leggiBrano, proteggi, unisci } from '../condividi.js';
@@ -62,7 +63,8 @@ export function attacca(base) {
     for (const n of Object.keys(attributi(o))) portati.add(n);
     for (const n of portati) { const v = motore.leggi(o, n); if (v !== motore.leggi(x, n)) motore.cambia(x, n, v); }
   }
-  function copia() { const x = motore.crea('score'); motore.misura(x, 900, 400, 1); motore.invia(x, 0, 'inhibitundo 1'); return x; }
+  const coppia = [];
+  function copia() { const x = motore.crea('score'); motore.misura(x, 900, 400, 1); motore.cambia(x, 'maxundosteps', '3'); return x; }
   function musicaVera() {
     nascosto ||= copia(); const testo = base.testo();
     if (testo !== contenuto) { copiaAttributi(nascosto); const c = contenuto; contenuto = ''; if (!base.riscrivi(nascosto, c, testo)) manda(nascosto, proteggi(testo)); motore.avanza(0); contenuto = testo; } else copiaAttributi(nascosto);
@@ -78,8 +80,12 @@ export function attacca(base) {
   // Lo stesso testo come bach lo scrive, con un nome per ogni nota. Un altro oggetto: qui passano testi di ogni tipo.
   function conNomi(testo) {
     const gia = base.conNomi(testo); if (gia) return gia;
-    nomi ||= copia(); copiaAttributi(nomi); motore.cambia(nomi, 'outputpitchesgathered', '2');
-    if (!base.riscrivi(nomi, inNomi, testo)) manda(nomi, proteggi(testo)); inNomi = testo; motore.avanza(0); return unisci(leggiBrano(motore, nomi));
+    if (globalThis.INTERA) { nomi ||= copia(); copiaAttributi(nomi); motore.cambia(nomi, 'outputpitchesgathered', '2'); manda(nomi, proteggi(testo)); motore.avanza(0); return unisci(leggiBrano(motore, nomi)); }
+    // Il brano vero e quello mostrato hanno ognuno il proprio score, se no a ogni passaggio si ricarica tutto.
+    let q = coppia.find((x) => { copiaAttributi(x.o); motore.cambia(x.o, 'outputpitchesgathered', '2'); return base.riscrivi(x.o, x.testo, testo); });
+    if (!q) { if (coppia.length < 2) { q = { o: copia() }; coppia.push(q); } else q = coppia[0]; copiaAttributi(q.o); motore.cambia(q.o, 'outputpitchesgathered', '2'); manda(q.o, proteggi(testo)); }
+    if (coppia[0] === q && coppia.length > 1) coppia.reverse();   // il primo è il meno recente
+    q.testo = testo; motore.avanza(0); return unisci(leggiBrano(motore, q.o));
   }
 
   // ---- I cambi. Si rileggono quando bach cambia i marker.
@@ -93,7 +99,7 @@ export function attacca(base) {
   }
   const ottave = () => { cambi(); return segni; };
   const attivi = [], xml = [], daCorreggere = [], attivo = () => cambi().length > 0 || ottave().length > 0 || attivi.some((f) => f());
-  via.push(base.traduci({ vera: (t) => vera(nomina(t, conNomi)), mostrata: (t) => mostrata(nomina(t, conNomi), { spazio: SPAZI }) }));
+  via.push(base.traduci({ nomi: (t) => (/\b(chiave|clef)-/.test(dividi(t).testa) ? conNomi(t) : null), vera: (t) => vera(nomina(t, conNomi)), mostrata: (t) => mostrata(nomina(t, conNomi), { spazio: SPAZI }) }));
 
   // Uno score appena arrivato con dei «clef-…», o con un'altra chiave di partenza, si mostra come si deve.
   function rimetti() {
@@ -633,5 +639,5 @@ export function attacca(base) {
     via.push(motore.su('cambio', (x) => { if (x === o) attesa ||= requestAnimationFrame(dopo); }));
   }
   dopo();
-  return () => { fine.abort(); cancelAnimationFrame(attesa); clearTimeout(calma); via.forEach((f) => f?.()); if (nascosto) motore.distruggi(nascosto); if (nomi) motore.distruggi(nomi); delete base.chiavi; delete base.chiaveA; delete base.ottavaA; };
+  return () => { fine.abort(); cancelAnimationFrame(attesa); clearTimeout(calma); via.forEach((f) => f?.()); for (const x of coppia.map((q) => q.o)) if (x) motore.distruggi(x); if (nascosto) motore.distruggi(nascosto); if (nomi) motore.distruggi(nomi); delete base.chiavi; delete base.chiaveA; delete base.ottavaA; };
 }

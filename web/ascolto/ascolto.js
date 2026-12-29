@@ -35,6 +35,10 @@ export class Ascolto {
   avvia() {
     const gesto = () => this.suoni.prepara();
     for (const e of ["pointerdown", "keydown"]) addEventListener(e, gesto, { once: true, capture: true });
+    // Bach comincia a suonare anche da tastiera e da messaggio: l'elenco si prepara appena prima.
+    const { tasto, invia } = this.ponte, pronto = (o) => { const s = this.oggetti.get(o); if (s && s.sporca && !s.suona && !globalThis.INTERA) this.#elenco(s); };
+    this.ponte.tasto = (o, c, m, k) => { if (c === 32 || k === 32 || /[vp]/i.test(String.fromCharCode(k || c))) pronto(o); return tasto(o, c, m, k); };
+    this.ponte.invia = (o, i, m) => { if (/^\s*play\b/.test(m)) pronto(o); return invia(o, i, m); };
     document.addEventListener("visibilitychange", () => this.passo());
     this.ponte.su("uscita", (...a) => this.uscita(...a)); this.ponte.su("cambio", (...a) => this.cambio(...a));
     this.timer = setInterval(() => this.passo(), 10);
@@ -79,7 +83,7 @@ export class Ascolto {
     for (const s of this.oggetti.values()) {
       for (const f of s.poi.splice(0)) f();
       if (s.suona) { const q = this.cursore(s.o); if (!Number.isNaN(q)) s.cursore = q; }
-      else if (s.sporca && performance.now() - s.sporca > s.pausa) this.#elenco(s);
+      else if (globalThis.INTERA && s.sporca && performance.now() - s.sporca > s.pausa) this.#elenco(s);   // Altrimenti solo al Play
     }
   }
   // Dove si trova ciò che si sta sentendo, in ms; NaN da fermo.

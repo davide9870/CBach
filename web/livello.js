@@ -30,7 +30,14 @@ export function creaLivello(riquadro) {
     for (const p of parti) if (p.disegna) { ctx.save(); ctx.setTransform(d, 0, 0, d, 0, -su); p.disegna(ctx, w, h); ctx.restore(); }
   }
   const chiedi = () => { if (w) attesa ||= requestAnimationFrame(dipingi); };
-  const segui = (...m) => { [w, h, d] = m; dipingi(); };
+  // Dopo una modifica prima si vede il disegno di bach, poi (un attimo dopo) i segni della pagina. Scorrendo si dipinge subito.
+  let brano = null, poi = 0;
+  const segui = (...m) => {
+    const uguale = w === m[0] && h === m[1] && d === m[2]; [w, h, d] = m; const ora = riquadro.brano?.();
+    if (globalThis.INTERA || !uguale) { clearTimeout(poi); poi = 0; brano = ora; dipingi(); return; }
+    if (ora === brano) { if (!poi) dipingi(); return; }
+    brano = ora; clearTimeout(poi); poi = setTimeout(() => { poi = 0; dipingi(); }, 30);
+  };
   riquadro.dopo.add(segui); riquadro.chiedi();
 
   // Gli eventi si guardano prima che arrivino alla tela, e solo se sono per la tela.

@@ -7,6 +7,7 @@
 //   base.legate(scelta)     una scelta come la dà base.scelta(), con dentro anche le note legate a quelle scelte
 // Usa, se ci sono: base.scorrimento (scorrimento.js), base.chiaveA(punto) e base.armaturaA(punto)
 // (chiavi e armature a metà brano; senza, valgono gli attributi clefs e keys di bach).
+import { dividi } from './parziale.js';
 import { proteggi } from '../condividi.js';
 import { cambia as cambiaForzate } from './forza-calcolo.js';
 import { figura as figuraTremolo } from './tremolo.js';
@@ -298,7 +299,10 @@ export function attacca(base) {
   let scritto = { corpo: null, voci: null, cornici: null };   // la parte che dipende solo dal brano
   function calcola() {
     const px = chiedi('dumpmeasurepixelpos'), g = stato.gruppo, corpo = chiedi('dump body'), k = [px, corpo, C.testo(stato.unita), g && [g.voce, g.da, g.a, g.x, g.y]].join('|'); if (k === griglia.chiave) return griglia;
-    if (scritto.corpo !== corpo) { const v = C.leggiVoci(corpo); scritto = { corpo, voci: v, cornici: v.map((q) => C.cornici(q)) }; }
+    if (scritto.corpo !== corpo) { 
+      if (globalThis.INTERA) { const v = C.leggiVoci(corpo); scritto = { corpo, voci: v, cornici: v.map((q) => C.cornici(q)) }; }
+      else { const d = dividi(corpo).voci.map((q) => q.testo), era = scritto.testi ?? [], f = d.map((t, i) => { if (era[i] === t) return [scritto.voci[i], scritto.cornici[i]]; const q = C.leggiVoci(`score ${t}`)[0]; return [q, C.cornici(q)]; }); scritto = { corpo, testi: d, voci: f.map((q) => q[0]), cornici: f.map((q) => q[1]) }; }
+    }
     const v = scritto.voci, grazie = leggiGrazie(corpo), mis = leggiFermo(px).slice(1), [a, b] = C.parse(chiedi('getdomainpixels')).slice(1).map(Number), out = [], righi = [];
     v.forEach((voce, i) => {
       const elenco = C.conAttivo(scritto.cornici[i], g?.voce === i + 1 ? g : null);

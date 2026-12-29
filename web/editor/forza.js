@@ -13,6 +13,8 @@ import { cambia, figuraScritta, impagina } from './forza-calcolo.js';
 import { Errore } from './scorrimento-calcolo.js';
 import { confronta, leggiMusica, piu } from './base.js';
 
+import { musicaAPezzi } from './parziale.js';
+const ora_ = (t) => musicaAPezzi(leggiMusica, t, 'forza');
 export function attacca(base) {
   const via = [], scrive = () => base.inserimento?.attivo ?? true; let attivo = false;
   const forza = {
@@ -42,12 +44,12 @@ export function attacca(base) {
     if (p) {
       const figura = figuraScritta(messaggi, p), scorre = base.scorrimento?.attivo;
       // Si forza ciò che è appena stato scritto nel punto, non ciò che c'era già.
-      const ora = in_(leggiMusica(dopo), p.voce, p.misura, p.posizione), era = in_(leggiMusica(prima), p.voce, p.misura, p.posizione);
+      const ora = in_(ora_(dopo), p.voce, p.misura, p.posizione), era = in_(ora_(prima), p.voce, p.misura, p.posizione);
       if (figura || (ora && scorre && !ora.pausa && JSON.stringify([ora.posizione, ora.durata, ora.llll]) !== JSON.stringify([era?.posizione, era?.durata, era?.llll]))) nuova = { ...p, figura };
     }
     const testo = impagina(prima, dopo, { prova: (t) => prova(proteggi(t)), nuova }); if (!testo) return null;
     senzaSegno();
-    const vecchia = leggiMusica(dopo), m = leggiMusica(testo);
+    const vecchia = ora_(dopo), m = ora_(testo);
     // La selezione segue le note, non i numeri.
     const accordi = scelti.accordi.flatMap(([v, b, i, n]) => { const a = vecchia[v - 1]?.[b - 1]?.accordi[i - 1]; if (!a) return []; if (a.grazia) return [[v, b, i, n].filter(Boolean)]; const x = in_(m, v, b, a.posizione); return x ? [[v, b, x.indice, ...(n && !x.pausa ? [n] : [])]] : []; });
     return { testo, scelti: { ...scelti, accordi } };

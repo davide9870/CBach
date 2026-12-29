@@ -37,7 +37,7 @@ export async function immagine(base) {
   } finally {
     base.perImmagine = false; tela.style.cssText = stile; motore.schermo.dimentica(superficie); motore.misura(o, w, h, window.devicePixelRatio || 1); lascia(); sistema(); torna();
     // bach tiene i livelli già disegnati, con le stanghette e il posto dell'armatura di un attimo prima: «refresh» li rifà.
-    if (punto) base.mettiPunto(punto); for (let n = 0; n < 2; n++) { motore.invia(o, 0, 'refresh'); motore.avanza(0); riquadro.disegna(); }
+    if (punto) base.mettiPunto(punto); for (let n = 0; n < 2; n++) { motore.invia(o, 0, ' refresh'); motore.avanza(0); riquadro.disegna(); }
   }
   const fatto = await new Promise((f) => uscita.toBlob(f, 'image/png')); if (!fatto) throw new Error('the image is too large for this browser');
   return new Uint8Array(await fatto.arrayBuffer());

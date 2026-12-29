@@ -42,17 +42,47 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
   // (attributi e pixel), perché scorrere e disegnare cambiano solo la seconda.
   let versione = 0; const contenuto = new Map(), vista = new Map(), sporchi = new Set(), brani = new Map();   // un ricordo per oggetto: lo score nascosto non disturba l'altro
   const ricorda = (gruppo, o, chiave, f) => { let dove = gruppo.get(o); if (!dove) gruppo.set(o, dove = new Map()); let v = dove.get(chiave); if (v === undefined) { v = f(); dove.set(chiave, v); } return v; };
-  const nuovaVista = (o) => { versione++; vista.delete(o); }, nuovo = (o) => { sporchi.add(o); brani.set(o, (brani.get(o) ?? 0) + 1); nuovaVista(o); contenuto.delete(o); };
+  // I testi di «dump body» e «dump header» già letti, divisi in misure. Dopo un cambiamento di cui bach dice le misure (passo di annulla)
+  // si rileggono solo quelle; dopo ogni altro si butta tutto.
+  const corpi = new Map(), fidati = new Set(); let segue = 0; const INTERO = () => globalThis.INTERA;
+  const blocchi = (t, da, a) => { const l = []; let p = 0, i0 = 0; for (let i = da; i < a; i++) { const c = t.charCodeAt(i); if (c === 92) i++; else if (c === 34 && (t[i - 1] === ' ' || t[i - 1] === '[')) { for (i++; i < a && t[i] !== '"'; i++) if (t[i] === '\\') i++; } else if (c === 91) { if (!p++) i0 = i; } else if (c === 93 && !--p) l.push([i0, i + 1]); } return l; };
+  function dividi(t) { const v = blocchi(t, 0, t.length); return { capo: t.slice(0, v[0]?.[0] ?? t.length), voci: v.map(([a, b], k) => { const m = blocchi(t, a + 1, b - 1); return { apre: t.slice(a, m[0]?.[0] ?? b), misure: m.map(([x, y]) => t.slice(x, y)), chiude: m.length ? t.slice(m.at(-1)[1], b) : '', poi: t.slice(b, v[k + 1]?.[0] ?? t.length) }; }) }; }
+  const incolla = (d) => d.capo + d.voci.map((v) => v.apre + v.misure.join(' ') + v.chiude + v.poi).join('');
+  function rileggi(o, chiave, m, f) {
+    let per = corpi.get(o); if (!per) corpi.set(o, per = new Map()); const c = per.get(chiave);
+    if (c && !INTERO()) {
+      if (c.sporche.size && m === 'dump body') {
+        c.d ??= dividi(c.r[0][1]); const l = [...c.sporche].map((q) => q.split(' ').map(Number)).filter(([v, b]) => c.d.voci[v - 1]?.misure[b - 1] !== undefined);
+        const nuovi = con([l.flat().join(' ')], (p) => testo(M._web_leggi_misure(o, p))).split('\x01');
+        l.forEach(([v, b], i) => { c.d.voci[v - 1].misure[b - 1] = nuovi[i]; }); c.r = [[c.r[0][0], incolla(c.d)]];
+      }
+      c.sporche.clear(); return c.r;
+    }
+    const r = JSON.parse(f()); if (r?.length === 1) per.set(chiave, { r, d: null, sporche: new Set() }); return r;
+  }
+  const passo = (o, ripeti = 0) => testo(M._web_toccate(o, ripeti));
+  // Un cambiamento seguito: prima e dopo si guarda l'ultimo passo di annulla.
+  function seguito(o, m, f, elenco = '') {
+    if (segue === o || !corpi.has(o) || INTERO()) return f();
+    const verso = /^\s*undo\s*$/.test(m) ? 1 : 0, prima = passo(o, verso), era = segue; let r; segue = o;
+    try { r = f(); } finally { segue = era; }
+    const dopo = passo(o, verso), l = elenco || (dopo.split(' : ')[1] ?? '*'), per = corpi.get(o);
+    if (dopo === prima && /^\s*(stop|inhibitundo \d)\s*$/.test(m)) { if (corpi.has(o)) fidati.add(o); return r; }
+    if ((dopo === prima && !elenco) || l.includes('*') || !per || r?.esito) { corpi.delete(o); return r; }
+    const n = l.trim().split(' ').map(Number); for (const c of per.values()) for (let i = 0; i < n.length; i += 2) for (const k of [-1, 0, 1]) c.sporche.add(`${n[i]} ${n[i + 1] + k}`);
+    fidati.add(o); return r;
+  }
+  const nuovaVista = (o) => { versione++; vista.delete(o); }, nuovo = (o) => { sporchi.add(o); brani.set(o, (brani.get(o) ?? 0) + 1); nuovaVista(o); contenuto.delete(o); if (segue !== o) { if (corpi.has(o)) corpi.delete(o); } };
   // Scegliere non cambia il brano: restano buoni i testi già chiesti (non gli accordi, che dicono chi è scelto).
   const nuovaScelta = (o) => { nuovaVista(o); const d = contenuto.get(o); if (d) for (const k of [...d.keys()]) if (!/ dump (body|header|markers|clefs|numparts|slotinfo)$/.test(k) && k !== 'g') d.delete(k); };
-  const nuovoAspetto = (o) => { brani.set(o, (brani.get(o) ?? 0) + 1); nuovaVista(o); const d = contenuto.get(o); if (d) for (const k of [...d.keys()]) if (/ dump header$/.test(k)) d.delete(k); };
+  const nuovoAspetto = (o) => { brani.set(o, (brani.get(o) ?? 0) + 1); nuovaVista(o); const d = contenuto.get(o); if (d) for (const k of [...d.keys()]) if (/ dump header$/.test(k)) d.delete(k); const c = corpi.get(o); if (c) for (const k of [...c.keys()]) if (/ dump header$/.test(k)) c.delete(k); };
   detto = (o) => (o ? nuovo(o) : [...contenuto.keys()].forEach(nuovo)); detto.aspetto = (o) => o && nuovoAspetto(o);
   const accordi = (o, slot) => ricorda(contenuto, o, `a ${slot}`, () => JSON.parse(testo(M._web_accordi(o, slot)) ?? '[]')).map((a) => ({ ...a }));
   const grazieDi = (o) => ricorda(contenuto, o, 'g', () => new Set(accordi(o, 0).filter(a => a.durata === 0).map(a => a.id)));
   const leggiAttributo = (o, nome) => ricorda(vista, o, `l ${nome}`, () => con([nome], p => testo(M._web_leggi(o, p))));
   const chiediA = (o, m) => {
     const f = () => con([m], p => testo(M._web_chiedi(o, p)) ?? 'null'), dove = /^dump( |$)|^dumpselection$/.test(m) ? contenuto : /^(dump|getdomain|timetopixel )/.test(m) ? vista : null;
-    if (dove) return ricorda(dove, o, `c ${ricorda(vista, o, 'lettura', () => LETTURA.map(n => leggiAttributo(o, n)).join(' '))} ${m}`, () => JSON.parse(f()))?.map((r) => [...r]) ?? null;
+    if (dove) { const chiave = `c ${ricorda(vista, o, 'lettura', () => LETTURA.map(n => leggiAttributo(o, n)).join(' '))} ${m}`; return ricorda(dove, o, chiave, () => (/^dump (body|header)$/.test(m) ? rileggi(o, chiave, m, f) : JSON.parse(f())))?.map((r) => [...r]) ?? null; }
     nuovo(o); try { return JSON.parse(f()); } finally { nuovo(o); }
   };
   // «dumpnotepixelpos» (dove cade ogni nota o pausa, per voce, misura e accordo) costa a bach quanto un disegno. Scorrendo
@@ -94,7 +124,8 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     cambia: (o, nome, valore) => con([nome, valore], (p, q) => esito(M._web_cambia(o, p, q))),
     // vero se bach ha messo l'attributo in grigio: con i valori attuali non ha effetto.
     disattivato: (o, nome) => con([nome], p => M._web_disattivato(o, p) === 1),
-    misure: (o, t) => { try { return con([t], p => M._web_misure(o, p)); } finally { nuovo(o); } },
+    misure: (o, t, dove = '') => seguito(o, 'misure', () => { try { return con([t], p => M._web_misure(o, p)); } finally { nuovo(o); } }, dove),
+    segui: (o, m, f) => seguito(o, m, f),   // Undo e redo lavorano in «avanza»
     altezza: o => M._web_altezza(o),
     // vero se la vista può ancora scorrere in giù (verso 1) o in su (verso -1).
     vista: (o, quale) => M._web_vista(o, quale),
@@ -150,6 +181,8 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
   attorno('mouse', (o, evento) => (evento < 3 || evento === 7 ? nuovaVista : nuovo));   // entra, muove, esce, rotella
   attorno('cambia', (o, nome) => (LETTURA.includes(nome) ? () => { const v = vista.get(o); v?.delete(`l ${nome}`); v?.delete('lettura'); } : ASPETTO.includes(nome) ? nuovoAspetto : nuovo));
   // «avanza» è chiamata di continuo, quasi sempre a vuoto: conta se finisce un lavoro rimandato o se bach dice qualcosa.
-  const avanza = api.avanza; api.avanza = (ms) => { const prima = [...sporchi]; prima.forEach(nuovo); try { return avanza(ms); } finally { [...sporchi].forEach(nuovo); sporchi.clear(); } };
+  const avanza = api.avanza; api.avanza = (ms) => { const prima = [...sporchi]; const n = (o) => { const era = segue; if (fidati.has(o)) segue = o; nuovo(o); segue = era; }; prima.forEach(n); const era = segue; if (fidati.size === 1) segue = [...fidati][0]; try { return avanza(ms); } finally { segue = era; [...sporchi].forEach(n); sporchi.clear(); fidati.clear(); } };
+  // Dopo tutti gli altri giri: i messaggi che cambiano il brano si seguono.
+  const { invia } = api; api.invia = (o, ingresso, m) => (m === 'refresh' && !INTERO() ? (nuovaVista(o), M._web_ridisegna(o), { esito: 0, errore: '' }) : ingresso === 0 && !/^\s*(?:(inscreenpos|scroll|sel|unsel|subsel) |refresh$|score |\[|clear|maxundosteps)/.test(m) ? seguito(o, m, () => invia(o, ingresso, m)) : invia(o, ingresso, m));
   return api;
 }

@@ -43,6 +43,7 @@
 import { leggiBrano, unisci, proteggi, creaAttributi } from '../condividi.js';
 import { creaLivello } from '../livello.js';
 import { leggi, leggiFermo, scrivi } from '../script/llll.js';
+import { aPezzi, musicaAPezzi, ridotto, dividi } from './parziale.js';
 import { controlla as filtra, TRASPORTATI } from './filtro.js';
 
 // ---- Frazioni
@@ -110,6 +111,7 @@ function pezzi(t, da, a) {   // i blocchi [ … ] di primo livello fra da e a
     else if (c === 91) { if (!p++) i0 = i; } else if (c === 93 && !--p) l.push([i0, i + 1]); }
   return l;
 }
+const doveSono = (l) => l.map((x) => x.match(/^\[ (\d+ \d+)/)[1]).join(' ');
 export function misureCambiate(prima, dopo, massimo = 120) {
   const leggo = (t) => { const l = pezzi(t, 0, t.length), k = l.findLastIndex(([a, b]) => /^\[\s*[a-z]/i.test(t.slice(a, a + 20))) + 1; return { t, voci: l.slice(k), testa: t.slice(0, l[k]?.[0] ?? 0) }; };
   const piano = (t) => t.replace(/\s+/g, ' ').trim(), A = leggo(prima), B = leggo(dopo), out = [];
@@ -148,21 +150,25 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
     const t = con(o, { outputpitchesgathered: grafie }, () => unisci(leggiBrano(motore, o)));
     if (motore.brano) letti.set(`${o} ${grafie}`, { brano: motore.brano(o), testo: t });
     // Lo stesso brano con tutti i nomi: chi traduce il testo (chiavi.js) lo trova qui, senza ricaricarlo in un altro score.
-    if (grafie === 1 && coppie.length) { nominati.delete(t); nominati.set(t, crudo(o, 2)); if (nominati.size > 6) nominati.delete(nominati.keys().next().value); }
+    if (grafie === 1 && coppie.length) { nominati.delete(t); nominati.set(t, crudo(o, 2)); if (nominati.size > 12) nominati.delete(nominati.keys().next().value); }
     return t;
   };
-  const vera = (t) => coppie.reduceRight((x, c) => c.vera(x), t), mostra = (t) => coppie.reduce((x, c) => c.mostrata(x), t);
+  const nomiRidotti = (t, scelte, piccolo) => { const n = nominati.get(t) ?? coppie.find((c) => c.nomi)?.nomi(t); if (n) { nominati.delete(piccolo); nominati.set(piccolo, ridotto(dividi(n), scelte)); if (nominati.size > 12) nominati.delete(nominati.keys().next().value); } };
+  // Un ricordo per grafia: i due testi (con e senza tutti i nomi) si alternano.
+  const veraUna = (t) => coppie.reduceRight((x, c) => c.vera(x), t), vere = [0, 1, 2].map(() => aPezzi(veraUna, nomiRidotti)), mostraP = aPezzi((t) => coppie.reduce((x, c) => c.mostrata(x), t), nomiRidotti);
+  let quante = 0; const fresche = () => { if (quante !== coppie.length) { quante = coppie.length; for (const f of [...vere, mostraP]) f.scorda(); } };
+  const vera = (t, grafie = 0) => { fresche(); return coppie.length ? vere[grafie](t) : t; }, mostra = (t) => { fresche(); return coppie.length ? mostraP(t) : t; };
   const veri = new Map();
   const veroDi = (grafie) => {
     const chiave = `${motore.brano?.(oggetto)} ${coppie.length}`, prima = veri.get(grafie); if (motore.brano && prima?.chiave === chiave) return prima.testo;
-    const t = vera(crudo(oggetto, grafie)); veri.set(grafie, { chiave: `${motore.brano?.(oggetto)} ${coppie.length}`, testo: t }); return t;
+    const t = vera(crudo(oggetto, grafie), grafie); veri.set(grafie, { chiave: `${motore.brano?.(oggetto)} ${coppie.length}`, testo: t }); return t;
   };
   const testo = ({ mostrato: m = false, nomi = false } = {}) => (m ? crudo(oggetto) : veroDi(nomi ? 2 : 1));   // nomi: un nome per ogni nota
   const corpoDi = (t) => { const l = leggi(t), i = l.findLastIndex(campo); return ['score', ...l.slice(i + 1)]; };
   let letta = { t: null, nomi: null, musica: null };
   function musica() {
     const t = testo(), nomi = veroDi(2); if (t === letta.t && nomi === letta.nomi) return letta.musica;
-    const m = leggiMusica(corpoDi(t)), n = leggiMusica(corpoDi(nomi));
+    const m = globalThis.INTERA ? leggiMusica(corpoDi(t)) : musicaAPezzi(leggiMusica, t, `m${oggetto}`), n = globalThis.INTERA ? leggiMusica(corpoDi(nomi)) : musicaAPezzi(leggiMusica, nomi, `n${oggetto}`);
     m.forEach((v, i) => v.forEach((x, j) => x.accordi.forEach((a, k) => a.note.forEach((y, q) => { const z = n[i]?.[j]?.accordi[k]?.note[q]; if (z) { y.nome = z.nome; y.mostrato = z.mostrato; } }))));
     letta = { t, nomi, musica: m }; return m;
   }
@@ -222,11 +228,12 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   // ---- Azione: si prepara su uno score nascosto e si consegna con un solo messaggio.
   // inCopia: il brano che lo score nascosto ha già, quando è lo stesso di quello vero: allora non si ricarica.
   let cambiati = null, dati = new Set(), inCopia = null;
-  function nascosto() { const x = motore.crea('score'); motore.misura(x, 900, 400, 1); motore.invia(x, 0, 'inhibitundo 1'); return x; }
+  function nascosto() { const x = motore.crea('score'); motore.misura(x, 900, 400, 1); motore.cambia(x, 'maxundosteps', '3'); return x; }
   // «prova» delle rifiniture ha uno score suo: ci passano anche brani di una misura, e la copia perderebbe il suo.
+  let usato = false;
   function provando(t) {
     banco ||= nascosto(); for (const n of dati) { const v = motore.leggi(copia, n); if (v !== motore.leggi(banco, n)) motore.cambia(banco, n, v); }
-    const x = manda(banco, t); if (x.errore) throw new Error(x.errore); return crudo(banco);
+    const x = usato && riscrivi(banco, crudo(banco), t) ? { errore: '' } : manda(banco, t); usato = true; if (x.errore) throw new Error(x.errore); return crudo(banco);
   }
   // Lo stesso testo, anche se riscritto con altri spazi (chi traduce fra vero e mostrato lo ricompone).
   const stesso = (a, b) => a === b || (Math.abs(a.length - b.length) < 5000 && a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim());
@@ -239,7 +246,7 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   function riscrivi(x, prima, dopo) {
     if (globalThis.INTERA || !prima) return false;
     const l = misureCambiate(proteggi(prima), proteggi(dopo)); if (!l) return false;
-    return !l.length || motore.misure(x, l.join(' ')) === l.length;
+    return !l.length || motore.misure(x, l.join(' '), doveSono(l)) === l.length;
   }
   // Un messaggio, con ciò che bach ne dice.
   function manda(o, m) {
@@ -260,6 +267,24 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
     if (nomiAttributi.has(capo) && !TRASPORTATI.has(capo)) return `“${capo}” is a setting that bach does not undo: it cannot be part of an editor action`;
     return controlla(m);
   }
+  // I messaggi semplici vanno dritti allo score vero. Se poi una rifinitura ha da dire, o lo score mostrato
+  // non è la traduzione di quello vero, si annulla e si passa dalla strada di sempre (null).
+  const piano = (t) => t.replace(/\s+/g, ' ').trim();
+  // Le chiavi a metà brano riscrivono un'altezza in cents con il nome che bach le dà: è la stessa nota.
+  const pari = (x, y) => { if (x === y) return true; const z = piano(crudo(oggetto, 2)).split(' '), a = x.split(' '), b = y.split(' '); return a.length === b.length && b.length === z.length && a.every((p, i) => p === b[i] || p === z[i]); };
+  function diretta(elenco, esito) {
+    const [m] = elenco; if (!/^\s*(cents|velocity)\s*=\s*-?[\d.]+\s*$|^\s*setslot\s*\[\s*2[0-4]\s[^[\]]*\]\s*$/.test(m)) return null;
+    const prima = testo(), scelti = indirizzi(oggetto); if (!scelti.accordi.length || scelti.accordi.length > 40 || scelti.marker.length) return null;
+    const dv = dividi(prima), dm = dividi(crudo(oggetto));
+    if (/^\s*cents/.test(m)) for (const [v, b] of scelti.accordi) if (piano(dv.voci[v - 1]?.misure[b - 1] ?? 'a') !== piano(dm.voci[v - 1]?.misure[b - 1] ?? 'b')) return null;   // altezze spostate da una chiave
+    ascolto?.ferma(oggetto); const inizio = crudo(oggetto), r = manda(oggetto, m); if (r.errore) return esito(r.errore, r.avvisi);
+    const ora = crudo(oggetto), torna = () => { motore.segui(oggetto, 'undo', () => manda(oggetto, 'undo')); rimetti(oggetto, scelti); return null; };
+    if (ora === inizio) return esito('', r.avvisi, false);
+    const dopo = testo(), nuovi = indirizzi(oggetto);
+    if (!pari(piano(mostra(dopo)), piano(ora))) return torna();
+    for (const f of rifiniture) { const r = f({ prima, dopo, scelti: nuovi, messaggi: elenco, prova: provando }); if (r && !(piano(r.testo) === piano(dopo) && JSON.stringify(r.scelti.accordi) === JSON.stringify(nuovi.accordi))) { return torna(); } }
+    chiama('azione', elenco, true); return esito('', r.avvisi, true);
+  }
   // gia: { testo, scelti } di un brano intero che bach ha già riscritto altrove (la musica vera di chiavi.js): si consegna così com'è.
   function azione(messaggi, { muto = false, gia = null } = {}) {
     const esito = (errore, avvisi = [], cambiato = false) => { if (errore && !muto) avvisa(errore); return { ok: !errore, errore, avvisi, cambiato }; };
@@ -268,6 +293,7 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
     if (motore.occupato(oggetto)) return esito('finish the mouse gesture first');
     try {
       if (!gia) for (const m of elenco) { const no = vieta(m); if (no) return esito(no); }
+      if (!gia && !globalThis.INTERA && elenco.length === 1) { const r = diretta(elenco, esito); if (r) return r; }
       const nuova = !copia; prepara();
       const prima = testo(), scelti = indirizzi(oggetto);
       if (!gia && inCopia !== prima) { const carica = (!nuova && riscrivi(copia, crudo(copia), prima)) ? { errore: '' } : manda(copia, proteggi(prima)); if (carica.errore) { inCopia = null; return esito(`the hidden copy could not be prepared: ${carica.errore}`); } }
@@ -281,7 +307,7 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
         const consegna = proteggi(mostra(dopo)), torna = vista();
         ascolto?.ferma(oggetto);
         const parti = globalThis.INTERA ? null : misureCambiate(proteggi(crudo(oggetto)), consegna);
-        const r = parti?.length && motore.misure(oggetto, parti.join(' ')) === parti.length ? { errore: '', avvisi: [], parte: true } : manda(oggetto, consegna);
+        const r = parti?.length && motore.misure(oggetto, parti.join(' '), doveSono(parti)) === parti.length ? { errore: '', avvisi: [], parte: true } : manda(oggetto, consegna);
         if (r.errore) { if (testo() !== prima) motore.invia(oggetto, 0, 'undo'); torna(); rimetti(oggetto, scelti); return esito(r.errore, avvisi); }
         if (!r.parte) torna();
       }
@@ -294,7 +320,7 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   function annulla(ripeti = false) {
     if (motore.occupato(oggetto)) return { ok: false, errore: 'finish the mouse gesture first' };
     ascolto?.ferma(oggetto);
-    const torna = vista(), scelti = indirizzi(oggetto), r = manda(oggetto, ripeti ? 'redo' : 'undo'), m = musica();
+    const torna = vista(), scelti = indirizzi(oggetto), q = ripeti ? 'redo' : 'undo', r = motore.segui(oggetto, q, () => manda(oggetto, q)), m = musica();
     torna(); rimetti(oggetto, { marker: scelti.marker, accordi: scelti.accordi.filter(([v, b, i, n]) => { const a = m[v - 1]?.[b - 1]?.accordi[i - 1]; return a && (!n || a.note[n - 1]); }) });
     chiama('azione', [ripeti ? 'redo' : 'undo'], true); return { ok: !r.errore, errore: r.errore };
   }

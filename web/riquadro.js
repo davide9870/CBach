@@ -53,7 +53,7 @@ export function creaRiquadro(motore, oggetto, elemento) {
   const occhio = new ResizeObserver(misura); occhio.observe(elemento);
   window.addEventListener('resize', misura); misura();
   return {
-    tela, oggetto, chiedi, disegna, prima, dopo,
+    tela, oggetto, chiedi, disegna, prima, dopo, brano: () => motore.brano?.(oggetto),
     guarda(f) { vedi = f; chiedi(); },
     scorso() { if (fascia()) chiedi(); },              // il riquadro è scorso in verticale
     tutta(si) { intera = si; fascia(true); },          // immagine.js: la tela intera per un momento

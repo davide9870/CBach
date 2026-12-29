@@ -72,7 +72,7 @@ export function attacca(base) {
     let nuovo = converti(t, 1); if (ora !== viste && nuovo.includes(NOME)) nuovo = secondoChiavi(nuovo);
     viste = ora; if (nuovo === t) return;
     motore.invia(o, 0, 'inhibitundo 1');
-    try { motore.invia(o, 0, proteggi(nuovo)); motore.avanza(0); } finally { motore.invia(o, 0, 'inhibitundo 0'); }
+    try { if (!base.riscrivi(o, t, nuovo)) motore.invia(o, 0, proteggi(nuovo)); motore.avanza(0); } finally { motore.invia(o, 0, 'inhibitundo 0'); }
     base.ridisegna(); base.riquadro?.chiedi();
   }
   via.push(motore.su('cambio', (x) => { // Dopo ogni cambiamento lo spazio fra i righi si assesta in più passi: si aspetta l'ultimo, perché qui si riconsegna il brano.
