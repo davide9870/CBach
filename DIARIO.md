@@ -1527,3 +1527,15 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 - La modifica 02 a bach (note sull'altro rigo, ramo `rotfw8`) non è unita qui: vuole un `bach.wasm` nuovo, e qui manca Emscripten.
 
 **Prossimo passo**: il brano grande di Davide nella pagina, poi un primo `.dorico` scritto da noi.
+
+## 2026-12-29 — note sull'altro rigo: modifica 02 a bach (approvata da Davide)
+
+**Fatto**
+- `modifiche-bach/02-altro-rigo.patch`: bach ora sa che una nota è disegnata sull'altro rigo. Tagli addizionali calcolati sul rigo di arrivo, gambi e travature non più tirati verso il rigo di partenza, testa rossa. Senza la funzione del ponte bach si comporta come prima.
+- `ponte/altrorigo.cpp` (nuovo): dice a bach il rigo di arrivo e affianca seconde, unisoni e incroci (Behind Bars p. 52-57).
+- `web/editor/altrorigo.js`: tolte tutte le cancellature e i ridisegni sopra l'immagine.
+- Chi ha già `esterni/bach` scaricato deve applicare la patch a mano (`git -C esterni/bach apply ../../modifiche-bach/02-altro-rigo.patch`): `compila.sh` applica le modifiche solo al primo scaricamento.
+
+**Provato** (Chromium): senza note spostate l'immagine è identica a prima a quattro grandezze; tagli e centratura a vzoom 120, 180, 250; clic sulle teste spostate; prove dell'editor (vedi messaggio nel filo).
+
+**Non provato**: Mac, Dorico. Restano come prima: accordo diviso fra i due righi (gambo di bach), articolazioni e corone riferite al rigo di partenza.

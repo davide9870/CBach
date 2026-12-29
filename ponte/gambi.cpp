@@ -11,6 +11,7 @@
 #include "notation/notation.h"
 #include "../esterni/bach/source/mains/score/score_api.h"
 #include "gambi.h"
+#include "altrorigo.h"
 #include <map>
 #include <string>
 #include <vector>
@@ -96,6 +97,7 @@ extern "C" const char *ponte_compagni(ponte_oggetto *o, int voce, int misura, in
 }
 
 extern "C" void ponte_sistema(ponte_oggetto *o) {
+    ponte_aggancia_altrorigo();
     if (!o) return;
     t_object *x = *(t_object **)o;   // l'oggetto del ponte comincia con quello di Max
     if (object_classname(x) != gensym("bach.score")) return;
@@ -164,4 +166,7 @@ extern "C" void ponte_sistema(ponte_oggetto *o) {
         r->need_perform_analysis_and_change = true;
         perform_analysis_and_change((t_score *)x, NULL, NULL, NULL, k_BEAMING_CALCULATION_DO);
     }
+    lock_general_mutex(r);
+    ponte_affianca(r);
+    unlock_general_mutex(r);
 }
