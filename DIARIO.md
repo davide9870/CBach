@@ -1539,3 +1539,7 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Provato** (Chromium): senza note spostate l'immagine è identica a prima a quattro grandezze; tagli e centratura a vzoom 120, 180, 250; clic sulle teste spostate; prove dell'editor (vedi messaggio nel filo).
 
 **Non provato**: Mac, Dorico. Restano come prima: accordo diviso fra i due righi (gambo di bach), articolazioni e corone riferite al rigo di partenza.
+
+## 2026-12-29 (mattina) — brano di prova grande e passaggio fra righi
+- Scorrendo, la griglia dell'inserimento ripassava tutta la voce per ogni misura: ora una volta sola (30 passi di rotella su 15 strumenti × 100 battute: da 5 a 3 secondi).
+- Unito il ramo con la modifica 02 a bach (note sull'altro rigo), bach ricompilato. Provato in Chromium: prove dell'editor, coppie (272), serie (18 non tornano, come prima di questa unione o meno). Non provato sul Mac.
