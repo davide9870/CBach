@@ -1603,3 +1603,10 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Non provato**: velocità sul Mac di Davide; il confronto con i PDF oltre le prime pagine.
 
 **Prossimo passo**: vedi `note/importazione-dorico.md`.
+
+Prove e velocità (dopo l'unione con `claude/project-thread-qwytzm`, motore ricompilato):
+- provato in Chromium: spazio, collisioni, legature-ottave, legature-spazio, simboli, forcelle, scritte passano; chiavi-pagina e glissando hanno il solo errore che c'era già in e204fcc. La suite completa è stata fatta prima dell'unione, non dopo.
+- corretto: con il testo cantato l'annulla lasciava uno spazio diverso fra i righi; la prova di Shift+L aspettava il comportamento vecchio.
+- file da 15 strumenti: apertura 3,2 s (prima 4,3), modifica di una dinamica 2,2 s (2,6), annulla 1,1-1,4 s (1,25). Resta lento.
+- non provato: Mac, Safari, file esportato in Dorico.
+- prossimo passo: prova a mano di Davide (note in `note/anticollisione.md`).
