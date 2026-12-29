@@ -15,6 +15,10 @@ Demo con le tre versioni, staccata dal progetto: https://claude.ai/artifact/MWH6
 ## Scorrimento nuovo sopra la versione 5 (`scorri.js`, nessun cambio a bach)
 - Si tengono fino a 6 immagini già pronte (bach e segni insieme) e mentre si scorre si copiano sulla tela; la colonna di nomi e chiavi resta ferma; fermi da 0,14 s si rifà il disegno vero.
 - Brano vero, fotogrammi al secondo, oggi / scorrimento nuovo: orizzontale 8 / 40-50, verticale 9 / circa 48, obliquo 4 / 18-25. Blocco peggiore: oggi fino a 0,6 s, ora 0,13-0,27.
+- Seconda versione (demo aggiornata il 29 dicembre, sera), brano vero, prova automatica della demo: orizzontale 54, verticale 53, obliquo 47 fotogrammi al secondo, blocco peggiore circa 0,12 s. Sul brano d'esempio l'obliquo passa da 24 a 46 e il blocco peggiore da 0,20 a 0,12 s.
+- Immagini larghe 1,8 volte la vista e alte fino a 2,4, preparate in anticipo e a riposo: rimpicciolirle non serve, perché il costo quasi non dipende dalla grandezza.
+- Trappole: dopo un cambio di larghezza bach conta la posizione con quella vecchia finché non disegna, e al primo disegno lascia fuori le note del tratto nuovo. Serve un disegno a vuoto (6-10 ms).
+- Nota lenta (prima modifica dopo l'apertura, 0,5 s in più): `voicespacing` ritoccato dalla pagina faceva ricaricare tutta la copia nascosta; ora si copia l'attributo. Da confermare sul Mac.
 - Se un'immagine costa più di 90 ms, muovendosi è un po' meno nitida; da fermi è uguale.
 - 24 modifiche a caso con musica e suono uguali; prove dell'editor con gli stessi esiti di oggi (`finale/serie` fermata a 270 s in tutte e due).
 - Trappola: una modifica che non cambia nulla non crea un passo, e l'annulla dopo toglie quello prima (anche il caricamento).

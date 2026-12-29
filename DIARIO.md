@@ -1639,3 +1639,12 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Non provato.** Mac, trackpad vero, Safari; `finale/serie` intera (fermata a 270 s, come oggi).
 
 **Prossimo passo.** Prova di Davide sul Mac; vedi `note/partiture-grandi.md`.
+
+### Demo aggiornata: scorrimento obliquo e modifica di una nota (stesso ramo)
+**Fatto.** Sempre nella copia separata: immagini più grandi e preparate in anticipo; la modifica di una nota non ricarica più tutta la copia nascosta quando cambia solo lo spazio fra i righi. Corretti due errori della nuova versione trovati con le prove: musica spostata e note mancanti mentre si scorre.
+
+**Provato.** In Chromium, brano vero: orizzontale 54, verticale 53, obliquo 47 fotogrammi al secondo. 24 modifiche a caso con musica e suono uguali (in alcune cambia di circa 15 px la larghezza di una misura, come già prima); ascolto; 28 file di prove dell'editor con gli stessi esiti di oggi, compresi i tre che non passano già oggi.
+
+**Non provato.** Mac, trackpad vero, Safari; `finale/serie` intera (fermata a 270 s, come oggi).
+
+**Prossimo passo.** Prova di Davide sul Mac.
