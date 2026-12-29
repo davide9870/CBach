@@ -675,3 +675,10 @@ Richiesta di Davide: stabilire l'ordine dei simboli e gli spazi fra loro nei cas
 **Non provato**: niente in Dorico (Mac non raggiungibile) né in galley view; nessuna regola provata nell'editor; che `showdynamics`, `showhairpins` e `showarticulations` bastino a nascondere i segni senza perdere la scelta con il mouse è solo letto nel sorgente.
 
 **Prossimo passo**: Davide decide i sette punti e valuta la lista; poi, con il suo sì, il modulo di disposizione.
+
+**Aggiornamento, prova in Dorico** (stesso giorno): Davide ha scelto Dorico per tutti e sette i punti e ha valutato la lista dei simboli. Il documento è aggiornato.
+
+- Provato in Dorico 6 sul Mac, con un MusicXML di 9 misure scritto a mano, in vista pagina e galley view: trillo fuori da legatura e ottava; corona fuori dalla legatura e arcata fuori dalla corona; accenti dentro la parentesi della terzina; legatura più lunga fuori dall'ottava; tecnica fuori dall'ottava e dinamica fuori dalla tecnica. La galley view sovrappone due righi con note estreme, la vista pagina no.
+- Importando un MusicXML Dorico ricalcola le distanze. Con «Text items» e «Dynamics placement» spente nelle preferenze di importazione, i testi liberi non arrivano e le dinamiche messe sopra tornano sotto.
+- Non provato: l'importazione con le due opzioni accese, un file uscito dal nostro export, le regole nell'editor.
+- Prossimo passo: con il sì di Davide, il modulo di disposizione; poi i simboli segnati «Sì».
