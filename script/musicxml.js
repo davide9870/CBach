@@ -27,7 +27,7 @@ export function conLegature(testo, legature) {
     }
     libero.set(v.parte, base + quanti);
     for (const { x, n } of fatti) metti(posto.get(x.fine.id), `<slur type="stop" number="${n}"/>`);
-    for (const { x, n } of fatti) metti(posto.get(x.inizio.id), `<slur type="start" number="${n}"${x.lato ? ` placement="${x.lato}"` : ''}/>`);
+    for (const { x, n } of fatti) metti(posto.get(x.inizio.id), `<slur type="start" number="${n}"${x.lato ? ` placement="${x.lato}"` : ''}${x.tratteggiata ? ' line-type="dashed"' : ''}/>`);
   });
   return inserisci(testo, segni);
 }

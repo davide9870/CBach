@@ -8,6 +8,7 @@ export function creaRiquadro(motore, oggetto, elemento) {
   elemento.append(tela);
   const superficie = motore.schermo.registra(tela);
   const dopo = new Set();   // funzioni (larghezza, altezza, densità) chiamate dopo ogni disegno: le usa livello.js
+  const prima = new Set();  // funzioni chiamate appena prima di ogni disegno (editor/voci.js)
   let attesa = 0, w = 0, h = 0, d = 0;
   // In Max, cambiando misura alla scatola, bach ricalcola la grandezza con vzoom «Auto» (messaggio "oksize"): il finto Max
   // non lo manda, e il rigo resterebbe grande come prima, per esempio un terzo del normale. Lo si richiede da qui.
@@ -19,6 +20,7 @@ export function creaRiquadro(motore, oggetto, elemento) {
     attesa = 0; if (!w || !h) return;
     // Con altre chiavi o voci bach cambia l'altezza della propria scatola, come in Max: qui comanda la pagina.
     if (Math.abs(motore.altezza(oggetto) - h) > 0.5) adatta();
+    for (const f of prima) f();
     motore.schermo.prepara(superficie, w, h, d);
     motore.disegna(oggetto, superficie);
     for (const f of dopo) f(w, h, d);
@@ -34,7 +36,7 @@ export function creaRiquadro(motore, oggetto, elemento) {
   const occhio = new ResizeObserver(misura); occhio.observe(elemento);
   window.addEventListener('resize', misura); misura();
   return {
-    tela, oggetto, chiedi, disegna, dopo,
+    tela, oggetto, chiedi, disegna, prima, dopo,
     chiudi() { smetti(); occhio.disconnect(); window.removeEventListener('resize', misura); cancelAnimationFrame(attesa); motore.schermo.dimentica(superficie); tela.remove(); },
   };
 }

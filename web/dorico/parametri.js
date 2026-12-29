@@ -20,6 +20,15 @@ export const PROPRIETA = {
   kNoteSingleStemTremolo: { nome: 'Tremolo', leggi: (v, n) => { const [tagli, z] = [tipato(v)].flat(); if (z || !(tagli >= 1 && tagli <= 4)) return false; n.tremolo = tagli; } },
   // Le figure in cui la nota è divisa a mano, in quarti.
   kNoteSplitDurations: { nome: 'Force duration', leggi: (v, n) => { n.figure = [v].flat().map(frazione); } },
+  // Una travatura cominciata a mano; il primo numero sono i tagli di un tremolo con l'accordo seguente (0: solo travatura).
+  kBeamStart: { nome: 'Beam', leggi: (v, n) => { const tagli = [v].flat()[0]; if (!(tagli >= 1 && tagli <= 4)) return false; n.coppia = tagli; } },
+  kBeamEnd: { nome: 'Beam', leggi: () => {} },
+  kNoteheadSetOverride: { nome: 'Notehead', leggi: (v, n) => { if (!/\.diamondNoteheads$/.test(v)) return false; n.testa = 'diamond'; } },
+  kNoteForcedVoiceDirection: { nome: 'Stem direction', leggi: (v, n) => { n.gambo = { kForceStemsUp: 1, kForceStemsDown: -1 }[v]; if (!n.gambo) return false; } },
+  kNoteEndHasLVTie: { nome: 'Laissez vibrer tie', leggi: (v, n) => (v === 'true' ? segno(n, 'lv', 'fine') : undefined) },
+  kNoteOrRestEndsVoice: { nome: 'End Voice', leggi: (v, n) => { n.chiude = true; } },
+  kNoteAccidentalVisibility: { nome: 'Accidental shown or hidden by hand', leggi: () => false },
+  kNoteAccidentalVisibility_v3: { nome: 'Accidental shown or hidden by hand', leggi: () => {} },   // lo stesso dato, scritto due volte
   kNoteVelocity: { nome: 'Velocity', leggi: (v, n) => { n.velocita = Math.max(1, Math.min(127, Number(v))); } },
 };
 function segno(n, s, dove) { if (!s) return false; (n[dove] ??= []).push(s); }
@@ -31,7 +40,7 @@ const nota = (e, c, grazia) => {
 };
 // L'altezza scritta sotto gli 8va non si salva: Dorico tiene quella che si sente, come la musica vera di cbach.
 const OTTAVE = { 'line.ottava.up.8': '8va', 'line.ottava.down.8': '8vb', 'line.ottava.up.15': '15ma' };
-const CHIAVI = { 'clef.treble': 'G', 'clef.bass': 'F', 'clef.alto': 'Alto', 'clef.tenor': 'Tenor', 'clef.soprano': 'Soprano', 'clef.mezzosoprano': 'Mezzo', 'clef.baritone': 'Barytone' };
+export const CHIAVI = { 'clef.treble': 'G', 'clef.bass': 'F', 'clef.alto': 'Alto', 'clef.tenor': 'Tenor', 'clef.soprano': 'Soprano', 'clef.mezzosoprano': 'Mezzo', 'clef.baritone': 'Barytone' };
 const FIGURA = { 10: [1, 1], 9: [1, 2], 8: [1, 4], 7: [1, 8], 6: [1, 16], 5: [1, 32] };   // 8 è la semiminima, 7 la croma
 export const figuraDi = (l) => { const f = FIGURA[l?.[0]]; if (!f) return null; let [a, b] = f; for (let k = 0; k < (l[1] ?? 0); k++) { a = a * 2 + 1; b *= 2; } return [a, b]; };
 const metriDi = (e) => figli(e, 'barDivisionData', 'timeSignature', 'timeSignaturesAndDivisions').map((x) => figlio(x, 'timeSignature')).filter(Boolean).map((x) => [valore(x, 'numerator'), Number(valore(x, 'denominator'))]);
@@ -44,7 +53,18 @@ export const EVENTI = {
   NoteEventDefinition: { nome: 'Notes', leggi: (e, c) => { c.dove.note.push(nota(e, c, false)); } },
   GraceNoteEventDefinition: { nome: 'Grace notes', leggi: (e, c) => { c.dove.grazie.push(nota(e, c, true)); } },
   TupletEventDefinition: { nome: 'Tuplets', leggi: (e, c) => { const [sopra, sotto] = tipato(valore(e, 'tupletDefinition')); c.dove.gruppi.push({ pos: c.pos, dur: c.dur, sopra, sotto }); } },
-  SlurEventDefinition: { nome: 'Slurs', leggi: (e, c) => { c.dove.legature.push({ pos: c.pos, prima: c.prima, dur: c.dur }); } },
+  SlurEventDefinition: { nome: 'Slurs', leggi: (e, c) => { const verso = c.valoreProprieta(e, 'kSlurForcedDirection'), linea = figli(c.elemento('SlurElementTableDefinition', valore(e, 'slurElementID')), 'propertyTable', 'entries').find((x) => valore(x, 'propertyType') === 'kSlurLineType');
+    const stile = linea && tipato(valore(linea, 'value')); if (stile && !/^k(Solid|Dashed)$/.test(stile)) c.altro(`Slur line ${stile.slice(1)}`);
+    c.dove.legature.push({ pos: c.pos, prima: c.prima, dur: c.dur, lato: { kUp: 'above', kDown: 'below' }[verso] ?? null, tratteggiata: stile === 'kDashed' }); } },
+  // Una pausa scritta da Dorico è una pausa forzata in quel punto, o resa invisibile con un colore trasparente.
+  RestEventDefinition: { nome: 'Rests', leggi: (e, c) => { c.dove.riposi?.push({ pos: c.pos, dur: c.dur, nascosta: /^#00/.test(c.valoreProprieta(e, 'kEventColour') ?? '') }); }, sue: ['kRestForcePositionAndDuration', 'kEventColour', 'kRestPositionOnStave', 'kNoteOrRestEndsVoice'] },
+  TextEventDefinition: { nome: 'Text', leggi: (e, c) => {
+    const paragrafi = figli(e, 'content', 'paragraphs'), pezzi = paragrafi.map((p) => figli(p, 'fragments')), stili = pezzi.flat().filter((x) => valore(x, 'content').trim()).map((x) => figlio(x, 'textFragmentStyle', 'localStyle'));
+    const righe = pezzi.map((l) => l.map((x) => valore(x, 'content')).join('')).join('\n').split('\n'); if (!righe.some((r) => r.trim())) return;
+    const ha = (s) => ({ corsivo: /italic|oblique/i.test(valore(s, 'fontStyle')), grassetto: /bold|black|heavy/i.test(`${valore(s, 'fontStyle')} ${valore(s, 'fontWeight')}`) }), primo = ha(stili[0]);
+    if (stili.some((s) => ha(s).corsivo !== primo.corsivo || ha(s).grassetto !== primo.grassetto)) c.altro('Text with more than one style, written with the first');
+    c.dove.testi.push({ pos: c.pos, righe, sotto: (c.valoreProprieta(e, 'kTextEventAboveOrBelow') || valore(e, 'aboveOrBelow')) === 'kBelow', ...primo });
+  }, sue: ['kTextEventAboveOrBelow'] },
   GlissandoLineEventDefinition: { nome: 'Glissandi', leggi: (e, c) => { const id = (k) => tipato(valore(e, k))?.[0]; c.dove.glissandi.push({ da: id('fromNoteEventAndBlockInstanceIDs'), a: id('toNoteEventAndBlockInstanceIDs') }); } },
   PlayingTechniqueEventDefinition: { nome: 'Playing techniques', leggi: (e, c) => {
     const id = valore(e, 'appearanceEntityID'), x = c.libreria(id), g = c.valoreProprieta(e, 'kEventGroupId');
@@ -71,6 +91,7 @@ export const EVENTI = {
     const figura = Array.isArray(l) ? figuraDi(l[0]) : null;
     if (t && !figura) c.altro('Metronome mark with an unknown beat unit');
     if (valore(d, 'type') !== 'kAbsolute') c.altro(`Tempo of type ${valore(d, 'type').slice(1)}`);
+    const altra = Number(valore(d, 'tempoValueRange')); if (altra && altra !== t) c.altro(`Tempo range (to ${velocita(altra)})`);
     if (testo || (t && figura)) c.dove.tempi.push({ pos: c.pos, figura, bpm: t && figura ? velocita(t) : null, testo });
   } },
   // Le corone valgono per tutti i righi: in bach ogni rigo ha la sua, sulla nota che c'è in quel punto. Respiri e cesure
@@ -79,7 +100,7 @@ export const EVENTI = {
     const d = figlio(e, 'pauseData'), tipo = valore(d, 'pauseType'), lunga = valore(d, 'fermataDuration'), segno = tipo === 'kFermata' ? CORONE[lunga] : null;
     if (!segno || !c.dove.pause) c.altro({ kFermata: `Fermata of type ${lunga.slice(1)}`, kBreathMark: 'Breath mark', kCaesura: 'Caesura' }[tipo] ?? `Pause ${tipo}`); else c.dove.pause.push({ pos: c.pos, segno });
   } },
-  GradualTempoChangeEventDefinition: { nome: 'rit., accel.', leggi: (e, c) => { const d = figlio(e, 'data'), fine = Number(valore(d, 'finalTempoPercent')); c.dove.tempi.push({ pos: c.pos, dur: c.dur, testo: valore(d, 'text') || parola(valore(d, 'presetID')) }); if (fine && fine !== 100) c.altro(`Gradual speed change of “${valore(d, 'text')}” (to ${fine}%): written, not played`); } },
+  GradualTempoChangeEventDefinition: { nome: 'rit., accel.', leggi: (e, c) => { const d = figlio(e, 'data'), fine = Number(valore(d, 'finalTempoPercent')); c.dove.tempi.push({ pos: c.pos, dur: c.dur, testo: valore(d, 'abbreviatedText') || valore(d, 'text') || parola(valore(d, 'presetID')) }); if (fine && fine !== 100) c.altro(`Gradual speed change of “${valore(d, 'text')}” (to ${fine}%): written, not played`); } },
 };
 // Microsecondi per pulsazione, senza decimali: il numero più corto che li dà di nuovo.
 export function velocita(t) {

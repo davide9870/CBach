@@ -323,12 +323,13 @@ export function attacca(base) {
   };
   // Dove comincia il rigo, che bach non dice: si cerca la prima riga orizzontale sullo schermo.
   const inizi = new Map();
+  // Il rigo comincia dopo il nome dello strumento e la graffa: si cerca la prima riga lunga.
   function inizioRigo({ y0, sp }) {
     const { tela } = riquadro, d = tela.width / tela.clientWidth, chiave = [y0, sp, tela.width].join(); if (inizi.has(chiave)) return inizi.get(chiave);
-    const n = Math.max(8, Math.round(8 * sp * d)), alta = Math.max(1, Math.round(d)) + 2, lente = Object.assign(document.createElement('canvas'), { width: n, height: alta }).getContext('2d', { willReadFrequently: true });
+    const n = Math.max(8, Math.round(40 * sp * d)), alta = Math.max(1, Math.round(d)) + 2, lente = Object.assign(document.createElement('canvas'), { width: n, height: alta }).getContext('2d', { willReadFrequently: true });
     lente.drawImage(tela, 0, -Math.max(0, Math.round((y0 + sp) * d) - (alta >> 1))); const px = lente.getImageData(0, 0, n, alta).data;
     const scuro = (x) => { for (let y = 0; y < alta; y++) { const i = (y * n + x) * 4; if (px[i + 3] > 60 && px[i] + px[i + 1] + px[i + 2] < 500) return true; } return false; };
-    let x0 = 0, fila = 0; for (let x = 0; x < n; x++) { fila = scuro(x) ? fila + 1 : 0; if (fila > 1.6 * sp * d) { x0 = (x - fila + 1) / d; break; } }
+    let x0 = 0, fila = 0; for (let x = 0; x < n; x++) { fila = scuro(x) ? fila + 1 : 0; if (fila > 2.5 * sp * d) { x0 = (x - fila + 1) / d; break; } }
     if (inizi.size > 50) inizi.clear(); inizi.set(chiave, x0); return x0;
   }
 

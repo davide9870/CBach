@@ -88,7 +88,9 @@ export function creaArchi({ motore, riquadro, livello, legature }) {
       if (!forme.has(x)) continue; const { curve, sinistra } = forme.get(x); disegnati.push({ x, curve });
       ctx.save(); ctx.beginPath(); ctx.rect(sinistra - 2, 0, w, h); ctx.clip();
       ctx.fillStyle = ctx.strokeStyle = x.id === scelto ? rosso : nero; ctx.lineJoin = 'round';
-      for (const { p, spessore: s, verso } of curve) {
+      if (x.tratteggiata) for (const { p, spessore: s, verso } of curve) {   // come in Dorico: una linea sola, di spessore uguale
+        ctx.lineWidth = s * .8; ctx.setLineDash([s * 4, s * 3]); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.bezierCurveTo(p[2], p[3] + verso * s / 2, p[4], p[5] + verso * s / 2, p[6], p[7]); ctx.stroke(); ctx.setLineDash([]);
+      } else for (const { p, spessore: s, verso } of curve) {
         ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.bezierCurveTo(...p.slice(2));
         ctx.bezierCurveTo(p[4], p[5] + verso * s, p[2], p[3] + verso * s, p[0], p[1]); ctx.closePath();
         ctx.lineWidth = s * .35; ctx.fill(); ctx.stroke();

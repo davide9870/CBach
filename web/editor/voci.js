@@ -1,8 +1,9 @@
 // voci.js — le voci aggiunte su un rigo, come in Dorico: dove non hanno note le loro pause non si vedono, e «End Voice»
 // chiude la voce alla fine della battuta (via anche le pause dopo l'ultima nota). La musica non cambia: le pause restano,
-// la pagina le toglie solo dal disegno.
+// la pagina non le disegna.
 //
-// Il dato di «End Voice» è uno slot di bach, «finevoce», di tipo int, sulle note dell'ultimo accordo.
+// Il dato di «End Voice» è uno slot di bach, «finevoce», di tipo int, sulle note dell'ultimo accordo (1). Lo stesso slot con
+// 2 su una pausa la nasconde, in qualunque voce: lo scrive l'importazione da Dorico.
 //   base.finevoce.stato()      null se non si applica; altrimenti { chiusa } per il menu
 //   base.finevoce()            mette o toglie, sulle note scelte o (in inserimento) sull'ultima prima del cursore
 import { leggiMusica } from './base.js';
@@ -28,55 +29,35 @@ export function attacca(base) {
   }
   const chiude = (a, s) => !a.pausa && a.note.some((n) => Number((n.slot.get(s) ?? [])[0]) === 1);
 
-  // I punti di ciò che ha disegnato bach (la tela), non della griglia disegnata sopra.
-  const banco = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  function leggiPunti(x, y, w, h) {
-    banco.canvas.width = w; banco.canvas.height = h; banco.drawImage(base.riquadro.tela, x, y, w, h, 0, 0, w, h);
-    return banco.getImageData(0, 0, w, h).data;
+  // ---- Disegno: le pause in più non si disegnano. bach manda un segno per ogni pausa allo schermo della pagina, che
+  // chiede qui se saltarlo: lo si riconosce dal posto, che bach dice con «dumpnotepixelpos» (di una pausa dà il centro).
+  // Un punto di valore accanto a una pausa è un segno a parte, e si salta con lei.
+  let posti = [], firma = '';
+  function guarda() {
+    const voci = aggiunte(), { mio } = slot(); let nuovi = [];
+    if (voci.size || mio) {
+      // Letto dal corpo: base.musica() nel disegno lo farebbe ripartire senza fine.
+      const musica = leggiMusica((motore.chiedi(oggetto, 'dump body') ?? []).map(([, t]) => t).join(' ')), dove = leggi(chiedi('dumpnotepixelpos')).slice(1), righi = leggi(chiedi('dumpmeasurepixelpos')).slice(1);
+      musica.forEach((voce, v) => voce.forEach((m, j) => {
+        const aggiunta = voci.has(v + 1), fine = mio && aggiunta ? m.accordi.findLastIndex((a) => chiude(a, mio)) : -1, vuota = aggiunta && m.accordi.every((a) => a.pausa), y = righi[v]?.[j]?.[1]?.map(Number); if (!y) return;
+        m.accordi.forEach((a, i) => { const x = Number(dove[v]?.[j]?.[i]?.[0]); if (a.pausa && Number.isFinite(x)) nuovi.push({ x, y0: y[0], y1: y[1], via: vuota || (fine >= 0 && i > fine) || (!!mio && Number((a.slot.get(mio) ?? [])[0]) === 2) }); });
+      }));
+      if (!nuovi.some((p) => p.via)) nuovi = [];
+    }
+    const ora = nuovi.map((p) => `${Math.round(p.x)} ${Math.round(p.y0)} ${p.via}`).join(); posti = nuovi.map((p) => ({ ...p, presa: false }));
+    motore.schermo.salta = posti.length ? salta : null; if (ora === firma) return false; firma = ora; return true;
   }
-
-  // ---- Disegno: via le pause in più
-  function disegna(c) {
-    const voci = aggiunte(); if (!voci.size) return;
-    // Letto dal corpo: base.musica() nel disegno lo farebbe ripartire senza fine.
-    const musica = leggiMusica((motore.chiedi(base.oggetto, 'dump body') ?? []).map(([, t]) => t).join(' ')), { mio } = slot(), dove = leggi(chiedi('dumpnotepixelpos')).slice(1), righi = leggi(chiedi('dumpmeasurepixelpos')).slice(1);
-    const tela = base.riquadro.tela, d = c.getTransform().a;
-    const primo = motore.accordi(oggetto, 0)[0]?.id, sinistra = primo ? motore.posizioni(oggetto, primo, primo).sinistra ?? 0 : 0;
-    for (const v of voci) (musica[v - 1] ?? []).forEach((m, j) => {
-      const fine = mio ? m.accordi.findLastIndex((a) => chiude(a, mio)) : -1, vuota = m.accordi.every((a) => a.pausa);
-      const y = righi[v - 1]?.[j]?.[1]?.map(Number); if (!y) return; const sp = (y[1] - y[0]) / 4;
-      if (!m.accordi.some((a, i) => a.pausa && (vuota || (fine >= 0 && i > fine)))) return;
-      const id = motore.accordi(oggetto, 0).map((a) => a.id), teste = id.length ? motore.posizioni(oggetto, id[0], id.at(-1)).accordi.flatMap((a) => a.note) : [];
-      m.accordi.forEach((a, i) => {
-        if (!a.pausa || !(vuota || (fine >= 0 && i > fine))) return;
-        const p = dove[v - 1]?.[j]?.[i]; if (!p) return; const px = Number(p[0]);
-        if (px < sinistra) return;   // scorsa via sotto chiavi e nomi: bach non la disegna, e qui si cancellerebbero loro
-        // bach dà la x giusta della pausa ma non la sua altezza: si cerca il segno nella colonna, saltando il rigo.
-        const [n, q] = a.durata, val = n / q, punti = [3 / 2, 7 / 4].includes(val / 2 ** Math.floor(Math.log2(val))) ? 1 : 0;
-        const da = Math.round((y[0] - 5 * sp) * d), h = Math.round((y[1] - y[0] + 10 * sp) * d), x0 = Math.round((px - .3 * sp) * d), w = Math.max(1, Math.round(.6 * sp * d)), fonte = Math.round((px - 1.4 * sp) * d);
-        if (fonte < 0 || da < 0) return;
-        const qui = leggiPunti(x0, da, w, h), accanto = leggiPunti(fonte, da, 1, h), scuro = (t, k) => t[k + 3] > 100 && t[k] + t[k + 1] + t[k + 2] < 380;
-        const tratti = [];
-        for (let r = 0; r < h; r++) {
-          let c1 = false; for (let k = 0; k < w && !c1; k++) c1 = scuro(qui, (r * w + k) * 4);
-          if (!c1 || scuro(accanto, r * 4)) continue;
-          const u = tratti.at(-1); if (u && r - u[1] <= (val >= .5 ? .2 : .45) * sp * d) u[1] = r; else tratti.push([r, r]);
-        }
-        // Fra i segni trovati si saltano le note delle voci del rigo che stanno nello stesso punto.
-        // E la riga delle dinamiche: una forcella sotto la pausa non è la pausa.
-        const libero = tratti.filter(([r0, r1]) => !base.spazio?.coperta(px, (da + r0) / d, px, (da + r1) / d) && !teste.some(([nx, ny]) => Math.abs(nx - px) < 1.6 * sp && ny * d > da + r0 - .6 * sp * d && ny * d < da + r1 + .6 * sp * d));
-        // Dalla minima in su la pausa è un blocchetto alto mezzo spazio: un taglio addizionale o una linea più sottili non lo sono.
-        const blocchi = val >= .5 ? libero.filter(([r0, r1]) => r1 - r0 >= .28 * sp * d && r1 - r0 <= .9 * sp * d) : [];
-        const sua = (val >= .5 ? blocchi : libero).at(-1); if (!sua) return;   // le voci aggiunte stanno sotto
-        const su = punti ? Math.round(.6 * sp * d) : 3, t0 = da + sua[0] - su, alto = sua[1] - sua[0] + su + 3, mezza = val >= .5 ? .58 : 1.1, sx = Math.round((px - mezza * sp) * d), dx = Math.round((px + (mezza + .9 * punti) * sp) * d);
-        // Delle due colonne ai lati, quella con meno segni dentro: a sinistra può esserci un gambo o un taglio addizionale.
-        const buona = [fonte, Math.round((px + (1.4 + .9 * punti) * sp) * d)].map((q) => { const z = leggiPunti(q, t0, 1, alto); let n = 0; for (let r = 0; r < alto; r++) n += scuro(z, r * 4); return [n, q]; }).sort((a, b) => a[0] - b[0])[0][1];
-        // La colonna accanto, allungata sulla pausa: il rigo resta.
-        c.save(); c.imageSmoothingEnabled = false; c.drawImage(tela, buona, t0, 1, alto, sx / d, t0 / d, (dx - sx) / d, alto / d); c.restore();
-      });
-    });
+  // Due voci sullo stesso rigo possono avere una pausa nello stesso punto: bach le disegna nell'ordine delle voci.
+  function salta(x, y) {
+    const vicine = posti.filter((p) => { const alto = p.y1 - p.y0; return Math.abs(p.x - x) < alto / 4 && y > p.y0 - 1.5 * alto && y < p.y1 + 1.5 * alto; }); if (!vicine.length) return false;
+    if (vicine.every((p) => p.presa)) for (const p of vicine) p.presa = false;   // un altro livello, o un altro disegno
+    const p = vicine.filter((q) => !q.presa).reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) - .5 ? b : a)); p.presa = true; return p.via;
   }
-  if (base.riquadro) via.push(base.riquadro.livello.aggiungi({ disegna }));
+  // bach tiene i livelli già disegnati: se è cambiato ciò che si nasconde, si rifanno.
+  if (base.riquadro) {
+    const dopo = () => { if (guarda()) { motore.invia(oggetto, 0, 'refresh'); base.riquadro.chiedi(); } };
+    base.riquadro.prima.add(guarda); via.push(() => base.riquadro.prima.delete(guarda), base.riquadro.livello.aggiungi({ disegna: dopo }), () => { motore.schermo.salta = null; });
+  }
 
   // ---- Comando
   function bersaglio() {

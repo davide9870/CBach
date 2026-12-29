@@ -1479,3 +1479,23 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 - La testa e il gambo vecchi si coprono con una colonna pulita del rigo, così le righe restano quelle di bach (web/editor/altrorigo.js). bach non è stato modificato. La selezione col mouse della testa affiancata non è stata provata: può ancora stare al posto di prima.
 - Corone su accordi interi o brevi con il gambo "in su": bach le metteva in cima al gambo che non si vede. In ponte/gambi.cpp (nostro, aggiunta) quegli accordi prendono il verso in giù, che non si vede.
 - Provato in Chromium con un brano di seconde, unisoni e incroci e con corone su accordi; non in Dorico né sul Mac.
+
+## 2026-12-29 (notte) — testo libero e importazione da Dorico più vicina alla pagina stampata
+
+**Fatto** (nessuna modifica al codice di bach, nessun parametro nuovo nelle impostazioni)
+- Testo libero sullo score (`web/editor/scritte.js`): sta nello slot «free text» di bach, su una nota o una pausa. Shift+X o il pulsante «Text…» lo scrivono; clic, frecce, trascinamento, doppio clic e Backspace lo scelgono, spostano, riaprono e tolgono. Esce nel MusicXML come `<words>`.
+- Dall'importazione arrivano anche: testi, chiave di partenza dello strumento, teste a rombo, legature tratteggiate e il loro lato, «laissez vibrer» (articolazione nuova `lv`), tremoli fra due note, corone sulle pause, pause nascoste e fine di una voce, glissando verso un'acciaccatura, «rit.» che finisce al tempo seguente, figure divise come in Dorico.
+- Tremolo fra due righi: gambi uno verso l'altro, tagli corti in mezzo, nessuna travatura con la nota vicina (`tremolo.js`, `forza-calcolo.js`).
+- Le pause da non mostrare si saltano mentre bach disegna (`schermo.js`, `voci.js`), invece di cancellarle dopo: la gomma si portava via pezzi di note e corone.
+- La chiave a inizio rigo resta sul rigo anche con un nome di strumento lungo e la graffa (`chiavi.js`); le note spostate di rigo non lasciano più resti a sinistra quando escono dalla vista (`altrorigo.js`).
+
+**Provato** (Node e Chromium): 28 casi dell'importazione, prova nuova `scritte.mjs`, le prove dell'editor e i 21 segni di `coppie.mjs` con ogni azione.
+Un progetto vero per pianoforte confrontato a occhio con il PDF di Dorico, battuta per battuta.
+
+**Non tornano, ma era così anche prima di queste modifiche**: `base-pagina.mjs` (5), `chiavi-pagina.mjs` (1), i casi di `serie.mjs` con l'inserimento (i tasti delle durate sono cambiati dopo che erano stati scritti), «ripeti» dopo aver tolto la prima misura o una misura con cambio di chiave, «Play della selezione» in `glissando.mjs`, il menu doppio in `legature/pagina.mjs gesti`; `dorico/pagina.mjs` per un avviso di Chrome sulla lettura della tela. `glissando.mjs` non finisce nel tempo dato: le ultime tre prove non sono state eseguite. In `serie.mjs` F5 «ripeti» ora dà una distanza fra i righi diversa (`voicespacing`), con la stessa musica.
+
+**Non provato**: Mac e app Claude; il MusicXML con testi, legature tratteggiate e «laissez vibrer» riaperto in Dorico.
+
+**Restano diversi da Dorico**: intervallo del metronomo, metronomo ripetuto uguale (bach non lo ridisegna), gambi nascosti, alterazioni mostrate o nascoste a mano, verso delle legature di valore, linee di pedale (non importate), battuta in levare scritta con un metro proprio.
+
+**Prossimo passo:** prova piccola di esportazione in `.dorico`.

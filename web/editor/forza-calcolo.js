@@ -30,6 +30,9 @@ function conSlot(testa) {
   const nuovo = [libero, ['name', `"${NOME}"`], ['type', 'llll'], ['singleslotfortiednotes', '0'], ['copywhensplit', '1']];
   return [testa.map((h) => (h === info ? h.map((x) => (lista(x) && x[0] === libero ? nuovo : x)) : h)), libero];
 }
+// Il verso dei gambi scelto a mano (gambi.js): due note con i gambi opposti non stanno sotto la stessa travatura.
+const slotGambo = (testa) => (testa.find((h) => h[0] === 'slotinfo') ?? []).slice(1).find((x) => lista(x) && togliVirgolette(campo(x, 'name')?.[1]) === 'gambo')?.[0] ?? null;
+const versoDi = (x, slot) => { for (const n of slot && lista(x) ? x.filter(nota) : []) { const v = Number([campo(campo(n, 'slots') ?? [], slot)?.[1]].flat()[0]); if (v) return v; } return 0; };
 // Gli slot di una nota stanno sulla sua prima altezza, quelli di una pausa sulla pausa.
 const proprietari = (x) => (pausa(x) ? [x] : x.filter(nota));
 export function figuraDi(x, slot) {
@@ -99,8 +102,10 @@ function atomi(l) {
   return fuori;
 }
 // Dall'albero che bach ha fatto per lo scheletro a quello con la musica: ogni foglia riprende la sua nota.
-function rivesti(albero, l, slot) {
+function rivesti(albero, l, slot, gambo) {
   const tutti = atomi(l); let t = ZERO, i = 0;
+  // Un tremolo fra due note con i gambi opposti (tremolo.js) sta da solo: niente travatura con le note vicine.
+  const tremolo = new Set(); tutti.forEach((a, k) => { const b = tutti[k + 1]; if (b && versoDi(a.x, gambo) * versoDi(b.x, gambo) < 0 && JSON.stringify(a.x).includes('dtrem')) tremolo.add(a).add(b); });
   const foglie = (x) => {
     const d = durataDi(x), qui = t; t = piu(t, d);
     while (i + 1 < tutti.length && segno(tutti[i + 1].t, qui) <= 0) i++;
@@ -108,7 +113,7 @@ function rivesti(albero, l, slot) {
     if (a.forzata) {
       if (!primo) return [];
       const f = figure(a.dur);
-      return [...a.prima, ...f.map((dur, k) => Object.assign(conFigura(conDurata(pausa(a.x) || k === f.length - 1 ? (k ? nudo(a.x) : a.x) : conLegatura(k ? nudo(a.x) : a.x, () => true), dur), slot, dur), { forzata: true, da: qui, fino }))];
+      return [...a.prima, ...f.map((dur, k) => Object.assign(conFigura(conDurata(pausa(a.x) || k === f.length - 1 ? (k ? nudo(a.x) : a.x) : conLegatura(k ? nudo(a.x) : a.x, () => true), dur), slot, dur), { forzata: true, tremolo: tremolo.has(a), da: qui, fino }))];
     }
     if (pausa(a.x) && !ricca(a.x)) return [...(primo ? a.prima : []), [`-${testoRaz(d)}`, '0']];
     const y = primo ? a.x : nudo(a.x);
@@ -117,7 +122,7 @@ function rivesti(albero, l, slot) {
   const scendi = (g) => {
     const da = t, segni = g.filter((x) => lista(x) && (x[0] === 'leveltype' || x[0] === 'tupletinfo')), dentro = []; let monco = false;
     for (const x of g) { if (!lista(x) || segni.includes(x)) continue; const n = foglia(x) ? foglie(x) : scendi(x); if (!n.length) monco = true; dentro.push(...n); }
-    const intero = !monco && !dentro.some((x) => x.forzata && segno(x.fino, t) > 0);
+    const versi = new Set(dentro.map((x) => versoDi(x, gambo)).filter(Boolean)), intero = !monco && versi.size < 2 && !(dentro.length > 1 && dentro.some((x) => x.tremolo)) && !dentro.some((x) => x.forzata && segno(x.fino, t) > 0);
     return intero || pari(da, t) ? [[...segni, ...dentro]] : raccogli(dentro);
   };
   const [segni, resto] = [albero.filter((x) => lista(x) && x[0] === 'leveltype'), albero.filter((x) => lista(x) && x[0] !== 'leveltype' && x[0] !== 'tupletinfo')];
@@ -153,7 +158,7 @@ export function impagina(prima, dopo, { prova, nuova = null }) {
   const letti = da.map(([i, j]) => { const era = vecchio.voci[i]?.misure[j]; return ridividi(pezzi(voci[i].misure[j], slot), slotVecchio && era ? pezzi(era, slotVecchio).pezzi : []); });
   const banco = scriviScore({ testa: [], voci: [{ coda: ['0'], misure: da.map(([i, j], k) => ({ info: [voci[i].misure[j].info[0], []], corpo: letti[k].pezzi.map(scheletro) })) }] });
   const fatte = leggiScore(prova(banco)).voci[0].misure;
-  da.forEach(([i, j], k) => { const m = voci[i].misure[j]; voci[i].misure[j] = conBandiera({ ...m, corpo: [...rivesti(fatte[k].corpo.filter(lista), letti[k].pezzi, slot), ...letti[k].coda, String(bandiera(m))] }, true); });
+  da.forEach(([i, j], k) => { const m = voci[i].misure[j]; voci[i].misure[j] = conBandiera({ ...m, corpo: [...rivesti(fatte[k].corpo.filter(lista), letti[k].pezzi, slot, slotGambo(s.testa)), ...letti[k].coda, String(bandiera(m))] }, true); });
   return scriviScore({ ...s, voci });
 }
 

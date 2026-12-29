@@ -253,7 +253,9 @@ export function creaTremolo(base) {
       const A = q.get(p.a.id), B = q.get(p.b.id); if (!A || !B || A.sistema !== B.sistema || B.x < pos.sinistra || A.x > W) continue;
       const r = righiDi(misure, p.a.voce, p.a.misura); if (!r) continue;
       const sp = r.sp ?? Math.min(...pos.accordi.map((x) => (x.gambo > 0 ? x.basso - x.note[0][1] : x.note.at(-1)[1] - x.alto)).filter((v) => v > 0)) * 2;
-      const linee = r.sp ? r.linee : [0, 1, 2, 3, 4].flatMap((k) => [r.linee[0] + k * sp, r.linee[1] - k * sp]);
+      const linee = r.sp ? [...r.linee] : [0, 1, 2, 3, 4].flatMap((k) => [r.linee[0] + k * sp, r.linee[1] - k * sp]);
+      // Una nota mostrata sull'altro rigo (altrorigo.js) sta sulle righe di quello: si rifanno anche quelle.
+      misure.forEach((_, v) => { if (v !== p.a.voce - 1) linee.push(...(righiDi(misure, v + 1, p.a.misura)?.linee ?? [])); });
       c.save(); c.beginPath(); c.rect(pos.sinistra - 2, 0, W, H); c.clip();
       // Toglie un pezzo e rifà le righe del rigo che ci passavano.
       const togli = (punti) => {
@@ -264,7 +266,18 @@ export function creaTremolo(base) {
       c.fillStyle = c.strokeStyle = scelti.has(p.a.id) || scelti.has(p.b.id) ? rosso : nero;
       const barra = (x0, y0, x1, y1, g = .42) => { const h = g * sp / 2; c.beginPath(); c.moveTo(x0, y0 - h); c.lineTo(x1, y1 - h); c.lineTo(x1, y1 + h); c.lineTo(x0, y0 + h); c.closePath(); c.fill(); };
       const passo = .75 * sp, code = p.f.code, resta = codeInDue(p.f), insieme = p.b.gruppo === p.a.gruppo && p.a.gruppo;
-      if (p.f.base >= .5) {   // semibrevi: senza gambo
+      // Fra due righi, con i gambi uno verso l'altro: come in Dorico i tagli stanno in mezzo e i gambi ci arrivano.
+      const vicina = (S) => (S.gambo > 0 ? Math.min : Math.max)(...S.note.map((n) => n[1])), ya = vicina(A), yb = vicina(B);
+      if (p.f.base < .5 && A.gambo * B.gambo < 0 && (ya - yb) * A.gambo > 5 * sp) {
+        const m = (ya + yb) / 2, h = ((p.tagli - 1) / 2 + resta) * passo + .3 * sp, xa = A.x + .6 * sp, xb = B.x - .6 * sp, d = Math.sign(yb - ya) * Math.min(.45 * sp, .12 * (xb - xa));
+        for (const [S, y] of [[A, ya], [B, yb]]) {
+          const g = S.gambo, da = y - .35 * g * sp;
+          togli([[S.x - 1.3, da], [S.x + 1.3, da], [S.x + 1.3, S.punta - g * 1.5], [S.x - 1.3, S.punta - g * 1.5]]);
+          const coda = S.punta + g * Math.min(4.6 * sp, (y - S.punta) * g - .7 * sp); if (code) togli([[S.x - .8, S.punta - g * .8 * sp], [S.x + 1.35 * sp, S.punta - g * .8 * sp], [S.x + 1.35 * sp, coda], [S.x - .8, coda]]);
+          c.fillRect(S.x - .06 * sp, Math.min(da, m - g * h), .12 * sp, Math.abs(da - m + g * h));
+        }
+        for (let k = 0; k < p.tagli + resta; k++) { const y = m + (k - (p.tagli + resta - 1) / 2) * passo; barra(xa, y - d, xb, y + d, .45); }
+      } else if (p.f.base >= .5) {   // semibrevi: senza gambo
         for (const [x, S] of [[p.a, A], [p.b, B]]) if (S.gambo && p.f.base < 1) {
           const y = S.note.map((n) => n[1]).sort((a, b) => a - b), tratti = S.gambo > 0 ? [[S.punta - 1, y[0]], ...y.slice(1).map((v, i) => [y[i], v])] : [...y.slice(1).map((v, i) => [y[i], v]), [y.at(-1), S.punta + 1]];
           for (const [da, a] of tratti) { const d0 = y.includes(da) ? da + .3 * sp : da, d1 = y.includes(a) ? a - .3 * sp : a; if (d1 > d0) togli([[S.x - 1.3, d0], [S.x + 1.3, d0], [S.x + 1.3, d1], [S.x - 1.3, d1]]); }

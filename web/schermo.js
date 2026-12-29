@@ -21,6 +21,8 @@ export class Schermo {
     this.stanghette = null;
     // I nomi da spostare (righi.js): [{ testo, x, y0, y1, dx, dy }]: vale per la scritta uguale, a sinistra di x e alta fra y0 e y1.
     this.nomi = null;
+    // Le pause da non disegnare (editor/voci.js): una funzione (x del centro, y, codice) che risponde vero per saltarla.
+    this.salta = null;
   }
   // Un canvas della pagina: restituisce il numero da dare a motore.disegna.
   registra(tela) { const id = ++this.ultima; this.#metti(id, tela, 1); return id; }
@@ -84,6 +86,8 @@ export class Schermo {
           const y = famiglia === 'Bravura' ? n[i + 10] : Math.ceil(n[i + 10] * d - 1e-6) / d;
           g.fillStyle = colore(n, i + 2); g.font = this.font(famiglia, n[i + 6], n[i + 7], n[i + 8]);
           const scritta = testo(n[i + 13], n[i + 14]), v = this.nomi?.find((v) => v.testo === scritta && n[i + 9] < v.x && y > v.y0 && y < v.y1);
+          const segno = this.salta && scritta.length === 1 ? scritta.charCodeAt(0) : 0;
+          if (segno >= 0xE4E1 && segno <= 0xE4F6 && this.salta(n[i + 9] + g.measureText(scritta).width / 2, y, segno)) { i += 15; break; }
           g.fillText(scritta, n[i + 9] + (v?.dx ?? 0), y + (v?.dy ?? 0)); i += 15; break;
         }
         case 6: {

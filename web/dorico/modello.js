@@ -5,9 +5,9 @@
 //     legature, tecniche, glissandi, dinamiche, giu } ] } ] } ], altro: Map nome → { quante, posti } }
 // «altro» è ciò che c'è nel file e qui non si porta.
 import { figli, figlio, frazione, tipato, valore } from './lettore.js';
-import { EVENTI, FUORI, PROPRIETA } from './parametri.js';
+import { CHIAVI, EVENTI, FUORI, PROPRIETA } from './parametri.js';
 
-const RIGO = () => ({ chiavi: [], ottave: [], dinamiche: [], voci: [] }), VOCE = () => ({ note: [], grazie: [], gruppi: [], legature: [], tecniche: [], glissandi: [], dinamiche: [] });
+const RIGO = () => ({ chiavi: [], testi: [], ottave: [], dinamiche: [], voci: [] }), VOCE = () => ({ note: [], riposi: [], testi: [], grazie: [], gruppi: [], legature: [], tecniche: [], glissandi: [], dinamiche: [] });
 const VUOTE = () => ({ ...VOCE(), ...RIGO(), metri: [], tempi: [], pause: [] });
 const piu = ([a, b], [c, d]) => frazione(`${a * d + c * b}/${b * d}`), num = ([a, b]) => a / b;
 
@@ -37,11 +37,13 @@ export function creaModello(radice, { flusso = 0 } = {}) {
   for (const s of figli(f, 'eventStreams', 'array')) if (valore(s, 'eventStreamType') === 'kGlobalTimebaseStream') leggi(valore(s, 'streamID'), base);
   // I nomi degli strumenti stanno negli esecutori; l'ordine nei gruppi di esecutori.
   const nomi = new Map(), strumenti = [], trova = (n) => { for (const x of n?.figli ?? []) { if (figlio(x, 'instrumentID') && figlio(x, 'nameData')) nomi.set(valore(x, 'instrumentID'), valore(x, 'nameData', 'singularFullName') || valore(x, 'nameData', 'uiName')); else trova(x); } }; trova(figlio(radice, 'scorePlayers'));
+  // La chiave di partenza di ogni rigo: Dorico la scrive nella musica solo se è diversa da questa.
+  const partenza = new Map(), chiaviDi = (n) => { for (const x of n?.figli ?? []) { const l = figlio(x, 'instrumentID') ? figli(x, 'clefs') : []; if (l.length) partenza.set(valore(x, 'instrumentID'), l.map((c) => CHIAVI[valore(c, 'idForTransposingLayouts')])); else chiaviDi(x); } }; chiaviDi(figlio(radice, 'scorePlayers'));
   const ordine = figli(radice, 'scorePlayerGroups', 'array').flatMap((g) => valore(g, 'playerIDs').split(',').filter(Boolean)), posto = (p) => { const i = ordine.indexOf(valore(p, 'playerID')); return i < 0 ? Infinity : i; };
   for (const p of [...figli(f, 'flowPlayers', 'array')].sort((a, b) => posto(a) - posto(b) || 0)) {
     leggi(valore(p, 'eventStreamID'), VUOTE());
     for (const s of figli(p, 'flowPlayerInstruments')) {
-      const righi = figli(s, 'staveStreamInfos').map((r) => { const x = { id: Number(valore(r, 'staveID')), ...RIGO() }; if (valore(r, 'ossia') !== 'kNone' && valore(r, 'ossia')) segna('Ossia staff'); leggi(valore(r, 'staveStreamID'), x); return x; });
+      const righi = figli(s, 'staveStreamInfos').map((r, k) => { const x = { id: Number(valore(r, 'staveID')), ...RIGO(), partenza: partenza.get(valore(s, 'instrumentID'))?.[k] ?? null }; if (valore(r, 'ossia') !== 'kNone' && valore(r, 'ossia')) segna('Ossia staff'); leggi(valore(r, 'staveStreamID'), x); return x; });
       for (const v of figli(s, 'voiceStreamInfos')) {
         const x = { ...VOCE(), giu: valore(v, 'voiceDirection') === 'kPreferStemsDown' }; leggi(valore(v, 'voiceStreamID'), x);
         const r = righi.find((q) => q.id === Number(valore(v, 'defaultLogicalStaveID'))) ?? righi[0]; if (valore(v, 'slashType') !== 'kWithoutSlashes') segna('Slash voice');
@@ -53,6 +55,6 @@ export function creaModello(radice, { flusso = 0 } = {}) {
   if (tutti.length > 1) segna(`Other flows (${tutti.length - 1}): only “${valore(f, 'flowName') || flusso + 1}” is imported`);
   const suoni = strumenti.flatMap((s) => s.righi.flatMap((r) => r.voci.flatMap((v) => v.note))), ultimi = [...suoni.map((n) => piu(n.pos, n.dur)), frazione(valore(f, 'minimumNotatedLength', 'length'))];
   return { titolo: valore(f, 'flowInfo', 'title') || valore(radice, 'info', 'title'), autore: valore(f, 'flowInfo', 'composer') || valore(radice, 'info', 'composer'), versione: valore(radice, 'info', 'lastSavedVersion'), flussi: tutti.length,
-    fine: ultimi.reduce((a, b) => (num(b) > num(a) ? b : a), [0, 1]), metri: base.metri, tempi: base.tempi, pause: base.pause, strumenti, altro };
+    fine: ultimi.reduce((a, b) => (num(b) > num(a) ? b : a), [0, 1]), metri: base.metri, tempi: base.tempi, pause: base.pause, testi: base.testi, strumenti, altro };
 }
 const parole = (n) => n.replace(/EventDefinition$/, '').replace(/^k(?=[A-Z])/, '').replace(/([a-z])([A-Z])/g, '$1 $2');

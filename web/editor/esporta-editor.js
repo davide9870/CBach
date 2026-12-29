@@ -1,10 +1,11 @@
 // esporta-editor.js — ciò che l'editor disegna e bach non scrive nel MusicXML, per impaginare in Dorico:
-//   «rit.», «Lento» (con la linea tratteggiata), la barretta delle acciaccature, le pause nascoste da «End Voice»,
+//   il testo libero (scritte.js), «rit.», «Lento» (con la linea tratteggiata), la barretta delle acciaccature, le pause nascoste da «End Voice»,
 //   gli strumenti a due righi e le note mostrate sull'altro rigo (i due righi diventano una parte sola con <staff>).
 // Si applica per ultimo, sul file già corretto da chiavi, ottave, glissandi, tremoli e il resto.
 import { raz, leggiMusica } from './base.js';
 import { gruppi, secondi } from './righi.js';
 import { testiDiTempo } from './tempi.js';
+import { NOME, dalloSlot, slotDa } from './scritte.js';
 
 const figli = (e, nome) => [...e.children].filter((x) => x.tagName === nome);
 const figlio = (e, nome) => figli(e, nome)[0] ?? null;
@@ -57,12 +58,12 @@ function unMetronomo(str) {
   str.forEach((p, i) => p.misure.forEach((m) => segmenti(m).forEach((s, k) => { if (i || k) for (const x of s) if (x.tagName === 'direction' && x.querySelector('metronome')) x.remove(); })));
 }
 
-function pauseNascoste(str, musica, chiusa) {
-  for (const p of str) for (const voce of p.voci.filter((x) => x.k > 0)) (musica[voce.v] ?? []).forEach((m, j) => {
+function pauseNascoste(str, musica, chiusa, nascosta) {
+  for (const p of str) for (const voce of p.voci) (musica[voce.v] ?? []).forEach((m, j) => {
     const s = p.misure[j] && segmenti(p.misure[j])[voce.k]; if (!s) return;
-    const fine = m.accordi.findLastIndex(chiusa), vuota = m.accordi.every((a) => a.pausa);
+    const fine = voce.k ? m.accordi.findLastIndex(chiusa) : -1, vuota = voce.k > 0 && m.accordi.every((a) => a.pausa);
     const pause = m.accordi.map((a, i) => ({ a, i })).filter((x) => x.a.pausa), scritte = accordiXml(s).filter((a) => figlio(a[0], 'rest'));
-    scritte.forEach((n, k) => { if (vuota || (pause.length === scritte.length && fine >= 0 && pause[k].i > fine)) n[0].setAttribute('print-object', 'no'); });
+    scritte.forEach((n, k) => { if (vuota || (pause.length === scritte.length && ((fine >= 0 && pause[k].i > fine) || nascosta(pause[k].a)))) n[0].setAttribute('print-object', 'no'); });
   });
 }
 
@@ -98,6 +99,25 @@ function testi(doc, str, musica, marcatori) {
     while (musica[0]?.[j + 1]) { const [c, d] = musica[0][j].durata; if (a * d <= c * b) break; [a, b] = [a * d - c * b, b * d]; j++; }
     metti(j, raz([a, b]), crea(doc, 'dashes', null, { type: 'stop', number: n }));
   }
+}
+
+// Il testo libero: <words> davanti alla sua nota o pausa. Un a capo resta un a capo.
+function scritteLibere(doc, str, musica, n) {
+  if (n) for (const p of str) for (const voce of p.voci) (musica[voce.v] ?? []).forEach((m, j) => {
+    const s = p.misure[j] && segmenti(p.misure[j])[voce.k]; if (!s) return; const xml = accordiXml(s), visti = new Set();
+    // bach può scrivere più pause per una sua: si conta il tempo, e per le acciaccature il posto fra le acciaccature.
+    m.accordi.forEach((a, i) => {
+      for (const t of (a.note.length ? a.note : [a]).flatMap((x) => dalloSlot(x.slot.get(n) ?? []))) {
+        const k = JSON.stringify([i, t]); if (visti.has(k)) continue; visti.add(k);
+        const meta = m.accordi.slice(0, i).filter((x) => !x.grazia).reduce((q, x) => q + x.durata[0] / x.durata[1], 0), div = divisioni(p.misure)[j] * 4; let q = 0, dove = null;
+        const prima1 = m.accordi.slice(0, i).reverse(), grazie = a.grazia ? prima1.findIndex((x) => !x.grazia) : 0, salta = grazie < 0 ? prima1.length : grazie; let g = 0;
+        for (const x of xml) { const mia = !!figlio(x[0], 'grace'); if (q >= meta * div - 1e-6 && mia === !!a.grazia && (!mia || g++ === salta)) { dove = x[0]; break; } q += Number(figlio(x[0], 'duration')?.textContent ?? 0); }
+        if (!dove) continue;
+        const d = crea(doc, 'direction', null, { placement: t.sotto ? 'below' : 'above' }), dt = crea(doc, 'direction-type');
+        dt.append(crea(doc, 'words', t.righe.join('\n'), { 'font-style': t.corsivo ? 'italic' : 'normal', 'font-weight': t.grassetto ? 'bold' : 'normal' })); d.append(dt); dove.before(d);
+      }
+    });
+  });
 }
 
 // Unisce due parti (violino sopra, basso sotto) in una parte di pianoforte; «salto(v, j, i, k)» dice dove va la nota.
@@ -174,8 +194,9 @@ export function completaXml(base, testo) {
   senzaTesta(doc, str, musica);
   unMetronomo(str);
   const fine = base.finevoce?.slot?.() ?? 0;
-  pauseNascoste(str, musica, (a) => !!fine && !a.pausa && a.note.some((n) => Number((n.slot.get(fine) ?? [])[0]) === 1));
+  pauseNascoste(str, musica, (a) => !!fine && !a.pausa && a.note.some((n) => Number((n.slot.get(fine) ?? [])[0]) === 1), (a) => !!fine && Number((a.slot.get(fine) ?? [])[0]) === 2);
   testi(doc, str, musica, testiDiTempo((motore.chiedi(oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ')));
+  scritteLibere(doc, str, musica, slotDa(motore.chiedi(oggetto, 'dump header')?.[0]?.[1] ?? '').mio);
   // Le note sull'altro rigo: per parte, quelle senza pause nell'ordine di bach.
   const sposta = base.altroRigo?.slot?.() ?? 0;
   if (sposta || due.size) {
@@ -194,6 +215,7 @@ export function completaXml(base, testo) {
 
 // bach scrive le corone dell'editor come articolazioni col nostro nome: in MusicXML sono «fermata».
 function corone(doc) {
+  for (const n of doc.querySelectorAll('articulations > laissez-vibrer')) { const l = n.parentElement, t = doc.createElement('tied'); t.setAttribute('type', 'let-ring'); l.parentElement.insertBefore(t, l.parentElement.firstElementChild); n.remove(); if (!l.childElementCount) l.remove(); }
   for (const n of doc.querySelectorAll('articulations > fermata-normal, articulations > fermata-angled, articulations > fermata-square')) {
     const lista = n.parentElement, f = doc.createElement('fermata'); f.setAttribute('type', 'upright'); f.textContent = n.tagName.slice(8);
     lista.before(f); n.remove(); if (!lista.childElementCount) lista.remove();
@@ -203,5 +225,5 @@ function corone(doc) {
 // Vero se c'è qualcosa da aggiungere: serve a chi sceglie quale file scrivere.
 export function daCompletare(base) {
   const marker = (base.motore.chiedi(base.oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ');
-  return !!(base.altroRigo?.slot?.() || base.finevoce?.slot?.() || marker.includes('tempotext') || marker.includes('staffgroup') || (base.motore.chiedi(base.oggetto, 'dump body') ?? []).some(([, t]) => /\[ ?g |\bferm(up|short|long)\b/.test(t)));
+  return !!((base.motore.chiedi(base.oggetto, 'dump header')?.[0]?.[1] ?? '').includes(NOME) || base.altroRigo?.slot?.() || base.finevoce?.slot?.() || marker.includes('tempotext') || marker.includes('staffgroup') || (base.motore.chiedi(base.oggetto, 'dump body') ?? []).some(([, t]) => /\[ ?g |\bferm(up|short|long)\b|\blv\b/.test(t)));
 }

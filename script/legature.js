@@ -1,13 +1,14 @@
 // legature.js — le legature di portamento di un roll o di uno score. bach non ne
 // sa nulla: vede solo uno slot «legato» di tipo llll, e gli accordi estremi ce l'hanno così:
 //   [inizio 3]          comincia qui l'arco 3; [inizio 3 below] se il lato è scelto a mano
+//   [inizio 3 dashed]   o [inizio 3 below dashed]: tratteggiato
 //   [fine 2] [inizio 3] finisce il 2 e comincia il 3
 // Qui c'è tutto ciò che decide quali archi esistono. Il disegno è in web/legature.js,
 // il suono in script/durate.js. Nessun riferimento al browser.
 //
 //   const legature = creaLegature(motore, oggetto, "roll");
 //   legature.aggiorna()     rilegge se è cambiato qualcosa; vero se gli archi sono altri
-//   legature.archi          [{ id, voce, inizio, fine, lato }], inizio e fine sono accordi
+//   legature.archi          [{ id, voce, inizio, fine, lato, tratteggiata }], inizio e fine sono accordi
 //   legature.comanda()      ciò che fa il tasto S; vero se c'era qualcosa da fare
 //   legature.togli(id)      legature.lato(id, "above" | "below" | "auto")
 //   legature.mete(id, "inizio" | "fine")        gli accordi su cui quell'estremo si può portare
@@ -45,14 +46,14 @@ export function creaLegature(motore, oggetto, tipo, avvisa = console.warn) {
       // bach può dare il contenuto con una parentesi in più.
       while (l.length === 1 && Array.isArray(l[0]) && Array.isArray(l[0][0])) l = l[0];
       const suoi = l.filter((e) => Array.isArray(e) && (e[0] === "inizio" || e[0] === "fine") && Number.isInteger(e[1]));
-      for (const [ruolo, id, lato] of suoi) visti.set(id, { id, ruolo, lato: lato === "above" || lato === "below" ? lato : null });
+      for (const [ruolo, id, ...come] of suoi) visti.set(id, { id, ruolo, lato: come.find((x) => x === "above" || x === "below") ?? null, tratteggiata: come.includes("dashed") });
       guasto ||= suoi.length !== l.length;
     }
     // Le note dello stesso accordo devono dire tutte la stessa cosa.
     if (a.slot && new Set(a.slot).size > 1) guasto = true;
     return { segni: [...visti.values()], guasto };
   }
-  const scrivi = (lista) => lista.map((s) => ` [${s.ruolo} ${s.id}${s.lato && s.ruolo === "inizio" ? ` ${s.lato}` : ""}]`).join("");
+  const scrivi = (lista) => lista.map((s) => ` [${s.ruolo} ${s.id}${s.lato && s.ruolo === "inizio" ? ` ${s.lato}` : ""}${s.tratteggiata && s.ruolo === "inizio" ? " dashed" : ""}]`).join("");
   const prossimo = () => Math.max(0, ...noti.keys()) + 1;
   // Lungo una catena di legature di valore: il primo o l'ultimo accordo.
   function capo(a, verso) { for (let q; (q = perId.get(a[verso])) && q.voce === a.voce;) a = q; return a; }
@@ -124,12 +125,12 @@ export function creaLegature(motore, oggetto, tipo, avvisa = console.warn) {
       if (y.a.posto < x.a.posto) [x, y] = [y, x];
       if (y.a.onset <= x.a.onset) continue;
       if (x.e.ruolo !== "inizio" || y.e.ruolo !== "fine") {
-        x.e.lato = x.e.lato ?? y.e.lato; x.e.ruolo = "inizio"; y.e.ruolo = "fine"; guasti.add(x.a); guasti.add(y.a);
+        x.e.lato = x.e.lato ?? y.e.lato; x.e.tratteggiata ||= y.e.tratteggiata; x.e.ruolo = "inizio"; y.e.ruolo = "fine"; guasti.add(x.a); guasti.add(y.a);
       }
       const inizio = capo(x.a, "da"), fine = capo(y.a, "a");
       // Due archi sulle stesse note (da un file, o dopo che due note si sono unite): ne resta uno.
       if (archi.some((o) => o.inizio === inizio && o.fine === fine)) { togli(x); togli(y); continue; }
-      archi.push({ id, voce: x.a.voce, inizio, fine, lato: x.e.lato });
+      archi.push({ id, voce: x.a.voce, inizio, fine, lato: x.e.lato, tratteggiata: x.e.tratteggiata });
       completi.set(id, { inizio: x.a.id, fine: y.a.id, finisce: y.a.onset + y.a.durata });
     }
     archi.sort((p, q) => p.inizio.posto - q.inizio.posto);
@@ -159,7 +160,7 @@ export function creaLegature(motore, oggetto, tipo, avvisa = console.warn) {
     for (const [a, l] of tocca) tocca.set(a, l.filter((s) => vivi.has(s.id) && !tolti.has(s.id)));
     let id = prossimo();
     for (const x of nuovi) {
-      tocca.get(x.fine).unshift({ id, ruolo: "fine" }); tocca.get(x.inizio).push({ id, ruolo: "inizio", lato: x.lato });
+      tocca.get(x.fine).unshift({ id, ruolo: "fine" }); tocca.get(x.inizio).push({ id, ruolo: "inizio", lato: x.lato, tratteggiata: x.tratteggiata });
       noti.set(id, new Set([x.inizio.id, x.fine.id])); id++;
     }
     if ([...tocca.keys()].some((a) => a.bloccato)) { avvisa("Slur: the first or last note is locked"); return false; }
@@ -209,7 +210,7 @@ export function creaLegature(motore, oggetto, tipo, avvisa = console.warn) {
     const meta = mete(id, quale).find((q) => q.id === a.id); if (!meta) return null;
     const x = archi.find((q) => q.id === id), n = estremi(x, quale, meta);
     if (n.inizio === x.inizio && n.fine === x.fine) return id;
-    if (!applica([x], [{ ...n, lato: x.lato }])) return null;
+    if (!applica([x], [{ ...n, lato: x.lato, tratteggiata: x.tratteggiata }])) return null;
     return archi.find((q) => q.voce === x.voce && q.inizio.id === n.inizio.id && q.fine.id === n.fine.id)?.id ?? null;
   }
 
@@ -218,6 +219,6 @@ export function creaLegature(motore, oggetto, tipo, avvisa = console.warn) {
     aggiorna, completa, comanda, oggetto, tipo,
     get archi() { return archi; }, get accordi() { return accordi; }, get slot() { return slot; },
     togli(id) { aggiorna(); const x = archi.find((q) => q.id === id); return !!x && applica([x], []); },
-    lato(id, dove) { aggiorna(); const x = archi.find((q) => q.id === id); return !!x && applica([x], [{ inizio: x.inizio, fine: x.fine, lato: dove === "auto" ? null : dove }]); },
+    lato(id, dove) { aggiorna(); const x = archi.find((q) => q.id === id); return !!x && applica([x], [{ inizio: x.inizio, fine: x.fine, lato: dove === "auto" ? null : dove, tratteggiata: x.tratteggiata }]); },
   };
 }

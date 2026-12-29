@@ -292,11 +292,11 @@ export function creaTecniche(base) {
 // dinamiche, note di altre voci) e nessuna scritta già messa. Restituisce il bordo in alto.
 // Si legge da una copia: leggere spesso dalla tela rallenterebbe il disegno di bach.
 const copia = globalThis.document?.createElement('canvas');
-function pixel(tela, sopra) {   // bach, e sopra ciò che le altre parti hanno già scritto (ottave, linee…)
+export function pixel(tela, sopra) {   // bach, e sopra ciò che le altre parti hanno già scritto (ottave, linee…)
   const { width: w, height: h } = tela; copia.width = w; copia.height = h;
   const c = copia.getContext('2d', { willReadFrequently: true }); c.drawImage(tela, 0, 0); if (sopra !== tela) c.drawImage(sopra, 0, 0, w, h); return { dati: c.getImageData(0, 0, w, h).data, w, h };
 }
-function posto({ x, largo, alto, spazio, sotto, da, fine, d }, { immagine, presi }) {
+export function posto({ x, largo, alto, spazio, sotto, da, fine, d }, { immagine, presi }) {
   const verso = sotto ? 1 : -1, inizio = sotto ? da : da - alto, passo = 1 / d, x0 = x - spazio / 2, x1 = x + largo + spazio / 2;
   const tiene = (y) => !presi.some((r) => r.x0 < x1 && r.x1 > x0 && r.y0 < y + alto + spazio / 2 && r.y1 > y - spazio / 2);
   const vuota = new Map(), riga = (q) => { if (!vuota.has(q)) vuota.set(q, rigaVuota(immagine, Math.floor(x0 * d), Math.ceil(x1 * d), q)); return vuota.get(q); };

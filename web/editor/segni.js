@@ -27,6 +27,7 @@ export const ARTICOLAZIONI = [
   ['acc', 'Accent', '\uE4A0', 'forza'], ['mart', 'Marcato', '\uE4AC', 'forza'], ['stress', 'Stress', '\uE4B6', 'stress'],
   ['stacc', 'Staccato', '\uE4A2', 'durata'], ['staccmo', 'Staccatissimo', '\uE4A6', 'durata'], ['port', 'Tenuto', '\uE4A4', 'durata'], ['portstacc', 'Tenuto-staccato', '\uE4B2', 'durata'],
   ['breath', 'Breath mark', '\uE4CE', 'respiro'], ['caesura', 'Caesura', '\uE4D1', 'respiro'],
+  ['lv', 'Laissez vibrer tie', '\uE4BA', 'lv'],
   ['fermup', 'Fermata', '\uE4C0', 'corona'], ['fermshort', 'Short fermata (triangle)', '\uE4C4', 'corona'], ['fermlong', 'Long fermata (square)', '\uE4C6', 'corona'],
 ];
 // I segni di bach che ne valgono due, e i nomi lunghi: si sciolgono prima di aggiungere o togliere.
@@ -35,13 +36,14 @@ const SCIOGLI = { accstacc: ['acc', 'stacc'], accport: ['acc', 'port'], martstac
 // «ferm» è la corona di bach (sotto le note): mettendo una delle nostre se ne va.
 const GRUPPO = new Map([...ARTICOLAZIONI.map(([n, , , g]) => [n, g]), ['ferm', 'corona']]);
 // Su note legate, come in Dorico: la forza sta sulla prima, durata e respiro sull'ultima.
-const ULTIMA = new Set(['durata', 'respiro']);
+const ULTIMA = new Set(['durata', 'respiro', 'lv']);
 
 // Il testo di Bravura comincia molto sopra il segno: gli spostamenti in alto lo compensano (misurati nella pagina).
 export const DEFINITI = {
   stress: '[fullname stress] [shortname stress] [font Bravura] [basept 24] [position noteside] [mainchar 58550] [flippedchar 58551] [mainheight 5] [flippedheight 5] [mainyshift 50] [flippedyshift 46] [options outsidestaff centerovernote] [xmlarticulations stress]',
   breath: '[fullname breath] [shortname breath] [font Bravura] [basept 24] [position abovenote] [mainchar 58574] [mainheight 5] [mainxshift 16] [mainyshift 46] [options outsidestaff] [xmlarticulations breath-mark]',
   caesura: '[fullname caesura] [shortname caesura] [font Bravura] [basept 24] [position abovenote] [mainchar 58577] [mainheight 5] [mainxshift 16] [mainyshift 42] [options outsidestaff] [xmlarticulations caesura]',
+  lv: '[fullname lv] [shortname lv] [font Bravura] [basept 24] [position noteside] [mainchar 58554] [flippedchar 58555] [mainheight 5] [flippedheight 5] [mainxshift 10] [flippedxshift 10] [mainyshift 49] [flippedyshift 49] [options outsidestaff] [xmlarticulations laissez-vibrer]',
   fermup: '[fullname fermup] [shortname fermup] [font Bravura] [basept 24] [position abovenote] [mainchar 58560] [mainheight 5] [mainyshift 49] [options outsidestaff centerovernote] [xmlarticulations fermata-normal]',
   fermshort: '[fullname fermshort] [shortname fermshort] [font Bravura] [basept 24] [position abovenote] [mainchar 58564] [mainheight 5] [mainyshift 49] [options outsidestaff centerovernote] [xmlarticulations fermata-angled]',
   fermlong: '[fullname fermlong] [shortname fermlong] [font Bravura] [basept 24] [position abovenote] [mainchar 58566] [mainheight 5] [mainyshift 49] [options outsidestaff centerovernote] [xmlarticulations fermata-square]',

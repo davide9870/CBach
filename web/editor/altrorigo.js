@@ -272,8 +272,14 @@ export function attacca(base) {
     }
     righe.forEach((f) => f()); segni.forEach((f) => f());
   }
+  // A sinistra dell'inizio del rigo bach non mostra più le note: neanche qui.
   function disegna(c) {
     if (!attive()) return;
+    const da = Number(leggi((motore.chiedi(o, 'getdomainpixels') ?? [])[0]?.[1] ?? '')[1]);
+    c.save(); if (Number.isFinite(da)) { c.beginPath(); c.rect(da - 2, -1e4, 1e5, 2e4); c.clip(); }
+    try { sposta(c); } finally { c.restore(); }
+  }
+  function sposta(c) {
     if (chiavi() !== viste) attesa ||= setTimeout(rimetti, 60);
     const { mio } = slot(leggi(base.testo({ mostrato: true }))), r = righe(), ids = motore.accordi(o, mio);
     // Il brano si legge dal corpo, non con base.musica(): quella dà un avviso «cambio» che fa ridisegnare, e da

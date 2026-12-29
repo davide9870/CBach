@@ -13,6 +13,7 @@ const su = (...l) => (f) => async () => { await ev((l) => scegli(...l), l); awai
 const SEGNI = {
   dinamica: su([3, 1])(pop('Shift+D', 'mf')), forcella: su([3, 1], [3, 2], [3, 3])(pop('Shift+D', 'p<f')), 'al niente': su([3, 2])(pop('Shift+D', 'f>o')),
   '8va': su([3, 1], [3, 2], [3, 3], [3, 4])(pop('Shift+C', '8va')), '8va fra due misure': su([3, 3], [3, 4], [4, 1], [4, 2])(pop('Shift+C', '8va')), chiave: su([3, 1])(pop('Shift+C', 'bass')), 'chiave a metà': su([3, 3])(pop('Shift+C', 'alto')),
+  'testo libero': su([3, 2])(fa(() => base.scritte.metti('sempre legato'))),
   tremolo: su([3, 1], [3, 2])(pop('Shift+R', '3')), 'tremolo fra due': su([3, 1], [3, 2])(pop('Shift+R', '32')), glissando: su([3, 1], [4, 1])(pop('Shift+O', 'gliss')), trillo: su([3, 2])(pop('Shift+O', 'tr')),
   tecnica: su([3, 1])(pop('Shift+P', 'pizz.')), respiro: su([3, 2])(pop('Shift+H', 'breath')), corona: su([3, 4])(pop('Shift+H', 'fermata')), 'legatura di valore': su([4, 1], [4, 2])(tasto('t')),
   'legatura di portamento': su([3, 1], [3, 2], [3, 3])(tasto('s')), accento: su([3, 1])(fa(async () => (await import('/editor/segni.js')).creaSegni(base).articola('acc'))), terzina: su([3, 3])(pop('Shift+G', '3:2')), forbici: su([3, 1])(tasto('u')), testa: su([3, 1])(fa(async () => (await import('/editor/segni.js')).creaSegni(base).testa('cross'))),
