@@ -659,3 +659,19 @@ Attributi usati: `tonedivision 8`, `showdurations 1`, `showvelocity 4`, `duratio
 Provato: in Chromium su Linux la pagina esegue i messaggi, salva e si riapre uguale; la legenda del breakpoint selezionato coincide con quella dell'immagine (5.183s, 53%, 10750, +1950, velocity 100). Ricostruito a occhio il resto: velocity e inviluppi sono stimati. Non provato: in Max, nell'app Claude, l'ascolto.
 
 **Unione finale e skill `cbach`** (25 dicembre, Davide: «procedi a unire tutti e a creare la skill»). Preso `main` con griglia, snap e warp. Aggiunto: i marker del warp si salvano con il roll nella pagina della skill (`condividi.js`, campo `warp`; `Warp.riprendi` in `script/warp.js`), prima si perdevano alla riapertura. Skill aggiornata su warp e griglia. Poi `filo-5` unito a `main`. Provato: condividi, pagina, pannelli, giro, warp, griglia, legature, skill. Non provato: la pagina nell'app Claude, il caricamento del pacchetto. Prossimo passo: Davide carica `cbach.zip`.
+
+## 29 dicembre 2026 — Regole anticollisione dei simboli, indagine (ramo `claude/project-thread-yb0s9g`)
+
+Richiesta di Davide: stabilire l'ordine dei simboli e gli spazi fra loro nei casi complessi, in galley view, con le priorità di Behind Bars. Solo indagine: nessuna modifica all'editor o a bach.
+
+**Fatto**: documento per Davide con ordine degli strati sopra e sotto il rigo, tabella delle distanze, procedura per le sovrapposizioni, casi complessi, sette punti in cui Behind Bars e Dorico discordano, lista dei simboli che mancano. https://claude.ai/artifact/Uofki3S3WaJKJonzzv3MVU
+
+- Dorico, misurato in PDF in vista pagina: base della dinamica a 3 spazi sotto il rigo, vuoto di 3/4 dagli altri segni; articolazioni a 1/2 dalla nota e 1/4 fra loro; gruppi irregolari e ottave a 1/4. Dinamiche allineate per catena collegata. Quando manca spazio si allontanano i righi, solo dove serve, con almeno 1 spazio libero.
+- La galley view di Dorico non evita le collisioni fra i righi (manuale): per la nostra vista continua si propone la regola della vista pagina.
+- Difetto trovato nell'editor: `dynamicsvadj` è unico per tutto lo score, quindi una sola nota bassa abbassa tutte le dinamiche. Proposta: un solo modulo che dispone tutti i segni a strati, con dinamiche e articolazioni disegnate dalla pagina e i dati negli slot di bach.
+
+**Provato**: lettura delle opzioni di quattro partiture e misure nei PDF.
+
+**Non provato**: niente in Dorico (Mac non raggiungibile) né in galley view; nessuna regola provata nell'editor; che `showdynamics`, `showhairpins` e `showarticulations` bastino a nascondere i segni senza perdere la scelta con il mouse è solo letto nel sorgente.
+
+**Prossimo passo**: Davide decide i sette punti e valuta la lista; poi, con il suo sì, il modulo di disposizione.
