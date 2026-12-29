@@ -260,14 +260,22 @@ export function attacca(base) {
       // Anche le legature di portamento da quella parte: il segno di ottava sta più in fuori.
       const da0 = posto.get(sue[0].id), a0 = posto.get(sue.at(-1).id), x00 = p[0].x - 2 * sp, x11 = p.at(-1).x + 2 * sp;
       if (da0 !== undefined && base.legature.archi.some((x) => x.inizio.posto <= a0 && x.fine.posto >= da0))
-        for (const b of archi(motore, base.legature, (x) => x.inizio.posto <= a0 && x.fine.posto >= da0)) if ((b.verso < 0) === su && b.x1 > x00 && b.x0 < x11) bordi.push(su ? b.y0 : b.y1);
+        for (const b of archi(motore, base.legature, (x) => x.inizio.posto <= a0 && x.fine.posto >= da0 && !piuLunga(x, da0, a0))) if ((b.verso < 0) === su && b.x1 > x00 && b.x0 < x11) bordi.push(su ? b.y0 : b.y1);
       const y = su ? Math.min(r.y0, ...bordi) - 1.2 * sp : Math.max(r.y1, ...bordi) + 1.2 * sp;
       const testa = (a) => [Math.min(...a.note.map((n) => n[0] - n[2] / 2)), Math.max(...a.note.map((n) => n[0] + n[2] / 2))];
       const inizio = testa(p[0])[0], fuori = !tutte && inizio < sinistra, x0 = fuori ? sinistra : inizio, fine = testa(p.at(-1))[1] + .3 * sp;
       metro.font = corpo(sp, .8); const m = metro.measureText(CIFRE[s.tipo]), alta = m.actualBoundingBoxAscent, piede = su ? y : y + alta, riga = su ? y - alta : y + alta, da = x0 + m.width + .4 * sp;
-      l.push({ s, tipo: s.tipo, su, sp, x0, x1: Math.max(fine, da), fine, da, piede, riga, y0: Math.min(riga, piede - alta) - 3, y1: Math.max(riga, piede) + 3, note: sue.map((a) => ({ v: a.v, m: a.m, a: a.a })), ripetuta: fuori });
+      l.push({ s, da0, a0, tipo: s.tipo, su, sp, x0, x1: Math.max(fine, da), fine, da, piede, riga, y0: Math.min(riga, piede - alta) - 3, y1: Math.max(riga, piede) + 3, note: sue.map((a) => ({ v: a.v, m: a.m, a: a.a })), ripetuta: fuori });
     }
     return tutte ? l : linee = l;
+  }
+  // Come in Dorico: una legatura più lunga del segno di ottava passa fuori, una più corta resta dentro.
+  const piuLunga = (x, da0, a0) => x.inizio.posto <= da0 && x.fine.posto >= a0 && (x.inizio.posto < da0 || x.fine.posto > a0);
+  let dentroOttave = false;
+  function ottaveDentro(x) {
+    if (dentroOttave) return [];
+    dentroOttave = true;
+    try { return postoOttave(undefined, true).filter((l) => l.s.v === x.voce && l.da0 !== undefined && piuLunga(x, l.da0, l.a0)).map((l) => [l.x0, l.y0, l.x1, l.y1]); } finally { dentroOttave = false; }
   }
   function disegnaOttave(c, W) {
     for (const linea of postoOttave(W)) {
@@ -593,6 +601,7 @@ export function attacca(base) {
     return !cambi().some((q) => q.v === l[0].voce && q.m === l[0].misura && Math.abs(q.t - n / d) < 1e-9) && l.some((a) => tutti.some((x) => x.s && x.v === a.voce && x.m === a.misura && x.a === a.indice));
   }
   base.chiaveA = ({ voce, misura, posizione }) => { const [n, d] = raz(posizione); return alPunto(voce, misura, n / d); };
+  if (base.legature) { base.legature.fuori = ottaveDentro; via.push(() => delete base.legature.fuori); }
   base.chiavi = { attivo, cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, perTesta, attivi, xml, daCorreggere, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto, caselle: () => caselle, ottavaScelta, linee: () => linee, postoOttave, lineaSotto: (x, y) => !!lineaSotto(x, y), sottoOttava, scelta: () => { const q = cambioScelto(); return q && { voce: q.v, misura: q.m, posizione: raz(q.p), chiave: q.chiave }; } };
   // Un altro nome per la stessa altezza, dal menu del tasto destro.
   function altroNome(n, nome) { manda(o, 'unsel all'); manda(o, `sel note ${n.v} ${n.m} ${n.a} ${n.k}`); manda(o, `pitch = ${daMostrare(nome, n, n.k)}`); motore.avanza(0); }

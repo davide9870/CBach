@@ -10,7 +10,7 @@
 //   base.simboli.parole(a, prima, dopo)   i messaggi che scrivono le parole di una dinamica
 //   base.simboli.testo(sillabe)           il testo cantato, una sillaba per nota (slot 21 di bach)
 import { leggiMusica } from './base.js';
-import { creaProfilo } from './disposizione.js';
+import { creaProfilo, DISTANZE, taglia } from './disposizione.js';
 import { barraDi, pulsante } from './segni.js';
 import { leggi, leggiFermo } from '../script/llll.js';
 
@@ -93,7 +93,7 @@ export function attacca(base) {
     const sotto = [...(base.spazio?.scatole?.() ?? [])];
     const basso = creaProfilo(sotto, base.spazio?.stesso);
     for (const p of out.filter((q) => q.tipo === 'pedale')) {
-      const q = basso.posa({ voce: p.voce, lato: 'sotto', bordo: p.bordo, sp: p.sp, minimo: 4, vuoto: .5, pezzi: [{ x0: p.x0, x1: p.x1, su: 1.6, giu: .3 }] });
+      const q = basso.posa({ voce: p.voce, lato: 'sotto', bordo: p.bordo, sp: p.sp, ...DISTANZE.pedale, pezzi: [{ x0: p.x0, x1: p.x1, su: 1.6, giu: .3 }] });
       p.riga = p.bordo + q * p.sp; p.y0 = p.riga - 1.6 * p.sp; p.y1 = p.riga + .3 * p.sp;
     }
     const alto = creaProfilo(sotto, base.spazio?.stesso);
@@ -101,15 +101,16 @@ export function attacca(base) {
       const t = n.prova ? testoDi(a.slot.get(n.prova) ?? []) : ''; if (!t) return;
       const m = righi[0]?.[a.misura - 1]; if (!m) return;
       const x = Number(m[0][0]), [y0, y1] = m[1].map(Number), sp = (y1 - y0) / 4, largo = (1.2 * t.length + 1.2) * sp;
-      const q = alto.posa({ voce: 1, lato: 'sopra', bordo: y0, sp, minimo: 3, vuoto: .75, pezzi: [{ x0: x, x1: x + largo, su: 2.6, giu: 0 }] });
+      const q = alto.posa({ voce: 1, lato: 'sopra', bordo: y0, sp, ...DISTANZE.prova, pezzi: [{ x0: x, x1: x + largo, su: 2.6, giu: 0 }] });
       out.push({ tipo: 'prova', voce: 1, testo: t, x0: x, x1: x + largo, y0: y0 - q * sp - 2.6 * sp, y1: y0 - q * sp, sp });
     });
     return out;
   }
 
   function disegna(c, larghezza) {
-    c.strokeStyle = c.fillStyle = '#000';
-    for (const p of posti()) {
+    const tutti = posti(); if (!tutti.length) return;
+    c.save(); taglia(base.motore, base.oggetto, c, tutti[0].sp); c.strokeStyle = c.fillStyle = '#000';
+    for (const p of tutti) {
       if (p.x1 < 0 || p.x0 > larghezza) continue;
       const { sp } = p; c.lineWidth = Math.max(1, .13 * sp); c.setLineDash([]); c.textBaseline = 'alphabetic'; c.textAlign = 'left';
       if (p.tipo === 'pedale') {
@@ -131,6 +132,7 @@ export function attacca(base) {
       }
     }
     c.setLineDash([]);
+    c.restore();
   }
 
   // ---- Le azioni
@@ -194,7 +196,7 @@ export function attacca(base) {
   base.simboli = api;
   base.testoCantato = testo;   // lo chiama il popover Shift+L
   via.push(base.offri('testoCantato', testo), () => delete base.testoCantato);
-  const ingombro = () => posti().filter((p) => p.y0 !== undefined && p.tipo !== 'arpeggio').map((p) => ({ voce: p.voce, x0: p.x0, x1: p.x1, y0: p.y0, y1: p.y1, suo: true }));
+  const ingombro = () => posti().filter((p) => p.y0 !== undefined && p.tipo !== 'arpeggio').map((p) => ({ voce: p.voce, x0: p.x0, x1: p.x1, y0: p.y0, y1: p.y1, suo: p.tipo !== 'durata' }));
   base.spazio?.ingombri.add(ingombro);
   via.push(() => base.spazio?.ingombri.delete(ingombro), base.aggiungiDisegno((c, w) => disegna(c, w)), () => { delete base.simboli; });
   const b = barraDi(base);

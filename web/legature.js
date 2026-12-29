@@ -13,15 +13,20 @@ const rgba = (t, altro) => { const v = (t ?? '').split(' ').map(Number); return 
 // ---- Forma. verso: -1 sopra le note, 1 sotto. Dà le curve, di solito una; una per rigo se l'arco va a capo.
 // seguente: l'accordo dopo l'arco; molto rimpiccioliti, le sue alterazioni arrivano sopra l'ultima nota.
 // dentro: le curve degli archi già disegnati che stanno sotto questo, da lasciare fuori.
-export function forma(accordi, tipo, lato = null, seguente = null, dentro = []) {
+// fuori: rettangoli [x0, su, x1, giu] di altro da lasciare dentro l'arco (le ottave più corte di lui).
+// dorico: la forma misurata nei PDF di Dorico invece di quella semplice (la chiede l'editor).
+export function forma(accordi, tipo, lato = null, seguente = null, dentro = [], fuori = [], dorico = false) {
   if (accordi.length < 2) return [];
   const gambi = new Set(accordi.map((a) => a.gambo).filter(Boolean));
   const verso = lato ? (lato === 'above' ? -1 : 1) : tipo === 'score' && gambi.size === 1 && gambi.has(1) ? 1 : -1;
   const righi = Map.groupBy(accordi, (a) => a.sistema), curve = [];
-  for (const [n, qui] of [...righi].sort((a, b) => a[0] - b[0])) curve.push({ sistema: n, ...curva(qui, verso, qui[0] === accordi[0], qui.at(-1) === accordi.at(-1), seguente?.sistema === n ? seguente.alterazioni : [], dentro.filter((c) => c.sistema === n && c.verso === verso)) });
+  for (const [n, qui] of [...righi].sort((a, b) => a[0] - b[0])) curve.push({ sistema: n, ...curva(qui, verso, qui[0] === accordi[0], qui.at(-1) === accordi.at(-1), [...(seguente?.sistema === n ? seguente.alterazioni : []), ...fuori], dentro.filter((c) => c.sistema === n && c.verso === verso), dorico) });
   return curve;
 }
-function curva(accordi, verso, comincia, finisce, vicine, dentro) {
+// La forma di Dorico (mediane di 465 legature, in spazi del rigo, lunghezza L): il colmo è alto 0,4·√L e al più 3,3; i due
+// punti di controllo sono alla stessa altezza, rientrati dagli estremi del 16% di L e al più di 5,5 spazi.
+const DORICO = { alta: .4, massima: 3.3, rientro: .16, fin: 5.5 };
+function curva(accordi, verso, comincia, finisce, vicine, dentro, dorico) {
   const testa = accordi[0].note[0][2] || 8, largo = Math.max(...accordi.flatMap((a) => a.note.map((n) => n[2])), testa * .5);
   // Un estremo sta al centro della testa, o sul gambo se è da quella parte.
   const punto = (a) => {
@@ -39,7 +44,9 @@ function curva(accordi, verso, comincia, finisce, vicine, dentro) {
     if (Math.abs(p[0] - x0) < .5 * largo) y0 = verso * Math.max(verso * y0, verso * (p[1] + fuori));
     if (Math.abs(p[6] - x1) < .5 * largo) y1 = verso * Math.max(verso * y1, verso * (p[7] + fuori));
   }
-  const L = Math.max(1, x1 - x0), piega = .28, base = largo * (.7 + Math.min(1.5, .04 * L / largo));
+  const L = Math.max(1, x1 - x0), sp = testa / 1.25;
+  const piega = dorico ? Math.min(DORICO.rientro, DORICO.fin * sp / L) : .28;
+  const base = dorico ? Math.min(DORICO.massima, DORICO.alta * Math.sqrt(L / sp)) * sp / .75 : largo * (.7 + Math.min(1.5, .04 * L / largo));
   // Ciò che la curva deve lasciare fuori: angoli di teste, gambi e alterazioni.
   const ostacoli = [], metti = (x, y) => { if (x > x0 - .15 * largo && x < x1 + .15 * largo) ostacoli.push([Math.max(x0, Math.min(x1, x)), y]); };
   const segni = (l) => { for (const [s, su, d, giu] of l) for (const x of [s, (s + d) / 2, d]) metti(x, verso < 0 ? su : giu); };
@@ -60,6 +67,17 @@ function curva(accordi, verso, comincia, finisce, vicine, dentro) {
     const t = (a + b) / 2, u = 1 - t, c = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t], linea = y0 + (y1 - y0) * ascissa(t, piega);
     return { c, serve: verso * (y - linea) + SPAZIO * .8 * largo };
   });
+  // Il colmo può crescere fino a un tetto; gli estremi si allontanano dalle note solo per la parte che non basta.
+  const tetto = dorico ? Math.max(base * 2.5, base + 2.5 * sp) : Infinity;
+  for (let giro = 0; dorico && giro < 400; giro++) {
+    let peggio = null, manca = .05;
+    for (const r of righe) { const m = r.serve - r.c.reduce((s, c, i) => s + c * v[i], 0); if (m > manca) { manca = m; peggio = r; } }
+    if (!peggio) break;
+    // I due punti di controllo salgono insieme.
+    const [a, b, c, d] = peggio.c, meta = v[1] < tetto - .01 ? b + c : 0, E = .08, n = E * (a * a + d * d) + meta * meta;
+    if (n < 1e-9) break;
+    v[0] += manca * E * a / n; v[3] += manca * E * d / n; if (meta) v[1] = v[2] = Math.min(tetto, v[1] + manca * meta / n);
+  }
   for (let giro = 0; giro < 400; giro++) {
     let peggio = null, manca = .05;
     for (const r of righe) { const m = r.serve - r.c.reduce((s, c, i) => s + c * v[i], 0); if (m > manca) { manca = m; peggio = r; } }
@@ -75,7 +93,7 @@ const sulla = ([a, b, c, d, e, f, g, h], t) => { const u = 1 - t, q = [u * u * u
 
 // Il posto di tutti gli archi, anche fuori dallo schermo, a pezzi: [{ voce, x0, x1, y0, y1 }]. Per lo spazio fra i righi.
 // Con «quali» solo gli archi che la fanno vera.
-export function ingombri(motore, { oggetto, archi: tutti, accordi, tipo, ritocca = (l) => l }, quali = () => true) {
+export function ingombri(motore, { oggetto, archi: tutti, accordi, tipo, ritocca = (l) => l, fuori, dorico }, quali = () => true) {
   const archi = tutti.filter(quali);
   const voci = new Map(), out = [];
   for (const v of Map.groupBy(archi, (x) => x.voce).values()) {
@@ -86,7 +104,7 @@ export function ingombri(motore, { oggetto, archi: tutti, accordi, tipo, ritocca
   for (const x of [...archi].sort((a, b) => lungo(a) - lungo(b))) {
     const dove = voci.get(x.voce), l = accordi.slice(x.inizio.posto, x.fine.posto + 1).map((a) => dove.get(a.id)).filter(Boolean), dopo = accordi[x.fine.posto + 1]; if (l.length < 2) continue;
     const dentro = fatti.filter(({ x: q }) => q.voce === x.voce && q.inizio.posto >= x.inizio.posto && q.fine.posto <= x.fine.posto).flatMap((q) => q.curve);
-    const curve = forma(l, tipo, x.lato, dopo?.voce === x.voce ? dove.get(dopo.id) ?? null : null, dentro); fatti.push({ x, curve });
+    const curve = forma(l, tipo, x.lato, dopo?.voce === x.voce ? dove.get(dopo.id) ?? null : null, dentro, fuori?.(x), dorico?.()); fatti.push({ x, curve });
     for (const { p, spessore, verso } of curve) for (let i = 0; i < 8; i++) {
       const [ax, ay] = sulla(p, i / 8), [bx, by] = sulla(p, (i + 1) / 8), s = verso * spessore;
       out.push({ voce: x.voce, verso, x0: ax, x1: bx, y0: Math.min(ay, by, ay + s, by + s), y1: Math.max(ay, by, ay + s, by + s) });
@@ -112,7 +130,7 @@ export function creaArchi({ motore, riquadro, livello, legature }) {
       const { sinistra, accordi } = motore.posizioni(oggetto, x.inizio.id, (altro ?? x.fine).id), seguente = altro && accordi.at(-1)?.id === altro.id ? accordi.pop() : null; if (accordi.length < 2) continue;
       legature.ritocca?.(accordi);   // l'editor sa quanto sono alte davvero corone, respiri e cesure
       const dentro = [...forme].filter(([q]) => q.voce === x.voce && q.inizio.posto >= x.inizio.posto && q.fine.posto <= x.fine.posto).flatMap(([, f]) => f.curve);
-      forme.set(x, { curve: forma(accordi, legature.tipo, x.lato, seguente, dentro), sinistra });
+      forme.set(x, { curve: forma(accordi, legature.tipo, x.lato, seguente, dentro, legature.fuori?.(x), legature.dorico?.()), sinistra });
     }
     for (const x of legature.archi) {
       if (!forme.has(x)) continue; const { curve, sinistra } = forme.get(x); disegnati.push({ x, curve });

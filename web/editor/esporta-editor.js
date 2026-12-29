@@ -7,6 +7,7 @@ import { gruppi, secondi } from './righi.js';
 import { testiDiTempo } from './tempi.js';
 import { NOME, dalloSlot, slotDa } from './scritte.js';
 import { simboliXml, numeri, conTeste } from './simboli.js';
+import { vociSopra } from './segni-dinamici.js';
 
 const figli = (e, nome) => [...e.children].filter((x) => x.tagName === nome);
 const figlio = (e, nome) => figli(e, nome)[0] ?? null;
@@ -194,6 +195,9 @@ export function completaXml(base, testo) {
   acciaccature(doc);
   senzaTesta(doc, str, musica);
   unMetronomo(str);
+  // Le dinamiche disegnate sopra il rigo lo dicono anche nel file.
+  const alte = vociSopra(base);
+  for (const p of str) for (const voce of p.voci) if (alte.has(voce.v + 1)) for (const m of p.misure) for (const x of segmenti(m)[voce.k] ?? []) if (x.tagName === 'direction' && x.querySelector('dynamics, wedge')) x.setAttribute('placement', 'above');
   const fine = base.finevoce?.slot?.() ?? 0;
   pauseNascoste(str, musica, (a) => !!fine && !a.pausa && a.note.some((n) => Number((n.slot.get(fine) ?? [])[0]) === 1), (a) => !!fine && Number((a.slot.get(fine) ?? [])[0]) === 2);
   testi(doc, str, musica, testiDiTempo((motore.chiedi(oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ')));
@@ -227,5 +231,5 @@ function corone(doc) {
 // Vero se c'è qualcosa da aggiungere: serve a chi sceglie quale file scrivere.
 export function daCompletare(base) {
   const marker = (base.motore.chiedi(base.oggetto, 'dump markers') ?? []).map(([, t]) => t).join(' ');
-  return !!(conTeste(base.musica()) || Object.values(numeri(base.motore.chiedi(base.oggetto, 'dump header')?.[0]?.[1] ?? '')).some(Boolean) || (base.motore.chiedi(base.oggetto, 'dump header')?.[0]?.[1] ?? '').includes(NOME) || base.altroRigo?.slot?.() || base.finevoce?.slot?.() || marker.includes('tempotext') || marker.includes('staffgroup') || (base.motore.chiedi(base.oggetto, 'dump body') ?? []).some(([, t]) => /\[ ?g |\bferm(up|short|long)\b|\blv\b/.test(t)));
+  return !!(vociSopra(base).size || conTeste(base.musica()) || Object.values(numeri(base.motore.chiedi(base.oggetto, 'dump header')?.[0]?.[1] ?? '')).some(Boolean) || (base.motore.chiedi(base.oggetto, 'dump header')?.[0]?.[1] ?? '').includes(NOME) || base.altroRigo?.slot?.() || base.finevoce?.slot?.() || marker.includes('tempotext') || marker.includes('staffgroup') || (base.motore.chiedi(base.oggetto, 'dump body') ?? []).some(([, t]) => /\[ ?g |\bferm(up|short|long)\b|\blv\b/.test(t)));
 }

@@ -1569,3 +1569,17 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Limiti noti**: le dinamiche stanno sempre sotto (anche per le voci, sotto il testo cantato); una legatura più lunga di un'ottava non va fuori dall'ottava; ordine fra parentesi delle terzine e legature non trattato; l'arpeggio non allarga lo spazio a sinistra delle alterazioni; i nuovi simboli non si importano dai file .dorico; le distanze sono costanti in `disposizione.js`, non ancora nel file delle impostazioni.
 
 **Prossimo passo**: prova di Davide sulla pagina di prova; poi distanze nelle impostazioni e correzioni.
+
+## 29 dicembre 2026 — completamento delle regole, legature come in Dorico (stesso ramo)
+**Fatto** (nessuna modifica a bach)
+- Dinamiche sopra il rigo per le voci (con testo cantato o con un nome di voce) e per il rigo sotto di uno strumento a due righi; anche nel MusicXML.
+- Legatura più lunga del segno di ottava: passa fuori. Più corta: dentro.
+- Distanze nel file delle impostazioni (`distances`: dynamicsBelow, dynamicsAbove, accent, trill, fermata, bowing, pedal, rehearsal; `fromStaff` e `gap` in spazi).
+- Legature (solo con l'editor acceso): forma misurata in 465 legature dei PDF di Dorico 6 di Davide, dato che l'algoritmo non è pubblicato. Colmo alto 0,4·√L (al più 3,3 spazi), punti di controllo alla stessa altezza e rientrati di 0,16·L (al più 5,5 spazi), spessore 0,25.
+- Forcelle, dinamiche e gli altri disegni della pagina si fermano dove comincia la musica quando si scorre.
+
+**Velocità** (brano di prova 15 strumenti × 100 battute, Chromium): contro il punto di partenza, una modifica di dinamica circa 2,9 s invece di 2,4; annulla 1,9 s invece di 1,3; apertura circa 4,5 s invece di 4.
+
+**Non fatto, con il perché**
+- Spazio dell'arpeggio a sinistra delle alterazioni: senza toccare bach si può solo con la copia nascosta usata per le chiavi (spazi invisibili nello slot 21), accesa per tutto il brano. Da decidere.
+- Legatura corta dentro un gruppo irregolare: la parentesi la disegna bach in un posto fisso, la legatura le passa sopra. Le legature lunghe passano già fuori.
