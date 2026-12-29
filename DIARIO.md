@@ -1621,3 +1621,12 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Non provato.** Mac, modifica a bach dentro Max, lettura parziale (B) e apertura (C).
 
 **Prossimo passo.** Decide Davide: vedi `note/partiture-grandi.md`.
+
+### Cinque piste sopra la versione 2, e scorrimento (stesso ramo)
+**Fatto.** In una copia separata, senza cambiare il codice del repository: rilettura delle sole misure cambiate, segni della pagina disegnati dopo, modifiche semplici senza score nascosto, ascolto preparato con Play, apertura con meno ricalcoli. Davide ha scelto «per ora niente» sulla scheda delle soluzioni.
+
+**Provato.** Brano vero di 46 righi × 57 misure, in Chromium: apertura da 10,4 a 5,3 s, una modifica da 1,5-2 a 0,5-0,7 s, scorrimento verticale da 4-8 a circa 45 fotogrammi al secondo, obliquo da 4 a 9, orizzontale fermo a 8-9. 54 modifiche a caso con musica e suono uguali; 29 file di prove dell'editor con gli stessi esiti. Una correzione intermedia perdeva slot e marker: trovata dalla prova a caso e tolta.
+
+**Non provato.** Mac, Max, altri brani veri, trascinamento con il mouse.
+
+**Prossimo passo.** Vedi `note/partiture-grandi.md`; decide Davide.

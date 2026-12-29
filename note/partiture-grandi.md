@@ -1,7 +1,15 @@
 # Partiture grandi
 
 ## Stato attuale
-29 dicembre 2026: indagine e prova di velocità concluse. Il codice del repository non è cambiato: le due versioni di prova stanno in una copia a parte, le differenze fra i file del progetto (`partiture-grandi/prova-velocita/`). Aspetta la scelta di Davide.
+29 dicembre 2026: indagine e due prove concluse. Il codice del repository non è cambiato: Davide ha scelto «per ora niente». Le versioni di prova stanno in una copia a parte; differenze e script fra i file del progetto (`partiture-grandi/prova-velocita/` e `partiture-grandi/prova-cinque-piste/`).
+
+## Versione 5: cinque piste sopra la versione 2 (secondi, mediana, oggi / versione 2 / versione 5)
+- apertura 10,4 / 10,0 / 5,3; nota 1,5-2,1 / 1,0-1,2 / 0,6; dinamica 1,7 / 1,0 / 0,5; articolazione 1,5 / 0,9 / 0,5; `overtype` 2,1 / 1,0 / 0,7; annulla 1,2 / 1,0 / 0,6 (visibile dopo 0,2). Le prime due note dopo l'apertura: 1,0 e 2,0 (si preparano gli score nascosti; oggi 2,7 e 2,5).
+- scorrimento, fotogrammi al secondo: orizzontale 8 / 9 / 9; verticale 4-8 / 4-7 / 45; obliquo 4 / 4 / 9. Blocco peggiore in verticale 0,57 / 0,58 / 0,12 s.
+- Play: 0,3-0,5 s dopo una modifica, circa 1 s la prima volta (oggi subito).
+- 54 modifiche a caso: musica, suono, annulla e ripeti uguali; 29 file di prove con gli stessi esiti di oggi.
+- Verticale e obliquo guadagnano perché `refresh` butta solo i disegni (`ponte_ridisegna`) e non ricalcola il brano. In orizzontale ogni fotogramma costa circa 115 ms: 50 i segni della pagina, 33 bach, il resto il browser. Rimedio non provato: spostare l'immagine già disegnata e disegnare solo la striscia nuova.
+- Trappole: `provando` (base.js) conta sull'intestazione rimasta nello score nascosto, quindi uno score apposta per i testi corti perde slot e marker; `chiavi.js` passa di continuo dal testo vero a quello mostrato, e servono due score.
 
 ## Prova di velocità (brano vero, 46 righi × 57 misure, Chromium del contenitore)
 Tempo in cui la pagina è occupata, mediana di 4 gesti per versione (annulla: 8), in secondi: oggi / versione 1 (solo editor) / versione 2 (editor e bach).
@@ -17,12 +25,6 @@ Tempo in cui la pagina è occupata, mediana di 4 gesti per versione (annulla: 8)
 - 46 righi × 57 misure inventate, motore WebAssembly: consegna intera circa 400 ms; cents 12, slot 10, delete 16 (con il disegno); `copy` + `paste replace` di una misura 20; annulla di una misura 100; `overtype` 360 (12 con un solo rigo).
 - `paste replace` sulle misure scelte dà la stessa musica e le stesse posizioni della modifica diretta (206 casi a caso, 6 con legature e metro); cambia solo l'etichetta `leveltype`.
 
-## Proposta
-1. A: consegnare solo le misure cambiate; brano intero se cambiano metro, tempo, numero di misure, voci, slot o marker.
-2. B: rileggere solo quelle misure; spazi solo nella zona toccata o visibile.
-3. C: apertura con attributi e assestamenti raggruppati.
-4. D (modifica a bach, solo se serve): ricalcolo locale in `score_new_undo_redo` e in `overtype`.
-
 ## Attenzione
 - `paste replace` usa gli appunti di bach: salvarli e rimetterli, o fare la sostituzione dal ponte.
 - Chiavi a metà brano, 8va, armature e altro rigo traducono tutto il brano: confrontare le misure dopo la traduzione.
@@ -30,7 +32,7 @@ Tempo in cui la pagina è occupata, mediana di 4 gesti per versione (annulla: 8)
 - B tocca `spazio.js`: aspettare il thread delle regole anticollisione.
 
 ## Non provato
-Mac, trascinamento con il mouse sul brano vero, soluzioni B e C, modifica a bach compilata per Max.
+Mac (qui il disegno è senza scheda grafica), trascinamento con il mouse, modifica a bach compilata per Max, altri brani veri grandi, sessioni lunghe.
 
 ## Prossimo passo
-Dopo il sì di Davide: portare la versione scelta sul ramo dell'editor, poi B (circa 1 s per gesto è ancora rilettura e disegno della pagina) e C.
+Se Davide lo chiede: portare la versione 5 sul ramo dell'editor a tappe (prima `ponte_ridisegna` e l'ascolto, poi le misure cambiate), poi lo scorrimento orizzontale.
