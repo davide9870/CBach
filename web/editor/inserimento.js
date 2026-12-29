@@ -323,7 +323,7 @@ export function attacca(base) {
       const id = lista.map((a) => (a.pausa ? null : mie[k++]?.id)), suoni = id.filter((q) => q != null); if (!suoni.length || !lista.some((a) => a.grazia)) return;
       const x = new Map(motore.visibili(oggetto, suoni.map((q) => ({ id: q }))).map((a) => [a.id, a.note[0]?.[0] ?? a.x]));
       // «timetopixel» di una pausa con acciaccature dà anche lui l'inizio del gruppo: il suo posto lo dice «dumpnotepixelpos».
-      const pixel = C.parse(chiedi('dumpnotepixelpos')).slice(1)[iv] ?? [], pausa = (a) => { const q = (pixel[a.misura - 1] ?? []).filter(Array.isArray)[a.indice - 1]; return q ? Number(q[0]) : null; };
+      const punti = motore.puntiNote(oggetto), pausa = (a) => { const q = punti.x(iv + 1, a.misura, a.indice); return Number.isFinite(q) ? q : null; };
       let xs = [], misura = 0;
       lista.forEach((a, n) => {
         if (a.grazia) { if (!xs.length) misura = a.misura; if (x.has(id[n])) xs.push(x.get(id[n])); return; }

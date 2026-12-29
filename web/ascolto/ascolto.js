@@ -140,7 +140,7 @@ export class Ascolto {
       s.soste = this.soste.flatMap((f) => f(s.o));
       s.volume = .5 / Math.sqrt(Math.max(1, insieme(note)));
       // Mentre si modifica un pezzo lungo, l'elenco non si rifà a ogni ritocco.
-      s.pausa = Math.min(500, 10 * (performance.now() - inizio));
+      s.pausa = Math.min(2000, 10 * (performance.now() - inizio));
     } catch (e) { this.avvisa(`Playback: ${e.message}`); }
     s.brano = this.ponte.brano?.(s.o); s.sporca = 0;   // alla fine: leggere le note fa chiedere a bach un ridisegno, che non è un cambiamento
   }

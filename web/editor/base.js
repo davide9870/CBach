@@ -72,8 +72,15 @@ const campo = (e) => parola(e) && /^[a-z]/i.test(e[0]);
 const senzaLivelli = (l) => l.filter((e) => !(Array.isArray(e) && /^(leveltype|tupletinfo)$/.test(e[0]))).map((e) => (Array.isArray(e) ? senzaLivelli(e) : e));
 const eNota = (e) => parola(e) && e.length > 1 && (/^-?[\d.]/.test(e[0]) || NOME.test(e[0]));
 const slotDi = (l) => new Map((l.find((e) => parola(e) && e[0] === 'slots') ?? []).slice(1).filter(Array.isArray).map(([n, ...c]) => [Number(n), c]));
-export function leggiMusica(corpo) {
-  const voci = senzaLivelli(leggi(corpo)).slice(1).filter(Array.isArray).filter((v) => !campo(v));
+// Come leggiMusica, per chi legge soltanto: lo stesso testo si legge una volta sola, e l'elenco è di tutti.
+const pronte = new Map();
+export function leggiMusicaFermo(corpo) {
+  let m = pronte.get(corpo);
+  if (!m) { m = leggiMusica(corpo); if (pronte.size > 2) pronte.delete(pronte.keys().next().value); pronte.set(corpo, m); }
+  return m;
+}
+export function leggiMusica(corpo) {   // il testo, o già l'llll
+  const voci = senzaLivelli(typeof corpo === 'string' ? leggi(corpo) : corpo).slice(1).filter(Array.isArray).filter((v) => !campo(v));
   return voci.map((v, iv) => v.filter(Array.isArray).map((m, im) => {
     const info = m[0], [num, den] = info[0], accordi = []; let t = [0, 1];
     const giu = (l, grazia) => {
@@ -99,7 +106,7 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   const coppie = [], ascoltatori = new Map(), offerte = new Map(), tasti = [], via = [], rifiniture = [];
   const chiama = (cosa, ...a) => { for (const f of [...ascoltatori.get(cosa) ?? []]) f(...a); };
   const su = (cosa, f) => { if (!ascoltatori.has(cosa)) ascoltatori.set(cosa, new Set()); ascoltatori.get(cosa).add(f); return () => ascoltatori.get(cosa).delete(f); };
-  let copia = 0, acceso = false, cursore = null;
+  let copia = 0, banco = 0, acceso = false, cursore = null;
 
   // ---- Leggere
   const chiedi = (o, m) => (motore.chiedi(o, m) ?? []).map(([, t]) => t);
@@ -111,11 +118,14 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   }
   // Grafie: 1 lascia i nomi scritti dalla persona e dà i cents delle altre note; 2 dà sempre il nome disegnato.
   // Finché il brano è lo stesso (motore.brano) non si rilegge: un disegno lo chiede molte volte.
-  const letti = new Map();
+  const letti = new Map(), nominati = new Map();
   const crudo = (o, grafie = 1) => {
     const prima = letti.get(`${o} ${grafie}`); if (prima && prima.brano === motore.brano?.(o)) return prima.testo;
     const t = con(o, { outputpitchesgathered: grafie }, () => unisci(leggiBrano(motore, o)));
-    if (motore.brano) letti.set(`${o} ${grafie}`, { brano: motore.brano(o), testo: t }); return t;
+    if (motore.brano) letti.set(`${o} ${grafie}`, { brano: motore.brano(o), testo: t });
+    // Lo stesso brano con tutti i nomi: chi traduce il testo (chiavi.js) lo trova qui, senza ricaricarlo in un altro score.
+    if (grafie === 1 && coppie.length) { nominati.delete(t); nominati.set(t, crudo(o, 2)); if (nominati.size > 6) nominati.delete(nominati.keys().next().value); }
+    return t;
   };
   const vera = (t) => coppie.reduceRight((x, c) => c.vera(x), t), mostra = (t) => coppie.reduce((x, c) => c.mostrata(x), t);
   const veri = new Map();
@@ -123,14 +133,14 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
     const chiave = `${motore.brano?.(oggetto)} ${coppie.length}`, prima = veri.get(grafie); if (motore.brano && prima?.chiave === chiave) return prima.testo;
     const t = vera(crudo(oggetto, grafie)); veri.set(grafie, { chiave: `${motore.brano?.(oggetto)} ${coppie.length}`, testo: t }); return t;
   };
-  const testo = ({ mostrato: m = false } = {}) => (m ? crudo(oggetto) : veroDi(1));
-  const corpoDi = (t) => { const l = leggi(t), i = l.findLastIndex(campo); return scrivi(['score', ...l.slice(i + 1)]); };
-  let letta = { chiave: null, musica: null };
+  const testo = ({ mostrato: m = false, nomi = false } = {}) => (m ? crudo(oggetto) : veroDi(nomi ? 2 : 1));   // nomi: un nome per ogni nota
+  const corpoDi = (t) => { const l = leggi(t), i = l.findLastIndex(campo); return ['score', ...l.slice(i + 1)]; };
+  let letta = { t: null, nomi: null, musica: null };
   function musica() {
-    const t = testo(), nomi = veroDi(2), chiave = t + nomi; if (chiave === letta.chiave) return letta.musica;
+    const t = testo(), nomi = veroDi(2); if (t === letta.t && nomi === letta.nomi) return letta.musica;
     const m = leggiMusica(corpoDi(t)), n = leggiMusica(corpoDi(nomi));
     m.forEach((v, i) => v.forEach((x, j) => x.accordi.forEach((a, k) => a.note.forEach((y, q) => { const z = n[i]?.[j]?.accordi[k]?.note[q]; if (z) { y.nome = z.nome; y.mostrato = z.mostrato; } }))));
-    letta = { chiave, musica: m }; return m;
+    letta = { t, nomi, musica: m }; return m;
   }
 
   // ---- Selezione, come indirizzi [voce misura indice nota]; una pausa non ha la nota.
@@ -186,11 +196,20 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   }
 
   // ---- Azione: si prepara su uno score nascosto e si consegna con un solo messaggio.
-  let cambiati = null, dati = new Set();
+  // inCopia: il brano che lo score nascosto ha già, quando è lo stesso di quello vero: allora non si ricarica.
+  let cambiati = null, dati = new Set(), inCopia = null;
+  function nascosto() { const x = motore.crea('score'); motore.misura(x, 900, 400, 1); motore.invia(x, 0, 'inhibitundo 1'); return x; }
+  // «prova» delle rifiniture ha uno score suo: ci passano anche brani di una misura, e la copia perderebbe il suo.
+  function provando(t) {
+    banco ||= nascosto(); for (const n of dati) { const v = motore.leggi(copia, n); if (v !== motore.leggi(banco, n)) motore.cambia(banco, n, v); }
+    const x = manda(banco, t); if (x.errore) throw new Error(x.errore); return crudo(banco);
+  }
+  // Lo stesso testo, anche se riscritto con altri spazi (chi traduce fra vero e mostrato lo ricompone).
+  const stesso = (a, b) => a === b || (Math.abs(a.length - b.length) < 5000 && a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim());
   function prepara() {
-    if (!copia) { copia = motore.crea('score'); motore.misura(copia, 900, 400, 1); motore.invia(copia, 0, 'inhibitundo 1'); cambiati = creaAttributi(motore, 'score'); }
+    copia ||= nascosto(); cambiati ??= creaAttributi(motore, 'score');
     const ora = cambiati(oggetto); for (const n of Object.keys(ora)) dati.add(n);
-    for (const n of dati) { const v = motore.leggi(oggetto, n); if (v !== motore.leggi(copia, n)) motore.cambia(copia, n, v); }
+    for (const n of dati) { const v = motore.leggi(oggetto, n); if (v !== motore.leggi(copia, n)) { motore.cambia(copia, n, v); inCopia = null; } }
   }
   // Un messaggio, con ciò che bach ne dice.
   function manda(o, m) {
@@ -211,21 +230,22 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
     if (nomiAttributi.has(capo) && !TRASPORTATI.has(capo)) return `“${capo}” is a setting that bach does not undo: it cannot be part of an editor action`;
     return controlla(m);
   }
-  function azione(messaggi, { muto = false } = {}) {
+  // gia: { testo, scelti } di un brano intero che bach ha già riscritto altrove (la musica vera di chiavi.js): si consegna così com'è.
+  function azione(messaggi, { muto = false, gia = null } = {}) {
     const esito = (errore, avvisi = [], cambiato = false) => { if (errore && !muto) avvisa(errore); return { ok: !errore, errore, avvisi, cambiato }; };
     const elenco = [messaggi].flat(Infinity).filter(Boolean).map(String), avvisi = [];
     if (!elenco.length) return esito('nothing to do');
     if (motore.occupato(oggetto)) return esito('finish the mouse gesture first');
     try {
-      for (const m of elenco) { const no = vieta(m); if (no) return esito(no); }
+      if (!gia) for (const m of elenco) { const no = vieta(m); if (no) return esito(no); }
       prepara();
-      const prima = testo(), scelti = indirizzi(oggetto), carica = manda(copia, proteggi(prima));
-      if (carica.errore) return esito(`the hidden copy could not be prepared: ${carica.errore}`);
-      rimetti(copia, scelti);
-      const inizio = crudo(copia);
-      for (const m of elenco) { const r = manda(copia, m); avvisi.push(...r.avvisi); if (r.errore) return esito(r.errore, avvisi); }
-      let dopo = crudo(copia), nuovi = indirizzi(copia);
-      for (const f of rifiniture) { const r = f({ prima, dopo, scelti: nuovi, messaggi: elenco, prova: (t) => { const x = manda(copia, t); if (x.errore) throw new Error(x.errore); return crudo(copia); } }); if (r) { dopo = r.testo; nuovi = r.scelti; } }
+      const prima = testo(), scelti = indirizzi(oggetto);
+      if (!gia && inCopia !== prima) { const carica = manda(copia, proteggi(prima)); if (carica.errore) { inCopia = null; return esito(`the hidden copy could not be prepared: ${carica.errore}`); } }
+      inCopia = null; if (!gia) rimetti(copia, scelti);
+      const inizio = gia ? prima : crudo(copia);
+      if (!gia) for (const m of elenco) { const r = manda(copia, m); avvisi.push(...r.avvisi); if (r.errore) return esito(r.errore, avvisi); }
+      let dopo = gia ? gia.testo : crudo(copia), nuovi = gia ? gia.scelti : indirizzi(copia);
+      for (const f of rifiniture) { const r = f({ prima, dopo, scelti: nuovi, messaggi: elenco, prova: provando }); if (r) { dopo = r.testo; nuovi = r.scelti; } }
       const cambiato = dopo !== inizio;
       if (cambiato) {
         const consegna = proteggi(mostra(dopo)), torna = vista();
@@ -234,7 +254,8 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
         if (r.errore) { if (testo() !== prima) motore.invia(oggetto, 0, 'undo'); torna(); rimetti(oggetto, scelti); return esito(r.errore, avvisi); }
         torna();
       }
-      rimetti(oggetto, nuovi); chiama('azione', elenco, cambiato);
+      rimetti(oggetto, nuovi); if (cambiato && banco && stesso(testo(), crudo(banco))) [copia, banco] = [banco, copia]; if (!(gia && cambiato) && stesso(testo(), crudo(copia))) inCopia = testo();
+      chiama('azione', elenco, cambiato);
       return esito('', avvisi, cambiato);
     } catch (e) { return esito(e.message, avvisi); }
   }
@@ -310,8 +331,10 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
     azione, annulla, controlla, musica, testo, scelta, scegli, punto: () => cursore, mettiPunto, posto,
     offri, offerto: (nome) => offerte.has(nome), gruppo: offerta('gruppo'), cambiaMetro: offerta('cambiaMetro'), cambiaChiave: offerta('cambiaChiave'), cambiaArmatura: offerta('cambiaArmatura'),
     aggiungiTasto, aggiungiDisegno, rifinisci, ridisegna, avvisa, su, accendi,
+    crudo, inPari: () => (inCopia !== null && inCopia === testo() ? copia : 0),   // lo score nascosto, se ha lo stesso brano: per leggere soltanto
+    conNomi: (t) => nominati.get(t) ?? null,
     traduci(c, { prima = false } = {}) { if (prima) coppie.unshift(c); else coppie.push(c); return () => { const i = coppie.indexOf(c); if (i >= 0) coppie.splice(i, 1); }; },
     get acceso() { return acceso; },
-    chiudi() { accendi(false); via.forEach((f) => f()); clearTimeout(scade); cartello?.remove(); if (copia) motore.distruggi(copia); copia = 0; },
+    chiudi() { accendi(false); via.forEach((f) => f()); clearTimeout(scade); cartello?.remove(); for (const x of [copia, banco]) if (x) motore.distruggi(x); copia = banco = 0; },
   };
 }

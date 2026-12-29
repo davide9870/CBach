@@ -426,8 +426,8 @@ export function creaGlissando(base) {
     const q = Math.round((m + .5) * d), s = Math.round(t * d), l = Math.round(lungo * d); if (l < 1) return;
     c.save(); c.imageSmoothingEnabled = false;
     for (const da of [q - mezzo - 1, q + mezzo]) {
-      if (da < 0 || da >= (verticale ? tela.width : tela.height)) continue; const a = da < q ? q - mezzo : q;
-      if (verticale) c.drawImage(tela, da, s, 1, l, a / d, s / d, mezzo / d, l / d); else c.drawImage(tela, s, da, l, 1, s / d, a / d, l / d, mezzo / d);
+      if (da < 0 || da >= (verticale ? tela.width : tela.height + (tela.su ?? 0))) continue; const a = da < q ? q - mezzo : q;
+      if (verticale) c.drawImage(tela, da, s - (tela.su ?? 0), 1, l, a / d, s / d, mezzo / d, l / d); else c.drawImage(tela, s, da - (tela.su ?? 0), l, 1, s / d, a / d, l / d, mezzo / d);
     }
     c.restore();
   }
@@ -481,7 +481,7 @@ export function creaGlissando(base) {
     const tela = base.riquadro.tela, k = window.devicePixelRatio || 1, da = Math.round((x - 2) * k), l = Math.round(4 * k);
     // La riga si copia su un foglietto a parte: leggere spesso dallo score rallenta il browser, che avvisa.
     const f = (foglio ??= Object.assign(document.createElement('canvas'), { height: 1 }).getContext('2d', { willReadFrequently: true }));
-    f.canvas.width = l; f.drawImage(tela, da, Math.round(y * k), l, 1, 0, 0, l, 1);
+    f.canvas.width = l; f.drawImage(tela, da, Math.round(y * k) - (tela.su ?? 0), l, 1, 0, 0, l, 1);
     const d = f.getImageData(0, 0, l, 1).data;
     let peso = 0, somma = 0;
     for (let i = 0; i < l; i++) { const q = (d[4 * i + 3] / 255) * (1 - (d[4 * i] + d[4 * i + 1] + d[4 * i + 2]) / 765); peso += q; somma += q * (i + .5); }

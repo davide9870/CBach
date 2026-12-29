@@ -15,7 +15,7 @@
 //   base.tremolo(0)          li toglie tutti
 //   base.tremolo.coppie()    [[voce, misura, indice, tagli], …] disegnate adesso
 import { leggi, leggiFermo, scrivi } from '../script/llll.js';
-import { leggiMusica } from './base.js';
+import { leggiMusica, leggiMusicaFermo } from './base.js';
 import { barraDi, catena, definizioni } from './segni.js';
 import { segni as ammessi } from './filtro.js';
 
@@ -166,14 +166,14 @@ export function creaTremolo(base) {
   }));
 
   // ---- Lettura: solo dopo un cambiamento. «dump body» non ne provoca altri; base.musica() sì.
-  let letto = null;
-  via.push(motore.su('cambio', (o) => { if (o === oggetto) letto = null; }));
+  let letto = null, fresco = false, scritto = null, numero;
+  via.push(motore.su('cambio', (o) => { if (o === oggetto) fresco = false; }));
   function stato() {
-    if (letto) return letto;
-    const testo = motore.chiedi(oggetto, 'dump body')?.find(([u]) => u === 0)?.[1] ?? '';
+    if (letto && fresco) return letto; fresco = true;
+    const testo = motore.chiedi(oggetto, 'dump body')?.find(([u]) => u === 0)?.[1] ?? ''; const b = motore.brano?.(oggetto); if (letto && b !== undefined && b === numero && testo === scritto) return letto; scritto = testo; numero = b;   // lo stesso testo riconsegnato ha accordi con altri numeri
     if (!/\[ 22 [^\][]*trem/.test(testo)) return letto = { voci: [], coppie: [], singoli: false };
     const voci = corpo(leggi(testo)), per = Map.groupBy(motore.accordi(oggetto, 0), (a) => a.voce);
-    const tutte = leggiMusica(scrivi(['score', ...voci])).map((v, iv) => {
+    const tutte = leggiMusicaFermo(testo).map((v, iv) => {
       const gruppi = voci[iv].filter(Array.isArray).flatMap((m) => accordiIn(m).map((x) => x.gruppo)), mie = per.get(iv + 1) ?? []; let k = 0;
       return v.flatMap((m) => m.accordi).map((a, i) => ({ ...a, gruppo: gruppi[i], ...(a.pausa ? {} : { ...mie[k++], durata: a.durata }) }));   // durata: in figure, non in ms
     });
@@ -209,7 +209,7 @@ export function creaTremolo(base) {
       // Toglie la fascia [x0, x1] fra due altezze allungandoci la colonna accanto: rigo e tagli addizionali restano.
       const togli = (x0, x1, y0, y1, fonte) => {
         const t = Math.round(Math.min(y0, y1) * d), h = Math.round(Math.abs(y1 - y0) * d), l = Math.round((x1 - x0) * d); if (h < 1 || l < 1) return;
-        c.save(); c.imageSmoothingEnabled = false; c.drawImage(tela, Math.round(fonte * d), t, 1, h, Math.round(x0 * d) / d, t / d, l / d, h / d); c.restore();
+        c.save(); c.imageSmoothingEnabled = false; c.drawImage(tela, Math.round(fonte * d), t - (tela.su ?? 0), 1, h, Math.round(x0 * d) / d, t / d, l / d, h / d); c.restore();
       };
       const largo = .85 * sp * k, filo = Math.max(.5, .037 * sp), testa = .55 * sp * k, punta = p.punta + g * (a.gruppo ? .45 : 1) * sp * k;
       const lati = (y0, y1) => { togli(x - largo, x - filo, y0, y1, x - largo - 1); togli(x + filo, x + largo, y0, y1, x + largo + 1); };

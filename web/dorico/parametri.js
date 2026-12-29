@@ -9,7 +9,7 @@ import { figli, figlio, frazione, tipato, valore } from './lettore.js';
 // ---- Grafica fatta a mano, spazi, a capo e ascolto di Dorico: non previsti (Davide, 29 dicembre 2026).
 export const FUORI = {
   eventi: new Set(['BreakEventDefinition', 'NoteSpacingChangeEventDefinition', 'CoordinationLineEventDefinition', 'CutawayEventDefinition', 'CommentEventDefinition', 'AutomationEventDefinition', 'MIDITriggerEventDefinition', 'CondensingChangeEventDefinition', 'CondensationLabelEventDefinition', 'MultiRestEventDefinition', 'SplitMultirestEventDefinition', 'BracketAndBarlineChangeEventDefinition', 'ChordSymbolVisibilityEventDefinition', 'BarRestEventDefinition']),
-  proprieta: /(D[xyXY]|XDelta|YDelta|DeltaX|DeltaY|SecondaryPosition|SecondaryEndPositionOffset|ForcedPlacement|ForcedDirection|RecordedPlay\w+|EraseBackground|Erasure|Border\w*|LengthDelta|SystemBreak|FrameBreak|NewValue)$/,
+  proprieta: /(D[xyXY]|XDelta|YDelta|DeltaX|DeltaY|SecondaryPosition|SecondaryEndPositionOffset|ForcedPlacement|ForcedDirection|RecordedPlay\w+|EraseBackground|Erasure|Border\w*|LengthDelta|SystemBreak|FrameBreak|NewValue|PedalLine(ContinuationType|NotchType|Dashed\w+|EndHookLength))$/,
 };
 
 const PASSO = 'CDEFGAB';
@@ -45,6 +45,13 @@ const FIGURA = { 10: [1, 1], 9: [1, 2], 8: [1, 4], 7: [1, 8], 6: [1, 16], 5: [1,
 export const figuraDi = (l) => { const f = FIGURA[l?.[0]]; if (!f) return null; let [a, b] = f; for (let k = 0; k < (l[1] ?? 0); k++) { a = a * 2 + 1; b *= 2; } return [a, b]; };
 const metriDi = (e) => figli(e, 'barDivisionData', 'timeSignature', 'timeSignaturesAndDivisions').map((x) => figlio(x, 'timeSignature')).filter(Boolean).map((x) => [valore(x, 'numerator'), Number(valore(x, 'denominator'))]);
 const STANGHETTE = { kNormal: 'n', kDouble: 't', kFinal: 'f', kDashed: 'd', kThick: 's', kTick: 'k', kNone: 'h', kInvisible: 'h' };
+// Un'armatura come la chiama bach: dal numero di diesis o bemolle e dal modo.
+const TONI = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#'];
+function tonoDi(x) {
+  const firma = figlio(x, 'tonalityDivisionData', 'keySignature'), segni = figli(firma, 'accidentals').map((a) => valore(a, 'noteNameAndAccidental', 'accidentalID').replace(/^.*\./, '')); if (!segni.length) return 'CM';
+  if (segni.length > 7 || !/^(sharp|flat)$/.test(segni[0]) || segni.some((s) => s !== segni[0])) return null;
+  const minore = valore(firma, 'root', 'tonalityType') === 'kKeySigMinor', q = segni.length * (segni[0] === 'sharp' ? 1 : -1); return `${TONI[7 + q + (minore ? 3 : 0)]}${minore ? 'm' : 'M'}`;
+}
 const CORONE = { kNormal: 'fermup', kShort: 'fermshort', kLong: 'fermlong' };
 const parola = (id) => id.replace(/^.*\./, '').replace(/Text$/, '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
 
@@ -83,9 +90,16 @@ export const EVENTI = {
   BarDivisionEventDefinition: { nome: 'Time signatures', leggi: (e, c) => {
     const x = c.elemento('BarDivisionElementTableDefinition', valore(e, 'barDivisionElementID')), tipo = valore(x, 'barDivisionData', 'barlineChangeIfAny', 'type');
     if (tipo && !STANGHETTE[tipo]) c.altro(`Barline ${tipo.slice(1)}`);
-    c.dove.metri.push({ pos: c.pos, metri: metriDi(x), nascosto: c.valoreProprieta(e, 'kTimeSignatureHide') !== undefined, stanghetta: STANGHETTE[tipo] ?? null });
+    c.dove.metri.push({ pos: c.pos, metri: metriDi(x), lunga: valore(x, 'barDivisionData', 'irregularBarLength') ? frazione(valore(x, 'barDivisionData', 'irregularBarLength')) : null, nascosto: c.valoreProprieta(e, 'kTimeSignatureHide') !== undefined, stanghetta: STANGHETTE[tipo] ?? null });
   }, sue: ['kTimeSignatureHide'] },
-  TonalityDivisionEventDefinition: { nome: 'Key signatures', leggi: (e, c) => { const k = figlio(c.elemento('TonalityDivisionElementTableDefinition', valore(e, 'tonalityDivisionElementID')), 'tonalityDivisionData', 'keySignature'); if (figli(k, 'accidentals').length) c.altro('Key signature'); } },
+  TonalityDivisionEventDefinition: { nome: 'Key signatures', leggi: (e, c) => { const id = figli(e).find((x) => /ElementID$/.test(x.nome))?.valore, tono = tonoDi(c.elemento('TonalityDivisionElementTableDefinition', id)); if (!tono) return c.altro('Key signature that bach cannot write'); c.dove.toni.push({ pos: c.pos, tono }); } },
+  PedalLineEventDefinition: { nome: 'Pedal lines', leggi: (e, c) => { const tipo = valore(e, 'pedalLineType'); if (tipo !== 'kSustainPedal') return c.altro(`Pedal ${tipo.slice(1)}`); c.dove.pedali?.push({ pos: c.pos, dur: c.dur }); }, sue: ['kSustainPedalSignAppearance'] },
+  ArpeggioEventDefinition: { nome: 'Arpeggios', leggi: (e, c) => { c.dove.arpeggi?.push({ pos: c.pos }); if (/Down|NonArp/.test(valore(e, 'arpeggioType'))) c.altro(`Arpeggio ${valore(e, 'arpeggioType').slice(1)}, written as a plain one`); } },
+  LyricEventDefinition: { nome: 'Lyrics', leggi: (e, c) => {
+    const x = c.elemento('LyricElementTableDefinition', valore(e, 'lyricElementID')), testo = valore(x, 'text'), riga = Number(valore(x, 'lineNumber')); if (!testo) return;
+    if (riga || valore(x, 'lineType') !== 'kVerse') return c.altro('Lyrics below the first line');
+    c.dove.sillabe?.push({ pos: c.pos, testo: testo + (/^k(Start|Middle)$/.test(valore(x, 'syllableType')) ? '-' : '') });
+  } },
   ImmediateTempoChangeEventDefinition: { nome: 'Tempo', leggi: (e, c) => {
     const d = figlio(e, 'data'), t = Number(valore(d, 'absoluteTempo', 'tempoValue')), l = tipato(valore(d, 'absoluteTempo', 'beatUnits')), testo = valore(d, 'text');
     const figura = Array.isArray(l) ? figuraDi(l[0]) : null;
@@ -100,7 +114,7 @@ export const EVENTI = {
     const d = figlio(e, 'pauseData'), tipo = valore(d, 'pauseType'), lunga = valore(d, 'fermataDuration'), segno = tipo === 'kFermata' ? CORONE[lunga] : null;
     if (!segno || !c.dove.pause) c.altro({ kFermata: `Fermata of type ${lunga.slice(1)}`, kBreathMark: 'Breath mark', kCaesura: 'Caesura' }[tipo] ?? `Pause ${tipo}`); else c.dove.pause.push({ pos: c.pos, segno });
   } },
-  GradualTempoChangeEventDefinition: { nome: 'rit., accel.', leggi: (e, c) => { const d = figlio(e, 'data'), fine = Number(valore(d, 'finalTempoPercent')); c.dove.tempi.push({ pos: c.pos, dur: c.dur, testo: valore(d, 'abbreviatedText') || valore(d, 'text') || parola(valore(d, 'presetID')) }); if (fine && fine !== 100) c.altro(`Gradual speed change of “${valore(d, 'text')}” (to ${fine}%): written, not played`); } },
+  GradualTempoChangeEventDefinition: { nome: 'rit., accel.', leggi: (e, c) => { const d = figlio(e, 'data'), fine = Number(valore(d, 'finalTempoPercent')); c.dove.tempi.push({ pos: c.pos, dur: c.dur, testo: valore(d, 'abbreviatedText') || valore(d, 'text') || parola(valore(d, 'presetID')) }); if (fine && fine !== 100) c.altro(valore(d, 'text') ? `Gradual speed change of “${valore(d, 'text')}” (to ${fine}%): written, not played` : 'Gradual speed change without text, not played'); } },
 };
 // Microsecondi per pulsazione, senza decimali: il numero più corto che li dà di nuovo.
 export function velocita(t) {

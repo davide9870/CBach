@@ -210,8 +210,8 @@ export function attacca(base) {
   let foglio = null;
   function sposta(c, tela, d, pezzi, fino, y, h) {
     const [x0] = pezzi[0], px = (n) => Math.round(n * d), su = px(y), alto = Math.ceil(h * d), larga = px(fino) - px(x0); if (larga < 1 || pezzi.every(([da, a]) => a - da < 1)) return;
-    foglio ??= document.createElement('canvas'); foglio.width = larga; foglio.height = alto; const f = foglio.getContext('2d'); f.drawImage(tela, -px(x0), -su);
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = colore('bgcolor', '#fff'); c.fillRect(px(x0), su, larga, alto);
+    foglio ??= document.createElement('canvas'); foglio.width = larga; foglio.height = alto; const f = foglio.getContext('2d'); f.drawImage(tela, -px(x0), (tela.su ?? 0) - su);
+    c.save(); c.setTransform(1, 0, 0, 1, 0, -(tela.su ?? 0)); c.imageSmoothingEnabled = false; c.fillStyle = colore('bgcolor', '#fff'); c.fillRect(px(x0), su, larga, alto);
     c.drawImage(foglio, 0, 0, 1, alto, px(x0), su, larga, alto);
     for (const [da, a, quanto] of pezzi) { const w = px(a) - px(da); if (w > 0) c.drawImage(foglio, px(da) - px(x0), 0, w, alto, px(da + quanto), su, w, alto); }
     c.restore();
@@ -241,7 +241,7 @@ export function attacca(base) {
     if (Number(leggi(chiedi('getdomain'))[1]) > 0) pulisciInizio(c, s, rigo, inizio, sinistra, H);
     for (const [v, { r, nome }] of inizio) {
       const segni = disegno(chiaveA(v, misuraInizio(rigo, v, sinistra)), null, armatura(nome)); if (s.mie.has(v)) serve = Math.max(serve, segni.length ? (larghezza(segni) + DOPO_ARMATURA) * 6 : 0);
-      const chiave = base.chiavi?.fineChiave?.(v); c.fillStyle = col; scriviArmatura(c, segni, Math.max(DOPO_CHIAVE * r.sp, chiave ? chiave + .4 * r.sp : 0), r);
+      const chiave = base.chiavi?.fineChiave?.(v); c.fillStyle = col; scriviArmatura(c, segni, Math.max((base.chiavi?.inizioRigo?.(r) ?? 0) + DOPO_CHIAVE * r.sp, chiave ? chiave + .4 * r.sp : 0), r);
     }
     // Se un'altra voce ha un'armatura sua, quel posto c'è già.
     const gia = Math.max(0, ...s.keys.map((k, i) => (s.mie.has(i + 1) || !armatura(k)?.quinte ? 0 : (larghezza(disegno('G', null, armatura(k))) + DOPO_ARMATURA) * 6)));
@@ -251,7 +251,7 @@ export function attacca(base) {
   // e si riscrivono le righe e le armature di bach delle altre voci.
   function pulisciInizio(c, s, rigo, inizio, sinistra, H) {
     const tutti = s.keys.map((_, i) => rigo(i + 1, misuraInizio(rigo, i + 1, sinistra))).filter(Boolean); if (!posto || !tutti.length) return;
-    const sp = tutti[0].sp, da = Math.max(3.95 * sp, ...tutti.map((_, i) => (base.chiavi?.fineChiave?.(i + 1) ?? 0) + .1 * sp)), fino = sinistra - .1 * sp, sfuma = Math.max(da, fino - sp);
+    const sp = tutti[0].sp, da = Math.max((base.chiavi?.inizioRigo?.(tutti[0]) ?? 0) + 3.95 * sp, ...tutti.map((_, i) => (base.chiavi?.fineChiave?.(i + 1) ?? 0) + .1 * sp)), fino = sinistra - .1 * sp, sfuma = Math.max(da, fino - sp);
     const su = tutti[0].y0 - 3.2 * sp /* più su c'è il metronomo del momento, che bach lascia scritto */, giu = Math.min(H - 18, tutti.at(-1).y1 + 8 * sp), sfondo = colore('bgcolor', 'rgba(255,255,255,1)'), g = c.createLinearGradient(sfuma, 0, fino, 0);
     g.addColorStop(0, sfondo); g.addColorStop(1, sfondo.replace(/,[^,]*\)$/, ',0)')); c.fillStyle = sfondo; c.fillRect(da, su, sfuma - da, giu - su); c.fillStyle = g; c.fillRect(sfuma, su, fino - sfuma, giu - su);
     c.strokeStyle = colore('staffcolor', '#000'); c.lineWidth = 1; const righe = new Set();

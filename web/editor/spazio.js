@@ -203,17 +203,19 @@ export function attacca(base) {
   function adatta() {
     clearTimeout(attesa); attesa = 0; if (!base.acceso) return;
     if (base.spazioFermo || motore.occupato(o) || base.ascolto?.staSuonando?.(o)) { chiedi(400); return; }
-    const ora = numeri(); if (testo(ora) !== scritto) minimi = [...suoi.get(testo(ora)) ?? ora];
+    const ora = numeri(), quasi = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < (i === a.length - 1 ? 6 : 1.5)); if (testo(ora) !== scritto) minimi = [...suoi.get(testo(ora)) ?? ora];
     // Con la grandezza su «Auto» il riquadro e i righi cambiano insieme: si ricontrolla finché torna.
     base.legature?.aggiorna?.(); esterni.aggiorna();   // prima le legature di adesso, poi i segni che ne escono
     for (let giro = 0; giro < 4; giro++) {
       const adesso = numeri(), vuole = serve(adesso)?.map((v, i) => Math.max(minimi[i] ?? 26, v)); if (!vuole) return;
       // Chi è già a posto resta fermo, se no a ogni giro si sposta di una frazione e lo score non torna mai uguale.
-      vuole.forEach((v, i) => { if (Math.abs(v - (adesso[i] ?? 26)) < 1.5) vuole[i] = adesso[i] ?? 26; });
+      vuole.forEach((v, i) => { if (v - (adesso[i] ?? 26) < 1.5 && v - (adesso[i] ?? 26) > (i === vuole.length - 1 ? -6 : -1.5)) vuole[i] = adesso[i] ?? 26; });
       if (vuole.every((v, i) => v === (adesso[i] ?? 26))) break;
       motore.cambia(o, 'voicespacing', testo(vuole)); scritto = testo(numeri()); suoi.delete(scritto); suoi.set(scritto, minimi); if (suoi.size > 100) suoi.delete(suoi.keys().next().value);
       motore.avanza(0); motore.disegna(o);
     }
+    // Con «Auto» i giri possono finire a un passo da dove erano partiti: si torna lì, se no altrorigo.js rifà tutto per niente.
+    const fine = numeri(); if (testo(fine) !== testo(ora) && quasi(fine, ora)) { motore.cambia(o, 'voicespacing', testo(ora)); scritto = testo(numeri()); suoi.set(scritto, minimi); motore.avanza(0); }
     firma = impronta(); base.riquadro?.chiedi(); base.ridisegna();
   }
   const impronta = () => `${motore.leggi(o, 'voicespacing')} ${motore.leggi(o, 'clefs')} ${motore.leggi(o, 'vzoom')} ${(motore.chiedi(o, 'dump body') ?? []).map(([, t]) => t).join(' ')}`;
@@ -223,7 +225,8 @@ export function attacca(base) {
   via.push(motore.su('cambio', (x) => { if (x === o) chiedi(); }), base.su('acceso', (si) => { dyn.nascondi(si); esterni.aggiorna(); if (si) { firma = ''; chiedi(); } }), base.su("azione", () => { firma = ""; chiedi(); }));
   // Come in Dorico le dinamiche non spostano le note: senza questo bach apre un buco dopo la nota che ne ha una.
   if (motore.leggi(o, 'dynamicsaffectspacing') === '2') motore.cambia(o, 'dynamicsaffectspacing', '0');
-  base.spazio = { ingombri, scatole: () => ultime, stesso: (a, b) => stessoRigo(righi(), a, b), coperta: (...z) => base.acceso && coperta(...z), get basso() { return base.acceso ? basso : 0; }, dinamiche: dyn, scostamento: (voce, x) => (base.acceso ? dyn.giu(voce, x) : 0), get alzataTempi() { return base.acceso ? alzata : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
+  base.spazio = { proprio: (era) => { const ora = testo(numeri()); if (era !== scritto || ora === scritto) return; scritto = ora; suoi.set(scritto, minimi); },   // altrorigo.js ha allargato uno spazio scritto qui: non è una scelta della persona
+    ingombri, scatole: () => ultime, stesso: (a, b) => stessoRigo(righi(), a, b), coperta: (...z) => base.acceso && coperta(...z), get basso() { return base.acceso ? basso : 0; }, dinamiche: dyn, scostamento: (voce, x) => (base.acceso ? dyn.giu(voce, x) : 0), get alzataTempi() { return base.acceso ? alzata : 0; }, adatta, chiedi() { firma = ''; chiedi(); } };
   chiedi();
   return () => { clearTimeout(attesa); via.forEach((f) => f()); if (base.legature) { delete base.legature.ritocca; delete base.legature.dorico; } delete base.spazio; };
 }

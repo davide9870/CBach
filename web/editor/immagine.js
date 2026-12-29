@@ -18,7 +18,7 @@ export async function immagine(base) {
   // bach dispone il brano mentre disegna: dopo ogni cambio di misura o di posto serve un disegno prima di fidarsi.
   // Anche le parti cambiano la disposizione mentre disegnano (il posto dell'armatura a inizio rigo): si disegna con loro.
   const sistema = () => { for (let n = 0; n < 2; n++) { motore.avanza(0); riquadro.disegna(); } };
-  base.spazioFermo = true;   // spazio.js aspetta: con la misura dell'immagine cambierebbe lo spazio fra i righi, e non tornerebbe uguale
+  riquadro.tutta(true); base.spazioFermo = true;   // spazio.js aspetta: con la misura dell'immagine cambierebbe lo spazio fra i righi, e non tornerebbe uguale
   try {
   const torna = vista(motore, o, sistema), lascia = fermaVerticale(motore, o, sistema); motore.invia(o, 0, 'scroll horizontal 0'); sistema();
   const b = esporta(motore, o, 'png'), v = new DataView(b.buffer, b.byteOffset), W = v.getUint32(16), H = v.getUint32(20);
@@ -41,7 +41,7 @@ export async function immagine(base) {
   }
   const fatto = await new Promise((f) => uscita.toBlob(f, 'image/png')); if (!fatto) throw new Error('the image is too large for this browser');
   return new Uint8Array(await fatto.arrayBuffer());
-  } finally { base.spazioFermo = false; }
+  } finally { base.spazioFermo = false; riquadro.tutta(false); riquadro.chiedi(); }
 }
 // Con vzoom «Auto» bach sceglie la grandezza dalla scatola e può cambiarla a metà strada: immagine e foglio non
 // coinciderebbero. Per il tempo dell'esportazione si scrive il numero che vale adesso.

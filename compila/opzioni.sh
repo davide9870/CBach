@@ -17,10 +17,12 @@ if [ "$T" = wasm ]; then
   AR="esterni/emscripten/bin/llvm-ar"; NM="esterni/emscripten/bin/llvm-nm"
   # MEMORY64=2: long e puntatori a 64 bit nel codice, come su Mac, ma il file
   # finale è wasm32 e quindi non chiede nulla di speciale al browser.
-  COMUNI="-sMEMORY64=2 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm -Os"
+  COMUNI="-sMEMORY64=2 -fwasm-exceptions -sSUPPORT_LONGJMP=wasm -O2"
   # Max chiama i metodi con firme diverse da quelle vere: senza questa
   # opzione WebAssembly si ferma alla prima chiamata.
-  COLLEGA="$COMUNI -sEMULATE_FUNCTION_POINTER_CASTS=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=4MB"
+  # mimalloc: bach prende e lascia milioni di pezzetti di memoria a ogni brano caricato. Con il gestore di serie un brano
+  # grande (350 000 caratteri) si carica in 0,7 s la prima volta e in 1,1 s dopo qualche modifica; così sempre in 0,55.
+  COLLEGA="$COMUNI -sMALLOC=mimalloc -sEMULATE_FUNCTION_POINTER_CASTS=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=4MB"
 else
   CC=clang; CXX=clang++; AR=ar; NM=nm
   COMUNI="-fPIC -g1 -O1"

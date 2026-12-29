@@ -24,7 +24,7 @@ export function creaLegature(motore, oggetto, tipo, avvisa = console.warn) {
   // Per ogni arco, gli accordi che sono suoi estremi o lo sono stati: undo può riportarli.
   // Un accordo con lo stesso numero d'arco, ma che non è fra questi, è una copia.
   const noti = new Map();
-  let slot = 0, definito = "", firma = null, accordi = [], perId = new Map(), archi = [], completi = new Map();
+  let slot = 0, definito = "", firma = null, accordi = [], perId = new Map(), rifatto = false, archi = [], completi = new Map();
 
   // ---- Lettura
 
@@ -64,8 +64,11 @@ export function creaLegature(motore, oggetto, tipo, avvisa = console.warn) {
     let f = motore.firma(oggetto, slot);
     if (f === firma) return false;
     cercaSlot(); firma = f = motore.firma(oggetto, slot);
-    accordi = motore.accordi(oggetto, slot); perId = new Map(accordi.map((a) => [a.id, a]));
+    const prima = perId; accordi = motore.accordi(oggetto, slot); perId = new Map(accordi.map((a) => [a.id, a]));
     accordi.forEach((a, i) => { a.posto = i; });
+    // Tutto il brano riconsegnato (l'editor lo fa a ogni modifica): nessun accordo è quello di prima, quindi non ci sono
+    // copie da distinguere e gli archi tengono il loro numero. Rinumerarli vorrebbe dire riscriverli tutti ogni volta.
+    rifatto = prima.size > 0 && ![...prima.keys()].some((id) => perId.has(id));
     if (slot) ricomponi(); else { archi = []; completi = new Map(); }
     return true;
   }
@@ -116,7 +119,7 @@ export function creaLegature(motore, oggetto, tipo, avvisa = console.warn) {
       // Un estremo rimasto solo in un contenuto appena aperto non si tocca: non disturba.
       if (conosciuti || coppie.length) for (const x of aperti) togli(x);
       for (const [i, [x, y]] of coppie.entries()) {
-        if (i === 0 && !suoi.length && !(conosciuti && prima)) { forma(id, x, y); continue; }
+        if (i === 0 && !suoi.length && (rifatto || !(conosciuti && prima))) { forma(id, x, y); continue; }
         const n = prossimo(); x.e.id = y.e.id = n; guasti.add(x.a); guasti.add(y.a); forma(n, x, y);
       }
     }

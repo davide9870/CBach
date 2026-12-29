@@ -9,6 +9,7 @@
 //     cambi()               [ { v, m, t, p, chiave, base } ]
 //     alPunto(v, m, t)      la chiave che vale lì; anche base.chiaveA({ voce, misura, posizione })
 //     fineChiave(voce)      la x dove finisce la chiave a inizio rigo, null se la scrive bach
+//     inizioRigo({ y0, sp })  la x dove comincia il rigo, dopo i nomi degli strumenti e la graffa
 //     larghezza(cambio)     quanto è larga la chiave disegnata, in punti
 //     perNota               funzioni (nome, { voce, misura, posizione }) → nome, applicate prima dei gradi:
 //                           chi cambia altro nello score mostrato (le armature) aggiunge qui la sua
@@ -70,12 +71,13 @@ export function attacca(base) {
   // Dopo aver consegnato la musica della copia nascosta: se lo score ha tenuto le stesse altezze e gli stessi nomi
   // la copia è già in pari e non si ricarica. Con un'armatura un nome può cambiare: allora si ricarica.
   function consegnata(dato) {
-    const t = base.testo(), nomi = (x) => [...accordi(leggi(conNomi(x)))].map((a) => a.note.map((n) => n[0]).join('+')).join(' ');
-    contenuto = nomi(dato) === nomi(t) ? t : '';
+    const t = base.testo(), scritti = (x) => [...accordi(leggi(x))].map((a) => a.note.map((n) => n[0]).join('+')).join(' '), nomi = (x) => scritti(conNomi(x));
+    contenuto = nomi(dato) === scritti(base.testo({ nomi: true })) ? t : '';
   }
   Object.assign(musicaVera, { nascosto: () => nascosto, scorda: () => { contenuto = ''; }, inPari: () => contenuto !== '' });
   // Lo stesso testo come bach lo scrive, con un nome per ogni nota. Un altro oggetto: qui passano testi di ogni tipo.
   function conNomi(testo) {
+    const gia = base.conNomi(testo); if (gia) return gia;
     nomi ||= copia(); copiaAttributi(nomi); motore.cambia(nomi, 'outputpitchesgathered', '2');
     manda(nomi, proteggi(testo)); motore.avanza(0); return unisci(leggiBrano(motore, nomi));
   }
@@ -143,14 +145,15 @@ export function attacca(base) {
   let mappa = null, brano = {}; via.push(motore.su('cambio', (x) => { if (x === o) mappa = null; }));
   function struttura() {
     if (presa && brano.testo) return brano;
-    const testo = unisci(leggiBrano(motore, o)), lista = cambi(); if (testo === brano.testo && lista === brano.lista) return brano;
+    const lista = cambi(); if (motore.brano && brano.numero === motore.brano(o) && lista === brano.lista) return brano;
+    const testo = unisci(leggiBrano(motore, o)); if (testo === brano.testo && lista === brano.lista) { brano.numero = motore.brano?.(o); return brano; }
     const score = leggi(testo), sotto = segni.length ? [...conOttava(score, segni)] : null, tutti = [...conCambio(score, lista)].map(([x, q], i) => ({ ...x, q, s: sotto?.[i][1] ?? null }));   // s: il segno di ottava
-    return brano = { testo, lista, tutti, dove: decorrenze(score, lista), rigo: righi(score) };
+    return brano = { numero: motore.brano?.(o), testo, lista, tutti, dove: decorrenze(score, lista), rigo: righi(score) };
   }
   function posti() {
     if (mappa) return mappa;
-    const { tutti, dove, rigo } = struttura(), id = motore.accordi(o, 0), px = leggiFermo(chiedi('dumpnotepixelpos')).slice(1), misure = leggiFermo(chiedi('dumpmeasurepixelpos')).slice(1);
-    let i = 0; const elenco = tutti.map((x) => ({ ...x, x: Number(px[x.v - 1]?.[x.m - 1]?.[x.a - 1]?.[0]), id: x.note.length ? id[i++]?.id : null }));
+    const { tutti, dove, rigo } = struttura(), id = motore.accordi(o, 0), punti = motore.puntiNote(o), misure = leggiFermo(chiedi('dumpmeasurepixelpos')).slice(1);
+    let i = 0; const elenco = tutti.map((x) => ({ ...x, x: punti.x(x.v, x.m, x.a), id: x.note.length ? id[i++]?.id : null }));
     return mappa = { elenco, misure, dove, rigo, punti: new Map(), tuttiPunti: false };
   }
   // Teste e alterazioni di un accordo, chieste a bach solo per gli accordi che servono.
@@ -341,8 +344,9 @@ export function attacca(base) {
   // Il rigo comincia dopo il nome dello strumento e la graffa: si cerca la prima riga lunga.
   function inizioRigo({ y0, sp }) {
     const { tela } = riquadro, d = tela.width / tela.clientWidth, chiave = [y0, sp, tela.width].join(); if (inizi.has(chiave)) return inizi.get(chiave);
+    const riga = Math.round((y0 + sp) * d) - (tela.su ?? 0); if (riga < 2 || riga > tela.height - 2) return 0;   // fuori dalla fascia disegnata
     const n = Math.max(8, Math.round(40 * sp * d)), alta = Math.max(1, Math.round(d)) + 2, lente = Object.assign(document.createElement('canvas'), { width: n, height: alta }).getContext('2d', { willReadFrequently: true });
-    lente.drawImage(tela, 0, -Math.max(0, Math.round((y0 + sp) * d) - (alta >> 1))); const px = lente.getImageData(0, 0, n, alta).data;
+    lente.drawImage(tela, 0, -Math.max(0, riga - (alta >> 1))); const px = lente.getImageData(0, 0, n, alta).data;
     const scuro = (x) => { for (let y = 0; y < alta; y++) { const i = (y * n + x) * 4; if (px[i + 3] > 60 && px[i] + px[i + 1] + px[i + 2] < 500) return true; } return false; };
     let x0 = 0, fila = 0; for (let x = 0; x < n; x++) { fila = scuro(x) ? fila + 1 : 0; if (fila > 2.5 * sp * d) { x0 = (x - fila + 1) / d; break; } }
     if (inizi.size > 50) inizi.clear(); inizi.set(chiave, x0); return x0;
@@ -518,8 +522,8 @@ export function attacca(base) {
     const scelti = base.scelta(), x = musicaVera(), sel = (a) => (a.note.length ? a.note.map((n) => `sel note ${a.voce} ${a.misura} ${a.indice} ${n}`) : [`sel chord ${a.voce} ${a.misura} ${a.indice}`]);
     manda(x, 'unsel all'); for (const m of scelti.flatMap(sel)) manda(x, m);
     contenuto = ''; fai(x); motore.avanza(0);
-    const dato = unisci(leggiBrano(motore, x)), r = base.azione([proteggi(dato)]);
-    const dopo = new Map(); for (const [voce, misura, indice, n] of indirizzi(x)) { const k = `${voce} ${misura} ${indice}`; if (!dopo.has(k)) dopo.set(k, { voce, misura, indice, note: [] }); if (n) dopo.get(k).note.push(n); }
+    const dato = base.crudo(x), dopo = new Map(); for (const [voce, misura, indice, n] of indirizzi(x)) { const k = `${voce} ${misura} ${indice}`; if (!dopo.has(k)) dopo.set(k, { voce, misura, indice, note: [] }); if (n) dopo.get(k).note.push(n); }
+    const r = base.azione([proteggi(dato)], { gia: { testo: dato, scelti: { accordi: indirizzi(x), marker: [] } } });
     if (r.ok) { base.scegli([...dopo.values()]); consegnata(dato); }
     return r;
   }
@@ -563,7 +567,10 @@ export function attacca(base) {
   // ---- Ascolto: le note escono dallo score mostrato, l'altezza viene da quella vera
   function altezzeVere(note, x) {
     if (x !== o || !attivo()) return note;
-    const giuste = completa(motore.note(musicaVera()).filter(([n, t]) => n === 7 && /^(note|chord) /.test(t)).flatMap(([, t]) => leggiNote(t)));
+    const suonate = (x) => completa(motore.note(x).filter(([n, t]) => n === 7 && /^(note|chord) /.test(t)).flatMap(([, t]) => leggiNote(t)));
+    // Lo score nascosto delle azioni evita un caricamento; dopo un incolla può saltare delle misure suonando: allora si usa quello della musica vera.
+    const pari = base.inPari(); let giuste = pari ? suonate(pari) : [];
+    if (giuste.length !== note.length) giuste = suonate(musicaVera());
     if (giuste.length !== note.length) throw new Error('clef changes: the notes do not match');
     return note.map((n, i) => ({ ...n, cents: giuste[i].cents, breakpoints: giuste[i].breakpoints }));
   }
@@ -602,7 +609,7 @@ export function attacca(base) {
   }
   base.chiaveA = ({ voce, misura, posizione }) => { const [n, d] = raz(posizione); return alPunto(voce, misura, n / d); };
   if (base.legature) { base.legature.fuori = ottaveDentro; via.push(() => delete base.legature.fuori); }
-  base.chiavi = { attivo, cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, perTesta, attivi, xml, daCorreggere, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto, caselle: () => caselle, ottavaScelta, linee: () => linee, postoOttave, lineaSotto: (x, y) => !!lineaSotto(x, y), sottoOttava, scelta: () => { const q = cambioScelto(); return q && { voce: q.v, misura: q.m, posizione: raz(q.p), chiave: q.chiave }; } };
+  base.chiavi = { attivo, cambi, alPunto, fineChiave: (v) => finiChiave.get(v) ?? null, inizioRigo, larghezza: (q) => largo(q.chiave, rigo(q.v).sp, PICCOLA), perNota, perTesta, attivi, xml, daCorreggere, nomeVero, musicxml, file, disegnate: () => disegnate, alterate: () => alterate, nomeSotto: () => detto, caselle: () => caselle, ottavaScelta, linee: () => linee, postoOttave, lineaSotto: (x, y) => !!lineaSotto(x, y), sottoOttava, scelta: () => { const q = cambioScelto(); return q && { voce: q.v, misura: q.m, posizione: raz(q.p), chiave: q.chiave }; } };
   // Un altro nome per la stessa altezza, dal menu del tasto destro.
   function altroNome(n, nome) { manda(o, 'unsel all'); manda(o, `sel note ${n.v} ${n.m} ${n.a} ${n.k}`); manda(o, `pitch = ${daMostrare(nome, n, n.k)}`); motore.avanza(0); }
   let parti = null;

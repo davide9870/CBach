@@ -3,17 +3,25 @@
 
 // Come bach scrive i testi: "due parole"; `testo\ con\ [segni], che finisce al primo spazio senza
 // barra; altrimenti una parola sola. Dà un elenco: ogni elemento è un testo (un atomo) o un altro elenco.
-export function leggi(testo, atomo = (p) => p) {
-  const pila = [[]], pezzi = /\s+|\[|\]|"(?:[^"\\]|\\[^])*"|`(?:[^\s\\]|\\[^])*|(?:[^\s[\]\\]|\\[^])+/gy; let m;
-  while (pezzi.lastIndex < testo.length) {
-    const da = pezzi.lastIndex; m = pezzi.exec(testo); if (!m) throw Error(`unreadable llll at character ${da + 1}`);
-    const p = m[0];
-    if (p === '[') pila.push([]);
-    else if (p === ']') { if (pila.length < 2) throw Error('unbalanced brackets'); const l = pila.pop(); pila.at(-1).push(l); }
-    else if (p.trim()) pila.at(-1).push(atomo(p));
+const RACCHIUSO = /"(?:[^"\\]|\\[^])*"|`(?:[^\s\\]|\\[^])*/y, spazio = (c) => c === 32 || (c >= 9 && c <= 13) || (c > 127 && /\s/.test(String.fromCharCode(c)));
+// Un carattere per volta: in un brano grande si legge mezzo milione di caratteri, e così costa un quinto che con un'espressione sola.
+export function leggi(testo, atomo = null) {
+  const pila = [], fine = testo.length; let l = [], i = 0;
+  while (i < fine) {
+    const c = testo.charCodeAt(i), da = i;
+    if (spazio(c)) { i++; continue; }
+    if (c === 91) { pila.push(l); l = []; i++; continue; }
+    if (c === 93) { if (!pila.length) throw Error('unbalanced brackets'); const su = pila.pop(); su.push(l); l = su; i++; continue; }
+    if (c === 34 || c === 96) { RACCHIUSO.lastIndex = i; if (RACCHIUSO.test(testo)) i = RACCHIUSO.lastIndex; }   // virgolette mai chiuse: una parola come le altre
+    if (i === da) for (; i < fine; i++) {
+      const d = testo.charCodeAt(i);
+      if (d === 92) { if (++i >= fine) { i--; break; } } else if (d === 91 || d === 93 || spazio(d)) break;
+    }
+    if (i === da) throw Error(`unreadable llll at character ${da + 1}`);
+    const p = testo.slice(da, i); l.push(atomo ? atomo(p) : p);
   }
-  if (pila.length > 1) throw Error('unbalanced brackets');
-  return pila[0];
+  if (pila.length) throw Error('unbalanced brackets');
+  return l;
 }
 // Come leggi, per risposte di bach che più parti della pagina leggono nello stesso disegno (le misure in pixel): lo stesso
 // testo si legge una volta. L'elenco è di tutti: chi lo riceve non lo cambia.

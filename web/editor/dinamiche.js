@@ -5,6 +5,7 @@
 // Un clic senza trascinare sceglie il segno, o la forcella, e non la nota: Canc toglie solo quello.
 // Doppio clic riapre il popover delle dinamiche su quella nota. Si trascina anche sotto le acciaccature.
 import { piu } from './base.js';
+import { leggiFermo } from '../script/llll.js';
 import { allaFine, segnoScritto, velocita, CALCOLA } from './testi.js';
 
 const CMD = 2;   // interazione.js
@@ -14,11 +15,16 @@ const chi = (a) => `${a.voce} ${a.misura} ${a.indice}`;
 export function trascinaDinamiche(base) {
   const { motore, oggetto } = base;
   let preso = null, marcato = null;   // marcato: il segno o la forcella scelti, col posto dove disegnarli
-  const accordi = () => base.musica().flat().flatMap((m) => m.accordi).filter((a) => !a.pausa);
+  // Finché il brano è lo stesso base.musica() dà lo stesso elenco: a ogni movimento del mouse non si rifà.
+  let fatti = { musica: null, tutti: [], voci: new Map() };
+  const dalBrano = () => { const m = base.musica(); if (m !== fatti.musica) { const tutti = m.flat().flatMap((x) => x.accordi).filter((a) => !a.pausa); fatti = { musica: m, tutti, voci: Map.groupBy(tutti, (a) => a.voce), segni: new Map() }; } return fatti; };
+  const accordi = () => dalBrano().tutti;
   // L'accordo di bach di ciascuno (stessa voce, stesso ordine) e la x della sua testa: con delle acciaccature davanti
   // l'istante non basta, «posto» dà la x della prima di loro. Si rifanno a ogni gesto.
   let numeri = new Map();
+  let contati = null;
   const conta = () => {
+    const b = motore.brano?.(oggetto); if (b !== undefined && b === contati) return; contati = b;
     const suoi = Map.groupBy(motore.accordi(oggetto, 0), (a) => a.voce), passi = new Map();
     numeri = new Map(accordi().map((a) => { const i = passi.get(a.voce) ?? 0; passi.set(a.voce, i + 1); return [chi(a), suoi.get(a.voce)?.[i]?.id]; }));
   };
@@ -39,17 +45,21 @@ export function trascinaDinamiche(base) {
   const quota = (s) => (s[0] === 'auto' ? 0 : Math.min(1, Number(s[0]) || 0));
   const chiaveT = (a, r) => a.misura * 1000 + num(a.posizione) + r * num(a.durata);
   const soloForcella = (s) => s[1] === '|' || (s[1] === 'o' && !eForcella(s) && allaFine(s));   // segni che esistono per la forcella
-  const segniVoce = (voce) => accordi().filter((a) => a.voce === voce).flatMap((a) => segniDi(a).map((s) => ({ a, s, r: quota(s), t: chiaveT(a, quota(s)) }))).sort((p, q) => p.t - q.t || p.r - q.r);
+  const segniVoce = (voce) => { const f = dalBrano(); let l = f.segni.get(voce); if (!l) f.segni.set(voce, l = segniLetti(f.voci.get(voce) ?? [])); return l; };
+  const segniLetti = (suoi) => suoi.flatMap((a) => segniDi(a).map((s) => ({ a, s, r: quota(s), t: chiaveT(a, quota(s)) }))).sort((p, q) => p.t - q.t || p.r - q.r);
   const puntoDi = (a, r) => piu(a.posizione, [Math.round(r * a.durata[0] * 1000), a.durata[1] * 1000]);
   function xDi(a, r) {
     const q = base.posto({ voce: a.voce, misura: a.misura, posizione: puntoDi(a, r) });
     if (q && !r) q.x = testa(numeri.get(chi(a))) ?? q.x;
     return q;
   }
-  function forcelle() {
-    const tutti = accordi(), out = []; conta();
-    for (const voce of new Set(tutti.map((a) => a.voce))) {
-      const segni = segniVoce(voce), ultimo = tutti.filter((a) => a.voce === voce).at(-1);
+  // y: solo le voci che possono averne una a quell'altezza.
+  function forcelle(y = null) {
+    const { voci } = dalBrano(), out = []; conta();
+    const righi = y === null ? null : leggiFermo(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1);
+    for (const [voce, sue] of voci) {
+      if (righi) { const r = righi[voce - 1]?.[0]?.[1]?.map(Number); if (r && (y < r[0] || y > r[1] + 12 * (r[1] - r[0]))) continue; }
+      const segni = segniVoce(voce), ultimo = sue.at(-1);
       segni.forEach((i, k) => {
         if (!eForcella(i.s)) return;
         const f = segni[k + 1] ?? { a: ultimo, r: 1, s: null, t: chiaveT(ultimo, 1) }, q = xDi(i.a, i.r), z = xDi(f.a, f.r); if (!q || !z) return;
@@ -60,7 +70,7 @@ export function trascinaDinamiche(base) {
     return out;
   }
   function forcellaSotto(x, y) {
-    for (const f of forcelle()) if (x > f.x0 - .7 * f.sp && x < f.x1 + .7 * f.sp && y - giu_(f.voce, x) >= f.q.y1 + f.sp && y - giu_(f.voce, x) <= f.q.y1 + 6 * f.sp) {
+    for (const f of forcelle(y)) if (x > f.x0 - .7 * f.sp && x < f.x1 + .7 * f.sp && y - giu_(f.voce, x) >= f.q.y1 + f.sp && y - giu_(f.voce, x) <= f.q.y1 + 6 * f.sp) {
       const maniglia = Math.min(1.5 * f.sp, (f.x1 - f.x0) / 3);
       return { ...f, presa: x < f.x0 + maniglia ? 'inizio' : x > f.x1 - maniglia ? 'fine' : 'tutta' };
     }

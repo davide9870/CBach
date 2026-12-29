@@ -6,7 +6,7 @@
 // 2 su una pausa la nasconde, in qualunque voce: lo scrive l'importazione da Dorico.
 //   base.finevoce.stato()      null se non si applica; altrimenti { chiusa } per il menu
 //   base.finevoce()            mette o toglie, sulle note scelte o (in inserimento) sull'ultima prima del cursore
-import { leggiMusica } from './base.js';
+import { leggiMusicaFermo } from './base.js';
 import { leggi, leggiFermo } from '../script/llll.js';
 import { barraDi, pulsante } from './segni.js';
 
@@ -16,7 +16,7 @@ export function attacca(base) {
   const { motore, oggetto } = base, via = [];
   const chiedi = (m) => motore.chiedi(oggetto, m)?.[0]?.[1] ?? '';
   function slot() {
-    const info = (leggi(chiedi('dump header')).flatMap((e) => (Array.isArray(e?.[0]) ? e : [e])).find((e) => Array.isArray(e) && e[0] === 'slotinfo') ?? []).slice(1).filter(Array.isArray).map(([n, ...c]) => ({ n: Number(n), ...Object.fromEntries(c.map(([k, ...v]) => [k, v.join(' ')])) }));
+    const info = (leggiFermo(chiedi('dump header')).flatMap((e) => (Array.isArray(e?.[0]) ? e : [e])).find((e) => Array.isArray(e) && e[0] === 'slotinfo') ?? []).slice(1).filter(Array.isArray).map(([n, ...c]) => ({ n: Number(n), ...Object.fromEntries(c.map(([k, ...v]) => [k, v.join(' ')])) }));
     const mio = info.find((s) => s.name === NOME && s.type === 'int')?.n ?? 0, tipi = new Map(info.map((s) => [s.n, s.type]));
     let libero = 0; for (let n = ULTIMO; n > 0 && !libero; n--) if ((tipi.get(n) ?? 'none') === 'none') libero = n;
     return { mio, libero };
@@ -35,12 +35,13 @@ export function attacca(base) {
   let posti = [], firma = '';
   function guarda() {
     const voci = aggiunte(), { mio } = slot(); let nuovi = [];
+    const larga = base.riquadro.tela.clientWidth || 1e5;   // fuori dallo schermo bach non disegna pause
     if (voci.size || mio) {
       // Letto dal corpo: base.musica() nel disegno lo farebbe ripartire senza fine.
-      const musica = leggiMusica((motore.chiedi(oggetto, 'dump body') ?? []).map(([, t]) => t).join(' ')), dove = leggiFermo(chiedi('dumpnotepixelpos')).slice(1), righi = leggiFermo(chiedi('dumpmeasurepixelpos')).slice(1);
+      const musica = leggiMusicaFermo((motore.chiedi(oggetto, 'dump body') ?? []).map(([, t]) => t).join(' ')), { x: xDi } = motore.puntiNote(oggetto), righi = leggiFermo(chiedi('dumpmeasurepixelpos')).slice(1);
       musica.forEach((voce, v) => voce.forEach((m, j) => {
         const aggiunta = voci.has(v + 1), fine = mio && aggiunta ? m.accordi.findLastIndex((a) => chiude(a, mio)) : -1, vuota = aggiunta && m.accordi.every((a) => a.pausa), y = righi[v]?.[j]?.[1]?.map(Number); if (!y) return;
-        m.accordi.forEach((a, i) => { const x = Number(dove[v]?.[j]?.[i]?.[0]); if (a.pausa && Number.isFinite(x)) nuovi.push({ x, y0: y[0], y1: y[1], via: vuota || (fine >= 0 && i > fine) || (!!mio && Number((a.slot.get(mio) ?? [])[0]) === 2) }); });
+        m.accordi.forEach((a, i) => { if (!a.pausa) return; const x = xDi(v + 1, j + 1, i + 1); if (x > -60 && x < larga + 60) nuovi.push({ x, y0: y[0], y1: y[1], via: vuota || (fine >= 0 && i > fine) || (!!mio && Number((a.slot.get(mio) ?? [])[0]) === 2) }); });
       }));
       if (!nuovi.some((p) => p.via)) nuovi = [];
     }
