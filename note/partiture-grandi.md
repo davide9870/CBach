@@ -7,7 +7,7 @@
 Tempo in cui la pagina è occupata, mediana di 4 gesti per versione (annulla: 8), in secondi: oggi / versione 1 (solo editor) / versione 2 (editor e bach).
 - altezza di una nota 1,97 / 1,03 / 1,02; dinamica 1,87 / 1,00 / 1,01; articolazione 1,56 / 0,93 / 0,95
 - scrivere note (`overtype`) 2,10 / 1,35 / 0,97; annulla 1,28 / 1,16 / 1,07; apertura circa 10 in tutte
-- 27 modifiche a caso per versione: musica, suono, annulla e ripeti uguali alla consegna intera. 4 su 27 passano ancora dalla consegna intera.
+- 27 modifiche a caso per versione: musica, suono, annulla e ripeti uguali alla consegna intera. Le 4 cancellazioni passano dalla consegna intera: la prima dopo l'apertura riscrive le velocity di molte misure (dinamiche automatiche), come oggi; le seguenti cambiano una misura sola.
 - Con la versione 1, dopo l'annulla una misura si allarga o si stringe di circa 15 px (22 casi su 27); con la 2 in 1 caso, con la consegna intera di oggi in 3.
 - 29 file di prove dell'editor: stessi esiti di oggi. `finale/serie.mjs` fermata a 270 s in tutte e due.
 
