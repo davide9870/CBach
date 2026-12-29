@@ -11,6 +11,7 @@ import { leggiMusica } from './base.js';
 import { proteggi } from '../condividi.js';
 import { accordi, sposta as spostaNota, spostaNome } from './mostrato.js';
 import { barraDi, pulsante } from './segni.js';
+import { figura } from './tremolo.js';
 
 const NOME = 'altrorigo', ULTIMO = 30, GIA = 1000, ROSSO = '#d40000';
 // Il grado della riga più bassa di ogni chiave (Do centrale di bach = 35).
@@ -44,7 +45,7 @@ export function attacca(base) {
   let attesa = 0, letto = '';
   // Le chiavi con cui sono stati calcolati gli spostamenti: se cambiano, le note sull'altro rigo si rimettono al loro posto.
   let viste = null;
-  const chiavi = () => `${motore.leggi(o, 'clefs') ?? ''} ${motore.leggi(o, 'voicespacing') ?? ''} ${(base.chiavi?.cambi?.() ?? []).map((q) => `${q.v},${q.m},${q.p},${q.chiave}`).join(';')}`;
+  const chiavi = () => `${motore.leggi(o, 'vzoom') ?? ''} ${motore.leggi(o, 'clefs') ?? ''} ${motore.leggi(o, 'voicespacing') ?? ''} ${(base.chiavi?.cambi?.() ?? []).map((q) => `${q.v},${q.m},${q.p},${q.chiave}`).join(';')}`;
   function secondoChiavi(testo) {
     const score = leggi(testo), { mio } = slot(score); if (!mio) return testo;
     const distanze = new Map(); let cambiato = false;
@@ -145,6 +146,58 @@ export function attacca(base) {
     if (l > 0) c.drawImage(tela, m - mezzo - 2, s, 1, l, (m - mezzo) / k, s / k, 2 * mezzo / k, l / k);
     c.restore();
   }
+  // Una travatura tutta sull'altro rigo: bach la lascia verso il rigo di casa, con gambi lunghissimi. Si tolgono travatura
+  // e gambi di troppo e si ridisegna accanto alle note, con il gambo normale (3 spazi e mezzo) e la stessa pendenza.
+  function travatura(c, gruppo, sp, resti) {
+    const g = gruppo[0].p.gambo, inizio = gruppo[0].p, fine = gruppo.at(-1).p, pende = (fine.punta - inizio.punta) / (fine.x - inizio.x || 1);
+    const righe = Math.max(...gruppo.map((q) => q.code)), passo = .75 * sp;
+    // Quanto avanza al gambo più corto: di altrettanto si avvicina tutta la travatura.
+    const lunga = Math.min(...gruppo.map(({ p }) => {
+      const ys = p.note.map((n) => n[1]), ideale = (g > 0 ? Math.min(...ys) : Math.max(...ys)) - g * (3.5 + .75 * Math.max(0, righe - 2)) * sp;
+      return (ideale - p.punta) * g;
+    }));
+    if (lunga <= 2) return null;
+    const nuova = (x) => inizio.punta + g * lunga + pende * (x - inizio.x), vecchia = (x) => inizio.punta + pende * (x - inizio.x);
+    for (const { p } of gruppo) {
+      const da = Math.min(vecchia(p.x), nuova(p.x)), fino = Math.max(vecchia(p.x), nuova(p.x));
+      taglia(c, p.x, da - 1, fino - da + 1); resti.push([p.x, da, fino]);
+    }
+    // Poi la travatura vecchia: nel suo posto si allunga la colonna accanto, così le righe del rigo restano.
+    const { tela } = base.riquadro, k = c.getTransform().a, a = inizio.x - 2.5, z = fine.x + 2.5, alto = (righe - 1) * passo + .5 * sp;
+    const bordi = [vecchia(a) - g * 1.2, vecchia(z) - g * 1.2, vecchia(z) + g * (alto + 1.2), vecchia(a) + g * (alto + 1.2)];
+    const su = Math.min(...bordi), giu = Math.max(...bordi);
+    c.save(); c.beginPath(); c.moveTo(a, bordi[0]); c.lineTo(z, bordi[1]); c.lineTo(z, bordi[2]); c.lineTo(a, bordi[3]); c.closePath(); c.clip(); c.imageSmoothingEnabled = false;
+    c.drawImage(tela, Math.round((a - 2) * k), Math.round(su * k), 1, Math.round((giu - su) * k), a, Math.round(su * k) / k, z - a, Math.round((giu - su) * k) / k); c.restore();
+    // La nuova si disegna alla fine, o la pulizia dei tagli addizionali la intaccherebbe.
+    return () => {
+      c.fillStyle = '#000';
+      const tratto = (x0, x1, n) => { const y = (x) => nuova(x) + g * n * passo; c.beginPath(); c.moveTo(x0, y(x0)); c.lineTo(x1, y(x1)); c.lineTo(x1, y(x1) + g * .5 * sp); c.lineTo(x0, y(x0) + g * .5 * sp); c.closePath(); c.fill(); };
+      for (let n = 0; n < righe; n++) for (let i = 0; i < gruppo.length; i++) {
+        if (gruppo[i].code <= n) continue;
+        let j = i; while (gruppo[j + 1]?.code > n) j++;
+        const x0 = gruppo[i].p.x - .5, x1 = gruppo[j].p.x + .5;
+        if (j > i) tratto(x0, x1, n); else if (i) tratto(x0 - 1.2 * sp, x1, n); else tratto(x0, x1 + 1.2 * sp, n);
+        i = j;
+      }
+    };
+  }
+  // Una riga dell'altro rigo: il taglio di bach la ingrossa o le corre accanto di poco. Si toglie solo ciò che è
+  // sottile in verticale e manca in una colonna pulita di fianco: teste, gambi, travature e la riga vera restano.
+  function sfila(c, x0, x1, q, sp, pulita) {
+    const { tela } = base.riquadro, k = c.getTransform().a, alto = Math.round(1.2 * sp * k), y0 = Math.round(q * k) - (alto >> 1), da = Math.max(0, Math.round(x0 * k)), n = Math.round(x1 * k) - da, fonte = Math.round(pulita * k);
+    if (n < 1 || y0 < 0 || fonte < 0) return;
+    const pennello = tela.getContext('2d'), img = pennello.getImageData(da, y0, n, alto).data, rif = pennello.getImageData(fonte, y0, 1, alto).data;
+    const scuro = (d, i) => d[i + 3] > 8 && d[i] < 252;
+    c.save(); c.fillStyle = fondo();
+    for (let i = 0; i < n; i++) for (let r = 0; r < alto; r++) {
+      if (!scuro(img, 4 * (r * n + i))) continue;
+      let z = r; while (z + 1 < alto && scuro(img, 4 * ((z + 1) * n + i))) z++;
+      if (r > 0 && z < alto - 1 && z - r + 1 <= Math.max(3, .28 * sp * k))
+        for (let t = Math.max(0, r - 2); t <= Math.min(alto - 1, z + 2); t++) if (!scuro(rif, 4 * t)) c.fillRect((da + i) / k, (y0 + t) / k, 1 / k, 1 / k);
+      r = z;
+    }
+    c.restore();
+  }
   function disegna(c) {
     if (!attive()) return;
     if (chiavi() !== viste) attesa ||= setTimeout(rimetti, 60);
@@ -152,9 +205,23 @@ export function attacca(base) {
     // Il brano si legge dal corpo, non con base.musica(): quella dà un avviso «cambio» che fa ridisegnare, e da
     // chiamata dentro il disegno la pagina ridisegnava senza fine (le linee lampeggiavano).
     const musica = leggiMusica((motore.chiedi(o, 'dump body') ?? []).map(([, t]) => t).join(' ')), resti = []; let i = 0;
-    const perVoce = Map.groupBy(ids, (a) => a.voce);
-    musica.forEach((voce, v) => { i = 0; const suoi = perVoce.get(v + 1) ?? []; voce.forEach((mis, b) => mis.accordi.forEach((a) => {
-      if (a.pausa) return; const id = suoi[i++]?.id;
+    const perVoce = Map.groupBy(ids, (a) => a.voce), dopo = [];
+    const tutte = (a) => { const d = a.note.map((q) => Number((q.slot.get(mio) ?? [])[0]) || 0); return d.every((x) => x && x * d[0] > 0) ? Math.sign(d[0]) : 0; };
+    musica.forEach((voce, v) => { i = 0; const suoi = perVoce.get(v + 1) ?? []; voce.forEach((mis, b) => {
+      const fatte = new Set(), mie = mis.accordi.map((a) => (a.pausa ? null : suoi[i++]?.id));
+      // Le travature interamente spostate, tutte dalla stessa parte.
+      mis.accordi.forEach((a, n) => {
+        if (a.pausa || a.grazia || fatte.has(n) || !tutte(a) || !figura(a.durata).code) return;
+        const [, ...indici] = motore.compagni(o, v + 1, b + 1, n + 1).split(' ').map(Number);
+        const posti = mis.accordi.map((q, j) => j).filter((j) => indici.includes(mis.accordi[j].indice) && !mis.accordi[j].pausa && !mis.accordi[j].grazia);
+        posti.forEach((j) => fatte.add(j));
+        if (posti.length < 2 || posti.some((j) => tutte(mis.accordi[j]) !== tutte(a))) return;
+        const gruppo = posti.map((j) => ({ p: mie[j] && motore.posizioni(o, mie[j], mie[j]).accordi.find((q) => q.id === mie[j]), code: figura(mis.accordi[j].durata).code }));
+        const casa = r[v]?.[b]?.[1];
+        if (casa && gruppo.every((q) => q.p?.gambo === gruppo[0].p?.gambo && q.p?.gambo && q.code)) { const f = travatura(c, gruppo, (casa[1] - casa[0]) / 4, resti); if (f) dopo.push(f); }
+      });
+      mis.accordi.forEach((a, n) => {
+      if (a.pausa) return; const id = mie[n];
       const spostate = a.note.map((q, k) => [k, Number((q.slot.get(mio) ?? [])[0]) || 0]).filter(([, d]) => d); if (!spostate.length || !id) return;
       const p = motore.posizioni(o, id, id).accordi.find((q) => q.id === id), casa = r[v]?.[b]?.[1]; if (!p || !casa) return;
       const sp = (casa[1] - casa[0]) / 4;
@@ -176,25 +243,26 @@ export function attacca(base) {
         const [x, y, largo] = nota, w = largo || sp * 1.2, giu = altro[0] > casa[0];
         // Le righe che bach tira fuori dal nostro rigo fino alla nota si tolgono.
         for (let q = giu ? casa[1] + sp : casa[0] - sp; giu ? q < y + .3 * sp : q > y - .3 * sp; q += giu ? sp : -sp) {
-          if (q > altro[0] - sp / 2 && q < altro[1] + sp / 2) continue;                     // righe dell'altro rigo
           // Solo ai lati delle teste: passando sopra una testa se ne porterebbe via un pezzo.
           let tratti = [[x - w / 2 - sp, x + w / 2 + sp]];
           for (const [nx, ny, nw] of p.note) if (Math.abs(q - ny) < .4 * sp) {   // a mezzo spazio la riga sfiora solo il bordo: si toglie
             const a = nx - (nw || w) / 2, z = nx + (nw || w) / 2;
             tratti = tratti.flatMap(([da, fino]) => [[da, Math.min(fino, a)], [Math.max(da, z), fino]]).filter(([da, fino]) => fino - da > .4);
           }
+          if (q > altro[0] - sp / 2 && q < altro[1] + sp / 2) { sfila(c, x - 2 * sp, x + 2 * sp, q, sp, x - w / 2 - 2.6 * sp); continue; }
           for (const [da, fino] of tratti) cancella(c, da, q, fino - da);
           // Riga che sfiora il bordo di una testa: lì si copia solo dalla parte lontana, o ne uscirebbe un baffo nero.
           for (const [nx, ny, nw] of p.note) if (Math.abs(q - ny) >= .4 * sp && Math.abs(q - ny) < .65 * sp) cancella(c, nx - (nw || w) / 2, q, nw || w, Math.sign(q - ny));
           // La riga copiata si porta dietro un punto del gambo appena accorciato: si toglie anche quello.
-          if (resti.some(([gx, da, fino]) => gx === p.x && q > da && q < fino)) { c.fillStyle = fondo(); c.fillRect(p.x - 2, q - 2.4, 4, 4.8); }
+          if (resti.some(([gx, da, fino]) => gx === p.x && q > da && q < fino)) { c.fillStyle = fondo(); c.fillRect(p.x - 2, q - Math.min(2.4, .6 * sp), 4, 2 * Math.min(2.4, .6 * sp)); }
         }
         // Togliendo le righe che sfiorano una testa se ne schiaccia il bordo: la testa si rimette com'era.
         for (const [nx, ny] of p.note) {
           const { tela } = base.riquadro, k = c.getTransform().a;
-          c.save(); c.beginPath(); c.ellipse(nx, ny, .62 * sp, .48 * sp, -.35, 0, 2 * Math.PI); c.clip(); c.drawImage(tela, 0, 0, tela.width / k, tela.height / k);
+          const rossa = spostate.some(([j]) => p.note[j]?.[0] === nx && p.note[j]?.[1] === ny), g = rossa ? 1.14 : 1;   // il rosso copre anche l'orlo
+          c.save(); c.beginPath(); c.ellipse(nx, ny, .62 * g * sp, .48 * g * sp, -.35, 0, 2 * Math.PI); c.clip(); c.drawImage(tela, 0, 0, tela.width / k, tela.height / k);
           // Le note spostate di rigo si vedono in rosso (solo sullo schermo: musica ed esportazione non cambiano).
-          if (spostate.some(([j]) => p.note[j]?.[0] === nx && p.note[j]?.[1] === ny)) { c.globalCompositeOperation = 'lighten'; c.fillStyle = ROSSO; c.fillRect(nx - sp, ny - sp, 2 * sp, 2 * sp); }
+          if (rossa) { c.globalCompositeOperation = 'lighten'; c.fillStyle = ROSSO; c.fillRect(nx - sp, ny - sp, 2 * sp, 2 * sp); }
           c.restore();
         }
         // I tagli del rigo d'arrivo, che bach non conosce.
@@ -202,7 +270,9 @@ export function attacca(base) {
         for (let q = altro[0] - sp; q >= y - .3 * sp; q -= sp) c.fillRect(da, q - .5, a1 - da, 1);
         for (let q = altro[1] + sp; q <= y + .3 * sp; q += sp) c.fillRect(da, q - .5, a1 - da, 1);
       }
-    })); });
+      });
+    }); });
+    dopo.forEach((f) => f());
   }
   if (base.riquadro) via.push(base.riquadro.livello.aggiungi({ disegna(c) { if (!gia) disegna(c); gia = false; } }));
   const b = barraDi(base);

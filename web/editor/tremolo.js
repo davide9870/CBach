@@ -230,7 +230,10 @@ export function creaTremolo(base) {
       // Il gambo si ripassa: dei tagli di bach resterebbe il pezzo di mezzo.
       c.fillStyle = nero; c.fillRect(x - filo, Math.min(punta, vicina), 2 * filo, Math.abs(punta - vicina));
       // I tagli, al centro del tratto libero; se è poco, si stringono.
-      const arrivo = vicina - g * (fermo === undefined ? testa : .15 * sp), lungo = Math.max(0, g * (arrivo - punta)), passo = Math.min(.62 * sp * k, lungo / (tagli + .2)), m = (punta + arrivo) / 2;
+      const arrivo = vicina - g * (fermo === undefined ? testa : .15 * sp), lungo = Math.max(0, g * (arrivo - punta)), passo = Math.min(.62 * sp * k, lungo / (tagli + .2));
+      // Behind Bars: i tagli stanno dentro il rigo, mai sui tagli addizionali di una nota che ne sta fuori.
+      const linee = righiDi(misure, a.voce, a.misura).linee, meta = (tagli - 1) / 2 * passo + .38 * sp * k; let m = (punta + arrivo) / 2;
+      if (vicina > linee.at(-1)) m = Math.min(m, linee.at(-1) - meta); else if (vicina < linee[0]) m = Math.max(m, linee[0] + meta);
       c.save(); c.fillStyle = nero;
       for (let n = 0; n < tagli; n++) {
         const y = m + (n - (tagli - 1) / 2) * passo, w = .6 * sp * k, sale = .2 * sp * k, h = Math.min(.18 * sp * k, passo * .3);

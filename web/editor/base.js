@@ -272,7 +272,7 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   aggiungiDisegno({ prima(e) { for (let i = tasti.length - 1; i >= 0; i--) if (tasti[i] && uguale(tasti[i].c, e) && tasti[i].f(e) !== false) return true; return false; } });
   aggiungiTasto('Mod+Z', () => { annulla(); }); aggiungiTasto('Mod+Shift+Z', () => { annulla(true); });
 
-  let cartello = null, scade = 0;
+  let cartello = null, scade = 0, lucchetti = null;
   function avvisa(t) {
     if (!riquadro) return;
     if (!cartello) {
@@ -286,6 +286,9 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   function accendi(si = true) {
     if (!!si === acceso) return acceso;
     acceso = !!si; if (!acceso && cartello) cartello.hidden = true;
+    // Il lucchetto rosso di bach sulle battute bloccate non c'è in Dorico: con l'editor acceso non si disegna.
+    if (acceso) { lucchetti = motore.leggi(oggetto, 'showrhythmictreelocks') ?? '1'; motore.cambia(oggetto, 'showrhythmictreelocks', '0'); }
+    else if (lucchetti !== null) motore.cambia(oggetto, 'showrhythmictreelocks', lucchetti);
     chiama('acceso', acceso); ridisegna(); return acceso;
   }
   return {

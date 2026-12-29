@@ -1420,3 +1420,17 @@ File di altri toccati: `web/ascolto/ascolto.js` (una nota può essere divisa in 
 
 **Non provato**: Mac, Dorico, ascolto a orecchio del brano nuovo. Nel brano non ci sono due voci sullo stesso rigo.
 
+
+## 2026-12-29 (notte) — correzioni con Behind Bars
+
+**Fatto** (nessuna modifica al codice di bach, nessun parametro nuovo nelle impostazioni)
+- Corone più vicine al rigo o al gambo (`mainyshift` 49, era 62). Le definizioni già salvate in un brano restano come sono.
+- Il lucchetto rosso di bach sulle battute bloccate non si disegna quando l'editor è acceso (`base.js`).
+- Travature tutte spostate sull'altro rigo: ridisegnate accanto alle note con il gambo normale (`altrorigo.js`).
+- Tagli addizionali di troppo attorno alle note spostate tolti; rosso esteso all'orlo della testa.
+- Tremolo dentro il rigo anche per le note sui tagli addizionali (`tremolo.js`).
+- Le lineette della griglia passano dietro a note e corone.
+
+**Provato** (Chromium): segni, altrorigo, xml-dorico, correzioni, collisioni, impostazioni, spazio, incroci, voci, linea-tecniche, popover-bach, gambi, tremolo: tutte passate. Il clic sulle note spostate le sceglie (battute 6 e 11).
+
+**Non provato**: Mac, Dorico. Il difetto «le note spostate non si selezionano» non si è ripresentato. Con due voci che finiscono sullo stesso rigo a distanza di seconda, le teste si sovrappongono.

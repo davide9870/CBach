@@ -393,7 +393,7 @@ export function attacca(base) {
       const capo = new Map(); for (const l of griglia.linee) { const k = conRigo(l); if (!capo.has(k) || l.voce === mia) capo.set(k, l.voce); }
       for (const l of griglia.linee) if (capo.get(conRigo(l)) === l.voce) {
         const ottava = base.chiavi?.sottoOttava ?? (() => false), coperta = (...z) => ottava(...z) || base.spazio?.coperta?.(...z), alta = l.y0 - (l.forte ? 17 : 12);   // dove c'è un segno di ottava la griglia lascia il posto
-        if (!coperta(l.x, alta, l.x, l.y0 - 5, true)) { c.strokeStyle = l.forte ? BLU : CHIARO; c.lineWidth = 1; c.beginPath(); c.moveTo(l.x, alta); c.lineTo(l.x, l.y0 - 5); c.stroke(); }
+        if (!coperta(l.x, alta, l.x, l.y0 - 5, true)) { c.save(); c.globalCompositeOperation = 'darken'; c.strokeStyle = l.forte ? BLU : CHIARO; c.lineWidth = 1; c.beginPath(); c.moveTo(l.x, alta); c.lineTo(l.x, l.y0 - 5); c.stroke(); c.restore(); }   // passa dietro a note e corone
       }
     }
     const p = stato.attiva && base.punto(), q = p && postoDi(p);
