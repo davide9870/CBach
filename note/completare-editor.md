@@ -7,7 +7,7 @@
 ## Richiesta del 30 dicembre: Setup, pannelli, Cmd+8 (solo ciò che serve)
 - Costi in milioni di token, prima versione: Setup ridotto 58-108, pannelli laterali di Write 39-71, pannello inferiore 21-39; totale 118-218, almeno il doppio con le correzioni.
 - Setup: righi da mostrare (attributo `hidevoices` di bach), viste salvate, finestra Setup, player con più strumenti, più flow nel documento. Dopo: più flow visibili insieme.
-- Idea di Davide: interruttore per player che nasconde i tratti vuoti e mostra i suoi strumenti su un rigo solo (14-26). Provato con `voicespacing` a -42: due righi con la stessa chiave si sovrappongono, le voci restano separate. Da risolvere: pause dei soli tratti vuoti, chiavi diverse, clic, strumenti che suonano insieme.
+- Idea di Davide: interruttore per player che nasconde i tratti vuoti e mostra i suoi strumenti su un rigo solo (14-26). Al cambio si scrive solo il nome del nuovo strumento, sulla sua prima nota (deciso da Davide). Provato con `voicespacing` a -42: due righi con la stessa chiave si sovrappongono, le voci restano separate. Da risolvere: pause dei soli tratti vuoti, chiavi diverse, clic, strumenti che suonano insieme.
 - `hidevoices` provato in bach.score con tre righi: lo spazio si chiude, la musica resta nel testo e nel MusicXML. Non provati ascolto e segni della pagina.
 - Pannelli: quasi tutti i segni ci sono già nei popover; mancano i pulsanti, ffz, rffz, mfz, z del tremolo, catalogo delle tecniche, linee libere.
 - Pannello inferiore: solo Properties e Keyboard. Fuori ritornelli, tonalità, Key Editor, Mixer, Drum Pads.
