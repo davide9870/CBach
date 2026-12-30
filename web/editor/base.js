@@ -245,6 +245,9 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   // Porta x da «prima» a «dopo» cambiando solo le misure diverse; false se non si può.
   function riscrivi(x, prima, dopo) {
     if (globalThis.INTERA || !prima) return false;
+    // Lo spazio fra i righi, che spazio.js ritocca dopo una modifica, è un attributo: non serve ricaricare il brano.
+    const SP = /\[ voicespacing [^\]]*\]/, qui = SP.exec(prima)?.[0], la = SP.exec(dopo)?.[0];
+    if (qui && la && qui !== la && x !== oggetto) { motore.cambia(x, 'voicespacing', la.slice(15, -1).trim()); prima = prima.replace(qui, la); }
     const l = misureCambiate(proteggi(prima), proteggi(dopo)); if (!l) return false;
     return !l.length || motore.misure(x, l.join(' '), doveSono(l)) === l.length;
   }
@@ -273,7 +276,7 @@ export function creaBase({ motore, oggetto, riquadro = null, ascolto = null, doc
   // Le chiavi a metà brano riscrivono un'altezza in cents con il nome che bach le dà: è la stessa nota.
   const pari = (x, y) => { if (x === y) return true; const z = piano(crudo(oggetto, 2)).split(' '), a = x.split(' '), b = y.split(' '); return a.length === b.length && b.length === z.length && a.every((p, i) => p === b[i] || p === z[i]); };
   function diretta(elenco, esito) {
-    const [m] = elenco; if (!/^\s*(cents|velocity)\s*=\s*-?[\d.]+\s*$|^\s*setslot\s*\[\s*2[0-4]\s[^[\]]*\]\s*$/.test(m)) return null;
+    const [m] = elenco; if (!/^\s*(cents|velocity)\s*(=\s*-?|=\s*\1\s*[+-]\s*|[+-]\s*)[\d.]+\s*$|^\s*setslot\s*\[\s*2[0-4]\s[^[\]]*\]\s*$/.test(m)) return null;
     const prima = testo(), scelti = indirizzi(oggetto); if (!scelti.accordi.length || scelti.accordi.length > 40 || scelti.marker.length) return null;
     const dv = dividi(prima), dm = dividi(crudo(oggetto));
     if (/^\s*cents/.test(m)) for (const [v, b] of scelti.accordi) if (piano(dv.voci[v - 1]?.misure[b - 1] ?? 'a') !== piano(dm.voci[v - 1]?.misure[b - 1] ?? 'b')) return null;   // altezze spostate da una chiave

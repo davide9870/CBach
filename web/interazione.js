@@ -126,6 +126,7 @@ export function creaInterazione(motore, riquadro, { tipo, selezione = null, apri
     const u = e.deltaMode === 1 ? 16 : 1, zoom = e.metaKey || e.ctrlKey;
     // In verticale scorre il riquadro, salvo che bach voglia la rotella (finestra di uno slot); i due assi insieme.
     const f = zoom ? null : scorrevole(), giu = f && !motore.scorre(oggetto, Math.sign(e.deltaY));
+    if (f && giu && riquadro.moto?.rotella(e.deltaX * u, e.deltaY * u)) return; else riquadro.moto?.ferma();
     if (giu) f.scrollTop += e.deltaY * u;
     if (giu && !e.deltaX) return;
     manda(ROTELLA, e, 0, -e.deltaX * u / 375, giu ? 0 : -e.deltaY * u / (zoom ? 60 : 15), zoom ? CMD | (e.shiftKey ? SHIFT : 0) : modificatori(e));

@@ -33,8 +33,12 @@ export function creaRiquadro(motore, oggetto, elemento) {
     motore.invia(oggetto, 0, 'refresh');   // bach tiene i livelli già disegnati, che sono della fascia di prima
     return true;
   }
+  const posa = (f) => { tela.dataset.fascia = f ? '1' : ''; tela.style.objectFit = f ? 'contain' : ''; tela.style.objectPosition = f ? `0 ${f.su / d}px` : ''; };
+  // solo bach, sulla tela, nella fascia e nel punto che ci sono adesso.
+  function dipingi(dd = d, W = w) { for (const f of prima) f(); motore.schermo.prepara(superficie, W, h, dd); motore.disegna(oggetto, superficie); }
+  let moto = null;
   function disegna() {
-    attesa = 0; if (!w || !h) return;
+    attesa = 0; if (!w || !h || moto?.trattieni()) return;
     // Con altre chiavi o voci bach cambia l'altezza della propria scatola, come in Max: qui comanda la pagina.
     if (Math.abs(motore.altezza(oggetto) - h) > 0.5) adatta();
     fascia(); for (const f of prima) f();
@@ -53,9 +57,12 @@ export function creaRiquadro(motore, oggetto, elemento) {
   const occhio = new ResizeObserver(misura); occhio.observe(elemento);
   window.addEventListener('resize', misura); misura();
   return {
-    tela, oggetto, chiedi, disegna, prima, dopo, brano: () => motore.brano?.(oggetto),
+    tela, oggetto, chiedi, disegna, prima, dopo, posa, dipingi, passi: new Set(), pronto: () => !attesa, larga: () => moto?.larga || tela.clientWidth,   // quanto è largo ciò che si disegna adesso
+    // I punti in verticale che si stanno disegnando adesso, o null se è tutta la scatola.
+    banda: () => { const f = motore.schermo.fascia; return f && tela.dataset.fascia ? [f.su / f.d, (f.su + f.alta) / f.d] : null; }, grande: () => [w, h, d], tutto() { cancelAnimationFrame(attesa); attesa = 0; fascia(true); disegna(); },
+    get moto() { return moto; }, set moto(m) { moto = m; }, brano: () => motore.brano?.(oggetto),
     guarda(f) { vedi = f; chiedi(); },
-    scorso() { if (fascia()) chiedi(); },              // il riquadro è scorso in verticale
+    scorso() { if (moto?.verticale()) return; if (fascia()) chiedi(); },              // il riquadro è scorso in verticale
     tutta(si) { intera = si; fascia(true); },          // immagine.js: la tela intera per un momento
     chiudi() { smetti(); occhio.disconnect(); window.removeEventListener('resize', misura); cancelAnimationFrame(attesa); motore.schermo.dimentica(superficie); tela.remove(); },
   };

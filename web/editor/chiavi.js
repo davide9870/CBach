@@ -242,7 +242,7 @@ export function attacca(base) {
       if (x.chiave === x.base) continue;
       c.fillStyle = colore('bgcolor', '#fff'); c.fillRect(riga - .05 * sp, r.y0 - 2.6 * sp, fino + .3 * sp, 10 * sp);
       // Le righe cadono su punti interi dello schermo, come quelle di bach.
-      const d = riquadro.tela.width / riquadro.tela.clientWidth, spessa = Math.max(1, Math.round(d));
+      const d = riquadro.tela.width / riquadro.larga(), spessa = Math.max(1, Math.round(d));
       c.fillStyle = colore('staffcolor', '#000'); for (let i = 0; i < 5; i++) c.fillRect(riga, Math.round((r.y0 + i * sp) * d - spessa / 2) / d, fino + .3 * sp, spessa / d);
       c.fillStyle = colore('clefcolor', '#000'); c.font = corpo(sp); c.textAlign = 'left'; c.fillText(CHIAVI[x.chiave].segno, da, r.y1 - CHIAVI[x.chiave].linea * sp);
       finiChiave.set(v, da + w); disegnate.push([v, x.chiave, 'inizio']);
@@ -254,7 +254,7 @@ export function attacca(base) {
   const CIFRE = { '8va': '\uE511', '8vb': '\uE51C', '15ma': '\uE515' }; let linee = [];
   // Dove stanno, senza disegnarli: lo chiede anche la griglia, che si disegna prima.
   // «tutte»: anche fuori dallo schermo, per lo spazio fra i righi, che non deve dipendere da che cosa si vede.
-  function postoOttave(W = riquadro.tela.clientWidth, tutte = false) {
+  function postoOttave(W = riquadro.larga(), tutte = false) {
     if (!ottave().some((s) => s.tipo !== 'loco')) return tutte ? [] : linee = [];
     const p0 = posti(); if (!tutte && p0.linee?.W === W) return linee = p0.linee.l;
     const l = [], posto = new Map(base.legature?.archi?.length ? base.legature.accordi.map((a) => [a.id, a.posto]) : []); if (tutte) tuttiPunti(); else p0.linee = { W, l };
@@ -349,7 +349,7 @@ export function attacca(base) {
   const inizi = new Map();
   // Il rigo comincia dopo il nome dello strumento e la graffa: si cerca la prima riga lunga.
   function inizioRigo({ y0, sp }) {
-    const { tela } = riquadro, d = tela.width / tela.clientWidth, chiave = [y0, sp, tela.width].join(); if (inizi.has(chiave)) return inizi.get(chiave);
+    const { tela } = riquadro, d = tela.width / riquadro.larga(), chiave = [y0, sp, tela.width].join(); if (inizi.has(chiave)) return inizi.get(chiave);
     const riga = Math.round((y0 + sp) * d) - (tela.su ?? 0); if (riga < 2 || riga > tela.height - 2) return 0;   // fuori dalla fascia disegnata
     const n = Math.max(8, Math.round(40 * sp * d)), alta = Math.max(1, Math.round(d)) + 2, lente = Object.assign(document.createElement('canvas'), { width: n, height: alta }).getContext('2d', { willReadFrequently: true });
     lente.drawImage(tela, 0, -Math.max(0, riga - (alta >> 1))); const px = lente.getImageData(0, 0, n, alta).data;

@@ -22,17 +22,20 @@ export function creaLivello(riquadro) {
   tela.after(foglio);
 
   let w = 0, h = 0, d = 1, attesa = 0;
-  function dipingi() {
-    cancelAnimationFrame(attesa); attesa = 0;
+  // Con «da» si riprende dalla parte numero «da» e ci si ferma dopo «tempo» millisecondi: risponde da dove riprendere, o 0.
+  function dipingi(quando, da = 0, tempo = Infinity) {
+    cancelAnimationFrame(attesa); attesa = 0; if (riquadro.moto?.moto && !riquadro.moto.dentro) return;
     const W = Math.round(w * d), su = tela.su ?? 0, H = su || tela.dataset.fascia ? tela.height : Math.round(h * d);
-    if (foglio.width !== W || foglio.height !== H) { foglio.width = W; foglio.height = H; }
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); foglio.su = su; foglio.style.objectFit = tela.style.objectFit; foglio.style.objectPosition = tela.style.objectPosition;
-    for (const p of parti) if (p.disegna) { ctx.save(); ctx.setTransform(d, 0, 0, d, 0, -su); p.disegna(ctx, w, h); ctx.restore(); }
+    const t0 = performance.now(); if (foglio.width !== W || foglio.height !== H) { foglio.width = W; foglio.height = H; da = 0; }
+    if (!da) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); } foglio.su = su; foglio.style.objectFit = tela.style.objectFit; foglio.style.objectPosition = tela.style.objectPosition;
+    for (let i = da; i < parti.length; i++) { const p = parti[i]; if (!p.disegna) continue; if (i > da && performance.now() - t0 > tempo) return i; ctx.save(); ctx.setTransform(d, 0, 0, d, 0, -su); p.disegna(ctx, w, h); ctx.restore(); }
+    return 0;
   }
   const chiedi = () => { if (w) attesa ||= requestAnimationFrame(dipingi); };
   // Dopo una modifica prima si vede il disegno di bach, poi (un attimo dopo) i segni della pagina. Scorrendo si dipinge subito.
   let brano = null, poi = 0;
   const segui = (...m) => {
+    if (riquadro.moto?.dentro) { [w, h, d] = m; brano = riquadro.brano?.(); clearTimeout(poi); poi = 0; dipingi(); return; }
     const uguale = w === m[0] && h === m[1] && d === m[2]; [w, h, d] = m; const ora = riquadro.brano?.();
     if (globalThis.INTERA || !uguale) { clearTimeout(poi); poi = 0; brano = ora; dipingi(); return; }
     if (ora === brano) { if (!poi) dipingi(); return; }
@@ -68,7 +71,7 @@ export function creaLivello(riquadro) {
   casa.addEventListener('keydown', (e) => { if (e.target === tela && !e.defaultPrevented && !e.isComposing && primo('tasto', e)) { e.preventDefault(); e.stopPropagation(); } }, { signal: fine.signal });
 
   return {
-    foglio, chiedi,
+    foglio, chiedi, dipingi(W = w, H = h, D = d, da = 0, tempo = Infinity) { const era = [w, h, d]; [w, h, d] = [W, H, D]; try { return dipingi(0, da, tempo); } finally { [w, h, d] = era; } },
     aggiungi(parte) { parti.push(parte); chiedi(); return () => { const i = parti.indexOf(parte); if (i >= 0) parti.splice(i, 1); if (preso === parte) preso = null; chiedi(); }; },
     chiudi() { fine.abort(); cancelAnimationFrame(attesa); riquadro.dopo.delete(segui); mostra(null); foglio.remove(); },
   };

@@ -1,6 +1,7 @@
 // finestra.js — lo score in un riquadro con le sue due barre, indipendenti dalla pagina.
 // In verticale scorre il riquadro, alto quanto ci sta nello schermo; in orizzontale la
 // musica la muove bach, e la barra qui sotto dice e cambia dove si è.
+import { creaScorri } from './scorri.js';
 export function creaFinestra({ motore, oggetto, riquadro, casa }) {
   const finestra = document.createElement('div'), barra = document.createElement('div'), lungo = document.createElement('div');
   finestra.className = 'finestra'; barra.className = 'barra-o'; barra.setAttribute('aria-label', 'Horizontal scroll');
@@ -25,12 +26,14 @@ export function creaFinestra({ motore, oggetto, riquadro, casa }) {
   barra.addEventListener('scroll', () => {
     const corsa = barra.scrollWidth - barra.clientWidth;
     if (corsa <= 0 || Math.abs(barra.scrollLeft - messo) < 1.5) return;   // l'abbiamo mossa noi
-    messo = barra.scrollLeft; motore.vistaVai(oggetto, barra.scrollLeft / corsa); riquadro.chiedi();
+    messo = barra.scrollLeft; if (moto?.vai(barra.scrollLeft / corsa)) return; motore.vistaVai(oggetto, barra.scrollLeft / corsa); riquadro.chiedi();
   }, { signal: fine.signal });
+  const moto = globalThis.INTERA ? null : creaScorri({ motore, oggetto, riquadro, finestra, barra }); riquadro.moto = moto;
+  riquadro.sposta = (pos, K) => { const x = K ? pos / K * (barra.scrollWidth - barra.clientWidth) : 0; if (Math.abs(barra.scrollLeft - x) > .5) { barra.scrollLeft = x; messo = barra.scrollLeft; } };
   riquadro.dopo.add(allinea);
   riquadro.guarda(() => [finestra.scrollTop, finestra.scrollTop + finestra.clientHeight]);
   finestra.addEventListener('scroll', () => riquadro.scorso(), { signal: fine.signal, passive: true });
   window.addEventListener('resize', alta, { signal: fine.signal });
   alta();
-  return { chiudi() { fine.abort(); riquadro.dopo.delete(allinea); riquadro.guarda(null); barra.remove(); } };
+  return { chiudi() { fine.abort(); moto?.chiudi(); riquadro.moto = null; riquadro.dopo.delete(allinea); riquadro.guarda(null); barra.remove(); } };
 }

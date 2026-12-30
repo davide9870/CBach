@@ -72,9 +72,10 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     const n = l.trim().split(' ').map(Number); for (const c of per.values()) for (let i = 0; i < n.length; i += 2) for (const k of [-1, 0, 1]) c.sporche.add(`${n[i]} ${n[i + 1] + k}`);
     fidati.add(o); return r;
   }
+  let scelte = 0;   // cambia con il brano, l'aspetto e la scelta
   const nuovaVista = (o) => { versione++; vista.delete(o); }, nuovo = (o) => { sporchi.add(o); brani.set(o, (brani.get(o) ?? 0) + 1); nuovaVista(o); contenuto.delete(o); if (segue !== o) { if (corpi.has(o)) corpi.delete(o); } };
   // Scegliere non cambia il brano: restano buoni i testi già chiesti (non gli accordi, che dicono chi è scelto).
-  const nuovaScelta = (o) => { nuovaVista(o); const d = contenuto.get(o); if (d) for (const k of [...d.keys()]) if (!/ dump (body|header|markers|clefs|numparts|slotinfo)$/.test(k) && k !== 'g') d.delete(k); };
+  const nuovaScelta = (o) => { scelte++; nuovaVista(o); const d = contenuto.get(o); if (d) for (const k of [...d.keys()]) if (!/ dump (body|header|markers|clefs|numparts|slotinfo)$/.test(k) && k !== 'g') d.delete(k); };
   const nuovoAspetto = (o) => { brani.set(o, (brani.get(o) ?? 0) + 1); nuovaVista(o); const d = contenuto.get(o); if (d) for (const k of [...d.keys()]) if (/ dump header$/.test(k)) d.delete(k); const c = corpi.get(o); if (c) for (const k of [...c.keys()]) if (/ dump header$/.test(k)) c.delete(k); };
   detto = (o) => (o ? nuovo(o) : [...contenuto.keys()].forEach(nuovo)); detto.aspetto = (o) => o && nuovoAspetto(o);
   const accordi = (o, slot) => ricorda(contenuto, o, `a ${slot}`, () => JSON.parse(testo(M._web_accordi(o, slot)) ?? '[]')).map((a) => ({ ...a }));
@@ -100,7 +101,22 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
       return { x: (v, b, i) => Number(dato.note[v - 1]?.[b - 1]?.[i - 1]?.[0]) + dx };
     });
   }
+  // Scorrendo (scorri.js) tutto si sposta di lato della stessa quantità: la risposta di prima, spostata, è giusta a meno di un
+  // pixel, e risparmia a bach di riscrivere ogni accordo del brano. Solo per le immagini in movimento: da fermi si chiede sempre.
+  const posate = new Map();
   function posizioni(o, primo, ultimo) {
+    const s = api.muovendo; if (!s || s.o !== o) return posizioniVere(o, primo, ultimo);
+    const forma = `${api.forma(o)} ${s.chiave}`; let per = posate.get(o); if (per?.forma !== forma) posate.set(o, per = { forma, l: new Map() });
+    const k = `${primo} ${ultimo}`, c = per.l.get(k);
+    if (c) {
+      const q = c.px - s.px;
+      if (c.max + q > c.r.sinistra + 30 && c.min + q < s.b - 30) return { ...c.r, accordi: c.r.accordi.map((a) => ({ ...a, x: a.x + q, note: a.note.map((n) => [n[0] + q, ...n.slice(1)]), alterazioni: a.alterazioni.map((t) => [t[0] + q, t[1], t[2] + q, ...t.slice(3)]) })) };
+    }
+    const r = posizioniVere(o, primo, ultimo);
+    if (r.accordi.length) { const x = r.accordi.map((a) => a.x); per.l.set(k, { r: structuredClone(r), px: s.px, min: Math.min(...x), max: Math.max(...x) }); if (per.l.size > 600) per.l.delete(per.l.keys().next().value); }
+    return r;
+  }
+  function posizioniVere(o, primo, ultimo) {
     const r = JSON.parse(ricorda(vista, o, `p ${primo} ${ultimo}`, () => testo(M._web_posizioni(o, primo, ultimo)) ?? '{"accordi":[]}'));
     if (!r.accordi.length) return r;
     const grazie = grazieDi(o);
@@ -112,6 +128,7 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     return r;
   }
   const api = {
+    muovendo: null,   // { o, px, b, chiave }: scorri.js sta facendo un'immagine nel punto px
     get versione() { return versione; },   // cambia quando può essere cambiato qualcosa: per ricordare un calcolo
     compagni: (o, voce, misura, indice) => testo(M._web_compagni(o, voce, misura, indice)) ?? '',
     schermo, file: M.FS, base,
@@ -125,6 +142,7 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     // vero se bach ha messo l'attributo in grigio: con i valori attuali non ha effetto.
     disattivato: (o, nome) => con([nome], p => M._web_disattivato(o, p) === 1),
     misure: (o, t, dove = '') => seguito(o, 'misure', () => { try { return con([t], p => M._web_misure(o, p)); } finally { nuovo(o); } }, dove),
+    forma: (o) => `${brani.get(o) ?? 0}/${scelte}`,
     segui: (o, m, f) => seguito(o, m, f),   // Undo e redo lavorano in «avanza»
     altezza: o => M._web_altezza(o),
     // vero se la vista può ancora scorrere in giù (verso 1) o in su (verso -1).

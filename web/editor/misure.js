@@ -55,9 +55,13 @@ export function attacca(base) {
     return guida.map((m) => ({ da: Number(m[0][0]), a: Number(m[0][1]), y0: Number(m[1][0]) })).map((m, i, l) => ({ ...m, a: l[i + 1]?.da ?? m.a }));
   }
   const righi = () => leggiFermo(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? '').slice(1).filter((v) => Array.isArray(v?.[0])).map((v) => v[0][1].map(Number));
-  function aggiorna(w) {
+  let inizio = 0;   // dov'era la musica quando si sono letti i posti; scorrendo la striscia si sposta con lei
+  if (base.riquadro.passi) { const f = (pos, w) => { if (posti.length) { const d = inizio - pos; aggiorna(w, posti.map((p) => ({ ...p, da: p.da + d, a: p.a + d }))); inizio = pos; } }; base.riquadro.passi.add(f); via.push(() => base.riquadro.passi.delete(f)); }
+  function aggiorna(w, spostati = null) {
+    if (base.riquadro.moto?.tessera) return;
     const si = base.acceso && visibile; if (riga.hidden === si) riga.hidden = !si; if (!si) return;
-    posti = leggiPosti(); if (scelte && scelte.a > posti.length) scelte = null;
+    if (!spostati && base.riquadro.moto?.altrove && posti.length) { const p = base.riquadro.moto.pos, d = inizio - p; inizio = p; spostati = posti.map((q) => ({ ...q, da: q.da + d, a: q.a + d })); }   // bach adesso sta in un altro punto: vale la striscia letta prima
+    posti = spostati ?? leggiPosti(); if (!spostati) inizio = base.riquadro.moto?.pos ?? 0; if (scelte && scelte.a > posti.length) scelte = null;
     const sposta = tela.getBoundingClientRect().left - riga.getBoundingClientRect().left - 1, dentro = posti.map((p, i) => ({ ...p, n: i + 1 })).filter((p) => p.a > 0 && p.da < w);
     const ora = JSON.stringify([sposta, dentro.map((p) => [Math.round(p.da), Math.round(p.a), p.n]), scelte, sotto]); if (ora === visto) return; visto = ora;
     celle.replaceChildren(...dentro.map((p) => {

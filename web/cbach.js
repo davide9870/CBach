@@ -140,6 +140,7 @@ export async function creaCbach({ fianco: casa, tasti: barraTasti, db, interfacc
     legature.aggiungi(nome, riquadro, documento);
     let warp = null, griglia = null;
     // Prima dell'editor: i suoi comandi vanno sopra il riquadro che scorre, non dentro.
+    riquadro.impegnato = () => ascolto.staSuonando(oggetto) || motore.occupato(oggetto);
     const finestra = tipo === 'score' ? creaFinestra({ motore, oggetto, riquadro, casa: tela }) : null;
     const editor = tipo === 'score' ? creaEditor({ motore, oggetto, riquadro, ascolto, documento, pannello, legature: legature.legature[nome] }) : null;   // spento finché non lo si accende (cbach.editor 1)
     // I progetti di Dorico (web/dorico/) si aprono solo in uno score, con le parti dell'editor: chiavi a metà brano, 8va, righi.

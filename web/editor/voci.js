@@ -35,7 +35,7 @@ export function attacca(base) {
   let posti = [], firma = '';
   function guarda() {
     const voci = aggiunte(), { mio } = slot(); let nuovi = [];
-    const larga = base.riquadro.tela.clientWidth || 1e5;   // fuori dallo schermo bach non disegna pause
+    const larga = base.riquadro.larga() || 1e5;   // fuori dallo schermo bach non disegna pause
     if (voci.size || mio) {
       // Letto dal corpo: base.musica() nel disegno lo farebbe ripartire senza fine.
       const musica = leggiMusicaFermo((motore.chiedi(oggetto, 'dump body') ?? []).map(([, t]) => t).join(' ')), { x: xDi } = motore.puntiNote(oggetto), righi = leggiFermo(chiedi('dumpmeasurepixelpos')).slice(1);
