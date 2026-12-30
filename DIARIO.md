@@ -1698,3 +1698,10 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Provato.** In Chromium, tre rettangoli di selezione e i clic fra l'uno e l'altro: sempre la stessa altezza. `fila.mjs` e le prove delle tecniche e dei segni passano.
 
 **Non provato.** Mac. Mentre si trascinano note così alte, le note salgono sopra trilli e linea (bach risistema il rigo solo al rilascio) e i trilli possono sparire per un attimo: non corretto.
+
+### La linea saliva passandoci sopra il rettangolo di selezione (stesso ramo)
+**Fatto.** La pagina legge i punti della tela per non coprire altri segni, e il rettangolo di selezione di bach contava come segno. Col pulsante giù su un gesto di bach, linea e scritte delle tecniche tengono l'altezza di prima (`web/editor/tecniche.js`, `web/livello.js` dice se il pulsante è giù).
+
+**Provato.** In Chromium, sei rettangoli partendo da altezze diverse: linea sempre alla stessa altezza (prima saliva). `fila.mjs` e le prove di tecniche e segni passano.
+
+**Non provato.** Mac. Le altre scritte disegnate dalla pagina (non le tecniche) non sono state controllate durante la selezione.

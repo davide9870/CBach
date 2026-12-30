@@ -72,7 +72,8 @@ export function creaLivello(riquadro) {
   casa.addEventListener('keydown', (e) => { if (e.target === tela && !e.defaultPrevented && !e.isComposing && primo('tasto', e)) { e.preventDefault(); e.stopPropagation(); } }, { signal: fine.signal });
 
   return {
-    foglio, chiedi, dipingi(W = w, H = h, D = d, da = 0, tempo = Infinity) { const era = [w, h, d]; [w, h, d] = [W, H, D]; try { return dipingi(0, da, tempo); } finally { [w, h, d] = era; } },
+    foglio, chiedi, get premuto() { return premuto; },   // il pulsante è giù su un gesto di bach (nota trascinata, rettangolo di selezione)
+    dipingi(W = w, H = h, D = d, da = 0, tempo = Infinity) { const era = [w, h, d]; [w, h, d] = [W, H, D]; try { return dipingi(0, da, tempo); } finally { [w, h, d] = era; } },
     aggiungi(parte) { parti.push(parte); chiedi(); return () => { const i = parti.indexOf(parte); if (i >= 0) parti.splice(i, 1); if (preso === parte) preso = null; chiedi(); }; },
     chiudi() { fine.abort(); cancelAnimationFrame(attesa); riquadro.dopo.delete(segui); mostra(null); foglio.remove(); },
   };

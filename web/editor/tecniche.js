@@ -239,7 +239,7 @@ export function creaTecniche(base) {
     const righi = leggiFermo(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? ''), chiavi = (motore.leggi(oggetto, 'clefs') ?? '').split(/\s+/), linee = (motore.leggi(oggetto, 'stafflines') ?? '5').split(/\s+/).map(Number);
     const colore = (motore.leggi(oggetto, 'annotationcolor') ?? '').split(' ').map(Number), punti = Number(motore.leggi(oggetto, 'annotationfontsize')) || 10, carattere = (motore.leggi(oggetto, 'annotationsfont') ?? 'Arial').replace(/"/g, '');
     const d = c.getTransform().a, ostacoli = { immagine: null, presi: [] }, posati = []; let bordo = null;
-    const ora = `${motore.brano(oggetto)} ${motore.leggi(oggetto, 'zoom')} ${motore.leggi(oggetto, 'vzoom')}`; if (ora !== ricordo) { ricordo = ora; ricordi = new Map(); }
+    const ora = `${motore.brano(oggetto)} ${motore.leggi(oggetto, 'zoom')} ${motore.leggi(oggetto, 'vzoom')}`; const premuto = base.riquadro.livello.premuto; if (ora !== ricordo && !premuto) { ricordo = ora; ricordi = new Map(); }
     // Le tecniche unite da una linea che passa in vista servono tutte e due, anche se una è fuori.
     const unite = new Map(), chi = (n) => `${n.voce} ${n.misura} ${n.indice}`, batt = (n) => righi[n.voce]?.[n.misura - 1]?.[0]?.map(Number);
     const numeri = new Map(scritte.map((s) => [chi(s), s.id]));
@@ -264,7 +264,13 @@ export function creaTecniche(base) {
       // Una nota senza gambo per bach è alta come se l'avesse: valgono le teste. Non si va mai oltre il rigo vicino.
       const teste = p.note.map((t) => t[1]), su0 = p.gambo ? p.alto : Math.min(...teste) - sp / 2, giu0 = p.gambo ? p.basso : Math.max(...teste) + sp / 2;
       const altri = righi.slice(1).map((v) => v[dove.misura - 1]?.[1]?.map(Number)).filter(Boolean), fine = sotto ? Math.min(h, ...altri.map((r) => r[0]).filter((q) => q > y1)) : Math.max(0, ...altri.map((r) => r[1]).filter((q) => q < y0));
-      const cerca = () => posto({ x: x - sx, largo: sx + dx, alto: su + giu, spazio, sotto, da: sotto ? Math.max(y1, giu0) + spazio : Math.min(y0, su0) - spazio, fine, d }, ostacoli) + su;
+      const da = sotto ? Math.max(y1, giu0) + spazio : Math.min(y0, su0) - spazio, mia = `${chi(dove)} ${segno}`;
+      const cerca = () => {
+        // Col pulsante giù il rettangolo di selezione di bach sta sulla tela: la scritta resta dov'era, senza scansarlo.
+        const era = premuto ? ricordi.get(mia) : undefined;
+        if (era !== undefined) { const y = sotto ? Math.max(da + su, y0 + era) : Math.min(da - giu, y0 + era); ostacoli.presi.push({ x0: x - sx, x1: x + dx, y0: y - su, y1: y + giu }); return y; }
+        const y = posto({ x: x - sx, largo: sx + dx, alto: su + giu, spazio, sotto, da, fine, d }, ostacoli) + su; if (!tirata && !premuto) ricordi.set(mia, y - y0); return y;
+      };
       posati.push({ s, segno, x, y: null, cerca, sp, su, giu, sx, dx, mio, carattere: c.font, nota: dove, y0, y1, spazio });
     }
     // Le tecniche legate stanno sulla stessa riga, come in Dorico, con la freccia fra l'una e l'altra.
@@ -284,8 +290,9 @@ export function creaTecniche(base) {
       const libera = () => vuoto(l[0].x + l[0].dx, l.at(-1).x - l.at(-1).sx, y - .96 * sp, y - .16 * sp) && l.every((q) => vuoto(q.x - q.sx, q.x + q.dx, y - q.su, y + q.giu));
       // Con note altissime (o bassissime) la fila uscirebbe dal riquadro e non si vedrebbe più: si ferma al bordo, anche se lì tocca qualcosa.
       const limite = sotto ? h - giuMax : suMax, dentro = (v) => (sotto ? v <= limite : v >= limite); if (!dentro(y)) y = limite;
-      const prima = y; let passi = 0; const tanti = 8 * sp * d; while (!libera() && passi < tanti && dentro(y + verso / d)) { y += verso / d; passi++; } if (!libera() && dentro(y + verso / d)) y = prima;   // fermata al bordo resta lì: se no salta avanti e indietro a ogni selezione
-      if (!tirata) ricordi.set(nome, y - y0);
+      const prima = y; let passi = 0; const tanti = premuto && era !== undefined ? 0 : 8 * sp * d;   // col pulsante giù si tiene l'altezza di prima: il rettangolo di selezione non è un ostacolo
+      while (tanti && !libera() && passi < tanti && dentro(y + verso / d)) { y += verso / d; passi++; } if (tanti && !libera() && dentro(y + verso / d)) y = prima;   // fermata al bordo resta lì: se no salta avanti e indietro a ogni selezione
+      if (!tirata && !premuto) ricordi.set(nome, y - y0);
       for (const q of l) { q.y = y; ostacoli.presi.push({ x0: q.x - q.sx, x1: q.x + q.dx, y0: y - q.su, y1: y + q.giu }); }
       for (let i = 0; i + 1 < l.length; i++) tratti.push([l[i], l[i + 1]]);
     }
