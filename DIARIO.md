@@ -1622,3 +1622,5 @@ Prove e velocità (dopo l'unione con `claude/project-thread-qwytzm`, motore rico
 **Provato**: `hidevoices` in bach.score, da riga di comando, con tre righi inventati: lo spazio si chiude, la musica nascosta resta nel testo e nel MusicXML. I campi di metro e dinamiche, in Node: mancano solo ffz, rffz, mfz e il segno ¢.
 **Non provato**: ascolto con righi nascosti, segni disegnati dalla pagina, partiture grandi, Mac, Dorico dal vivo.
 **Prossimo passo**: Davide sceglie; poi i righi da mostrare e la finestra Setup.
+
+**Aggiunta, interruttore «un rigo solo» per player** (idea di Davide). Provato da riga di comando: con `voicespacing` a -42 due voci con la stessa chiave si sovrappongono e si leggono come un rigo. Le pause sono state nascoste tutte (`showrests 0`), non solo quelle dei tratti vuoti. Non provati: chiavi diverse, clic e scrittura nella pagina.
