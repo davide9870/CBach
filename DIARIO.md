@@ -1684,3 +1684,10 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Provato.** In Chromium, avanti e indietro su un brano inventato: 14 scritte legate, nessuna cambia altezza (prima 2). Fine del brano con la stanghetta intera. 18 file di prove dell'editor con gli stessi esiti di prima; fotogrammi al secondo 41-49, prima 36-55.
 
 **Non provato.** Mac; una fila più lunga di ciò che si vede con un ostacolo (per esempio una legatura) ancora fuori vista può spostarsi una volta, quando l'ostacolo compare.
+
+### Linea fra tecniche e trilli con note altissime (stesso ramo)
+**Fatto.** La linea fra tecniche spariva perché saliva oltre il bordo alto del riquadro, che contava come spazio libero: ora si ferma al bordo (`web/editor/tecniche.js`). La linea ondulata del trillo arrivava fino alla nota dopo, anche oltre la stanghetta: ora si ferma prima della stanghetta (`web/editor/segni-esterni.js`).
+
+**Provato.** In Chromium, trascinando in su con il mouse quattro note fino a molto acute (la linea resta sempre visibile) e scorrendo con i trilli. `fila.mjs`: 14 scritte, nessuna cambia altezza.
+
+**Non provato.** Mac. Con note così alte, mentre si trascina note e trilli escono dal riquadro e tornano al rilascio; se sopra non c'è posto la linea passa sotto i trilli e attraversa la legatura.

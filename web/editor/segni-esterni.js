@@ -3,6 +3,7 @@
 // note dove serve, il suo segno non va sulla pagina e lo si ridisegna più in fuori, nell'ordine di disposizione.js.
 import { creaProfilo, DISTANZE, taglia } from './disposizione.js';
 import { ingombri as archi } from '../legature.js';
+import { leggiFermo } from '../script/llll.js';
 
 // Nell'ordine in cui si allontanano dalla nota. «ai capi»: fuori solo se la nota comincia o finisce la legatura.
 const SEGNI = [
@@ -63,6 +64,8 @@ export function creaSegniEsterni(base) {
     if (!note.size) return [];
     const curve = archi(motore, base.legature), ottave = (base.chiavi?.postoOttave(undefined, true) ?? []).map((q) => ({ voce: q.s.v, x0: q.x0, x1: q.x1, y0: q.y0, y1: q.y1 }));
     const profilo = creaProfilo([...curve, ...ottave]), out = [];
+    // La linea del trillo si ferma prima della stanghetta, anche se la nota dopo è nella misura seguente.
+    const righi = leggiFermo(motore.chiedi(o, 'dumpmeasurepixelpos')?.[0]?.[1] ?? ''), stanghetta = (voce, x) => righi[voce]?.map((m) => m?.[0]?.map(Number)).find((m) => m && x >= m[0] && x < m[1])?.[1] ?? Infinity;
     for (const [id, { voce, segni }] of scelti) {
       const a = note.get(id); if (!a?.note.length) continue;
       const testa = a.note[0][2], sp = testa / 1.25, X = a.note[0][0];
@@ -70,7 +73,7 @@ export function creaSegniEsterni(base) {
       const y = a.note.map((n) => n[1]), bordo = v < 0 ? Math.min(...y, a.gambo > 0 ? a.punta : Infinity) - testa / 2 : Math.max(...y, a.gambo < 0 ? a.punta : -Infinity) + testa / 2;
       for (const i of segni) {
         const s = SEGNI[i], su = v < 0 ? s.alto : 0, giu = v < 0 ? 0 : s.alto;
-        const fine = s.nomi[0] === 'tr' ? Math.max(X + 3 * sp, (dopo.get(id) ?? X + 5 * sp) - sp) : X + .8 * sp;
+        const fine = s.nomi[0] === 'tr' ? Math.max(X + 3 * sp, Math.min(dopo.get(id) ?? X + 5 * sp, stanghetta(voce, X)) - sp) : X + .8 * sp;
         const quanto = profilo.posa({ voce, lato, bordo, sp, ...DISTANZE[s.dist], pezzi: [{ x0: X - .8 * sp, x1: fine, su, giu }] });
         const riga = bordo + v * quanto * sp;
         out.push({ id, voce, fine, onda: s.nomi[0] === 'tr', x: X, y0: riga - su * sp, y1: riga + giu * sp, sp, glifo: v > 0 ? s.sotto ?? s.glifo : s.glifo });

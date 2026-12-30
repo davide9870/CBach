@@ -281,7 +281,9 @@ export function creaTecniche(base) {
       // La fila non passa sopra numeri di misura, note o altri segni: se serve, tutta si allontana.
       const vuoto = (a, b, da, fino) => { a = Math.max(bordo, a); b = Math.min(w, b); if (b <= a) return true; for (let q = Math.floor(da * d); q <= Math.ceil(fino * d); q++) if (!rigaVuota(ostacoli.immagine, Math.floor(a * d), Math.ceil(b * d), q)) return false; return !ostacoli.presi.some((r) => r.x0 < b && r.x1 > a && r.y0 < fino && r.y1 > da); };
       const libera = () => vuoto(l[0].x + l[0].dx, l.at(-1).x - l.at(-1).sx, y - .96 * sp, y - .16 * sp) && l.every((q) => vuoto(q.x - q.sx, q.x + q.dx, y - q.su, y + q.giu));
-      const prima = y; let passi = 0; const tanti = 8 * sp * d; while (passi < tanti && !libera()) { y += verso / d; passi++; } if (passi >= tanti) y = prima;
+      // Con note altissime (o bassissime) la fila uscirebbe dal riquadro e non si vedrebbe più: si ferma al bordo, anche se lì tocca qualcosa.
+      const limite = sotto ? h - giuMax : suMax, dentro = (v) => (sotto ? v <= limite : v >= limite); if (!dentro(y)) y = limite;
+      const prima = y; let passi = 0; const tanti = 8 * sp * d; while (!libera() && passi < tanti && dentro(y + verso / d)) { y += verso / d; passi++; } if (!libera()) y = prima;
       if (!tirata) ricordi.set(nome, y - y0);
       for (const q of l) { q.y = y; ostacoli.presi.push({ x0: q.x - q.sx, x1: q.x + q.dx, y0: y - q.su, y1: y + q.giu }); }
       for (let i = 0; i + 1 < l.length; i++) tratti.push([l[i], l[i + 1]]);
