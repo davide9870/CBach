@@ -1691,3 +1691,10 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Provato.** In Chromium, trascinando in su con il mouse quattro note fino a molto acute (la linea resta sempre visibile) e scorrendo con i trilli. `fila.mjs`: 14 scritte, nessuna cambia altezza.
 
 **Non provato.** Mac. Con note così alte, mentre si trascina note e trilli escono dal riquadro e tornano al rilascio; se sopra non c'è posto la linea passa sotto i trilli e attraversa la legatura.
+
+### La linea fra tecniche saltava selezionando (stesso ramo)
+**Fatto.** Con note altissime la linea cambiava altezza a ogni selezione: la scritta «N Selected Items» in alto a sinistra contava come ostacolo, e senza posto libero la linea tornava in basso. Ora la scritta non conta e, arrivata al bordo, la linea resta lì (`web/editor/tecniche.js`).
+
+**Provato.** In Chromium, tre rettangoli di selezione e i clic fra l'uno e l'altro: sempre la stessa altezza. `fila.mjs` e le prove delle tecniche e dei segni passano.
+
+**Non provato.** Mac. Mentre si trascinano note così alte, le note salgono sopra trilli e linea (bach risistema il rigo solo al rilascio) e i trilli possono sparire per un attimo: non corretto.
