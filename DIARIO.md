@@ -1634,3 +1634,5 @@ Specifiche di Setup scritte per il prossimo thread (file del progetto, `editor-d
 Correzione di Davide alla regola precedente: gli strumenti non cambiano mai rigo. Se nella parte visibile suonano tutti, si vedono tutti i righi con le pause; quando uno non suona più, il suo rigo si nasconde (`hidevoices`). Provato in due disegni separati, non scorrendo.
 
 Deciso da Davide: se gli strumenti di un player si alternano senza suonare mai insieme, stanno su un rigo solo con il nome al cambio; se suonano anche insieme vale la regola dei righi separati.
+
+Deciso da Davide: il nome dello strumento che entra sta in un riquadro rettangolare, anche quando i righi sono due.

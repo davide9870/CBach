@@ -7,7 +7,7 @@
 ## Richiesta del 30 dicembre: Setup, pannelli, Cmd+8 (solo ciò che serve)
 - Costi in milioni di token, prima versione: Setup ridotto 64-118, pannelli laterali di Write 39-71, pannello inferiore 21-39; totale 124-228, almeno il doppio con le correzioni.
 - Setup: righi da mostrare (attributo `hidevoices` di bach), viste salvate, finestra Setup, player con più strumenti, più flow nel documento. Dopo: più flow visibili insieme.
-- Idea di Davide: interruttore per player (20-36). Strumenti che si alternano: un rigo solo, con il nome sulla prima nota del cambio. Strumenti che suonano anche insieme: ognuno sul suo rigo, con le pause; chi non suona nella parte visibile si nasconde. Specifiche: file del progetto `editor-dorico/setup/specifiche-setup.txt`.
+- Idea di Davide: interruttore per player (20-36). Strumenti che si alternano: un rigo solo, con il nome sulla prima nota del cambio. Strumenti che suonano anche insieme: ognuno sul suo rigo, con le pause; chi non suona nella parte visibile si nasconde. In tutti e due i casi il nome di chi entra sta in un riquadro rettangolare sulla prima nota, nascondibile. Specifiche: file del progetto `editor-dorico/setup/specifiche-setup.txt`.
 - `hidevoices` provato in bach.score con tre righi: lo spazio si chiude, la musica resta nel testo e nel MusicXML. Non provati ascolto e segni della pagina.
 - Pannelli: quasi tutti i segni ci sono già nei popover; mancano i pulsanti, ffz, rffz, mfz, z del tremolo, catalogo delle tecniche, linee libere.
 - Pannello inferiore: solo Properties e Keyboard. Fuori ritornelli, tonalità, Key Editor, Mixer, Drum Pads.
