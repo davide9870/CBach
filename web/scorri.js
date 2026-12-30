@@ -4,7 +4,7 @@
 // Quando manca un pezzo si disegna una tessera nuova. Fermo da poco: disegno vero, uguale a quello di sempre; poi, a riposo,
 // si preparano le tessere vicine. bach non cambia: la sua vista si mette a posto con ponte_vista_vai.
 const PASSO = 5 / 3;       // punti di musica per punto di rotella, come in bach
-const FERMO = 140, TROPPO = 90, RIPOSO = 350, CALMA = 1000, QUANTE = 6, PIXEL = 4e7, LARGA = 1.8;   // al più sei tessere e 40 milioni di pixel; una tessera è larga 1,8 volte ciò che si vede
+const FERMO = 140, RIPOSO = 350, CALMA = 1000, QUANTE = 6, PIXEL = 4e7, LARGA = 1.8;   // al più sei tessere e 40 milioni di pixel; una tessera è larga 1,8 volte ciò che si vede
 export function creaScorri({ motore, oggetto, riquadro, finestra, barra }) {
   const { tela } = riquadro, fine = new AbortController(), S = { signal: fine.signal, capture: true, passive: true };
   let larga = 0, messa = null, tessere = [], chiave = '', moto = false, attesa = 0, quieto = 0, riposo = 0, dentro = false, tessera = false, sporco = false, K = 0, a = 0, b = 0, d = 1, w = 0, h = 0, pos = 0, versoX = 1, versoY = 1, traverso = false, mosso = false;
@@ -20,7 +20,11 @@ export function creaScorri({ motore, oggetto, riquadro, finestra, barra }) {
   const buona = () => { const k = ora(); if (k !== chiave) { butta(); chiave = k; } };
   const libere = [];
   function butta() { if (lavoro?.t) libere.push(lavoro.t.tela); lavoro = null; libere.push(...tessere.map((t) => t.tela)); libere.length = Math.min(libere.length, QUANTE); tessere = []; }
+  // bach scrive in un angolo i cents sotto il puntatore e i dati della nota scelta: in una tessera scorrerebbero con la musica. Se
+  // possono esserci, ciò che sta sulla tela non diventa una tessera: se ne disegna una senza.
+  const scritte = () => Number(motore.leggi(oggetto, 'legend')) > 0 && ((tela.su ?? 0) < 25 * d || (tela.su ?? 0) + tela.height > (h - 40) * d);
   // Le cose che stanno sulla tela adesso, come tessera nel punto px.
+  const ritrai = () => { if (!scritte() && !tessere.some((t) => t.px === pos && t.su === (tela.su ?? 0))) fotografa(pos); };
   function fotografa(px, D = d, W = w, intera = true) {
     while (tessere.length && (tessere.length >= QUANTE || tessere.reduce((n, t) => n + t.tela.width * t.tela.height, tela.width * tela.height) > PIXEL)) { let i = 0, m = -1; tessere.forEach((t, k) => { const q = Math.abs(t.px - pos) + 1.5 * Math.abs(t.su / t.D - vedi()); if (q > m) { m = q; i = k; } }); libere.push(tessere.splice(i, 1)[0].tela); }
     const t = { px, D, w: W, b: b + W - w, su: tela.su ?? 0, alta: tela.height, tela: libere.pop() ?? document.createElement('canvas') }, g = t.tela.getContext('2d');
@@ -46,13 +50,11 @@ export function creaScorri({ motore, oggetto, riquadro, finestra, barra }) {
     try { va(px); if (altra && W > w) motore.disegna(oggetto); /* allargato, bach al primo disegno lascia fuori le note del tratto in più */ motore.schermo.fascia = f; riquadro.posa(f); return fa(); }
     finally { dentro = tessera = false; motore.muovendo = null; if (altra) motore.misura(oggetto, w, h, d); larga = w; }
   }
-  const soloBach = (D, W) => { motore.invia(oggetto, 0, 'refresh'); riquadro.dipingi(D, W); };
-  // Se disegnare una tessera a piena finezza ferma la pagina troppo a lungo, scorrendo se ne fanno a densità 1: un po' meno
-  // nitide finché ci si muove. Da fermi il disegno è sempre quello vero.
-  let lente = 0;
+  const soloBach = (D, W) => motore.senzaScritte(oggetto, () => { motore.invia(oggetto, 0, 'refresh'); riquadro.dipingi(D, W); });
+  // Sempre a piena finezza: con tessere meno nitide, fermandosi l'immagine sembrava messa a fuoco.
   function progetta(px, v0, v1) {
-    const D = d <= 1 || lente < TROPPO ? d : 1, W = mosso && px !== pos ? Math.round(Math.min(w * LARGA, w + K)) : w; px = Math.max(0, Math.min(K - (W - w), px));
-    return { px: px === pos ? px : D < d ? Math.round(px) : orlo(px), D, W, f: fascia(v0, v1, D), da: -1, tempo: 0 };
+    const D = d, W = mosso && px !== pos ? Math.round(Math.min(w * LARGA, w + K)) : w; px = Math.max(0, Math.min(K - (W - w), px));
+    return { px: px === pos ? px : orlo(px), D, W, f: fascia(v0, v1, D), da: -1, tempo: 0 };
   }
   // Una tessera si fa a pezzetti, uno per fotogramma: prima bach, poi i segni della pagina, a gruppi. Vero quando è finita.
   let lavoro = null; const PEZZO = 9;
@@ -65,7 +67,7 @@ export function creaScorri({ motore, oggetto, riquadro, finestra, barra }) {
       if (fine) { const F = foglio(); if (F) l.t.tela.getContext('2d').drawImage(F, 0, 0); }
     });
     sporco = true; l.tempo += performance.now() - t0; 
-    if (fine) { conta.tessere++; tessere.push(l.t); if (lavoro === l) lavoro = null; if (l.D === d) lente = lente ? (lente + l.tempo) / 2 : l.tempo; }
+    if (fine) { conta.tessere++; tessere.push(l.t); if (lavoro === l) lavoro = null; }
     return fine;
   }
   const finisci = () => { const l = lavoro; while (lavoro === l && l) pezzetto(l, Infinity); };
@@ -74,9 +76,9 @@ export function creaScorri({ motore, oggetto, riquadro, finestra, barra }) {
   // Nel suo punto esatto invece è buona tutta.
   const da = (t) => t.px + (t.px > 0 && t.px !== pos ? 24 : 0), fino = (t) => (t.px === pos || t.px + t.w - w >= K - .5 ? t.px + t.w - a : Math.floor(t.px + (t.b - a) - 70)), ampia = () => b - a + (mosso ? Math.min(w * (LARGA - 1), K) : 0);
   const copre = (t, x, v0, v1) => da(t) <= x + .01 && fino(t) > x + 1 && t.su <= v0 * t.D + 1 && t.su + t.alta >= v1 * t.D - 1;
-  // In anticipo: dove si sarà fra poco, alla velocità di adesso, manca qualcosa? Se sì si prepara quella tessera subito, una per
-  // fotogramma, invece di trovarsene due da fare insieme quando servono.
-  let inAnticipo = false, fermandosi = false, vx = 0, vy = 0, ultimo = null; const ANTICIPO = 260;
+  // In anticipo: dove si sarà fra poco, alla velocità di adesso, manca qualcosa? Se sì si comincia quella tessera, un pezzetto per
+  // fotogramma, invece di fermarsi a farla tutta quando serve.
+  let inAnticipo = false, fermandosi = false, vx = 0, vy = 0, ultimo = null; const ANTICIPO = 420;
   function velocita(t) {
     const u = ultimo; ultimo = { t, x: pos, y: vedi() }; if (!u || t - u.t > 250) { vx = vy = 0; return; }
     const q = Math.max(1, t - u.t), m = Math.min(1, q / 60); vx += ((ultimo.x - u.x) / q - vx) * m; vy += ((ultimo.y - u.y) / q - vy) * m;
@@ -93,7 +95,7 @@ export function creaScorri({ motore, oggetto, riquadro, finestra, barra }) {
   function passo(quando) {
     velocita(typeof quando === 'number' ? quando : performance.now()); const fatte = conta.tessere;
     attesa = 0; if (!moto) return; buona();
-    if (inAnticipo) { inAnticipo = false; if (!lavoro) anticipa(); if (lavoro) finisci(); }
+    if (inAnticipo) { inAnticipo = false; if (!lavoro) anticipa(); if (lavoro) pezzetto(lavoro, 60 /* pezzi più piccoli costano più copie, e si scorre peggio */); }
     const v0 = vedi(), v1 = Math.min(h, v0 + alto()), ampio = w - a, pezzi = []; let x = pos;
     // Solo in verticale: finché ciò che si vede è già sulla tela, la sposta il browser.
     if (messa && messa.pos === pos && messa.chiave === chiave && messa.n === conta.tessere && messa.p0 <= v0 * d + .5 && messa.p1 >= v1 * d - .5) return;
@@ -124,13 +126,13 @@ export function creaScorri({ motore, oggetto, riquadro, finestra, barra }) {
   function ferma() {
     clearTimeout(quieto); cancelAnimationFrame(attesa); attesa = 0; if (!moto && !sporco) return; const era = moto; moto = false; if (lavoro?.t) libere.push(lavoro.t.tela); lavoro = null; sporco = false; messa = null; conta.veri++;
     dentro = true; try { va(pos); riquadro.tutto(); } finally { dentro = false; }
-    const f = foglio(); if (f) f.style.visibility = ''; buona(); if (era && !tessere.some((t) => t.px === pos && t.su === (tela.su ?? 0))) fotografa(pos);
+    const f = foglio(); if (f) f.style.visibility = ''; buona(); if (era) ritrai();
     if (era) { clearTimeout(riposo); riposo = setTimeout(prepara, RIPOSO); }
   }
   // A riposo: due tessere grandi intorno a dove si è, prima verso dove si andava e poi dall'altra parte. Ognuna copre di lato,
   // in verticale e in obliquo. Un pezzetto per volta, e alla fine il disegno vero.
   function prepara() {
-    if (moto || dentro || riquadro.impegnato?.() || !K) return; buona();
+    if (moto || dentro) return; if (riquadro.impegnato?.() || !K) { ferma(); return; } buona();
     if (!lavoro) {
       const v0 = vedi(), l = Math.min(alto(), h), largo = w - a, era = [versoX, versoY, traverso, mosso];
       traverso = false; mosso = true;
@@ -151,10 +153,10 @@ export function creaScorri({ motore, oggetto, riquadro, finestra, barra }) {
     clearTimeout(riposo); if (moto) return true; if (riquadro.impegnato?.()) return false;
     if (sporco) { moto = true; return true; }
     if (riquadro.pronto?.() === false) riquadro.disegna(); misure(); if (!K && h <= alto()) return false; buona();
-    if (!tessere.some((t) => t.px === pos && t.su === (tela.su ?? 0))) fotografa(pos); moto = true; return true;
+    ritrai(); moto = true; return true;
   }
   // Anche senza aver scorso: aperto un brano o finita una modifica, dopo un po' di calma si preparano le tessere, così il primo gesto parte subito.
-  const calmo = () => { if (moto || dentro) return; clearTimeout(riposo); riposo = setTimeout(() => { if (moto || sporco || dentro || riquadro.impegnato?.() || riquadro.pronto?.() === false) return; misure(); if (!K) return; buona(); if (!tessere.some((t) => t.px === pos && t.su === (tela.su ?? 0))) fotografa(pos); prepara(); }, CALMA); };
+  const calmo = () => { if (moto || dentro) return; clearTimeout(riposo); riposo = setTimeout(() => { if (moto || sporco || dentro || riquadro.impegnato?.() || riquadro.pronto?.() === false) return; misure(); if (!K) return; buona(); ritrai(); prepara(); }, CALMA); };
   riquadro.dopo.add(calmo);
   const dopo = () => { clearTimeout(quieto); quieto = setTimeout(ferma, FERMO); chiedi(); };
   for (const n of ['pointerdown', 'keydown']) window.addEventListener(n, () => { clearTimeout(riposo); if (moto || sporco) ferma(); }, S);
@@ -165,7 +167,9 @@ export function creaScorri({ motore, oggetto, riquadro, finestra, barra }) {
     vai(posizione) { if (!parte()) return false; traverso = mosso = true; const p = orlo(posizione * K); if (p !== pos) versoX = Math.sign(p - pos); pos = p; dopo(); return true; },
     verticale() { if (dentro) return true; if (!parte()) return false; dopo(); return true; },
     // Un disegno chiesto da altri mentre si scorre: se il brano non è cambiato lo farà «ferma».
-    trattieni() { if (!moto || dentro) return false; if (ora() === chiave) return true; ferma(); return true; },
+    // Anche fra una tessera e l'altra, da fermi: bach è in un altro punto, e si vedrebbe quello, senza i segni della pagina.
+    trattieni() { if (!moto && !sporco || dentro) return false; if (ora() === chiave) return true; ferma(); return true; },
+    scorda() { if (dentro || !tessere.length && !lavoro) return; butta(); messa = null; if (moto || sporco) ferma(); else calmo(); },
     chiudi() { fine.abort(); riquadro.dopo.delete(calmo); clearTimeout(quieto); clearTimeout(riposo); cancelAnimationFrame(attesa); butta(); },
   };
 }

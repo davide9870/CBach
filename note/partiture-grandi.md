@@ -26,7 +26,7 @@ Demo con le tre versioni, staccata dal progetto: https://claude.ai/artifact/MWH6
 - Trappole: dopo un cambio di larghezza bach conta la posizione con quella vecchia finché non disegna, e al primo disegno lascia fuori le note del tratto nuovo. Serve un disegno a vuoto (6-10 ms).
 - Nota lenta (prima modifica dopo l'apertura, 0,5 s in più): `voicespacing` ritoccato dalla pagina faceva ricaricare tutta la copia nascosta; ora si copia l'attributo.
 - Prova di Davide sul Mac (30 dicembre), oggi / nuova: apertura 1,9 / 0,59 s; nota 0,78 / 0,14; annulla 0,41 / 0,18; fotogrammi al secondo orizzontale 29 / 114, verticale 14 / 116, obliquo 11 / 98; blocco peggiore nuovo 0,06 s.
-- Se un'immagine costa più di 90 ms, muovendosi è un po' meno nitida; da fermi è uguale.
+- 30 dicembre, difetti visti da Davide e corretti: lo zoom con Cmd e rotella non aggiornava le posizioni ricordate (strisce, dinamiche fuori posto); fra un'immagine e l'altra, da fermi, si vedeva bach in un altro punto senza segni né linea dei righi; immagini a nitidezza ridotta (tolte); griglia ricordata con la larghezza sbagliata; `legend` di bach (Cents) finiva nelle immagini. Dopo la correzione, 15 strumenti: movimento e fermo differiscono di meno di un punto.
 - 24 modifiche a caso con musica e suono uguali; prove dell'editor con gli stessi esiti di oggi (`finale/serie` fermata a 270 s in tutte e due).
 - Trappola: una modifica che non cambia nulla non crea un passo, e l'annulla dopo toglie quello prima (anche il caricamento).
 

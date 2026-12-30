@@ -229,6 +229,9 @@ export function creaTecniche(base) {
     return l;
   };
   base.spazio?.ingombri.add(ingombro); via.push(() => base.spazio?.ingombri.delete(ingombro));
+  // L'ultimo posto trovato per ogni segno, contato dal rigo: serve quando un segno esce dalla vista, perché ciò che ne resta (la fine
+  // della scritta, la linea verso il segno dopo) non salti altrove.
+  let ricordi = new Map(), ricordo = '';
   function disegna(c, w, h) {
     caselle = []; fatte = 0;
     const { scritte, serve } = stato(); testiDiBach(!serve); if (!serve) return;
@@ -236,41 +239,50 @@ export function creaTecniche(base) {
     const righi = leggiFermo(motore.chiedi(oggetto, 'dumpmeasurepixelpos')?.[0]?.[1] ?? ''), chiavi = (motore.leggi(oggetto, 'clefs') ?? '').split(/\s+/), linee = (motore.leggi(oggetto, 'stafflines') ?? '5').split(/\s+/).map(Number);
     const colore = (motore.leggi(oggetto, 'annotationcolor') ?? '').split(' ').map(Number), punti = Number(motore.leggi(oggetto, 'annotationfontsize')) || 10, carattere = (motore.leggi(oggetto, 'annotationsfont') ?? 'Arial').replace(/"/g, '');
     const d = c.getTransform().a, ostacoli = { immagine: null, presi: [] }, posati = []; let bordo = null;
+    const ora = `${motore.brano(oggetto)} ${motore.leggi(oggetto, 'zoom')} ${motore.leggi(oggetto, 'vzoom')}`; if (ora !== ricordo) { ricordo = ora; ricordi = new Map(); }
+    // Le tecniche unite da una linea che passa in vista servono tutte e due, anche se una è fuori.
+    const unite = new Map(), chi = (n) => `${n.voce} ${n.misura} ${n.indice}`, batt = (n) => righi[n.voce]?.[n.misura - 1]?.[0]?.map(Number);
+    const numeri = new Map(scritte.map((s) => [chi(s), s.id]));
+    for (const voce of new Set(scritte.map((s) => s.voce))) for (const f of file(voce)) for (let i = 0; i + 1 < f.length; i++) { const p = batt(f[i]), q = batt(f[i + 1]); if (p && q && p[0] < w && q[1] > 0) { const t = [numeri.get(chi(f[i])), numeri.get(chi(f[i + 1]))]; for (const n of [f[i], f[i + 1]]) unite.set(chi(n), t); } }
     c.save(); c.fillStyle = colore.length >= 3 && colore.every(Number.isFinite) ? `rgba(${colore.slice(0, 3).map((x) => Math.round(x * 255))},${colore[3] ?? 1})` : '#000'; c.textBaseline = 'alphabetic';
     c.strokeStyle = `rgb(${(motore.leggi(oggetto, 'bgcolor') ?? '1 1 1').split(' ').slice(0, 3).map((x) => Math.round(Number(x) * 255))})`; c.lineJoin = 'round';   // un bordo chiaro stacca il segno dal righello
     for (const s of scritte) {
       const primo = uguale(s, scelta) && s.testo === scelta.testo, mio = fra(segniScelti(), s), dove = primo && tirata?.meta ? { ...s, ...tirata.meta.n } : s;
-      const rigo = righi[dove.voce]?.[dove.misura - 1]; if (!rigo || Number(rigo[0][1]) < 0 || Number(rigo[0][0]) > w) continue;
-      const pos = motore.posizioni(oggetto, dove.id, dove.id), p = pos.accordi.find((a) => a.id === dove.id); if (!p?.note.length) continue;
+      const rigo = righi[dove.voce]?.[dove.misura - 1]; if (!rigo || !unite.has(chi(dove)) && (Number(rigo[0][1]) < 0 || Number(rigo[0][0]) > w)) continue;
+      let pos = motore.posizioni(oggetto, dove.id, dove.id), p = pos.accordi.find((a) => a.id === dove.id);
+      if (!p && unite.has(chi(dove))) { pos = motore.posizioni(oggetto, ...unite.get(chi(dove))); p = pos.accordi.find((a) => a.id === dove.id); }   // bach non dice dov'è una nota lontana, ma sì se il tratto chiesto passa in vista
+      if (!p?.note.length) continue;
       const [y0, y1] = rigo[1].map(Number), n = linee[s.voce - 1] ?? linee[0] ?? 5, testa = p.note[0][2];
       const sp = semplici.test(chiavi[s.voce - 1] ?? 'G') && n > 1 ? (y1 - y0) / (n - 1) : testa / 1.25, X = p.note[0][0];
       if (bordo === null) { bordo = pos.sinistra; c.beginPath(); c.rect(bordo - 2, 0, w, h); c.clip(); }
-      if (X < bordo - 2 || X > w) continue;
       const { codice = 0, font, sotto = false } = s.tecnica ?? {}, segno = codice ? String.fromCodePoint(codice) : s.testo;
       c.font = codice ? `${4 * sp}px "${font}"` : `${punti * sp / 6}px ${carattere}`;
       const q = c.measureText(segno), su = q.actualBoundingBoxAscent, giu = q.actualBoundingBoxDescent, sx = q.actualBoundingBoxLeft, dx = q.actualBoundingBoxRight;
       const x = codice ? X - (dx - sx) / 2 : X - testa / 2 - sp / 4, spazio = codice ? .5 * sp : .05 * sp;
+      const fuori = X < bordo - 2 || X > w, nome = `${chi(dove)} ${s.testo}`; if (fuori && !unite.has(chi(dove)) && (x + dx < bordo || X > w)) continue;
       ostacoli.immagine ??= pixel(base.riquadro.tela, c.canvas);
       // Una nota senza gambo per bach è alta come se l'avesse: valgono le teste. Non si va mai oltre il rigo vicino.
       const teste = p.note.map((t) => t[1]), su0 = p.gambo ? p.alto : Math.min(...teste) - sp / 2, giu0 = p.gambo ? p.basso : Math.max(...teste) + sp / 2;
-      const altri = righi.slice(1).map((v) => v[dove.misura - 1]?.[1]?.map(Number)).filter(Boolean), fine = sotto ? Math.min(h, ...altri.map((r) => r[0]).filter((q) => q > y1)) : Math.max(0, ...altri.map((r) => r[1]).filter((q) => q < y0));
-      const y = posto({ x: x - sx, largo: sx + dx, alto: su + giu, spazio, sotto, da: sotto ? Math.max(y1, giu0) + spazio : Math.min(y0, su0) - spazio, fine, d }, ostacoli) + su;
-      posati.push({ s, segno, x, y, sp, su, giu, sx, dx, mio, carattere: c.font, nota: dove });
+      const altri = righi.slice(1).map((v) => v[dove.misura - 1]?.[1]?.map(Number)).filter(Boolean), fine = fuori ? 0 : sotto ? Math.min(h, ...altri.map((r) => r[0]).filter((q) => q > y1)) : Math.max(0, ...altri.map((r) => r[1]).filter((q) => q < y0));
+      const y = fuori ? (ricordi.has(nome) ? y0 + ricordi.get(nome) : sotto ? Math.max(y1, giu0) + spazio + su : Math.min(y0, su0) - spazio - giu) : posto({ x: x - sx, largo: sx + dx, alto: su + giu, spazio, sotto, da: sotto ? Math.max(y1, giu0) + spazio : Math.min(y0, su0) - spazio, fine, d }, ostacoli) + su;
+      posati.push({ s, segno, x, y, sp, su, giu, sx, dx, mio, carattere: c.font, nota: dove, fuori, nome, y0 });
     }
     // Le tecniche legate stanno sulla stessa riga, come in Dorico, con la freccia fra l'una e l'altra.
     const primo = (n) => posati.find((q) => uguale(q.nota, n)), tratti = [];
     for (const voce of new Set(posati.map((q) => q.nota.voce))) for (const f of file(voce)) {
       const l = f.map(primo).filter(Boolean); if (l.length < 2) continue;
       const sotto = !!l[0].s.tecnica?.sotto, verso = sotto ? 1 : -1;
-      let y = sotto ? Math.max(...l.map((q) => q.y)) : Math.min(...l.map((q) => q.y));
+      const nota = l.some((q) => q.fuori) && l.every((q) => ricordi.has(q.nome)), alti = l.map((q) => (nota ? q.y0 + ricordi.get(q.nome) : q.y)); let y = sotto ? Math.max(...alti) : Math.min(...alti);
       // La linea non passa sopra numeri di misura, note o altri segni: se serve, tutta la fila si allontana.
-      const x0 = Math.floor((l[0].x + l[0].dx) * d), x1 = Math.ceil((l.at(-1).x - l.at(-1).sx) * d), alta = .4 * l[0].sp;
+      const x0 = Math.floor(Math.max(bordo, l[0].x + l[0].dx) * d), x1 = Math.ceil(Math.min(w, l.at(-1).x - l.at(-1).sx) * d), alta = .4 * l[0].sp;
       const libera = () => { for (let q = Math.floor((y - .56 * l[0].sp - alta) * d); q <= Math.ceil((y - .56 * l[0].sp + alta) * d); q++) if (!rigaVuota(ostacoli.immagine, x0, x1, q)) return false; return true; };
-      for (let passi = 0; passi < 8 * l[0].sp * d && !libera(); passi++) y += verso / d;
+      if (!nota) for (let passi = 0; passi < 8 * l[0].sp * d && !libera(); passi++) y += verso / d;
       for (const q of l) q.y = y;
       for (let i = 0; i + 1 < l.length; i++) tratti.push([l[i], l[i + 1]]);
     }
+    for (const q of posati) if (!q.fuori && !(q.s === scelta || tirata) && !tratti.some(([a, b]) => (a === q && b.fuori) || (b === q && a.fuori))) ricordi.set(q.nome, q.y - q.y0);
     for (const { s, segno, x, y, sp, su, giu, sx, dx, mio, carattere: font } of posati) {
+      if (x + dx < bordo || x - sx > w) continue;
       c.font = font; c.lineWidth = .4 * sp; c.strokeText(segno, x, y);
       c.save(); if (mio && !base.perImmagine) c.fillStyle = '#b020c0'; c.fillText(segno, x, y); c.restore();
       caselle.push({ x0: x - sx, x1: x + dx, y0: y - su, y1: y + giu, base: y, s });

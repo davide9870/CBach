@@ -73,7 +73,7 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     fidati.add(o); return r;
   }
   let scelte = 0;   // cambia con il brano, l'aspetto e la scelta
-  const nuovaVista = (o) => { versione++; vista.delete(o); }, nuovo = (o) => { sporchi.add(o); brani.set(o, (brani.get(o) ?? 0) + 1); nuovaVista(o); contenuto.delete(o); if (segue !== o) { if (corpi.has(o)) corpi.delete(o); } };
+  let muto = null; const nuovaVista = (o) => { versione++; vista.delete(o); }, nuovo = (o) => { if (muto === o) return nuovaVista(o); sporchi.add(o); brani.set(o, (brani.get(o) ?? 0) + 1); nuovaVista(o); contenuto.delete(o); if (segue !== o) { if (corpi.has(o)) corpi.delete(o); } };
   // Scegliere non cambia il brano: restano buoni i testi già chiesti (non gli accordi, che dicono chi è scelto).
   const nuovaScelta = (o) => { scelte++; nuovaVista(o); const d = contenuto.get(o); if (d) for (const k of [...d.keys()]) if (!/ dump (body|header|markers|clefs|numparts|slotinfo)$/.test(k) && k !== 'g') d.delete(k); };
   const nuovoAspetto = (o) => { brani.set(o, (brani.get(o) ?? 0) + 1); nuovaVista(o); const d = contenuto.get(o); if (d) for (const k of [...d.keys()]) if (/ dump header$/.test(k)) d.delete(k); const c = corpi.get(o); if (c) for (const k of [...c.keys()]) if (/ dump header$/.test(k)) c.delete(k); };
@@ -142,7 +142,10 @@ export async function avvia({ base = new URL('.', import.meta.url).href } = {}) 
     // vero se bach ha messo l'attributo in grigio: con i valori attuali non ha effetto.
     disattivato: (o, nome) => con([nome], p => M._web_disattivato(o, p) === 1),
     misure: (o, t, dove = '') => seguito(o, 'misure', () => { try { return con([t], p => M._web_misure(o, p)); } finally { nuovo(o); } }, dove),
-    forma: (o) => `${brani.get(o) ?? 0}/${scelte}`,
+    // Lo zoom cambia anche con Cmd e la rotella, che per il resto è solo un movimento: senza, chi ricorda le posizioni userebbe quelle di prima.
+    forma: (o) => `${brani.get(o) ?? 0}/${scelte}/${leggiAttributo(o, 'zoom')}/${leggiAttributo(o, 'vzoom')}`,
+    // Le scritte fisse di bach (cents sotto il puntatore, dati della nota scelta) spente per un momento: il brano non cambia.
+    senzaScritte(o, fa) { const era = leggiAttributo(o, 'legend'), metti = (v) => { muto = o; try { con(['legend', v], (p, q) => M._web_cambia(o, p, q)); } finally { muto = null; } nuovaVista(o); }; if (!(Number(era) > 0)) return fa(); metti('0'); try { return fa(); } finally { metti(era); } },
     segui: (o, m, f) => seguito(o, m, f),   // Undo e redo lavorano in «avanza»
     altezza: o => M._web_altezza(o),
     // vero se la vista può ancora scorrere in giù (verso 1) o in su (verso -1).

@@ -298,12 +298,12 @@ export function attacca(base) {
   let griglia = { chiave: '', linee: [], righi: [], voci: null };
   let scritto = { corpo: null, voci: null, cornici: null };   // la parte che dipende solo dal brano
   function calcola() {
-    const px = chiedi('dumpmeasurepixelpos'), g = stato.gruppo, corpo = chiedi('dump body'), k = [px, corpo, C.testo(stato.unita), g && [g.voce, g.da, g.a, g.x, g.y]].join('|'); if (k === griglia.chiave) return griglia;
+    const px = chiedi('dumpmeasurepixelpos'), dominio = chiedi('getdomainpixels'), g = stato.gruppo, corpo = chiedi('dump body'), k = [px, dominio /* le immagini per lo scorrimento sono più larghe */, corpo, C.testo(stato.unita), g && [g.voce, g.da, g.a, g.x, g.y]].join('|'); if (k === griglia.chiave) return griglia;
     if (scritto.corpo !== corpo) { 
       if (globalThis.INTERA) { const v = C.leggiVoci(corpo); scritto = { corpo, voci: v, cornici: v.map((q) => C.cornici(q)) }; }
       else { const d = dividi(corpo).voci.map((q) => q.testo), era = scritto.testi ?? [], f = d.map((t, i) => { if (era[i] === t) return [scritto.voci[i], scritto.cornici[i]]; const q = C.leggiVoci(`score ${t}`)[0]; return [q, C.cornici(q)]; }); scritto = { corpo, testi: d, voci: f.map((q) => q[0]), cornici: f.map((q) => q[1]) }; }
     }
-    const v = scritto.voci, grazie = leggiGrazie(corpo), mis = leggiFermo(px).slice(1), [a, b] = C.parse(chiedi('getdomainpixels')).slice(1).map(Number), out = [], righi = [];
+    const v = scritto.voci, grazie = leggiGrazie(corpo), mis = leggiFermo(px).slice(1), [a, b] = C.parse(dominio).slice(1).map(Number), out = [], righi = [];
     v.forEach((voce, i) => {
       const elenco = C.conAttivo(scritto.cornici[i], g?.voce === i + 1 ? g : null);
       voce.misure.forEach((m, j) => {
@@ -312,7 +312,7 @@ export function attacca(base) {
         for (const l of C.linee(voce, j + 1, stato.unita, elenco)) out.push({ ...l, voce: i + 1, m: j + 1, x: xIn(r.punti, l.p), y0, y1 });
       });
     });
-    return griglia = { chiave: k, linee: out, righi, voci: v, grazie };
+    return griglia = { chiave: k, linee: out, righi, voci: v, grazie, bordo: a };
   }
   // Dove cade ogni posizione di una misura. «timetopixel» di bach conta solo le note della propria voce, e in una misura
   // vuota parte dalla stanghetta: qui valgono gli attacchi di tutte le voci con la stessa misura, così le linee coincidono.
@@ -407,7 +407,7 @@ export function attacca(base) {
       // Un rigo con più voci ha una griglia sola: quella della voce del cursore, o la prima.
       const capo = new Map(); for (const l of griglia.linee) { const k = conRigo(l); if (!capo.has(k) || l.voce === mia) capo.set(k, l.voce); }
       const ottava = base.chiavi?.sottoOttava ?? (() => false), coperta = (...z) => ottava(...z) || base.spazio?.coperta?.(...z), [su, giu] = base.riquadro?.banda?.() ?? [-Infinity, Infinity], forti = new Path2D(), deboli = new Path2D();
-      for (const l of griglia.linee) if (l.y0 > su && l.y0 - 17 < giu && capo.get(conRigo(l)) === l.voce) {
+      for (const l of griglia.linee) if (l.x >= griglia.bordo - 2 /* prima ci sono chiavi e nomi */ && l.y0 > su && l.y0 - 17 < giu && capo.get(conRigo(l)) === l.voce) {
         const alta = l.y0 - (l.forte ? 17 : 12);   // dove c'è un segno di ottava la griglia lascia il posto
         if (!coperta(l.x, alta, l.x, l.y0 - 5, true)) { const t = l.forte ? forti : deboli; t.moveTo(l.x, alta); t.lineTo(l.x, l.y0 - 5); }
       }

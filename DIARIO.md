@@ -1668,3 +1668,12 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Non provato.** Mac e trackpad, trascinamento con il mouse, modifiche a bach compilate per Max, `disegno.sh`, `gesti.sh` in WebAssembly, nuove misure di velocità sul brano vero.
 
 **Prossimo passo.** Prova di Davide sul Mac, poi unione con gli altri rami dell'editor; `main` dopo.
+
+## 2026-12-30 — difetti dello scorrimento veloce (ramo `claude/project-thread-3buyhw`)
+**Fatto.** Corretti, solo in `web/` e senza toccare bach, i difetti trovati da Davide sul Mac: forcelle a strisce e dinamiche fuori posto dopo uno zoom; musica di un altro punto da fermi, senza segni e senza la linea che unisce i righi; effetto di messa a fuoco; linea fra le tecniche che spariva al margine (ora è tagliata); griglia disegnata prima dell'inizio del sistema; scritta «Cents» che scorreva a pezzi con la musica. Se cambiano i segni della pagina, le immagini pronte si rifanno.
+
+**Provato.** In Chromium, confronto automatico fra immagine in movimento e disegno da fermo, anche dopo due zoom, su un brano inventato di 15 strumenti e su un brano grande: restano differenze di meno di un punto e una striscia di 5 punti al bordo destro. Fotogrammi al secondo sul brano grande, prima / ora: destra 45 / 43, obliquo 44 / 42, verticale 50 / 50, sinistra 44 / 43. Linea fra le tecniche e «Cents» guardate fotogramma per fotogramma. 30 file di prove dell'editor con gli stessi esiti di prima, compresa `finale/serie` intera (18 casi su 102 non tornano, come prima).
+
+**Non provato.** Mac e trackpad, Safari, trascinamento della barra di scorrimento, ascolto dopo queste correzioni.
+
+**Prossimo passo.** Prova di Davide sul Mac.

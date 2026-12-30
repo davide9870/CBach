@@ -139,7 +139,7 @@ export function creaDinamiche(base) {
     for (const p of tutti) {
       const { sp } = p, y = riga(p);
       for (const s of p.lettere) {
-        if (s.x < inizio - .5 * sp || s.x > larghezza + 4 * sp) continue;
+        if (s.x + s.w + 8 * sp < inizio || s.x - s.w > larghezza + 8 * sp) continue;   // chi esce si taglia a poco a poco
         if (s.testo === 'o') { ctx.lineWidth = .13 * sp; ctx.beginPath(); ctx.arc(s.x, y + F.centro * sp, .35 * sp, 0, 2 * Math.PI); ctx.stroke(); continue; }
         const glifi = [...s.testo].every((c) => LETTERE[c]);
         ctx.font = glifi ? `${4 * sp}px Bravura` : `italic ${2.1 * sp}px "Times New Roman", serif`;
