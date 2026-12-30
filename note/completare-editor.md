@@ -5,9 +5,9 @@
 - Documento con tabelle, costi e scelte di Davide: https://claude.ai/artifact/YDHZo8cy2kzkqtMbBmkxB5
 
 ## Richiesta del 30 dicembre: Setup, pannelli, Cmd+8 (solo ciò che serve)
-- Costi in milioni di token, prima versione: Setup ridotto 64-118, pannelli laterali di Write 39-71, pannello inferiore 21-39; totale 124-228, almeno il doppio con le correzioni.
+- Costi in milioni di token, prima versione: Setup ridotto 52-97, pannelli laterali di Write 39-71, pannello inferiore 21-39; totale 112-207, almeno il doppio con le correzioni.
 - Setup: righi da mostrare (attributo `hidevoices` di bach), viste salvate, finestra Setup, player con più strumenti, più flow nel documento. Dopo: più flow visibili insieme.
-- Idea di Davide: interruttore per player che nasconde i tratti vuoti e mostra i suoi strumenti su un rigo solo (20-36). Al cambio si scrive solo il nome del nuovo strumento, sulla sua prima nota (deciso da Davide). Chiesti da Davide: scritte nascondibili, nome dello strumento attivo a sinistra, cambi dentro la battuta (sovrapposizione provata), nome del flow all'inizio. Più flow insieme: proposta, uno sotto l'altro. Provato con `voicespacing` a -42: due righi con la stessa chiave si sovrappongono, le voci restano separate. Da risolvere: pause dei soli tratti vuoti, chiavi diverse, clic, secondo rigo aperto solo nei tratti in cui suonano insieme (deciso da Davide). Specifiche complete: file del progetto `editor-dorico/setup/specifiche-setup.txt`.
+- Idea di Davide: interruttore per player che nasconde il rigo di uno strumento quando non suona nella parte visibile (8-15). Ogni strumento resta sempre sul suo rigo; le battute vuote mostrano le pause. Aperto: rigo unico per chi si alterna. Specifiche: file del progetto `editor-dorico/setup/specifiche-setup.txt`.
 - `hidevoices` provato in bach.score con tre righi: lo spazio si chiude, la musica resta nel testo e nel MusicXML. Non provati ascolto e segni della pagina.
 - Pannelli: quasi tutti i segni ci sono già nei popover; mancano i pulsanti, ffz, rffz, mfz, z del tremolo, catalogo delle tecniche, linee libere.
 - Pannello inferiore: solo Properties e Keyboard. Fuori ritornelli, tonalità, Key Editor, Mixer, Drum Pads.
