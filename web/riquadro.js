@@ -1,6 +1,9 @@
 // riquadro.js — un oggetto di bach dentro un elemento della pagina: tiene la
 // misura uguale a quella dell'elemento e ridisegna quando bach lo chiede.
 const DISEGNO = 0;   // PONTE_CAMBIA_DISEGNO
+// bach lascia vuoti gli ultimi punti a destra della sua scatola. Dove si scorre con le immagini pronte la musica arriva al bordo, e
+// fermandosi comparirebbe un margine bianco: lì bach crede la scatola un po' più larga, e la tela taglia ciò che esce.
+const OLTRE = 7;
 
 export function creaRiquadro(motore, oggetto, elemento) {
   const tela = document.createElement('canvas');
@@ -9,11 +12,12 @@ export function creaRiquadro(motore, oggetto, elemento) {
   const superficie = motore.schermo.registra(tela);
   const dopo = new Set();   // funzioni (larghezza, altezza, densità) chiamate dopo ogni disegno: le usa livello.js
   const prima = new Set();  // funzioni chiamate appena prima di ogni disegno (editor/voci.js)
-  let attesa = 0, w = 0, h = 0, d = 0;
+  let attesa = 0, w = 0, h = 0, d = 0, moto = null;
   // In Max, cambiando misura alla scatola, bach ricalcola la grandezza con vzoom «Auto» (messaggio "oksize"): il finto Max
   // non lo manda, e il rigo resterebbe grande come prima, per esempio un terzo del normale. Lo si richiede da qui.
+  const scatola = (W = w, D = d) => motore.misura(oggetto, W + (moto ? OLTRE : 0), h, D);
   function adatta() {
-    motore.misura(oggetto, w, h, d);
+    scatola();
     if (/^auto$/i.test(String(motore.leggi(oggetto, 'vzoom')).trim())) motore.cambia(oggetto, 'vzoom', 'Auto');
   }
   // Con molti righi la tela intera sarebbe di decine di milioni di pixel, e così ogni livello di bach: si disegna solo la
@@ -36,7 +40,6 @@ export function creaRiquadro(motore, oggetto, elemento) {
   const posa = (f) => { tela.dataset.fascia = f ? '1' : ''; tela.style.objectFit = f ? 'contain' : ''; tela.style.objectPosition = f ? `0 ${f.su / d}px` : ''; };
   // solo bach, sulla tela, nella fascia e nel punto che ci sono adesso.
   function dipingi(dd = d, W = w) { for (const f of prima) f(); motore.schermo.prepara(superficie, W, h, dd); motore.disegna(oggetto, superficie); }
-  let moto = null;
   function disegna() {
     attesa = 0; if (!w || !h || moto?.trattieni()) return;
     // Con altre chiavi o voci bach cambia l'altezza della propria scatola, come in Max: qui comanda la pagina.
@@ -60,7 +63,7 @@ export function creaRiquadro(motore, oggetto, elemento) {
     tela, oggetto, chiedi, disegna, prima, dopo, posa, dipingi, passi: new Set(), pronto: () => !attesa, larga: () => moto?.larga || tela.clientWidth,   // quanto è largo ciò che si disegna adesso
     // I punti in verticale che si stanno disegnando adesso, o null se è tutta la scatola.
     banda: () => { const f = motore.schermo.fascia; return f && tela.dataset.fascia ? [f.su / f.d, (f.su + f.alta) / f.d] : null; }, grande: () => [w, h, d], tutto() { cancelAnimationFrame(attesa); attesa = 0; fascia(true); disegna(); },
-    get moto() { return moto; }, set moto(m) { moto = m; }, brano: () => motore.brano?.(oggetto),
+    get moto() { return moto; }, set moto(m) { const era = !!moto; moto = m; if (era !== !!m && w && h) { scatola(); chiedi(); } }, scatola, brano: () => motore.brano?.(oggetto),
     guarda(f) { vedi = f; chiedi(); },
     scorso() { if (moto?.verticale()) return; if (fascia()) chiedi(); },              // il riquadro è scorso in verticale
     tutta(si) { intera = si; fascia(true); },          // immagine.js: la tela intera per un momento

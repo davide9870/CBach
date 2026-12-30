@@ -46,9 +46,9 @@ export function creaScorri({ motore, oggetto, riquadro, finestra, barra }) {
   // Per un momento bach e la pagina stanno nel punto px, nella fascia f, con quella densità e quella larghezza.
   function nel({ px, f, D, W }, fa) {
     messa = null; larga = W; const altra = D !== d || W !== w; dentro = tessera = true; motore.muovendo = { o: oggetto, px, b: b + W - w, chiave: `${W} ${h}` };
-    if (altra) motore.misura(oggetto, W, h, D);
+    if (altra) riquadro.scatola(W, D);
     try { va(px); if (altra && W > w) motore.disegna(oggetto); /* allargato, bach al primo disegno lascia fuori le note del tratto in più */ motore.schermo.fascia = f; riquadro.posa(f); return fa(); }
-    finally { dentro = tessera = false; motore.muovendo = null; if (altra) motore.misura(oggetto, w, h, d); larga = w; }
+    finally { dentro = tessera = false; motore.muovendo = null; if (altra) riquadro.scatola(w, d); larga = w; }
   }
   const soloBach = (D, W) => motore.senzaScritte(oggetto, () => { motore.invia(oggetto, 0, 'refresh'); riquadro.dipingi(D, W); });
   // Sempre a piena finezza: con tessere meno nitide, fermandosi l'immagine sembrava messa a fuoco.

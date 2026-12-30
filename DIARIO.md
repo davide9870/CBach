@@ -1677,3 +1677,10 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Non provato.** Mac e trackpad, Safari, trascinamento della barra di scorrimento, ascolto dopo queste correzioni.
 
 **Prossimo passo.** Prova di Davide sul Mac.
+
+### Margine bianco e altezza delle tecniche legate (stesso ramo)
+**Fatto.** Da fermi la musica arriva al bordo destro come in movimento: bach lascia vuoti gli ultimi punti della sua scatola, quindi dove si scorre la scatola è 7 punti più larga della tela (`web/riquadro.js`). Le tecniche legate tengono la stessa altezza mentre si scorre: si calcola su tutte le note della fila, anche fuori vista, e si ricorda fino alla modifica seguente (`web/editor/tecniche.js`). Nessun cambio a bach.
+
+**Provato.** In Chromium, avanti e indietro su un brano inventato: 14 scritte legate, nessuna cambia altezza (prima 2). Fine del brano con la stanghetta intera. 18 file di prove dell'editor con gli stessi esiti di prima; fotogrammi al secondo 41-49, prima 36-55.
+
+**Non provato.** Mac; una fila più lunga di ciò che si vede con un ostacolo (per esempio una legatura) ancora fuori vista può spostarsi una volta, quando l'ostacolo compare.

@@ -229,8 +229,8 @@ export function creaTecniche(base) {
     return l;
   };
   base.spazio?.ingombri.add(ingombro); via.push(() => base.spazio?.ingombri.delete(ingombro));
-  // L'ultimo posto trovato per ogni segno, contato dal rigo: serve quando un segno esce dalla vista, perché ciò che ne resta (la fine
-  // della scritta, la linea verso il segno dopo) non salti altrove.
+  // Quanto è lontana dal rigo ogni fila di tecniche legate. Mentre si scorre se ne vede ora un pezzo ora un altro: con l'altezza
+  // ricordata non sale e non scende; si allontana solo se compare un ostacolo nuovo.
   let ricordi = new Map(), ricordo = '';
   function disegna(c, w, h) {
     caselle = []; fatte = 0;
@@ -259,28 +259,34 @@ export function creaTecniche(base) {
       c.font = codice ? `${4 * sp}px "${font}"` : `${punti * sp / 6}px ${carattere}`;
       const q = c.measureText(segno), su = q.actualBoundingBoxAscent, giu = q.actualBoundingBoxDescent, sx = q.actualBoundingBoxLeft, dx = q.actualBoundingBoxRight;
       const x = codice ? X - (dx - sx) / 2 : X - testa / 2 - sp / 4, spazio = codice ? .5 * sp : .05 * sp;
-      const fuori = X < bordo - 2 || X > w, nome = `${chi(dove)} ${s.testo}`; if (fuori && !unite.has(chi(dove)) && (x + dx < bordo || X > w)) continue;
+      const fuori = X < bordo - 2 || X > w; if (fuori && !unite.has(chi(dove)) && (x + dx < bordo || X > w)) continue;
       ostacoli.immagine ??= pixel(base.riquadro.tela, c.canvas);
       // Una nota senza gambo per bach è alta come se l'avesse: valgono le teste. Non si va mai oltre il rigo vicino.
       const teste = p.note.map((t) => t[1]), su0 = p.gambo ? p.alto : Math.min(...teste) - sp / 2, giu0 = p.gambo ? p.basso : Math.max(...teste) + sp / 2;
-      const altri = righi.slice(1).map((v) => v[dove.misura - 1]?.[1]?.map(Number)).filter(Boolean), fine = fuori ? 0 : sotto ? Math.min(h, ...altri.map((r) => r[0]).filter((q) => q > y1)) : Math.max(0, ...altri.map((r) => r[1]).filter((q) => q < y0));
-      const y = fuori ? (ricordi.has(nome) ? y0 + ricordi.get(nome) : sotto ? Math.max(y1, giu0) + spazio + su : Math.min(y0, su0) - spazio - giu) : posto({ x: x - sx, largo: sx + dx, alto: su + giu, spazio, sotto, da: sotto ? Math.max(y1, giu0) + spazio : Math.min(y0, su0) - spazio, fine, d }, ostacoli) + su;
-      posati.push({ s, segno, x, y, sp, su, giu, sx, dx, mio, carattere: c.font, nota: dove, fuori, nome, y0 });
+      const altri = righi.slice(1).map((v) => v[dove.misura - 1]?.[1]?.map(Number)).filter(Boolean), fine = sotto ? Math.min(h, ...altri.map((r) => r[0]).filter((q) => q > y1)) : Math.max(0, ...altri.map((r) => r[1]).filter((q) => q < y0));
+      const cerca = () => posto({ x: x - sx, largo: sx + dx, alto: su + giu, spazio, sotto, da: sotto ? Math.max(y1, giu0) + spazio : Math.min(y0, su0) - spazio, fine, d }, ostacoli) + su;
+      posati.push({ s, segno, x, y: null, cerca, sp, su, giu, sx, dx, mio, carattere: c.font, nota: dove, y0, y1, spazio });
     }
     // Le tecniche legate stanno sulla stessa riga, come in Dorico, con la freccia fra l'una e l'altra.
     const primo = (n) => posati.find((q) => uguale(q.nota, n)), tratti = [];
     for (const voce of new Set(posati.map((q) => q.nota.voce))) for (const f of file(voce)) {
       const l = f.map(primo).filter(Boolean); if (l.length < 2) continue;
-      const sotto = !!l[0].s.tecnica?.sotto, verso = sotto ? 1 : -1;
-      const nota = l.some((q) => q.fuori) && l.every((q) => ricordi.has(q.nome)), alti = l.map((q) => (nota ? q.y0 + ricordi.get(q.nome) : q.y)); let y = sotto ? Math.max(...alti) : Math.min(...alti);
-      // La linea non passa sopra numeri di misura, note o altri segni: se serve, tutta la fila si allontana.
-      const x0 = Math.floor(Math.max(bordo, l[0].x + l[0].dx) * d), x1 = Math.ceil(Math.min(w, l.at(-1).x - l.at(-1).sx) * d), alta = .4 * l[0].sp;
-      const libera = () => { for (let q = Math.floor((y - .56 * l[0].sp - alta) * d); q <= Math.ceil((y - .56 * l[0].sp + alta) * d); q++) if (!rigaVuota(ostacoli.immagine, x0, x1, q)) return false; return true; };
-      if (!nota) for (let passi = 0; passi < 8 * l[0].sp * d && !libera(); passi++) y += verso / d;
-      for (const q of l) q.y = y;
+      const sotto = !!l[0].s.tecnica?.sotto, verso = sotto ? 1 : -1, { sp, y0, y1 } = l[0], fuori = sotto ? Math.max : Math.min;
+      // Si parte dalle note di tutta la fila, anche fuori vista (da quelle visibili soltanto l'altezza cambierebbe scorrendo): le scritte
+      // fuori dalla propria nota, la linea fuori da quelle che attraversa.
+      const suoi = f.map((n) => numeri.get(chi(n))), note = motore.posizioni(oggetto, suoi[0], suoi.at(-1)).accordi.filter((a) => a.note.length), orlo = (a) => { const t = a.note.map((q) => q[1]), punta = a.gambo && Number.isFinite(a.punta) ? [a.punta] : []; return sotto ? Math.max(...t.map((q) => q + sp / 2), ...punta) : Math.min(...t.map((q) => q - sp / 2), ...punta); };
+      const giuMax = Math.max(...l.map((q) => q.giu)), suMax = Math.max(...l.map((q) => q.su)), spazio = Math.max(...l.map((q) => q.spazio)), mie = new Set(suoi); let y = sotto ? y1 + spazio + suMax : y0 - spazio - giuMax;
+      for (const a of note) y = fuori(y, mie.has(a.id) ? orlo(a) + verso * spazio + (sotto ? suMax : -giuMax) : orlo(a) + (sotto ? 1.1 : 0) * sp);
+      const nome = f.map(chi).join() + l.map((q) => q.segno).join(), era = tirata ? undefined : ricordi.get(nome); if (era !== undefined) y = fuori(y, y0 + era);
+      // La fila non passa sopra numeri di misura, note o altri segni: se serve, tutta si allontana.
+      const vuoto = (a, b, da, fino) => { a = Math.max(bordo, a); b = Math.min(w, b); if (b <= a) return true; for (let q = Math.floor(da * d); q <= Math.ceil(fino * d); q++) if (!rigaVuota(ostacoli.immagine, Math.floor(a * d), Math.ceil(b * d), q)) return false; return !ostacoli.presi.some((r) => r.x0 < b && r.x1 > a && r.y0 < fino && r.y1 > da); };
+      const libera = () => vuoto(l[0].x + l[0].dx, l.at(-1).x - l.at(-1).sx, y - .96 * sp, y - .16 * sp) && l.every((q) => vuoto(q.x - q.sx, q.x + q.dx, y - q.su, y + q.giu));
+      const prima = y; let passi = 0; const tanti = 8 * sp * d; while (passi < tanti && !libera()) { y += verso / d; passi++; } if (passi >= tanti) y = prima;
+      if (!tirata) ricordi.set(nome, y - y0);
+      for (const q of l) { q.y = y; ostacoli.presi.push({ x0: q.x - q.sx, x1: q.x + q.dx, y0: y - q.su, y1: y + q.giu }); }
       for (let i = 0; i + 1 < l.length; i++) tratti.push([l[i], l[i + 1]]);
     }
-    for (const q of posati) if (!q.fuori && !(q.s === scelta || tirata) && !tratti.some(([a, b]) => (a === q && b.fuori) || (b === q && a.fuori))) ricordi.set(q.nome, q.y - q.y0);
+    for (const q of posati) q.y ??= q.cerca();
     for (const { s, segno, x, y, sp, su, giu, sx, dx, mio, carattere: font } of posati) {
       if (x + dx < bordo || x - sx > w) continue;
       c.font = font; c.lineWidth = .4 * sp; c.strokeText(segno, x, y);

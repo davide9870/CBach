@@ -35,7 +35,7 @@ export async function immagine(base) {
     for (const f of riquadro.dopo) f(W, H, 1);
     c.drawImage(foglio, 0, 0);
   } finally {
-    base.perImmagine = false; tela.style.cssText = stile; motore.schermo.dimentica(superficie); motore.misura(o, w, h, window.devicePixelRatio || 1); lascia(); sistema(); torna();
+    base.perImmagine = false; tela.style.cssText = stile; motore.schermo.dimentica(superficie); riquadro.scatola(w); lascia(); sistema(); torna();
     // bach tiene i livelli già disegnati, con le stanghette e il posto dell'armatura di un attimo prima: «refresh» li rifà.
     if (punto) base.mettiPunto(punto); for (let n = 0; n < 2; n++) { motore.invia(o, 0, ' refresh'); motore.avanza(0); riquadro.disegna(); }
   }
