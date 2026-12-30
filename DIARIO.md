@@ -1636,3 +1636,5 @@ Correzione di Davide alla regola precedente: gli strumenti non cambiano mai rigo
 Deciso da Davide: se gli strumenti di un player si alternano senza suonare mai insieme, stanno su un rigo solo con il nome al cambio; se suonano anche insieme vale la regola dei righi separati.
 
 Deciso da Davide: il nome dello strumento che entra sta in un riquadro rettangolare, anche quando i righi sono due.
+
+Provato da riga di comando: cambio di strumento fra biscrome, in terzina e in quintina con i righi sovrapposti. Note allineate; nei gruppi irregolari bach disegna due parentesi, una per voce (da unire nella pagina).
