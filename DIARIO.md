@@ -1628,3 +1628,5 @@ Prove e velocità (dopo l'unione con `claude/project-thread-qwytzm`, motore rico
 Deciso da Davide: al cambio di strumento si scrive solo il nome del nuovo strumento, sulla sua prima nota.
 
 Domande di Davide su Setup, 30 dicembre: provato da riga di comando che la sovrapposizione regge anche con il cambio a metà battuta (pause nascoste tutte). Da fare: una pausa comune ai due strumenti va mostrata una volta sola. Immagini di esempio per il cambio e per due flow uno sotto l'altro; nella pagina non c'è ancora nulla.
+
+Specifiche di Setup scritte per il prossimo thread (file del progetto, `editor-dorico/setup/specifiche-setup.txt`). Nuova regola di Davide: se due strumenti dello stesso player suonano insieme si vedono tutti e due i righi in quel tratto, poi quello in più si nasconde. Non provato in bach: `voicespacing` vale per tutto il brano; l'immagine d'esempio è un montaggio di due disegni.
