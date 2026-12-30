@@ -1632,3 +1632,5 @@ Domande di Davide su Setup, 30 dicembre: provato da riga di comando che la sovra
 Specifiche di Setup scritte per il prossimo thread (file del progetto, `editor-dorico/setup/specifiche-setup.txt`). Nuova regola di Davide: se due strumenti dello stesso player suonano insieme si vedono tutti e due i righi in quel tratto, poi quello in più si nasconde. Non provato in bach: `voicespacing` vale per tutto il brano; l'immagine d'esempio è un montaggio di due disegni.
 
 Correzione di Davide alla regola precedente: gli strumenti non cambiano mai rigo. Se nella parte visibile suonano tutti, si vedono tutti i righi con le pause; quando uno non suona più, il suo rigo si nasconde (`hidevoices`). Provato in due disegni separati, non scorrendo.
+
+Deciso da Davide: se gli strumenti di un player si alternano senza suonare mai insieme, stanno su un rigo solo con il nome al cambio; se suonano anche insieme vale la regola dei righi separati.
