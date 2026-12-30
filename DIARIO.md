@@ -1638,3 +1638,5 @@ Deciso da Davide: se gli strumenti di un player si alternano senza suonare mai i
 Deciso da Davide: il nome dello strumento che entra sta in un riquadro rettangolare, anche quando i righi sono due.
 
 Provato da riga di comando: cambio di strumento fra biscrome, in terzina e in quintina con i righi sovrapposti. Note allineate; nei gruppi irregolari bach disegna due parentesi, una per voce (da unire nella pagina).
+
+Provate anche una quintina di biscrome (3 + 2) e una settimina di semicrome (4 + 3): stesso esito, note giuste e parentesi doppia.
