@@ -4,7 +4,14 @@
 - Solo indagine, 29 dicembre 2026: nessun codice cambiato. Confronto fra il ramo `claude/project-thread-zk6rd3` e il manuale di Dorico Pro.
 - Documento con tabelle, costi e scelte di Davide: https://claude.ai/artifact/YDHZo8cy2kzkqtMbBmkxB5
 
-## Conclusioni
+## Richiesta del 30 dicembre: Setup, pannelli, Cmd+8 (solo ciò che serve)
+- Costi in milioni di token, prima versione: Setup ridotto 44-82, pannelli laterali di Write 39-71, pannello inferiore 21-39; totale 104-192, almeno il doppio con le correzioni.
+- Setup: righi da mostrare (attributo `hidevoices` di bach), viste salvate, finestra Setup, player con più strumenti, più flow nel documento. Dopo: cambio di strumento su un rigo solo, più flow visibili insieme.
+- `hidevoices` provato in bach.score con tre righi: lo spazio si chiude, la musica resta nel testo e nel MusicXML. Non provati ascolto e segni della pagina.
+- Pannelli: quasi tutti i segni ci sono già nei popover; mancano i pulsanti, ffz, rffz, mfz, z del tremolo, catalogo delle tecniche, linee libere.
+- Pannello inferiore: solo Properties e Keyboard. Fuori ritornelli, tonalità, Key Editor, Mixer, Drum Pads.
+
+## Conclusioni della prima indagine
 - I segni ci sono quasi tutti; mancano soprattutto i comandi per correggere note già scritte.
 - Tappa 1 (correggere le note): allungare e accorciare di un passo di griglia, gradi e semitoni con Option e frecce, nome enarmonico (bach ha `respell`), abbreviazioni dei campi, Shift+I, filtri, copia fra righi e voci, incollare a metà battuta.
 - Tappa 2 (segni e ascolto): rit. e accel. che cambiano la velocità, trillo con intervallo, armonici, 15mb e unstressed, glissando oltre le pause.
@@ -16,4 +23,4 @@
 - Da verificare se la pagina può ricevere il MIDI nell'app Claude.
 
 ## Prossimo passo
-- Scelte di Davide nel documento, poi un thread per la tappa 1.
+- Scelte di Davide nel documento, poi un thread per i righi da mostrare e la finestra Setup, dalla versione veloce (ramo `claude/project-thread-3buyhw`).

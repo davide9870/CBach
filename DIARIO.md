@@ -1616,3 +1616,9 @@ Prove e velocità (dopo l'unione con `claude/project-thread-qwytzm`, motore rico
 **Provato**: le scritture di Dorico nei campi di testo, eseguendo `web/editor/testi.js` in Node fuori dalla pagina.
 **Non provato**: la pagina dell'editor, il Mac, Dorico dal vivo; le difficoltà vengono dalla lettura del codice, senza prototipi.
 **Prossimo passo**: Davide sceglie le funzioni; poi la tappa 1.
+
+## 30 dicembre 2026 — indagine: Setup, pannelli di Write e pannello inferiore
+**Fatto**: costo e difficoltà di player, flow, righi da mostrare, pannelli laterali e Cmd+8, solo le parti che servono. Riassunto in `note/completare-editor.md`. Nessun codice cambiato.
+**Provato**: `hidevoices` in bach.score, da riga di comando, con tre righi inventati: lo spazio si chiude, la musica nascosta resta nel testo e nel MusicXML. I campi di metro e dinamiche, in Node: mancano solo ffz, rffz, mfz e il segno ¢.
+**Non provato**: ascolto con righi nascosti, segni disegnati dalla pagina, partiture grandi, Mac, Dorico dal vivo.
+**Prossimo passo**: Davide sceglie; poi i righi da mostrare e la finestra Setup.
