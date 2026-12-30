@@ -1659,3 +1659,12 @@ Misure in Chromium, brano inventato di 4 righi × 100 misure (3200 note), prima 
 **Non provato.** Compilazione nativa, gli altri file di prove, Mac.
 
 **Prossimo passo.** Tappe 2 e 3 in un altro thread; vedi `note/partiture-grandi.md`.
+
+## 2026-12-30 — versione veloce nell'editor, tappe 2 e 3 (ramo `claude/project-thread-3buyhw`)
+**Fatto.** Applicate così com'erano le due differenze pronte: apertura, modifiche e ascolto più veloci (`web/editor/parziale.js` e altro); scorrimento con immagini già pronte (`web/scorri.js`). Nessuna nuova modifica a bach.
+
+**Provato.** Compilazione WebAssembly e nativa, `prove/prova.sh`, `motore.sh` e `gesti.sh` in nativo, `ascolto.sh`, giro, warp, griglia: tutto riuscito. Prove dell'editor con gli stessi esiti di prima, salvo `base-pagina` che ora arriva più avanti (lo scorrimento dopo Cmd Z è corretto). `gesti/pagina.mjs` (8 righe) e `pannelli.mjs` (2) falliscono uguale sulla versione di partenza. Sul brano vero: 24 modifiche a caso con musica e suono uguali (posizioni diverse in 2, come già succedeva), ascolto, scorrimento.
+
+**Non provato.** Mac e trackpad, trascinamento con il mouse, modifiche a bach compilate per Max, `disegno.sh`, `gesti.sh` in WebAssembly, nuove misure di velocità sul brano vero.
+
+**Prossimo passo.** Prova di Davide sul Mac, poi unione con gli altri rami dell'editor; `main` dopo.

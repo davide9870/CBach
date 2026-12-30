@@ -1,9 +1,14 @@
 # Partiture grandi
 
 ## Stato attuale
-30 dicembre 2026: Davide ha scelto di portare la versione veloce nell'editor, a tappe, su questo ramo; `main` non cambia. **Fatta la tappa 1** (solo le misure cambiate vanno a bach; `ponte/misure.cpp`; modifiche a bach 03 e 04). Restano la 2 (cinque piste e parziale.js) e la 3 (`scorri.js`): differenze pronte, senza righe di prova, in `partiture-grandi/nell-editor/` fra i file del progetto, con script, esiti di riferimento e `passaggio.md`.
+30 dicembre 2026: la versione veloce è **nell'editor**, tutte e tre le tappe, ramo `claude/project-thread-3buyhw` (parte da `oye7ud`, commit 12e104d); `main` non cambia. Modifiche a bach solo 03 e 04.
+Compilazioni nativa e WebAssembly riuscite; musica e suono uguali in 24 modifiche a caso sul brano vero; scorrimento: stessa vista in movimento e da fermo.
 `globalThis.INTERA = true` rimette la consegna intera di prima: serve alle prove di confronto.
-Demo con le tre versioni, staccata dal progetto: https://claude.ai/artifact/MWH6K7FxBfQpUS1h4FdWQh (la terza ha anche lo scorrimento nuovo).
+Demo con le tre versioni, staccata dal progetto: https://claude.ai/artifact/MWH6K7FxBfQpUS1h4FdWQh
+
+## Errori di prova che c'erano già prima (verificati uguali sulla versione di partenza)
+- `prove/gesti/pagina.mjs` 8 righe con errori, `prove/pannelli.mjs` 2; fra quelle dell'editor `armature`, `glissando`, `base-pagina`, e `finale/serie` 18 casi su 102.
+- `base-pagina`: lo scorrimento dopo Cmd Z ora torna giusto; la prova si ferma più avanti, sulla selezione persa dopo Cmd Z (persa anche prima).
 
 ## Versione 5: cinque piste sopra la versione 2 (secondi, mediana, oggi / versione 2 / versione 5)
 - apertura 10,4 / 10,0 / 5,3; nota 1,5-2,1 / 1,0-1,2 / 0,6; dinamica 1,7 / 1,0 / 0,5; articolazione 1,5 / 0,9 / 0,5; `overtype` 2,1 / 1,0 / 0,7; annulla 1,2 / 1,0 / 0,6 (visibile dopo 0,2). Le prime due note dopo l'apertura: 1,0 e 2,0 (si preparano gli score nascosti; oggi 2,7 e 2,5).
@@ -46,7 +51,7 @@ Tempo in cui la pagina è occupata, mediana di 4 gesti per versione (annulla: 8)
 - B tocca `spazio.js`: aspettare il thread delle regole anticollisione.
 
 ## Non provato
-Mac e trackpad (qui il disegno è senza scheda grafica), trascinamento con il mouse, modifica a bach compilata per Max, altri brani veri grandi, sessioni lunghe.
+Mac e trackpad con la versione dentro l'editor, trascinamento con il mouse, modifiche a bach compilate per Max, altri brani veri grandi, sessioni lunghe.
 
 ## Prossimo passo
-Tappa 2, poi tappa 3, prova completa; unione con gli altri rami dell'editor; prova di Davide sul Mac; solo dopo `main`.
+Prova di Davide sul Mac; unione con gli altri rami dell'editor (anticollisione `zk6rd3`, funzioni mancanti `tcy1sh`); solo dopo `main`.
